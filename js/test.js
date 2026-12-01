@@ -1,5 +1,5 @@
 
-const CLOUD_URL = "https://tuffyskazbkbezsghgtk.supabase.co/functions/v1/api";
+const CLOUD_URL = "https://tuffyskazbkbezsghgtk.supabase.co/functions/v1/api-ielts";
 const LOGO=new URL('img/logo.png',document.baseURI).href;
 const ST='edunest_ielts:';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
