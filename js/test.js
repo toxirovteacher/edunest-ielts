@@ -56,6 +56,8 @@ async function boot(){
   if(!me.ok||!me.ik){ls.set('session',null);fail('Qayta kiring','Kirish muddati tugagan. Telegram orqali qayta kiring.');return}
   IK=me.ik;USER=me.user;
   try{DOC=JSON.parse(new TextDecoder().decode(await decrypt(await fetchBin(T.file))))}catch(e){fail('Yuklanmadi','Testni ochib bo‘lmadi. Sahifani yangilang.','javascript:location.reload()','Qayta urinish');return}
+  /* the number students see = the test's place among its skill in TESTS (1–9, as on the home page); the file and its id keep the pack's number */
+  {const n=Object.keys(TESTS).filter(k=>TESTS[k].kind===T.kind).indexOf(TID)+1;if(n>0)DOC.title=String(DOC.title).replace(/Test \d+$/,'Test '+n)}
   document.title='EDUNEST IELTS · '+DOC.title;
   const saved=loadState();
   intro(saved);

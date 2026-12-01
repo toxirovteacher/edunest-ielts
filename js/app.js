@@ -15,7 +15,8 @@ document.querySelectorAll('img.lg').forEach(i=>i.src=LOGO);document.querySelecto
 
 const TGI='<svg class="tgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.7.8l-4.8-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2L6.4 13.2l-4.7-1.5c-1-.3-1-1 .2-1.5L20.5 3c.9-.3 1.6.2 1.4 1.3z"/></svg>';
 /* the test library: same ids and minutes as TESTS in test.html (build.py checks they match).
-   Numbers follow the teacher's pack (Listening 4 has no audio and Reading 9's answer key is wrong, so l4 and r9 are missing on purpose). */
+   The ids keep the numbers of the teacher's pack (Listening 4 has no audio and Reading 9's answer key is wrong, so l4 and r9 are missing on purpose);
+   the number students see is the test's place among its skill here (NO: 1–9 with no gaps, his wish 01.12.2026); a test added later goes at the end. */
 const TESTS=[
  {k:'listening',id:'l1',min:35},{k:'listening',id:'l2',min:39},{k:'listening',id:'l3',min:41},{k:'listening',id:'l5',min:34},
  {k:'listening',id:'l6',min:30},{k:'listening',id:'l7',min:26},{k:'listening',id:'l8',min:28},{k:'listening',id:'l9',min:26},
@@ -24,7 +25,8 @@ const TESTS=[
  {k:'reading',id:'r5',min:60},{k:'reading',id:'r6',min:60},{k:'reading',id:'r7',min:60},{k:'reading',id:'r8',min:60},
  {k:'reading',id:'r10',min:60}];
 const SK={listening:'Listening',reading:'Reading'};
-const TN=id=>{const x=TESTS.find(t=>t.id===id);return x?SK[x.k]+' · Test '+id.slice(1):String(id)};
+const NO=id=>{const x=TESTS.find(t=>t.id===id);return x?TESTS.filter(t=>t.k===x.k).indexOf(x)+1:String(id).slice(1)};
+const TN=id=>{const x=TESTS.find(t=>t.id===id);return x?SK[x.k]+' · Test '+NO(id):String(id)};
 const bestOf=(res,id)=>{const r=(res||[]).filter(x=>x.test===id);return r.length?r.reduce((a,b)=>+b.band>+a.band?b:a):null};
 /* stacking skill cards (same effect as the Multi-Level landing): each card's sticky top is lowered when the card is
    taller than the screen, so it scrolls to its bottom edge first; the covered card shrinks a little */
@@ -174,7 +176,7 @@ function nextTest(res){
 function libHTML(res){
   const n=nextTest(res),done=new Set((res||[]).map(r=>r.test));
   const tile=x=>{const b=bestOf(res,x.id);return `<a class="ie-tile ie-${x.k}${b?' done':''}" href="test.html#${x.id}">
-      <span class="ie-tn"><small>${SK[x.k]}</small>Test ${x.id.slice(1)}</span><span class="ie-tm">40 savol · ${x.k==='listening'?'~':''}${x.min} daqiqa</span>
+      <span class="ie-tn"><small>${SK[x.k]}</small>Test ${NO(x.id)}</span><span class="ie-tm">40 savol · ${x.k==='listening'?'~':''}${x.min} daqiqa</span>
       <span class="ie-tbest">${b?`Eng yaxshi: <b>${(+b.band).toFixed(1)}</b> · ${b.raw}/40`:'Hali ishlanmagan'}</span><span class="ie-tgo">${b?'Qayta ishlash':'Boshlash'} →</span></a>`};
   const grp=k=>{const g=TESTS.filter(x=>x.k===k),d=g.filter(x=>done.has(x.id)),bb=d.map(x=>+bestOf(res,x.id).band);
     return `<section class="ie-skill"><div class="ie-sh"><h2 class="ie-h2">${SK[k]}</h2><span>${d.length} / ${g.length} ishlangan${bb.length?` · eng yaxshi band <b>${Math.max(...bb).toFixed(1)}</b>`:''}</span></div>
@@ -202,7 +204,7 @@ const dt=t=>{if(!t)return '—';const d=new Date(t);return d.toLocaleDateString(
 const phoneNice=p=>{const d=String(p||'').replace(/\D/g,'');return d.length===12?`+${d.slice(0,3)} ${d.slice(3,5)} ${d.slice(5,8)} ${d.slice(8,10)} ${d.slice(10)}`:(p||'—')};
 /* one skill column: the latest result of that skill, which test it was, and how many different tests were done */
 function bandOf(u,k){const r=(u.results||[]).filter(x=>String(x.test)[0]===k[0]).sort((a,b)=>b.at-a.at);if(!r.length)return '<i>—</i>';
-  const n=new Set(r.map(x=>x.test)).size;return `<b class="ie-bd sm">${(+r[0].band).toFixed(1)}</b><i>T${esc(String(r[0].test).slice(1))} · ${r[0].raw}/40${n>1?' · '+n+' test':''}</i>`}
+  const n=new Set(r.map(x=>x.test)).size;return `<b class="ie-bd sm">${(+r[0].band).toFixed(1)}</b><i>T${esc(String(NO(r[0].test)))} · ${r[0].raw}/40${n>1?' · '+n+' test':''}</i>`}
 /* all results of one user, newest first (opens under the row) */
 function detHTML(u){const r=(u.results||[]).slice().sort((a,b)=>b.at-a.at);
   return r.length?r.map(x=>`<span><b class="ie-bd sm">${(+x.band).toFixed(1)}</b>${esc(TN(x.test))} · ${x.raw}/40${x.mins?' · '+x.mins+' daq.':''} · <i>${dt(x.at)}</i></span>`).join(''):'<span><i>Hali test ishlamagan</i></span>'}
