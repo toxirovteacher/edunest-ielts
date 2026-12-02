@@ -3,12 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>EDUNEST IELTS · A'zamjon Toxirov</title><meta name="description" content="EDUNEST IELTS: to‘liq Listening va Reading testlari, darhol band ball, sertifikat va har bir savolning to‘g‘ri javobi. Ustoz A'zamjon Toxirov (IELTS 7.5, C1). Telegram orqali 10 soniyada kiring."><meta property="og:title" content="EDUNEST IELTS · A'zamjon Toxirov, IELTS 7.5"><meta property="og:description" content="IELTS’ga haqiqiy imtihon sharoitida tayyorlaning. Bepul Listening qo‘llanmasi ham bor."><meta property="og:image" content="https://toxirovteacher.github.io/edunest-ielts/c1-guide.png"><meta property="og:type" content="website">
+<title>EDUNEST IELTS · A'zamjon Toxirov</title><meta name="description" content="EDUNEST IELTS: to‘liq Listening va Reading testlari, darhol band ball, sertifikat va har bir savolning to‘g‘ri javobi. Ustoz A'zamjon Toxirov (IELTS 7.5, C1). Telegram orqali 10 soniyada kiring."><meta property="og:title" content="EDUNEST IELTS · A'zamjon Toxirov, IELTS 7.5"><meta property="og:description" content="IELTS’ga haqiqiy imtihon sharoitida tayyorlaning. Bepul Listening qo‘llanmasi ham bor."><meta property="og:site_name" content="EDUNEST Academy"><meta property="og:url" content="https://toxirovteacher.github.io/edunest-ielts/"><meta property="og:image" content="https://toxirovteacher.github.io/edunest-ielts/og-preview.jpg?v=1"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="2400"><meta property="og:image:height" content="1260"><meta property="og:image:alt" content="A'zamjon Toxirov · EDUNEST IELTS"><meta name="twitter:card" content="summary_large_image"><meta property="og:type" content="website">
 <link rel="icon" id="fav">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap"><link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="css/app.css?v=17e10ca751"><link rel="prefetch" href="test.html"><link rel="prefetch" href="css/test.css?v=cc11ec5acb"><link rel="prefetch" href="js/test.js?v=c70ede7605">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap"><link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet"></noscript>
+<link rel="stylesheet" href="css/app.css?v=043cfd0a79"><link rel="prefetch" href="test.html"><link rel="prefetch" href="css/test.css?v=f53ead36ab"><link rel="prefetch" href="js/test.js?v=7932e50a5b">
 </head>
 <body class="ie">
 <!-- ================= LANDING ================= -->
@@ -16,7 +14,9 @@
  <div class="lp">
   <header class="lp-bar">
     <a class="lp-brand" href="#/" aria-label="EDUNEST IELTS"><img class="lg" alt=""><span><b>EDUNEST</b><small>IELTS platformasi</small></span></a>
+    <nav class="lp-nav" id="lpNav" aria-label="Bo‘limlar"><a href="#lp-skills" data-scroll="lp-skills">Imkoniyatlar</a><a href="#lp-results" data-scroll="lp-results">Natijalar</a><a href="#/guide">Qo‘llanma</a><a href="#lp-enroll" data-scroll="lp-enroll">Aloqa</a></nav>
     <a class="lp-btn lp-btn-sm" href="#/login">Kirish</a>
+    <button class="lp-menu" id="lpMenu" type="button" aria-label="Menyu" aria-expanded="false" aria-controls="lpNav"><i></i><i></i><i></i></button>
   </header>
 
   <div class="lp-hero">
@@ -191,19 +191,27 @@
  </div>
 </section>
 
-<!-- ================= APP (login, dashboard, teacher) ================= -->
+<!-- ================= APP (login, student app, teacher) =================
+     The sign-in and teacher pages use the landing-style bar; the student pages (body.st-mode, since 02.12.2026) the Multi-Level top bar
+     and bottom tabs. -->
 <section id="app" class="hide">
  <div class="lp">
-  <header class="lp-bar">
+  <header class="lp-bar" id="appBar">
     <a class="lp-brand" href="#/" aria-label="EDUNEST IELTS"><img class="lg" alt=""><span><b>EDUNEST</b><small id="appSub">IELTS platformasi</small></span></a>
-    <button class="lp-btn lp-btn-sm lp-btn-line hide" id="outBtn" type="button">Chiqish</button>
+  </header>
+  <header class="topbar" id="stBar">
+    <button class="backbtn hide" id="backBtn" type="button" aria-label="Orqaga"><span class="ar">←</span>Orqaga</button>
+    <div class="brand" id="brandHome" style="cursor:pointer"><img class="lg" alt=""><div><div class="bt">EDUNEST</div><div class="bs">IELTS platformasi</div></div></div>
+    <div class="sp"></div>
+    <button class="iconbtn" id="themeToggle" type="button" title="Yorug‘ / qorong‘i rejim" aria-label="Qorong‘i rejim" aria-pressed="false">🌙</button>
+    <button class="iconbtn" id="logoutBtn" type="button" title="Chiqish" aria-label="Chiqish">🚪</button>
   </header>
   <main class="ie-main" id="view"></main>
-  <footer class="lp-foot"><div class="lp-in"><span>© EDUNEST Academy · IELTS</span><span>A'zamjon Toxirov, C1 o‘qituvchi</span></div></footer>
+  <footer class="lp-foot" id="appFoot"><div class="lp-in"><span>© EDUNEST Academy · IELTS</span><span>A'zamjon Toxirov, C1 o‘qituvchi</span></div></footer>
  </div>
 </section>
 <div class="ie-toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/app.js?v=1820128f76"></script>
+<script src="js/app.js?v=057c5adf9b"></script>
 </body>
 </html>
