@@ -291,7 +291,7 @@ const TESTS={l1:{file:'ielts-l1',kind:'listening',min:35},l2:{file:'ielts-l2',ki
   l9:{file:'ielts-l9',kind:'listening',min:26},l10:{file:'ielts-l10',kind:'listening',min:26},
   r1:{file:'ielts-r1',kind:'reading',min:60},r2:{file:'ielts-r2',kind:'reading',min:60},r3:{file:'ielts-r3',kind:'reading',min:60},r4:{file:'ielts-r4',kind:'reading',min:60},
   r5:{file:'ielts-r5',kind:'reading',min:60},r6:{file:'ielts-r6',kind:'reading',min:60},r7:{file:'ielts-r7',kind:'reading',min:60},r8:{file:'ielts-r8',kind:'reading',min:60},
-  r10:{file:'ielts-r10',kind:'reading',min:60}};
+  r10:{file:'ielts-r10',kind:'reading',min:60},r27:{file:'ielts-r27',kind:'reading',min:60,name:'December-January Prediction Test 27'}};
 /* "Choose TWO/THREE" sets: one list of checkboxes, each correct letter = 1 mark in any order (DOC.groups: [{q:[11,12],ans:['E','C']}]) */
 const GRP=()=>(DOC&&DOC.groups)||[];
 const grpOf=n=>GRP().find(g=>g.q.includes(n));
@@ -329,8 +329,9 @@ async function boot(){
   if(!me.ok||!me.ik){ls.set('session',null);fail('Qayta kiring','Kirish muddati tugagan. Telegram orqali qayta kiring.');return}
   IK=me.ik;USER=me.user;ALL=(me.results||[]).filter(r=>r&&r.test).sort((x,y)=>(y.at||0)-(x.at||0));
   try{DOC=JSON.parse(new TextDecoder().decode(await decrypt(await fetchBin(T.file),IK)))}catch(e){fail('Yuklanmadi','Testni ochib bo‘lmadi. Sahifani yangilang.','javascript:location.reload()','Qayta urinish');return}
-  /* the number students see = the test's place among its skill in TESTS (1–9, as on the home page); the file and its id keep the pack's number */
-  {const n=Object.keys(TESTS).filter(k=>TESTS[k].kind===T.kind).indexOf(TID)+1;if(n>0)DOC.title=String(DOC.title).replace(/Test \d+$/,'Test '+n)}
+  /* the number students see = the test's place among its skill in TESTS (1–9, as on the home page); the file and its id keep the pack's number;
+     a test with its own name shows that name instead (02.12.2026: "December-January Prediction Test 27") */
+  {const n=Object.keys(TESTS).filter(k=>TESTS[k].kind===T.kind).indexOf(TID)+1;if(n>0)DOC.title=String(DOC.title).replace(/Test \d+$/,T.name||'Test '+n)}
   document.title='EDUNEST IELTS · '+DOC.title;
   if(MODE){openSaved();return}
   const saved=loadState();
@@ -601,7 +602,9 @@ async function certificate(){
   x.fillStyle='#141B2D';x.fillText(nm,W/2,750);
   x.fillStyle='#E3101F';x.fillRect(W/2-260,785,520,6);
   x.fillStyle='#5A6378';x.font=F(500,44);x.fillText('ga',W/2,860);
-  x.fillStyle='#141B2D';x.font=F(800,58);x.fillText(`“IELTS ${DOC.title}”`,W/2,950);
+  /* the test's name: 58 px, smaller when a long name would not fit the frame (02.12.2026: "December-January Prediction Test 27") */
+  const tt=`“IELTS ${DOC.title}”`;let ts=58;x.font=F(800,ts);while(x.measureText(tt).width>W-360&&ts>30){ts-=2;x.font=F(800,ts)}
+  x.fillStyle='#141B2D';x.fillText(tt,W/2,950);
   x.fillStyle='#5A6378';x.font=F(500,44);x.fillText('sinov testini to‘liq topshirgani uchun beriladi.',W/2,1020);
   const d=new Date(),dt=String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear();
   x.fillStyle='#141B2D';x.font=F(700,40);x.fillText([`Band ${r.band.toFixed(1)}`,`To‘g‘ri javoblar: ${r.raw} / 40`,dt].join('   ·   '),W/2,1105);

@@ -2254,6 +2254,7 @@ body.ie{margin:0;background:#fff}
 .ie-tile:hover{transform:translateY(-2px);box-shadow:0 14px 30px -20px rgba(20,27,45,.45)}
 .ie-tile:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .ie-tn{font-size:22px;font-weight:800;letter-spacing:-.01em;line-height:1.1}.ie-tn small{display:block;font-size:12.5px;font-weight:700;color:var(--c);letter-spacing:.02em;margin-bottom:2px}
+.ie-tn.ie-tlong{font-size:17px;line-height:1.15}   /* 02.12.2026: a test with its own name ("December-January Prediction Test 27") */
 .ie-tm{font-size:13.5px;color:var(--slate);font-weight:600}
 .ie-tbest{font-size:14px;color:var(--slate)}.ie-tile.done .ie-tbest{color:#0E8A4F;font-weight:600}.ie-tbest b{font-size:16px}
 .ie-tgo{margin-top:auto;font-weight:800;font-size:14.5px;color:var(--c)}

@@ -354,19 +354,29 @@ $('#c1share').onclick=async()=>{const url=location.origin+location.pathname+'#/g
 /* ================= IELTS 2.0: the tests and the student's data (02.12.2026) ================= */
 /* the test library: same ids and minutes as TESTS in test.html (build.py checks they match).
    The ids keep the numbers of the teacher's pack (Listening 4 has no audio and Reading 9's answer key is wrong, so l4 and r9 are missing on purpose);
-   the number students see is the test's place among its skill here (NO: 1–9 with no gaps, his wish 01.12.2026); a test added later goes at the end. */
+   the number students see is the test's place among its skill here (NO: 1–9 with no gaps, his wish 01.12.2026); a test added later goes at the end.
+   02.12.2026: r27 = Reading 27 of the Dec–Jan predictions; a test with its own name shows that name instead of "Test N" (his words:
+   "the two 27 tests are called December-January Prediction Test 27"); Listening 27 (l27) comes when its audio is here. */
 const TESTS=[
  {k:'listening',id:'l1',min:35},{k:'listening',id:'l2',min:39},{k:'listening',id:'l3',min:41},{k:'listening',id:'l5',min:34},
  {k:'listening',id:'l6',min:30},{k:'listening',id:'l7',min:26},{k:'listening',id:'l8',min:28},{k:'listening',id:'l9',min:26},
  {k:'listening',id:'l10',min:26},
  {k:'reading',id:'r1',min:60},{k:'reading',id:'r2',min:60},{k:'reading',id:'r3',min:60},{k:'reading',id:'r4',min:60},
  {k:'reading',id:'r5',min:60},{k:'reading',id:'r6',min:60},{k:'reading',id:'r7',min:60},{k:'reading',id:'r8',min:60},
- {k:'reading',id:'r10',min:60}];
+ {k:'reading',id:'r10',min:60},{k:'reading',id:'r27',min:60,name:'December-January Prediction Test 27'}];
 const SK={listening:'Listening',reading:'Reading'};
-/* questions per part: Listening 4 × 10, Reading 13 + 13 + 14, the same in every test (build.py checks each test file against this) */
+/* questions per part: Listening 4 × 10, Reading 13 + 13 + 14, the same in every test but those in PSZT (build.py checks each test file
+   against these two) */
 const PSZ={listening:[10,10,10,10],reading:[13,13,14]};
+/* the tests whose parts have other sizes (02.12.2026: Reading 27's passages are 14 + 13 + 13 questions) */
+const PSZT={r27:[14,13,13]};
+const pszOf=id=>PSZT[id]||PSZ[skOf(id)];
 const NO=id=>{const x=TESTS.find(t=>t.id===id);return x?TESTS.filter(t=>t.k===x.k).indexOf(x)+1:String(id).slice(1)};
-const TN=id=>{const x=TESTS.find(t=>t.id===id);return x?SK[x.k]+' · Test '+NO(id):String(id)};
+/* the name students see: "Test N" (N = NO), or the test's own name; the number on small badges (Xatolarim's L1 / R10 squares, the
+   Ustoz paneli's T10): N, or the last number of the test's own name (r27 → 27) */
+const NM=id=>{const x=TESTS.find(t=>t.id===id);return x&&x.name?x.name:'Test '+NO(id)};
+const NUM=id=>{const x=TESTS.find(t=>t.id===id);return x&&x.name?(x.name.match(/\d+$/)||[''])[0]:NO(id)};
+const TN=id=>{const x=TESTS.find(t=>t.id===id);return x?SK[x.k]+' · '+NM(id):String(id)};
 const bestOf=(res,id)=>{const r=(res||[]).filter(x=>x.test===id);return r.length?r.reduce((a,b)=>+b.band>+a.band?b:a):null};
 /* the skill of a test id (a result of a test that is not in TESTS any more still has a skill: its first letter) */
 const skOf=id=>{const x=TESTS.find(t=>t.id===id);return x?x.k:String(id||'')[0]==='r'?'reading':'listening'};
@@ -776,7 +786,7 @@ function globeInit(){
    without a board (the old server) they show "–" and there is no race line. */
 /* one test tile (the same tile as before 02.12.2026: in the globe's panel and in the list) */
 function tileHTML(x,res){const b=bestOf(res,x.id);return `<a class="ie-tile ie-${x.k}${b?' done':''}" href="test.html#${x.id}">
-  <span class="ie-tn"><small>${SK[x.k]}</small>Test ${NO(x.id)}</span><span class="ie-tm">40 savol · ${x.k==='listening'?'~':''}${x.min} daqiqa</span>
+  <span class="ie-tn${x.name?' ie-tlong':''}"><small>${SK[x.k]}</small>${esc(NM(x.id))}</span><span class="ie-tm">40 savol · ${x.k==='listening'?'~':''}${x.min} daqiqa</span>
   <span class="ie-tbest">${b?`Eng yaxshi: <b>${(+b.band).toFixed(1)}</b> · ${b.raw}/40`:'Hali ishlanmagan'}</span><span class="ie-tgo">${b?'Qayta ishlash':'Boshlash'} →</span></a>`}
 const band1=v=>(+v||0).toFixed(1);
 const firstName=p=>(String((p.user&&p.user.name)||(S&&S.name)||'').trim().split(/\s+/)[0])||'O‘quvchi';
@@ -987,9 +997,9 @@ const bandC=(pts,label)=>{const lo=Math.max(0,Math.min(4,Math.floor(Math.min(...
 /* one skill's results, oldest first */
 const skRes=(p,k)=>p.res.filter(r=>skOf(r.test)===k).slice().sort((a,b)=>(a.at||0)-(b.at||0));
 /* the average right answers per part, over the results whose part counts fit PSZ; the weakest = the lowest share (ties: all of them;
-   all parts equal: none) */
+   all parts equal: none). A test whose parts have other sizes (PSZT, 02.12.2026: Reading 27 = 14 + 13 + 13) is left out here only. */
 function partAvg(k,R){const Z=PSZ[k],s=Z.map(()=>0);let n=0;
-  R.forEach(r=>{const q=Array.isArray(r.parts)?r.parts.map(Number):[];if(q.length!==Z.length||q.some((v,i)=>!(v>=0&&v<=Z[i])))return;n++;q.forEach((v,i)=>s[i]+=v)});
+  R.forEach(r=>{if(pszOf(r.test).join()!==Z.join())return;const q=Array.isArray(r.parts)?r.parts.map(Number):[];if(q.length!==Z.length||q.some((v,i)=>!(v>=0&&v<=Z[i])))return;n++;q.forEach((v,i)=>s[i]+=v)});
   if(!n)return null;
   let from=1;const rows=Z.map((z,i)=>{const x={i:i+1,from,to:from+z-1,z,avg:s[i]/n,pc:s[i]/n/z};from+=z;return x});
   const lo=Math.min(...rows.map(x=>x.pc)),hi=Math.max(...rows.map(x=>x.pc));
@@ -1160,10 +1170,10 @@ function xFix(uid,r){try{const a=JSON.parse(store(fixKey(uid,r))||'[]');return n
 let XS=null;   /* {sig, G:[{r, id, items, cut, none, err}], n, busy, ready} */
 const xHero=(a,b,c)=>`<section class="xb-hero"><h1>Xatolarim</h1><p>Har bir testning oxirgi urinishidagi xatolar: savol, sizning javobingiz va to‘g‘ri javob.</p>
   <div class="xb-st"><div><b>${a}</b><span>tuzatish kerak</span></div><div><b>${b}</b><span>tuzatildi</span></div><div><b>${c}</b><span>test</span></div></div></section>`;
-/* the part (1-based) a question number is in */
-function partNo(k,n){let f=0;for(let i=0;i<PSZ[k].length;i++){f+=PSZ[k][i];if(n<=f)return i+1}return PSZ[k].length}
+/* the part (1-based) a question number is in, by that test's part sizes (02.12.2026: Reading 27 = 14 + 13 + 13) */
+function partNo(id,n){const Z=pszOf(id);let f=0;for(let i=0;i<Z.length;i++){f+=Z[i];if(n<=f)return i+1}return Z.length}
 /* yl: the label over the student's answer (the teacher's page says "O‘quvchi javobi") */
-function xcHTML(id,x,fx,yl){const k=skOf(id),i=partNo(k,x.n)-1;
+function xcHTML(id,x,fx,yl){const k=skOf(id),i=partNo(id,x.n)-1;
   const q=x.text?esc(x.text).replace('____','<span class="xc-gap" role="img" aria-label="bo‘sh joy"></span>'):`<b>Savol ${x.n}</b>`;
   return `<div class="xc${fx?' fx':''}" data-n="${x.n}"><div class="xc-h"><span class="num">${x.n}</span><span class="xc-p">${PNM[k]} ${i+1}</span>${fx?'<i class="xc-f">✓ Tuzatildi</i>':''}</div>
     <p class="xc-q">${q}</p>
@@ -1181,7 +1191,7 @@ function xatoHTML(p){
   if(!ui.xOpen||ui.xOpen.sig!==X.sig+tab)ui.xOpen={sig:X.sig+tab,s:new Set(V.length?[V[0].g.id]:[])};
   const grp=({g,its})=>{const id=g.id,k=skOf(id),r=g.r,open=ui.xOpen.s.has(id);
     const sub=g.err?'Test faylini ochib bo‘lmadi. Internetni tekshirib, qayta urinib ko‘ring.':`${dmyT(r.at)} · Band ${band1(r.band)} · ${+r.raw||0}/40`;
-    return `<section class="xg" data-id="${id}" style="--sc:${SKC[k]}"><button class="xg-h" type="button" aria-expanded="${open}" data-g="${id}"><span class="xg-ic">${k==='reading'?'R':'L'}${NO(id)}</span><span class="xg-t"><b>${esc(TN(id))}</b><small>${sub}</small></span>${g.err||g.none?'':`<span class="xg-n${tab==='fix'?' z':''}">${its.length}</span>`}</button>
+    return `<section class="xg" data-id="${id}" style="--sc:${SKC[k]}"><button class="xg-h" type="button" aria-expanded="${open}" data-g="${id}"><span class="xg-ic">${k==='reading'?'R':'L'}${NUM(id)}</span><span class="xg-t"><b>${esc(TN(id))}</b><small>${sub}</small></span>${g.err||g.none?'':`<span class="xg-n${tab==='fix'?' z':''}">${its.length}</span>`}</button>
       <div class="xg-b"${open?'':' hidden'}>${g.err?'<button class="btn red" type="button" data-rt>Qayta urinish</button>':g.none?'<p class="xg-w">Bu urinishning javoblari saqlanmagan, shuning uchun xatolarni ko‘rsatib bo‘lmaydi.</p>'
         :(g.cut?'<p class="xg-w">Bu urinishning ba’zi javoblari saqlanmagan: ular “javob berilmagan” bo‘lib ko‘rinadi.</p>':'')+its.map(x=>xcHTML(id,x,x.fx)).join('')+
         `<div class="xc-l"><a href="test.html#${id}/redo">Faqat xatolarni qayta ishlash →</a><a href="test.html#${id}/review">Ko‘rib chiqish →</a></div>`}</div></section>`};
@@ -1240,7 +1250,7 @@ const telLink=u=>u.phone?`<a href="tel:${esc(u.phone)}">${esc(phoneNice(u.phone)
 const kmc=(u,k)=>u.km&&isFinite(u.km[k])?String(u.km[k]):'—';
 /* one skill column: the latest result of that skill, which test it was, and how many different tests were done */
 function bandOf(u,k){const r=(u.results||[]).filter(x=>String(x.test)[0]===k[0]).sort((a,b)=>b.at-a.at);if(!r.length)return '<i>—</i>';
-  const n=new Set(r.map(x=>x.test)).size;return `<b class="ie-bd sm">${(+r[0].band).toFixed(1)}</b><i>T${esc(String(NO(r[0].test)))} · ${r[0].raw}/40${n>1?' · '+n+' test':''}</i>`}
+  const n=new Set(r.map(x=>x.test)).size;return `<b class="ie-bd sm">${(+r[0].band).toFixed(1)}</b><i>T${esc(String(NUM(r[0].test)))} ·${r[0].raw}/40${n>1?' · '+n+' test':''}</i>`}
 function tdraw(q){
   TQ=q;const now=Date.now(),day=864e5,U=TD;
   const kp=[['Jami foydalanuvchi',U.length],['Bugun qo‘shilgan',U.filter(u=>now-u.joined<day).length],['So‘nggi 7 kunda',U.filter(u=>now-u.joined<7*day).length],['Test ishlaganlar',U.filter(u=>(u.results||[]).length).length]];
@@ -1266,7 +1276,7 @@ function tStudent(uid){
   const u=(TD||[]).find(x=>x.uid===uid),back='<a class="ie-back" href="#/teacher">← Foydalanuvchilar</a>';
   if(!u){$('#view').innerHTML=`<div class="ie-wrap ie-tw">${back}<div class="ie-empty"><b>O‘quvchi topilmadi</b><p>Havola eskirgan bo‘lishi mumkin. Ro‘yxatdan qayta tanlang.</p></div></div>`;return}
   const R=(u.results||[]).slice().sort((a,b)=>b.at-a.at),heat=heatHTML(testDays(R),5),nd=+((heat.match(/Test ishlangan kunlar: (\d+) kun/)||[])[1]||0);
-  const rs=r=>{const k=skOf(r.test),sz=PSZ[k]||[];
+  const rs=r=>{const k=skOf(r.test),sz=pszOf(r.test)||[];
     return `<div class="ie-rs" data-test="${esc(r.test)}" data-at="${+r.at}"><div class="ie-rs-h"><b class="ie-bd sm">${(+r.band).toFixed(1)}</b><span><b>${esc(TN(r.test))}</b><i>${r.raw}/40${r.mins?' · '+r.mins+' daq.':''} · ${dt(r.at)}</i></span>
       ${+r.raw>=40?'<em class="ie-ok">Xatosiz ✓</em>':'<button class="lp-btn lp-btn-sm lp-btn-line ie-xbtn" type="button" aria-expanded="false">Xatolar</button>'}</div>
       <div class="ie-rs-p">${(r.parts||[]).map((n,i)=>`<span>${PNM[k]} ${i+1} <b>${n}${sz[i]!=null?'/'+sz[i]:''}</b></span>`).join('')}</div><div class="ie-rs-x hide"></div></div>`};
