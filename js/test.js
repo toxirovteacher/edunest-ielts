@@ -327,6 +327,16 @@ let S=null;try{S=JSON.parse(ls.get('session')||'null')}catch(e){}
 /* test.html#l2 = the test; #l2/review = its latest saved attempt, read-only; #l2/redo = only that attempt's wrong questions (02.12.2026) */
 const HP=location.hash.replace('#','').split('/'),TID=HP[0],MODE=HP[1]==='review'||HP[1]==='redo'?HP[1]:'';const T=TESTS[TID];
 let IK=null,DOC=null,USER=null,audio=null,audioUrl=null;
+/* iPhone silent mode (06.12.2026, Multi-Level's fix of 02.12, lb.html LSES): the home page's sounds set the tab's audio session to
+   'ambient' (FEEL.init({ambient:true})) and WebKit keeps that for the whole tab, so with the ring switch on silent the Listening audio
+   played without sound. While any audio of this page plays the tab is 'playback' (heard like a video); when none plays, the tab's own
+   type comes back. No navigator.audioSession (Android, computers, older iPhones): nothing changes. */
+const LSES={prev:null,
+  on(){try{const s=navigator.audioSession;if(s&&s.type!=='playback'){this.prev=s.type;s.type='playback'}}catch(e){}},
+  off(){try{const s=navigator.audioSession;if(s&&this.prev!=null){if(s.type==='playback')s.type=this.prev;this.prev=null}}catch(e){}}};
+document.addEventListener('play',e=>{if(e.target instanceof HTMLMediaElement)LSES.on()},true);
+document.addEventListener('pause',e=>{if(e.target instanceof HTMLMediaElement&&!(audio&&!audio.paused)&&![...document.querySelectorAll('audio')].some(a=>!a.paused))LSES.off()},true);
+addEventListener('pagehide',()=>LSES.off());
 let A={},ui={part:0,mode:'exam',start:0,end:0,tick:0,audioEnded:false,cur:0,w:{}},RESULT=null;
 /* ALL = the student's saved results, newest first (api-ielts v2's imy: with their answers; the old server's ime: the newest 20, no answers);
    V2 = imy answered; FL = the flagged questions {n:1}; LAST = the attempt being reviewed / redone; OPEN = the questions open in a redo;
@@ -363,16 +373,16 @@ async function boot(){
 }
 /* a test in progress on this device: {A, start, end, F (the flagged questions; a state saved by the old player has none)} */
 const stKey=()=>'run:'+S.uid+':'+TID;
-function saveState(){if(ui.mode!=='exam')return;ls.set(stKey(),JSON.stringify({A,start:ui.start,end:ui.end,F:Object.keys(FL).map(Number).sort((x,y)=>x-y)}))}
+function saveState(){if(ui.mode!=='exam')return;ls.set(stKey(),JSON.stringify({A,start:ui.start,end:ui.end,free:ui.free?1:0,F:Object.keys(FL).map(Number).sort((x,y)=>x-y)}))}
 function loadState(){try{const s=JSON.parse(ls.get(stKey())||'null');if(s&&s.end>Date.now())return s}catch(e){}return null}
 const hlPre=()=>ST+'hl:'+S.uid+':'+TID+':';   /* the highlights of this test on this device: + the part's number */
 
 function intro(saved){
-  const L=T.kind==='listening';
+  const L=T.kind==='listening',fr=saved?!!saved.free:retry();
   screen(`${brandHTML()}<h1>${esc(DOC.title)}</h1><p class="muted">${L?'Kompyuterdagi IELTS formatida: audio faqat bir marta eshittiriladi.':'Kompyuterdagi IELTS formatida: matn va savollar yonma-yon.'}</p>
-   <div class="facts"><div><b>${DOC.parts.length}</b><small>${L?'qism':'matn'}</small></div><div><b>${QT()}</b><small>savol</small></div><div><b>${L?'~'+(T.min||35):'60'}</b><small>daqiqa</small></div></div>
-   <ul class="rules">${L?'<li>Audio boshlangach to‘xtatib bo‘lmaydi — xuddi imtihondagidek.</li><li>Quloqchin taqing va ovoz balandligini tekshiring.</li><li>Audio tugagach, javoblarni tekshirish uchun 2 daqiqa beriladi.</li>'
-     :'<li>Vaqt 60 daqiqa. Vaqt tugasa, test avtomatik topshiriladi.</li><li>Pastdagi raqamlar orqali istalgan savolga o‘tasiz.</li>'}
+   <div class="facts"><div><b>${DOC.parts.length}</b><small>${L?'qism':'matn'}</small></div><div><b>${QT()}</b><small>savol</small></div>${fr?'<div><b>∞</b><small>vaqt cheklanmagan</small></div>':`<div><b>${L?'~'+(T.min||35):'60'}</b><small>daqiqa</small></div>`}</div>
+   <ul class="rules">${fr?`<li><b>Qayta urinish: vaqt cheklanmagan</b> — shoshilmang. Sarflagan vaqtingiz yozib boriladi va natijada ko‘rsatiladi${firstMins()?` (1-urinish: ${firstMins()} daqiqa)`:''}. Km faqat birinchi urinishda beriladi.</li>`:''}${L?'<li>Audio boshlangach to‘xtatib bo‘lmaydi — xuddi imtihondagidek.</li><li>Quloqchin taqing va ovoz balandligini tekshiring.</li>'+(fr?'':'<li>Audio tugagach, javoblarni tekshirish uchun 2 daqiqa beriladi.</li>')
+     :(fr?'':'<li>Vaqt 60 daqiqa. Vaqt tugasa, test avtomatik topshiriladi.</li>')+'<li>Pastdagi raqamlar orqali istalgan savolga o‘tasiz.</li>'}
      <li>Matnni <b>belgilash</b> (highlight) mumkin: so‘zlarni belgilang va «Highlight»ni bosing (telefonda so‘zni bosib turing, keyin suring).</li>
      <li>Savolni <b>⚑</b> bilan belgilab qo‘yishingiz mumkin: «Savollar» oynasida bo‘sh va belgilangan savollar ko‘rinadi.</li>
      <li>Natija darhol chiqadi: band ball, sertifikat va har bir savolning to‘g‘ri javobi.</li></ul>
@@ -388,7 +398,7 @@ async function getAudio(onp){if(!audioUrl){const raw=await decrypt(await fetchBi
 async function loadAudio(){
   try{
     await getAudio(p=>{const v=Math.round(p*100);$('#abar').style.width=v+'%';$('#apct').textContent='Audio yuklanmoqda… '+v+'%'});
-    audio=new Audio(audioUrl);audio.preload='auto';
+    audio=new Audio(audioUrl);audio.preload='auto';audio.addEventListener('play',()=>LSES.on());audio.addEventListener('pause',()=>{if(audio.paused&&![...document.querySelectorAll('audio')].some(a=>!a.paused))LSES.off()});   /* not in the page: its own listeners */
     await new Promise(r=>{audio.addEventListener('loadedmetadata',r,{once:true});setTimeout(r,4000)});
     $('#apct').textContent='Audio tayyor ✓';$('#go').disabled=false;
   }catch(e){$('#apct').textContent='Audio yuklanmadi. Sahifani yangilang.'}
@@ -397,8 +407,9 @@ async function loadAudio(){
 /* ---------- exam ---------- */
 function start(saved){
   const L=T.kind==='listening';FL={};ui.w={};ui.mode='exam';
+  ui.free=saved?!!saved.free:retry();
   if(saved){A=saved.A||{};ui.start=saved.start;ui.end=saved.end;(Array.isArray(saved.F)?saved.F:[]).forEach(n=>{if(n>=1&&n<=QT())FL[n]=1})}
-  else{A={};HL.clear(hlPre());ui.start=Date.now();ui.end=ui.start+(L?((audio&&isFinite(audio.duration)?audio.duration:1970)+DOC.review):DOC.minutes*60)*1000}   /* a new attempt starts without highlights */
+  else{A={};HL.clear(hlPre());ui.start=Date.now();ui.end=ui.start+(ui.free?30*864e5:(L?((audio&&isFinite(audio.duration)?audio.duration:1970)+DOC.review):DOC.minutes*60)*1000)}   /* a new attempt starts without highlights */
   saveState();
   shell();showPart(0);
   ui.tick=setInterval(tick,500);tick();
@@ -438,12 +449,14 @@ function playAudio(){
   const el=(Date.now()-ui.start)/1000;
   if(el>0.5&&isFinite(audio.duration)){if(el>=audio.duration){ui.audioEnded=true;banner();return}audio.currentTime=el}
   audio.onended=()=>{ui.audioEnded=true;banner()};
-  audio.play().catch(()=>{$('#ban').innerHTML='<div class="banner red" id="tap">Audioni boshlash uchun shu yerni bosing</div>';$('#tap').onclick=()=>{audio.play();$('#ban').innerHTML=''}});
+  LSES.on();audio.play().catch(()=>{$('#ban').innerHTML='<div class="banner red" id="tap">Audioni boshlash uchun shu yerni bosing</div>';$('#tap').onclick=()=>{LSES.on();audio.play();$('#ban').innerHTML=''}});
   banner();
 }
-function banner(){if(T.kind!=='listening'||ui.mode!=='exam')return;$('#ban').innerHTML=ui.audioEnded?'<div class="banner">Audio tugadi. Javoblaringizni tekshirib chiqing — test vaqt tugaganda avtomatik topshiriladi.</div>':''}
+function banner(){if(T.kind!=='listening'||ui.mode!=='exam')return;$('#ban').innerHTML=ui.audioEnded?(ui.free?'<div class="banner">Audio tugadi. Vaqt cheklanmagan: javoblaringizni tekshirib, tayyor bo‘lsangiz «Submit»ni bosing.</div>':'<div class="banner">Audio tugadi. Javoblaringizni tekshirib chiqing — test vaqt tugaganda avtomatik topshiriladi.</div>'):''}
 function tick(){
-  if(ui.mode!=='exam')return;const left=Math.max(0,Math.round((ui.end-Date.now())/1000));
+  if(ui.mode!=='exam')return;
+  if(ui.free){const el=Math.max(0,Math.round((Date.now()-ui.start)/1000)),t=$('#timer');   /* a 2nd or later try: no limit, the time spent counts up */
+    t.textContent='⏱ '+mmss(el)+(T.kind==='listening'&&!ui.audioEnded?' · audio':' · cheklanmagan');t.classList.remove('warn');t.title='Vaqt cheklanmagan';return}const left=Math.max(0,Math.round((ui.end-Date.now())/1000));
   const t=$('#timer');t.textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0')+(T.kind==='listening'&&!ui.audioEnded?' · audio':'');
   t.classList.toggle('warn',left<=300);
   /* quiet reminders at 10, 5 and 1 minute left (as in the Multi-Level mock): a toast, never a sound (the audio may be playing) */
@@ -564,6 +577,11 @@ function confirmSubmit(){let miss=0;for(let q=1;q<=QT();q++)if(!answered(q))miss
     <div class="row2"><button class="btn line" id="mNo">Qaytish</button><button class="btn" id="mYes">Topshirish</button></div>`);
   $('#mNo').onclick=closeModal;$('#mYes').onclick=()=>{closeModal();submit(false)}}
 /* norm(), isAnswered(), scoreAll(): shared/score.js */
+/* 06.12.2026 (Multi-Level §51, the Booster update): a test done before = its 2nd or later try: no time limit, the time spent is recorded
+   (the result's mins, as always) and shown on the result next to the first try's */
+const retry=()=>ALL.some(x=>x.test===TID);
+const firstMins=()=>{const f=ALL.filter(x=>x.test===TID).sort((a,b)=>(a.at||0)-(b.at||0))[0];return f&&+f.mins>0?+f.mins:0};
+const mmss=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
 function submit(auto){
   clearInterval(ui.tick);ui.mode='done';if(audio){audio.pause()}
   const {ok,raw,parts}=scoreAll(DOC,A);
@@ -571,7 +589,7 @@ function submit(auto){
   /* km (api-ielts v2, km.ts): 1 km per right answer on a test's FIRST attempt, and only with 20+ of the 40 answered (counted as the
      server counts: a non-empty answer); prev = the latest saved result of the same skill */
   let an=0;for(let q=1;q<=40;q++)if(A[q]!=null&&String(A[q]).trim()!=='')an++;
-  RESULT={raw,band:b,ok,parts,mins,auto,an,first:!ALL.some(x=>x.test===TID),prev:ALL.find(x=>TESTS[x.test]&&TESTS[x.test].kind===T.kind)||null};
+  RESULT={raw,band:b,ok,parts,mins,auto,an,secs:Math.round((Date.now()-ui.start)/1000),free:!!ui.free,first:!ALL.some(x=>x.test===TID),prev:ALL.find(x=>TESTS[x.test]&&TESTS[x.test].kind===T.kind)||null};
   ls.set(stKey(),null);SAVED=0;
   results2();save();
 }
@@ -595,6 +613,7 @@ function results2(){
   screen(`${brandHTML()}<h1>${esc(DOC.title)} — natija</h1>
     <div class="x2-hero"><div class="x2-ring" style="--p:${Math.round(r.band/9*100)}"><div><b>${r.band.toFixed(1)}</b><small>Band</small></div></div>
       <div class="x2-lv"><b>${r.raw} / ${QT()}</b><small>to‘g‘ri javob${r.auto?' · vaqt tugadi':''}</small>${pv}</div></div>
+    <p class="x2-tm">⏱ Sarflangan vaqt: <b>${Math.floor(r.secs/60)} daqiqa ${r.secs%60} soniya</b>${r.free?' · vaqt cheklanmagan urinish':''}${r.free&&firstMins()?` · 1-urinish: ${firstMins()} daqiqa`:''}</p>
     <p class="x2-nx">${nx?`Band ${nx.b.toFixed(1)} uchun yana <b>${nx.n} ta</b> to‘g‘ri javob kerak.`:'Eng yuqori band: 9.0. Barakalla!'}</p>
     <p class="x2-msg">${msg}</p>
     <div class="x2-box"><h3>Qismlar bo‘yicha</h3>${rows}</div>

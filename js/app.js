@@ -561,19 +561,31 @@ function drawMe(){
 const GREG={listening:['🎧','#9B6BFF'],reading:['📖','#19B5BA']};
 const homeView=()=>store(ST+'hv:'+S.uid)==='list'?'list':'globe';
 const viewTog=cur=>`<div class="vtog" role="group" aria-label="Ko‘rinish">${[['globe','🌍','Sayyora'],['list','☰','Ro‘yxat']].map(([k,e,l])=>`<button data-hv="${k}" class="${cur===k?'on':''}" aria-pressed="${cur===k}"><i aria-hidden="true">${e}</i><span>${l}</span></button>`).join('')}</div>`;
+/*GAMES{*/
+/* 04.12.2026 (his "I WANT THE GAME TO BE ON MULTI LEVEL PLATFFORM, GLOBE, IN JAPAN, AS IT CALLED GAMES"): one more place on the globe,
+   "Games", for every signed-in Multi-Level student (also with no maps). It is always LAST in the list and has its own pin at Japan
+   (r.at), so every other place keeps the pin it had (ANC[i%ANC.length]). Its card is a plain link to game/ (Detective Passport): no km.
+   General English 3 never gets it: platform/build.py puts the old text back there (byte-identical). */
+const GAMES=()=>({k:'games',l:'Games',e:'🎮',c:'#FF8A3D',ts:[],d:0,n:0,open:false,game:true,at:[138.5,36.2]});
+const gameCardHTML=()=>`<a class="tcard gmcard" href="game/" style="text-decoration:none">${coverHTML('',0,'<span class="tnum" aria-hidden="true">🔍</span><span class="tbadge">Listening</span>',{k:'O‘yin',w:'GAMES',c1:'#2B1A5E',c2:'#FF8A3D',art:'dots'})}
+      <div class="tbody"><b>Detective Passport</b><small>Detektiv o‘yini · Listening</small><span class="tgo">O‘ynash →</span></div></a>`;
+const gamePanelHTML=r=>`<div class="glbp" style="--gc:${r.c}"><div class="glbp-h"><span class="glbp-e" aria-hidden="true">${r.e}</span><div><h2>Games</h2>
+    <small>1 ta o‘yin</small></div><button class="glbp-x" data-gx aria-label="Yopish">×</button></div>
+    <div class="tgrid">${gameCardHTML()}</div></div>`;
+/*}GAMES*/
 function globeRegions(p){const done=doneSet(p.res);
   return ['listening','reading'].map(k=>{const ts=TESTS.filter(x=>x.k===k),d=ts.filter(x=>done.has(x.id)).length;
     return {k,l:SK[k],ts,e:GREG[k][0],c:GREG[k][1],d,n:ts.length,open:d<ts.length}})}
 function globeHTML(p){
   const R=globeRegions(p);ui.greg=R;
   return `<section class="glb" aria-label="Bilim sayyorasi">
-    <div class="glbh"><div><h2>🌍 Bilim sayyorasi</h2><small>Bo‘limni bosing: sayyora yaqinlashadi va testlar ochiladi</small></div>${viewTog('globe')}</div>
-    <div class="glbc"><canvas id="glbCv" role="img" aria-label="Bo‘limlar sayyorasi: ${R.map(r=>esc(r.l)).join(', ')}"></canvas>
-      <button class="glbback" id="glbBack" hidden>← Butun sayyora</button>
+    <div class="glbh"><div><h2>🌍 Bilim sayyorasi 2.0</h2><small>Bo‘limni bosing: sayyora yaqinlashadi va testlar ochiladi</small></div>${viewTog('globe')}</div>
+    <div class="glb-layout"><div class="glb-stage"><div class="glbc"><canvas id="glbCv" tabindex="0" role="img" aria-label="Bo‘limlar sayyorasi. Strelkalar bilan aylantiring, + yoki − bilan masofani o‘zgartiring. Bo‘limni pastdagi tugmalar orqali oching."></canvas>
+      <button class="glbback" id="glbBack">↺ Butun sayyora</button>
       <div class="glbz"><button data-gz="1" aria-label="Yaqinlashtirish">+</button><button data-gz="-1" aria-label="Uzoqlashtirish">−</button></div>
       <span class="glbhint" aria-hidden="true">👆 Har tomonga aylantiring, belgini bosing</span></div>
-    <div class="glbchips">${R.map((r,i)=>`<button class="glbchip" data-gi="${i}" style="--gc:${r.c}" aria-pressed="false"><i aria-hidden="true">${r.e}</i>${esc(r.l)}<small>${r.d}/${r.n}</small></button>`).join('')}</div>
-  </section><div id="glbPanel"></div>`}
+    <div id="glbPanel"></div></div><nav class="glb-nav" aria-labelledby="glbNavTitle"><h3 id="glbNavTitle">Bo‘limlar</h3><div class="glbchips">${R.map((r,i)=>`<button class="glbchip" data-gi="${i}" style="--gc:${r.c}" aria-pressed="false"><i aria-hidden="true">${r.e}</i>${esc(r.l)}<small>${r.d}/${r.n}</small></button>`).join('')}</div>
+  </nav></div></section>`}   /* 06.12.2026: Knowledge Planet 2.0 layout (ML dda1099): the panel opens under the globe, the places in a side list */
 function gpanelHTML(r){
   return `<div class="glbp" style="--gc:${r.c}"><div class="glbp-h"><span class="glbp-e" aria-hidden="true">${r.e}</span><div><h2>${esc(r.l)}</h2>
     <small>${r.ts.length} ta test · ${r.d}/${r.n} ishlangan</small></div><button class="glbp-x" data-gx aria-label="Yopish">×</button></div>
@@ -622,10 +634,34 @@ function geoDots(n){   /* an even grid of dots over the land (Fibonacci sphere),
   return G.dc[n]=new Float32Array(o)}
 function globeInit(){
   const cv=$('#glbCv'),R=ui.greg||[];if(!cv||!R.length)return;
-  const ctx=cv.getContext('2d');if(!ctx)return;
   const box=cv.parentNode,panel=$('#glbPanel'),back=$('#glbBack'),RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const chips=[...box.closest('.glb').querySelectorAll('.glbchip')];
+  let closeRegion=()=>showRegion(-1);
+  function showRegion(i){
+    const region=R[i];
+    ui.gsec=region?.k??null;
+    chips.forEach((chip,index)=>{
+      chip.classList.toggle('on',index===i);
+      chip.setAttribute('aria-pressed',index===i);
+    });
+    panel.innerHTML=region?gpanelHTML(region):'';
+    if(region){
+      panel.querySelector('[data-gx]').onclick=()=>{sfx('tap');closeRegion();chips[i].focus()};
+    }
+  }
+  const ctx=cv.getContext('2d');
+  if(!ctx||typeof Path2D!=='function'){
+    box.hidden=true;
+    const reset=()=>showRegion(-1);
+    chips.forEach((chip,i)=>chip.onclick=()=>{
+      if(ui.gsec===R[i].k)reset();
+      else showRegion(i);
+    });
+    showRegion(R.findIndex(r=>r.k===ui.gsec));
+    return;
+  }
   const rad=Math.PI/180,TAU=Math.PI*2;
-  const TAN=.5,DH=3.6,DSEL=2.45,DMIN=2.05,DMAX=5,GR=1.25,HM=1.13,AUTO=.0001;
+  const TAN=.5,DH=3.15,DSEL=2.45,DMIN=2.05,DMAX=5,GR=1.25,HM=1.13,AUTO=.0001;
   /* quaternion helpers: the globe's turn is one quaternion, so it can spin in any direction without locking */
   const qm=(a,b)=>[a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3],a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2],a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1],a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0]];
   const qa=(x,y,z,g)=>{const s=Math.sin(g/2);return[Math.cos(g/2),x*s,y*s,z*s]};
@@ -637,11 +673,12 @@ function globeInit(){
   const G=geoData();
   /* the places stand on real land: Listening in Tashkent, Reading in Britain */
   const ANC=[[69.3,41.3],[-1.3,52.4]];
-  const C=R.map((r,i)=>{const a=ANC[i%ANC.length],lo=a[0]*rad,la=a[1]*rad;return{lo,la,v:[Math.cos(la)*Math.sin(lo),Math.sin(la),Math.cos(la)*Math.cos(lo)]}});
+  const C=R.map((r,i)=>{const a=r.at||ANC[i%ANC.length],lo=a[0]*rad,la=a[1]*rad;return{lo,la,v:[Math.cos(la)*Math.sin(lo),Math.sin(la),Math.cos(la)*Math.cos(lo)]}});
   let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
   const STARS=Array.from({length:300},()=>{const z=rnd()*2-1,t=rnd()*TAU,r=Math.sqrt(1-z*z);return[r*Math.cos(t),z,r*Math.sin(t),rnd()*TAU,.6+rnd()*.9]});
   const NDOT=22000;   /* dots over the whole sphere; the land keeps about 29% of them */
-  const S={q:qm(qa(1,0,0,.38),qa(0,1,0,-55*rad)),w:[0,0,0],sp:0,D:DH,Dt:DH,sel:-1,tw:null,drag:null,pinch:null,hover:false,vis:true,
+  const homeQ=qm(qa(1,0,0,.38),qa(0,1,0,-55*rad));
+  const S={q:homeQ,w:[0,0,0],sp:0,D:DH,Dt:DH,sel:-1,tw:null,drag:null,pinch:null,hover:false,vis:true,
     hit:[],time:0,pf:[],warm:20,lq:0,rel:0};
   const DPRQ=[2,1.5,1];
   let W=0,H=0,dpr=1,last=performance.now(),M=qmat(S.q);
@@ -674,13 +711,13 @@ function globeInit(){
     const orbits=front=>{const fa=1-.75*zp;ctx.lineCap='round';
       for(const[r0,tl,a0,dr]of ORB){const ph=a0+(RM?0:S.time*.00003*dr),cp=Math.cos(ph),sp=Math.sin(ph),ct=Math.cos(tl),st=Math.sin(tl),r=r0*GR;
         const at=th=>{const x=Math.cos(th)*r,z0=Math.sin(th)*r,z1=z0*ct;return[x*cp+z1*sp,-z0*st,-x*sp+z1*cp]};
-        ctx.strokeStyle='#3DF5C4';ctx.lineWidth=1;ctx.globalAlpha=fa*.26;ctx.beginPath();
+        ctx.strokeStyle='#BB9CFF';ctx.lineWidth=1;ctx.globalAlpha=fa*.26;ctx.beginPath();
         let p=at(0),ps=pj(p);
         for(let n=1;n<=96;n++){const q=at(n/96*TAU),s=pj(q);if((p[2]+q[2]<0)!==front){ctx.moveTo(ps[0],ps[1]);ctx.lineTo(s[0],s[1])}p=q;ps=s}
         ctx.stroke();
         if(!RM){const h=a0*3+S.time*.00055*dr;ctx.lineWidth=2;
           for(let n=0;n<18;n++){const q0=at(h-dr*n*.035),q1=at(h-dr*(n+1)*.035);if((q0[2]+q1[2]<0)===front)continue;const s0=pj(q0),s1=pj(q1);
-            ctx.globalAlpha=fa*(1-n/18)*.9;ctx.strokeStyle=n<3?'#E6FFF8':'#3DF5C4';ctx.beginPath();ctx.moveTo(s0[0],s0[1]);ctx.lineTo(s1[0],s1[1]);ctx.stroke()}}}
+            ctx.globalAlpha=fa*(1-n/18)*.9;ctx.strokeStyle=n<3?'#E6FFF8':'#BB9CFF';ctx.beginPath();ctx.moveTo(s0[0],s0[1]);ctx.lineTo(s1[0],s1[1]);ctx.stroke()}}}
       ctx.globalAlpha=1};
     ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
     /* stars far away: they turn with the globe, hidden behind it */
@@ -689,18 +726,18 @@ function globeInit(){
       if(x<0||y<0||x>W||y>H||Math.hypot(x-cx,y-cy)<Rs*1.04)continue;ctx.globalAlpha=RM?.35:.12+.3*Math.abs(Math.sin(t/1700+s[3]));ctx.fillRect(x,y,s[4],s[4])}
     ctx.globalAlpha=1;
     /* the hologram: a glass globe, the land as a fine grid of light, glowing coasts, light orbits; the far side shows faintly through */
-    glow(Rs*.9,Rs*1.4,[[0,'rgba(40,230,180,.22)'],[1,'rgba(40,230,180,0)']]);
+    glow(Rs*.9,Rs*1.4,[[0,'rgba(164,112,245,.22)'],[1,'rgba(164,112,245,0)']]);
     orbits(false);
     const bd=proj(geoDots(lo?Math.round(NDOT*.6):NDOT),'d'),bc=proj(G.coast.p,'c');
-    dots(bd,false,1.1*sc,'#3DF5C4',.1,.1);
-    path(G.coast,bc,false);ctx.strokeStyle='rgba(61,245,196,.16)';ctx.lineWidth=1;ctx.stroke();
-    glow(0,Rs,[[0,'rgba(4,34,38,.55)'],[.75,'rgba(6,52,56,.62)'],[1,'rgba(20,110,100,.72)']]);
-    glow(Rs*.7,Rs,[[0,'rgba(61,245,196,0)'],[1,'rgba(61,245,196,.3)']]);
-    dots(bd,true,1.5*sc,'#3DF5C4',.3,.95);
+    dots(bd,false,1.1*sc,'#BB9CFF',.1,.1);
+    path(G.coast,bc,false);ctx.strokeStyle='rgba(180,142,255,.16)';ctx.lineWidth=1;ctx.stroke();
+    glow(0,Rs,[[0,'rgba(25,13,72,.98)'],[.75,'rgba(53,34,108,.96)'],[1,'rgba(99,69,164,.98)']]);
+    glow(Rs*.7,Rs,[[0,'rgba(180,142,255,0)'],[1,'rgba(180,142,255,.3)']]);
+    dots(bd,true,1.5*sc,'#BB9CFF',.3,.95);
     path(G.coast,bc,true);ctx.globalCompositeOperation='lighter';
-    if(!lo){ctx.strokeStyle='rgba(61,245,196,.28)';ctx.lineWidth=3.2;ctx.stroke()}
-    ctx.strokeStyle='rgba(185,255,233,.85)';ctx.lineWidth=1.1;ctx.stroke();ctx.globalCompositeOperation='source-over';
-    ctx.strokeStyle='rgba(120,255,220,.55)';ctx.lineWidth=1.4;disc(Rs);ctx.stroke();
+    if(!lo){ctx.strokeStyle='rgba(180,142,255,.28)';ctx.lineWidth=3.2;ctx.stroke()}
+    ctx.strokeStyle='rgba(236,219,255,.85)';ctx.lineWidth=1.1;ctx.stroke();ctx.globalCompositeOperation='source-over';
+    ctx.strokeStyle='rgba(208,175,255,.55)';ctx.lineWidth=1.4;disc(Rs);ctx.stroke();
     orbits(true);
     /* the sections: a glass badge on a thin stem above its place, back to front */
     S.hit=[];const zt=GR/D;
@@ -718,8 +755,8 @@ function globeInit(){
       ctx.globalAlpha=al;ctx.fillStyle='rgba(7,13,30,.9)';ctx.beginPath();ctx.arc(x,y,pr,0,TAU);ctx.fill();ctx.lineWidth=sel?3:2;ctx.strokeStyle=r.c;ctx.stroke();
       ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.font=Math.round(pr*1.02)+'px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';ctx.fillText(r.e,x,y+1);
       const la=sel?1:al*Math.max(0,Math.min(1,(o.fz-zt)/.25));
-      if(la>.05){const sub=r.d+'/'+r.n;ctx.font='700 13px Inter,system-ui,sans-serif';
-        const w1=ctx.measureText(r.l).width;ctx.font='600 12px Inter,system-ui,sans-serif';const w2=ctx.measureText(sub).width,w=w1+w2+26,ly=Math.min(y+pr+7,H-26);
+      if(la>.05){const sub=r.game?'':r.d+'/'+r.n;ctx.font='700 13px Inter,system-ui,sans-serif';
+        const w1=ctx.measureText(r.l).width;ctx.font='600 12px Inter,system-ui,sans-serif';const w2=ctx.measureText(sub).width,w=w1+(sub?w2+26:20),ly=Math.min(y+pr+7,H-26);
         const lx=Math.max(4,Math.min(W-4-w,x-w/2));   /* keep the whole label inside the frame */
         ctx.globalAlpha=la;ctx.fillStyle='rgba(8,13,32,.86)';pill(lx,ly,w,23,11.5);ctx.fill();
         ctx.strokeStyle=r.c;ctx.lineWidth=1.5;ctx.stroke();ctx.textAlign='left';ctx.fillStyle='#fff';ctx.font='700 13px Inter,system-ui,sans-serif';ctx.fillText(r.l,lx+10,ly+12);
@@ -755,24 +792,35 @@ function globeInit(){
     if(S.pf.length>=40){let a=0,c=0;S.pf.forEach(p=>{a+=p[0];c+=p[1]});a/=S.pf.length;c/=S.pf.length;S.pf=[];box.dataset.ms=c.toFixed(1);
       if((a>40||c>14)&&S.lq<2){S.lq++;S.warm=15;box.dataset.q='q'+S.lq;size()}}}
   const DIRF=(()=>{const l=Math.hypot(0,.2,1);return[0,.2/l,1/l]})();
-  function mark(i){document.querySelectorAll('.glbchip').forEach(b=>{const on=+b.dataset.gi===i;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
-    back.hidden=i<0;box.classList.toggle('zoomed',i>=0)}
+  let scrollTimer;
+  function mark(i){
+    clearTimeout(scrollTimer);
+    showRegion(i);
+    box.classList.toggle('zoomed',i>=0);
+  }
+  closeRegion=unpick;
   /* fly to the place: it comes to the front, north up, and the globe zooms in */
   function pick(i,anim){
     if(i===S.sel&&anim){unpick();return}
     const q1=qn(qm(qa(1,0,0,C[i].la-Math.asin(DIRF[1])),qa(0,1,0,-C[i].lo)));
     S.sel=i;ui.gsec=R[i].k;S.w=[0,0,0];S.Dt=DSEL;
     if(!anim||RM){S.q=q1;S.tw=null;S.D=DSEL}else S.tw={t0:performance.now(),d:1100,q0:S.q.slice(),q1};
-    mark(i);panel.innerHTML=gpanelHTML(R[i]);panel.querySelector('[data-gx]').onclick=()=>{sfx('tap');unpick()};
-    if(anim){sfx('open');setTimeout(()=>{if(!panel.isConnected)return;const b=panel.getBoundingClientRect();
+    mark(i);
+    if(anim){sfx('open');scrollTimer=setTimeout(()=>{if(!panel.isConnected)return;const b=panel.getBoundingClientRect();
       if(b.top>innerHeight*.8)scrollTo({top:scrollY+b.top-innerHeight*.5,behavior:RM?'auto':'smooth'})},RM?0:750)}}
-  function unpick(){S.sel=-1;ui.gsec=null;S.tw=null;S.Dt=DH;S.rel=performance.now();mark(-1);panel.innerHTML=''}
+  function unpick(){S.sel=-1;S.tw=null;S.Dt=DH;S.w=[0,0,0];S.rel=performance.now();mark(-1)}
+  function resetView(){
+    unpick();
+    S.sp=0;
+    if(RM){S.q=homeQ;S.D=DH}
+    else S.tw={t0:performance.now(),d:550,q0:S.q.slice(),q1:homeQ};
+  }
   /* pointers: one finger/mouse turns the globe in any direction (it follows the finger), two fingers pinch-zoom, a tap opens a place */
   const pts=new Map(),clampD=v=>Math.max(DMIN,Math.min(DMAX,v));
   const begin=(x,y)=>{S.drag={sx:x,sy:y,x,y,t:performance.now(),moved:false,tap:true};S.w=[0,0,0]};
-  cv.addEventListener('pointerdown',e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);try{cv.setPointerCapture(e.pointerId)}catch(_){}
+  cv.addEventListener('pointerdown',e=>{if(pts.size>=2||(e.pointerType==='mouse'&&e.button!==0))return;pts.set(e.pointerId,[e.clientX,e.clientY]);try{cv.setPointerCapture(e.pointerId)}catch(_){}
     if(pts.size===1)begin(e.clientX,e.clientY);
-    else if(pts.size===2){const[a,b]=[...pts.values()];S.pinch={d0:Math.hypot(a[0]-b[0],a[1]-b[1])||1,D0:S.Dt};if(S.drag)S.drag.tap=false;box.classList.add('used')}});
+    else if(pts.size===2){S.tw=null;const[a,b]=[...pts.values()];S.pinch={d0:Math.hypot(a[0]-b[0],a[1]-b[1])||1,D0:S.Dt};if(S.drag)S.drag.tap=false;box.classList.add('used')}});
   cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
     if(S.pinch&&pts.size>=2){const[a,b]=[...pts.values()];S.Dt=clampD(S.pinch.D0*S.pinch.d0/(Math.hypot(a[0]-b[0],a[1]-b[1])||1));return}
     const d=S.drag;if(!d)return;
@@ -792,13 +840,31 @@ function globeInit(){
     box.classList.add('used');const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;let best=null,bd=1e9;
     S.hit.forEach(h=>{const q=Math.hypot(h.x-x,h.y-y);if(q<h.r&&q<bd){bd=q;best=h}});
     if(best)pick(best.i,true);else if(S.sel>=0)unpick()};
-  cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+  cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);cv.addEventListener('lostpointercapture',end);
   cv.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')S.hover=true});
   cv.addEventListener('pointerleave',()=>{S.hover=false});
   cv.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();S.Dt=clampD(S.Dt*Math.exp(e.deltaY*.002));box.classList.add('used')},{passive:false});
-  box.querySelectorAll('[data-gz]').forEach(b=>b.onclick=()=>{sfx('tap');S.Dt=clampD(S.Dt*(b.dataset.gz==='1'?.8:1.25));box.classList.add('used')});
-  document.querySelectorAll('.glbchip').forEach(b=>b.onclick=()=>pick(+b.dataset.gi,true));
-  back.onclick=()=>{sfx('tap');unpick()};
+  function zoom(inward){
+    S.Dt=clampD(S.Dt*(inward?.8:1.25));
+    box.classList.add('used');
+  }
+  const turns={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1]};
+  cv.addEventListener('keydown',e=>{
+    if(e.ctrlKey||e.metaKey||e.altKey)return;
+    const turn=turns[e.key];
+    if(turn){
+      S.tw=null;S.w=[0,0,0];S.rel=performance.now();
+      S.q=qn(qm(qa(turn[0],turn[1],0,12*rad),S.q));
+      box.classList.add('used');
+    }else if(e.key==='+'||e.key==='=')zoom(true);
+    else if(e.key==='-')zoom(false);
+    else if(e.key==='Home')resetView();
+    else return;
+    e.preventDefault();
+  });
+  box.querySelectorAll('[data-gz]').forEach(b=>b.onclick=()=>{sfx('tap');zoom(b.dataset.gz==='1')});
+  chips.forEach((chip,i)=>chip.onclick=()=>pick(i,true));
+  back.onclick=()=>{sfx('tap');resetView()};
   box.dataset.q='q0';
   size();
   const k0=R.findIndex(r=>r.k===ui.gsec);if(k0>=0)pick(k0,false);
@@ -881,7 +947,7 @@ function skTileHTML(p,k){const R=p.res.filter(r=>skOf(r.test)===k).sort((a,b)=>(
   return `<a class="dsk-t" href="#/me/tahlil/${k}" style="--sc:${SKC[k]}"><span class="dsi" aria-hidden="true">${SKI[k]}</span><b class="dsk-n">${SK[k]}</b>
     <strong>${band1(l.band)}<small> band</small></strong><span class="dsk-s">oxirgi natija · ${R.length} ta natija</span><span class="dsk-bar" aria-hidden="true"><i style="width:${Math.max(4,Math.min(100,Math.round(+l.band/9*100)))}%"></i></span>
     ${tr!=null?`<span class="dsk-tr ${tr>0?'up':tr<0?'dn':''}">${tr>0?'▲ +'+tr.toFixed(1):tr<0?'▼ '+tr.toFixed(1):'= 0'} <small>oldingi natijadan</small></span>`:''}</a>`}
-const skillsHTML=p=>`<section class="dsk" aria-label="Ko‘nikmalarim"><div class="dsk-h"><h2>Ko‘nikmalarim</h2><a href="#/me/tahlil">Batafsil tahlil <span aria-hidden="true">→</span></a></div><div class="dsk-g">${skTileHTML(p,'listening')}${skTileHTML(p,'reading')}</div></section>`;
+const skillsHTML=p=>`<section class="dsk" aria-label="Ko‘nikmalarim"><div class="dsk-h"><h2>Ko‘nikmalarim</h2></div><div class="dsk-g">${skTileHTML(p,'listening')}${skTileHTML(p,'reading')}</div></section>`;
 
 /* the list view ("Ro‘yxat"): every test, by skill */
 function listHTML(p){const done=doneSet(p.res);
@@ -895,7 +961,8 @@ const extrasHTML=()=>`<div class="ie-duo">
     <div class="ie-tlinks"><a href="https://t.me/teachertx" target="_blank" rel="noopener">Telegram’da yozish</a><a href="tel:+998507178400">Qo‘ng‘iroq</a></div></div></div>
 </div>`;
 
-function homeHTML(p){return heroHTML(p)+nextHTML(p)+xatoCard(p)+weekHTML(p)+skillsHTML(p)+(homeView()==='list'?listHTML(p):globeHTML(p))+extrasHTML()}
+/* 06.12.2026 (Multi-Level §62): Xatolarim, Bu hafta and Ko‘nikmalarim live on Tahlil; the home page keeps the hero, the next step and the tests */
+function homeHTML(p){return heroHTML(p)+nextHTML(p)+(homeView()==='list'?listHTML(p):globeHTML(p))+extrasHTML()}
 function homeBind(){ringAnim();fitCov();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitCov);
   document.querySelectorAll('#view [data-hv]').forEach(b=>b.onclick=()=>{if(b.classList.contains('on'))return;sfx('tap');store(ST+'hv:'+S.uid,b.dataset.hv);ui.meHtml=null;drawMe()});
   if(homeView()==='globe')globeInit()}
@@ -968,21 +1035,26 @@ function lgLast(R,w){const L=R.filter(r=>r.l>0).sort((a,b)=>b.l-a.l||String(a.n)
     ${mw?`<p class="lglast-me">🎉 Tabriklaymiz! O‘tgan hafta ${mw.lp}-o‘rinni egalladingiz.</p>`:''}</section>`}
 function lgList(R,k){const wk=k==='w';
   return `<div class="card lglist lg2"><div class="lg2-h"><b>Barcha ishtirokchilar</b><small>${R.length} kishi</small></div>${R.map((r,i)=>`<div class="lgr${r.me?' me':''}" style="--i:${Math.min(i,24)}"><span class="lgn${r.p&&r.p<=3&&r.v>0?' m'+r.p:''}">${r.p||'–'}</span>${avHTML(r.n,'sm')}<span class="lgw"><b>${esc(r.n)}${r.me?' <em>Siz</em>':''}</b></span><span class="lgt">${wk&&r.v?'+':''}${r.v}<small> km</small></span></div>`).join('')||'<div class="empty">Hali hech kim yugurmagan.</div>'}</div>`}
-/* the km rules: the same as km.ts on the server (spec: km rules) */
-const kmRulesHTML=()=>`<div class="card xprule" id="kmRules"><b>Kilometrlar qanday yig‘iladi</b>
-  <p>Har bir <b>to‘g‘ri javob — 1 km</b>. Bir test ko‘pi bilan 40 km beradi.</p>
-  <p>Har bir testning faqat <b>birinchi urinishi</b> hisoblanadi. Qayta ishlash — mashq uchun, u kilometrlarni o‘zgartirmaydi. Masalan, birinchi urinishda 31 ta to‘g‘ri → 31 km; shu testni qayta ishlab 38 ta to‘g‘ri topsangiz ham 31 km qoladi.</p>
-  <p>Birinchi urinishda <b>kamida 20 ta savolga</b> javob berilgan bo‘lishi kerak, aks holda bu test uchun km berilmaydi.</p>
-  <p><b>Hafta poygasi</b> har dushanba (Toshkent vaqti bilan 00:00) yangidan boshlanadi: unda shu haftada ishlangan birinchi urinishlar kilometri hisoblanadi. <b>Umumiy marafon</b> — boshidan beri yig‘ilgan kilometrlar.</p>
-  <p class="muted">Reytingda boshqa o‘quvchilar faqat ism va familiyaning birinchi harfi bilan ko‘rinadi (masalan, “Aziza T.”).</p></div>`;
+/* the km rules: the same as km.ts on the server (spec: km rules). 06.12.2026 (Multi-Level §62): a bar on Reyting opens them in a pop-up */
+const rulesBar=()=>`<button type="button" class="card dxato lgrb" id="lgRules"><span class="dx-ic" aria-hidden="true">📋</span><span class="dx-t"><b>Reyting qoidalari</b><small>Kilometrlar qanday yig‘iladi — qisqa qilib</small></span><span class="dx-go"><span>Ochish</span><i aria-hidden="true">→</i></span></button>`;
+function rulesPop(){const L=[
+    ['✅','Har bir <b>to‘g‘ri javob — 1 km</b>. Bir test ko‘pi bilan 40 km beradi.'],
+    ['1️⃣','Har bir testning faqat <b>birinchi urinishi</b> hisoblanadi.'],
+    ['🔁','Qayta ishlash — mashq uchun: km o‘zgarmaydi. Masalan, birinchi urinishda 31 ta to‘g‘ri → 31 km; qayta ishlab 38 ta topsangiz ham 31 km qoladi.'],
+    ['⏳','Birinchi urinishda <b>kamida 20 ta savolga</b> javob berilgan bo‘lishi kerak, aks holda bu test uchun km berilmaydi.'],
+    ['🏁','<b>Hafta poygasi</b> har dushanba (Toshkent vaqti bilan 00:00) yangidan boshlanadi. <b>Umumiy marafon</b> — boshidan beri yig‘ilgan kilometrlar.']];
+  modal(`<h3 class="rp-h">📋 Reyting qoidalari</h3><ul class="rp-l">${L.map(([i,t])=>`<li><span aria-hidden="true">${i}</span><p>${t}</p></li>`).join('')}</ul>
+    <p class="muted rp-n">Reytingda boshqa o‘quvchilar faqat ism va familiyaning birinchi harfi bilan ko‘rinadi (masalan, “Aziza T.”).</p>`,[{t:'Tushunarli',cls:'red'}]);
+  const bg=[...document.querySelectorAll('.modal-bg')].pop();if(bg)bg.classList.add('mblur','mtall','mrules')}
 function ligaHTML(p){
   if(!p.board)return `<h1 class="pgh">Reyting</h1><div class="card sec"><p class="muted">Reyting hozir yuklanmadi. Birozdan so‘ng qayta urinib ko‘ring.</p></div>`;
   const w=lgWeek(p),k=w&&store(ST+'lgv:'+S.uid)!=='t'?'w':'t',R=lgRank(lgRows(p),k);
   const tabs=w?`<div class="seg lgseg" role="tablist" aria-label="Reyting davri">${[['w','Bu hafta'],['t','Umumiy']].map(([v,l])=>`<button type="button" role="tab" data-lgv="${v}" class="${k===v?'on':''}" aria-selected="${k===v}">${l}</button>`).join('')}</div>`:'';
   return `<h1 class="pgh">Reyting</h1>
   <p class="muted lgsub">EDUNEST IELTS o‘quvchilari. Kilometrlar faqat to‘g‘ri javoblar uchun beriladi.${w?' Har dushanba yangi haftalik poyga boshlanadi.':''}</p>
-  ${lgTrack(R,k,w,tabs)}${lgMe(R,k,p,w)}${k==='w'?lgLast(R,w):''}${lgList(R,k)}${kmRulesHTML()}`}
-function ligaBind(){document.querySelectorAll('#view [data-lgv]').forEach(b=>b.onclick=()=>{if(b.classList.contains('on'))return;sfx('tap');store(ST+'lgv:'+S.uid,b.dataset.lgv);ui.meHtml=null;drawMe()});
+  ${rulesBar()}${lgTrack(R,k,w,tabs)}${lgMe(R,k,p,w)}${k==='w'?lgLast(R,w):''}${lgList(R,k)}`}
+function ligaBind(){const lrb=$('#lgRules');if(lrb)lrb.onclick=()=>{sfx('open');rulesPop()};
+  document.querySelectorAll('#view [data-lgv]').forEach(b=>b.onclick=()=>{if(b.classList.contains('on'))return;sfx('tap');store(ST+'lgv:'+S.uid,b.dataset.lgv);ui.meHtml=null;drawMe()});
   lgRun()}
 VIEWS.liga={html:ligaHTML,bind:ligaBind};
 
@@ -1052,12 +1124,12 @@ function tlSkill(k,p){const R=skRes(p,k),L=TESTS.filter(x=>x.k===k),done=L.filte
   const pts=R.filter(r=>okT(r.at)).map(r=>({l:dmT(r.at),v:+r.band||0,t:'Band '+band1(r.band)+' · '+(+r.raw||0)+'/'+QN(r.test)}));
   if(pts.length>1)h+=`<div class="cwrap" style="--cc:${SKC[k]}">${lineChart(pts,bandC(pts,SK[k]+' natijalari'))}</div>`;
   return wrap(h+partsHTML(k,partAvg(k,R),p.v2))}
-function tahlilHTML(p){return `<h1 class="pgh">Tahlil</h1><p class="muted lgsub">Barcha raqamlar faqat sizning natijalaringizdan hisoblanadi.</p>${xatoCard(p)}
+function tahlilHTML(p){return `<h1 class="pgh">Tahlil</h1><p class="muted lgsub">Barcha raqamlar faqat sizning natijalaringizdan hisoblanadi.</p>${xatoCard(p)}${weekHTML(p)}${skillsHTML(p)}
   <nav class="tl-nav" aria-label="Ko‘nikmalar">${Object.keys(SK).map(k=>`<a href="#/me/tahlil/${k}" data-k="${k}" style="--sc:${SKC[k]}"><span class="dsi" aria-hidden="true">${SKI[k]}</span>${SK[k]}</a>`).join('')}</nav>
   ${tlSkill('listening',p)}${tlSkill('reading',p)}`}
 function tlGo(k){const el=$('#tl-'+k);if(el)setTimeout(()=>el.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}),60)}
 /* #/me/tahlil/<skill> opens at that skill; its button again (the same address: no hashchange) scrolls there too */
-function bindTahlil(){if(SK[ui.sub])tlGo(ui.sub);
+function bindTahlil(){ringAnim();if(SK[ui.sub])tlGo(ui.sub);
   document.querySelectorAll('#view .tl-nav a').forEach(a=>a.onclick=e=>{if(location.hash==='#/me/tahlil/'+a.dataset.k){e.preventDefault();tlGo(a.dataset.k)}})}
 VIEWS.tahlil={html:tahlilHTML,bind:bindTahlil};
 
@@ -1284,7 +1356,7 @@ function tdraw(q){
     <input class="ie-search" id="tq" type="search" placeholder="Ism, @username yoki telefon bo‘yicha qidirish" value="${esc(q)}" aria-label="Qidirish">
     ${f.length?`<div class="ie-table" role="table"><div class="ie-tr ie-trh" role="row"><span>Ism</span><span>Telegram</span><span>Telefon</span><span>Listening</span><span>Reading</span><span>km</span><span>Bu hafta</span><span>Qo‘shilgan</span><span>Oxirgi kirish</span></div>
     ${f.map(u=>`<div class="ie-tr" role="row"><span class="nm"><a class="ie-nmb" href="#/teacher/u/${encodeURIComponent(u.uid)}" title="O‘quvchi sahifasi">${esc(u.name)}${(u.results||[]).length?` <em>${u.results.length}</em>`:''}</a></span><span>${tgLink(u)}</span>
-      <span>${telLink(u)}</span><span>${bandOf(u,'listening')}</span><span>${bandOf(u,'reading')}</span><span class="km" data-l="Jami km:">${kmc(u,'T')}</span><span class="kw" data-l="Bu hafta km:">${kmc(u,'w')}</span><span>${dt(u.joined)}</span><span>${dt(u.seen)}</span></div>`).join('')}</div>`
+      <span>${telLink(u)}</span><span class="dl" data-l="Listening:">${bandOf(u,'listening')}</span><span class="dl" data-l="Reading:">${bandOf(u,'reading')}</span><span class="km" data-l="Jami km:">${kmc(u,'T')}</span><span class="kw" data-l="Bu hafta km:">${kmc(u,'w')}</span><span class="dl" data-l="Qo‘shilgan:">${dt(u.joined)}</span><span class="dl" data-l="Oxirgi kirish:">${dt(u.seen)}</span></div>`).join('')}</div>`
     :`<div class="ie-empty"><b>${q?'Hech kim topilmadi':'Hali hech kim ro‘yxatdan o‘tmagan'}</b><p>${q?'Boshqa so‘z bilan qidirib ko‘ring.':'Sayt havolasini ulashing: foydalanuvchilar Telegram orqali kirgach, shu yerda paydo bo‘ladi.'}</p></div>`}</div>`;
   const tq=$('#tq');tq.oninput=()=>{const v=tq.value,pos=tq.selectionStart;tdraw(v);const n=$('#tq');n.focus();n.setSelectionRange(pos,pos)};
   $('#tout').onclick=()=>{ss.set('tk',null);location.hash='#/'};

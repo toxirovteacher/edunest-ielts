@@ -38,6 +38,7 @@ button,input,select{font:inherit;color:inherit}
 .top .brand img{width:30px;height:30px}.top .brand span{font-size:15px}
 .who{font-size:13.5px;color:var(--slate);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:22vw}
 .timer{margin:0 auto;display:flex;align-items:center;gap:8px;height:38px;padding:0 14px;border-radius:10px;background:var(--mist);font-weight:800;font-variant-numeric:tabular-nums;font-size:17px}
+.x2-tm{margin:6px 0 0;text-align:center;font-size:14px;color:var(--ink2,#555)}
 .timer.warn{background:var(--badbg);color:var(--bad)}
 .tools{display:flex;gap:6px;align-items:center}
 .ib{width:40px;height:40px;border-radius:10px;border:1.5px solid var(--line);background:var(--paper);display:grid;place-items:center;cursor:pointer}

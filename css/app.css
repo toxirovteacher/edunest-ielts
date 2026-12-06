@@ -2352,8 +2352,35 @@ span.pfav{cursor:default}
 .ie-xl{--slate:var(--mute);--bad:var(--red);--badbg:var(--red-l);--ok:var(--green);--okbg:var(--green-l);display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}
 .ie-note{margin:0 0 10px;padding:8px 12px;border-radius:12px;background:#FFF4D6;font-size:13.5px;font-weight:600}
 @media(max-width:900px){.ie-tr{grid-template-columns:1fr 1fr}
-  .ie-tr [data-l]::before{content:attr(data-l) ' ';color:var(--slate);font-size:12.5px;font-weight:600}}
+  .ie-tr [data-l]::before{content:attr(data-l) ' ';color:var(--slate);font-size:12.5px;font-weight:600}
+  .ie-tr .dl::before{display:block}}   /* 06.12.2026: the bands and dates labelled on a phone, the label above */
 @media(max-width:520px){.ie-xl{grid-template-columns:1fr}}
+
+/* 06.12.2026 (Multi-Level §62): the Reyting rules bar and its blurred pop-up */
+.lgrb{width:100%;text-align:left;font:inherit;cursor:pointer;margin:0 0 14px}.lgrb .dx-ic{background:#2F6BFF;font-size:24px}.lgrb:hover{border-color:#2F6BFF}
+.modal-bg.mtall{overflow-y:auto;overscroll-behavior:contain;align-items:flex-start}.modal-bg.mtall>.modal{margin:auto}
+.modal-bg.mblur{background:rgba(20,27,45,.38);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px)}
+.mrules .modal{max-width:460px}.rp-h{margin:0 0 14px;font:800 20px/1.25 Onest,sans-serif;color:var(--head)}
+.rp-l{list-style:none;margin:0;padding:0;display:grid;gap:11px}.rp-l li{display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:start}
+.rp-l li span{font-size:19px;line-height:1.35}.rp-l li p{margin:0;font-size:15px;line-height:1.45}.rp-n{margin:14px 0 0;font-size:13.5px}
+/* Knowledge Planet 2.0 on IELTS (06.12.2026): Multi-Level's platform/planet2.css (his ChatGPT redesign dda1099, ML §45) as it is, plus its two
+   focus lines from ML plat.css (IELTS keeps its own 21.11 plat.css). Loaded last, as on Multi-Level. */
+.glb :focus-visible{outline:2px solid #F5B700;outline-offset:3px}
+.glbc #glbCv:focus-visible{outline-offset:-3px;border-radius:12px}
+/* Knowledge Planet 2.0 */
+.glb{padding:clamp(16px,3vw,28px);background:#19122e;border:1px solid #594476}
+.glbh{margin-bottom:18px}.glbh h2{font-size:clamp(26px,4vw,38px);letter-spacing:-.04em}
+.glb-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,.4fr);gap:16px;align-items:start}
+.glb-stage{min-width:0}
+.glbc{height:clamp(340px,57vw,580px);margin:0;overflow:hidden;border:1px solid #594476;border-radius:22px;background:radial-gradient(ellipse at 50% 45%,#38265c,#100c1e 72%)}
+.glb-nav{padding:14px;border:1px solid #594476;border-radius:20px;background:#251a3a}
+.glb-nav h3{margin:0 0 12px;color:#f1eaff;font-size:17px}
+.glbchips{display:grid;gap:7px;overflow:visible;padding:0}
+.glbchip{width:100%;min-height:43px;border-radius:10px;text-align:left;background:#302347;border-color:#58476d}
+.glbchip small{margin-left:auto}
+.glb-stage .glbp{color:var(--ink);padding:16px;border-radius:16px;background:var(--card)}
+.glb-stage .glbp-h h2{color:var(--head)}
+@media(max-width:620px){.glb-layout{grid-template-columns:1fr}.glbchips{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}.glbc{height:clamp(300px,85vw,420px)}}
 
 .ie-bands .lp-fill{width:66.66%}.ie-bands .lp-dot{left:66.66%}@keyframes lpDot{from{left:0}to{left:66.66%}}
 .lp-plate a.hx-cred{display:block;margin:2px 0 0;padding:0;background:none;border:0;border-radius:0;box-shadow:none;font-size:13px;font-weight:600;color:#475069!important;text-decoration:underline;text-decoration-color:#C3CAD7;text-underline-offset:3px}.lp-plate a.hx-cred:hover{text-decoration-color:currentColor}
