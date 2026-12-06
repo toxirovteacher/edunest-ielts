@@ -2363,6 +2363,19 @@ span.pfav{cursor:default}
 .mrules .modal{max-width:460px}.rp-h{margin:0 0 14px;font:800 20px/1.25 Onest,sans-serif;color:var(--head)}
 .rp-l{list-style:none;margin:0;padding:0;display:grid;gap:11px}.rp-l li{display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:start}
 .rp-l li span{font-size:19px;line-height:1.35}.rp-l li p{margin:0;font-size:15px;line-height:1.45}.rp-n{margin:14px 0 0;font-size:13.5px}
+.iesp{margin:30px 0 0}.iesp .dx-ic{background:#7C3AED;font-size:24px}.iesp:hover{border-color:#7C3AED}.iesp .dx-go{color:#7C3AED}.iesp-b{font-style:normal;font:800 12.5px Onest,sans-serif;background:#F1EAFF;color:#5B21B6;padding:5px 10px;border-radius:999px}
+@media(max-width:520px){.iesp .dx-go .iesp-b{display:none}}
+.ai-st{font:800 13px Onest,sans-serif;padding:6px 12px;border-radius:999px;background:#FDECEC;color:#B42318}.ai-st.on{background:#E7F7EE;color:#067647}
+.ai-msg{margin:12px 0 0;padding:10px 14px;border-radius:12px;font-weight:600;font-size:14.5px}.ai-msg.ok{background:#E7F7EE;color:#067647}.ai-msg.er{background:#FDECEC;color:#B42318}
+.ai-grid{display:grid;grid-template-columns:1.3fr 1fr 1.3fr;gap:16px;margin:18px 0 6px;align-items:start}.ai-grid .ie-tcard{margin:0}
+.ai-p{font-size:13.5px;margin:0 0 12px;line-height:1.45}
+.ai-in{width:100%;box-sizing:border-box;min-height:46px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;font:inherit;font-size:15px;margin:0 0 10px}
+.ai-sw{display:flex;gap:10px;align-items:center;font-weight:700;margin:0 0 10px;cursor:pointer}.ai-sw input{width:20px;height:20px;accent-color:#067647}
+.ai-lims{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 12px}.ai-lims label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700;color:var(--slate)}
+.ai-lims input{width:100%;box-sizing:border-box;min-height:42px;border:1.5px solid var(--line);border-radius:10px;padding:0 8px;font:inherit;font-size:16px;color:var(--ink,#111)}
+.ai-tbl .ie-tr{grid-template-columns:1.6fr 1.2fr .7fr 1.1fr}
+.ai-mk{font-style:normal;font-size:12px;font-weight:800;background:#F1EAFF;color:#5B21B6;padding:2px 8px;border-radius:999px;margin-left:4px}
+@media(max-width:900px){.ai-grid{grid-template-columns:1fr}.ai-tbl .ie-tr{grid-template-columns:1fr 1fr}}
 /* Knowledge Planet 2.0 on IELTS (06.12.2026): Multi-Level's platform/planet2.css (his ChatGPT redesign dda1099, ML §45) as it is, plus its two
    focus lines from ML plat.css (IELTS keeps its own 21.11 plat.css). Loaded last, as on Multi-Level. */
 .glb :focus-visible{outline:2px solid #F5B700;outline-offset:3px}

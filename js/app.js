@@ -304,7 +304,7 @@ function route(){
   clearTimeout(ui.poll);ui.flow++;
   if(h[0]==='guide'||h[0]==='c1'){show('#guide');document.title='Listening qo‘llanmasi · A\'zamjon Toxirov · EDUNEST IELTS';return}
   document.title='EDUNEST IELTS · A\'zamjon Toxirov';
-  if(h[0]==='teacher'){let id='';try{id=h[1]==='u'?decodeURIComponent(h[2]||''):''}catch(e){id=h[2]||''}teacher(id);return}   /* #/teacher, #/teacher/u/<uid> */
+  if(h[0]==='teacher'){let id='';try{id=h[1]==='u'?decodeURIComponent(h[2]||''):''}catch(e){id=h[2]||''}teacher(id,h[1]==='ai');return}   /* #/teacher, #/teacher/u/<uid>, #/teacher/ai */
   if(h[0]==='login'){S?location.replace('#/me'):login();return}
   if(h[0]==='me'){S?me(h):location.replace('#/login');return}
   if(S&&!h[0]){location.replace('#/me');return}
@@ -954,6 +954,9 @@ function listHTML(p){const done=doneSet(p.res);
   return `<div class="vtogrow"><h2 class="sech">Barcha testlar</h2>${viewTog('list')}</div>`+['listening','reading'].map(k=>{const g=TESTS.filter(x=>x.k===k),d=g.filter(x=>done.has(x.id)).length;
     return `<section class="ie-skill"><div class="ie-sh"><h2 class="ie-h2">${SK[k]}</h2><span>${d} / ${g.length} ishlangan</span></div><div class="ie-lib">${g.map(x=>tileHTML(x,p.res)).join('')}</div></section>`}).join('')}
 
+/* 06.12.2026: Speaking AI (session 8's page speaking.html; his "Yes, connect it" typed in session 5) */
+const speakHTML=()=>`<a class="card dxato iesp" id="spCard" href="speaking.html"><span class="dx-ic" aria-hidden="true">🎙️</span><span class="dx-t"><b>Speaking AI</b><small>Gapiring — AI IELTS ekzaminatori kabi baholaydi</small></span><span class="dx-go"><em class="iesp-b">Part 1 · 2 · 3</em><i aria-hidden="true">→</i></span></a>`;
+
 /* the free guide and the teacher (as on the home before 02.12.2026) */
 const extrasHTML=()=>`<div class="ie-duo">
   <a class="ie-guidecard" href="#/guide"><img src="c1-guide.png" alt="" loading="lazy"><div><small>Bepul qo‘llanma</small><b>Listening’ni 1.5 oyda 7.5–8.0 ga chiqargan usul</b><span>O‘qish →</span></div></a>
@@ -962,7 +965,7 @@ const extrasHTML=()=>`<div class="ie-duo">
 </div>`;
 
 /* 06.12.2026 (Multi-Level §62): Xatolarim, Bu hafta and Ko‘nikmalarim live on Tahlil; the home page keeps the hero, the next step and the tests */
-function homeHTML(p){return heroHTML(p)+nextHTML(p)+(homeView()==='list'?listHTML(p):globeHTML(p))+extrasHTML()}
+function homeHTML(p){return heroHTML(p)+nextHTML(p)+(homeView()==='list'?listHTML(p):globeHTML(p))+speakHTML()+extrasHTML()}
 function homeBind(){ringAnim();fitCov();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitCov);
   document.querySelectorAll('#view [data-hv]').forEach(b=>b.onclick=()=>{if(b.classList.contains('on'))return;sfx('tap');store(ST+'hv:'+S.uid,b.dataset.hv);ui.meHtml=null;drawMe()});
   if(homeView()==='globe')globeInit()}
@@ -1322,14 +1325,15 @@ VIEWS.xato={html:xatoHTML,bind:bindXato,back:'#/me',backLabel:'Orqaga'};
    "hozircha". ===== */
 let TD=null,TQ='';
 const TDET={};   /* idet per student: this visit only (the answers and the IELTS key stay in memory) */
-function teacher(uid){
+function teacher(uid,ai){
   show('#app');$('#appSub').textContent='Ustoz paneli';
   const k=ss.get('tk');
   if(!k){$('#view').innerHTML=`<div class="ie-login"><div class="ie-lcard"><h1>Ustoz paneli</h1><p class="ie-muted">Ro‘yxatdan o‘tgan foydalanuvchilar va ularning kontaktlari.</p>
       <form id="tf"><label class="ie-lab" for="tp">Ustoz paroli</label><input id="tp" type="password" autocomplete="current-password" required><button class="lp-btn ie-wide" type="submit">Kirish</button></form>
       <p class="ie-err hide" id="terr">Parol noto‘g‘ri.</p><a class="ie-tlink" href="#/">← Bosh sahifa</a></div></div>`;
     $('#tf').onsubmit=async e=>{e.preventDefault();const p=$('#tp').value.trim();let j=null;try{j=await cpost({action:'tauth',key:p})}catch(x){}
-      if(j&&j.ok){ss.set('tk',p);teacher(uid)}else $('#terr').classList.remove('hide')};return}
+      if(j&&j.ok){ss.set('tk',p);teacher(uid,ai)}else $('#terr').classList.remove('hide')};return}
+  if(ai){tAI();return}   /* #/teacher/ai: the Speaking AI box (06.12.2026) */
   if(uid&&TD){tStudent(uid);return}   /* a student's page uses the list the table loaded; the table itself always loads it fresh */
   $('#view').innerHTML='<div class="ie-wrap"><div class="ie-wait"><span class="ie-spin"></span>Yuklanmoqda…</div></div>';
   const flow=ui.flow;
@@ -1351,7 +1355,7 @@ function tdraw(q){
   TQ=q;const now=Date.now(),day=864e5,U=TD;
   const kp=[['Jami foydalanuvchi',U.length],['Bugun qo‘shilgan',U.filter(u=>now-u.joined<day).length],['So‘nggi 7 kunda',U.filter(u=>now-u.joined<7*day).length],['Test ishlaganlar',U.filter(u=>(u.results||[]).length).length]];
   const f=q?U.filter(u=>(u.name+' '+u.tgu+' '+u.phone).toLowerCase().includes(q.toLowerCase())):U;
-  $('#view').innerHTML=`<div class="ie-wrap ie-tw"><div class="ie-thead"><h1>Foydalanuvchilar</h1><div class="ie-tact"><button class="lp-btn lp-btn-sm lp-btn-line" id="csv" type="button">CSV yuklab olish</button><button class="lp-btn lp-btn-sm lp-btn-line" id="tout" type="button">Chiqish</button></div></div>
+  $('#view').innerHTML=`<div class="ie-wrap ie-tw"><div class="ie-thead"><h1>Foydalanuvchilar</h1><div class="ie-tact"><a class="lp-btn lp-btn-sm lp-btn-line" id="tai" href="#/teacher/ai">🎙️ AI</a><button class="lp-btn lp-btn-sm lp-btn-line" id="csv" type="button">CSV yuklab olish</button><button class="lp-btn lp-btn-sm lp-btn-line" id="tout" type="button">Chiqish</button></div></div>
     <div class="ie-kpis">${kp.map(([l,v])=>`<div class="ie-kpi"><b>${v}</b><small>${l}</small></div>`).join('')}</div>
     <input class="ie-search" id="tq" type="search" placeholder="Ism, @username yoki telefon bo‘yicha qidirish" value="${esc(q)}" aria-label="Qidirish">
     ${f.length?`<div class="ie-table" role="table"><div class="ie-tr ie-trh" role="row"><span>Ism</span><span>Telegram</span><span>Telefon</span><span>Listening</span><span>Reading</span><span>km</span><span>Bu hafta</span><span>Qo‘shilgan</span><span>Oxirgi kirish</span></div>
@@ -1402,6 +1406,57 @@ async function tWrong(uid,at,test,box){
     if(m==='wrong teacher key'){ss.set('tk',null);teacher(uid);return}
     box.dataset.done='';
     box.innerHTML=m==='bad request'?'<p class="ie-muted">Xatolar hozircha ko‘rinmaydi: serverning yangi versiyasi kerak.</p>':'<p class="ie-err">Yuklab bo‘lmadi. Internetni tekshiring.</p>'}
+}
+/* ===== AI (06.12.2026, his "Yes, connect it" typed in session 5): IELTS Speaking AI (session 8's speaking.html, api-ielts v5 iai.ts).
+   The Gemini key is sent once as "aikey" (isetai); the server tests it with Google before it saves it and never sends it back: the page
+   only knows "set / not set". On/off, the 4 daily limits per student, and the newest 300 checks from iail (name, part, band, time;
+   the same mock id = one full mock). ===== */
+const AIP={s1:'Part 1',s2:'Part 2',s3:'Part 3'},AIL=[['s1','Part 1'],['s2','Part 2'],['s3','Part 3'],['sfull','To‘liq mock']];
+function tAI(msg){
+  const back='<a class="ie-back" href="#/teacher">← Foydalanuvchilar</a>',k=ss.get('tk'),flow=ui.flow;
+  $('#view').innerHTML=`<div class="ie-wrap ie-tw">${back}<div class="ie-wait"><span class="ie-spin"></span>Yuklanmoqda…</div></div>`;
+  cget({action:'iail',key:k}).then(j=>{if(flow!==ui.flow)return;
+    if(!j||!j.ok){if(j&&j.error==='wrong teacher key'){ss.set('tk',null);teacher('',true);return}
+      $('#view').innerHTML=`<div class="ie-wrap ie-tw">${back}<div class="ie-empty"><b>AI hozircha ulanmagan</b><p>Serverning yangi versiyasi kerak.</p></div></div>`;return}
+    tAIdraw(j,msg)})
+    .catch(()=>{if(flow===ui.flow)$('#view').innerHTML=`<div class="ie-wrap ie-tw">${back}<p class="ie-err">Yuklab bo‘lmadi. Internetni tekshiring.</p></div>`});
+}
+function tAIdraw(j,msg){
+  const A=j.ai||{},L=A.limits||{},C=j.checks||[],now=Date.now(),day=864e5,M={};let mn=0;
+  C.forEach(c=>{if(c.mock&&!M[c.mock])M[c.mock]=++mn});
+  const kp=[['Jami tekshiruv',C.length],['Oxirgi 24 soatda',C.filter(c=>now-c.at<day).length],['O‘quvchilar',new Set(C.map(c=>c.uid)).size],['To‘liq mock',mn]];
+  $('#view').innerHTML=`<div class="ie-wrap ie-tw"><a class="ie-back" href="#/teacher">← Foydalanuvchilar</a>
+    <div class="ie-thead"><h1>Speaking AI</h1><span class="ai-st ${A.on?'on':''}" id="aiSt">${A.on?'Yoqilgan':'O‘chirilgan'}</span></div>
+    ${msg?`<p class="ai-msg ${msg[0]}" id="aiMsg">${esc(msg[1])}</p>`:''}
+    <div class="ie-kpis">${kp.map(([l,v])=>`<div class="ie-kpi"><b>${v}</b><small>${l}</small></div>`).join('')}</div>
+    <div class="ai-grid">
+      <form class="ie-tcard" id="aiKeyF" autocomplete="off"><h3>Gemini kaliti <small id="aiKs">${A.keySet?'o‘rnatilgan ✓':'o‘rnatilmagan'}</small></h3>
+        <p class="ie-muted ai-p">Kalit faqat serverda saqlanadi va bu yerda qayta ko‘rsatilmaydi. Saqlashdan oldin server uni Google bilan tekshiradi.</p>
+        <input class="ai-in" id="aiKey" type="password" autocomplete="new-password" spellcheck="false" placeholder="${A.keySet?'Yangi kalit bilan almashtirish':'Kalitni shu yerga qo‘ying'}" aria-label="Gemini kaliti">
+        <button class="lp-btn lp-btn-sm" type="submit" id="aiKeyB">Tekshirib saqlash</button></form>
+      <div class="ie-tcard"><h3>Holati</h3>
+        <label class="ai-sw"><input type="checkbox" id="aiOn" ${A.on?'checked':''} ${A.keySet?'':'disabled'}><span>O‘quvchilar uchun yoqilgan</span></label>
+        <p class="ie-muted ai-p">${A.keySet?'O‘chirsangiz, o‘quvchilar sahifada “hozircha yoqilmagan” ni ko‘radi.':'Avval Gemini kalitini saqlang: kalit saqlanganda AI o‘zi yoqiladi.'}</p></div>
+      <form class="ie-tcard" id="aiLimF"><h3>Kunlik limit <small>har bir o‘quvchiga, Toshkent kuni</small></h3>
+        <div class="ai-lims">${AIL.map(([k,l])=>`<label><span>${l}</span><input type="number" min="0" max="50" step="1" inputmode="numeric" data-k="${k}" value="${+L[k]||0}"></label>`).join('')}</div>
+        <button class="lp-btn lp-btn-sm lp-btn-line" type="submit" id="aiLimB">Limitni saqlash</button></form>
+    </div>
+    <div class="ie-sh"><h2>Tekshiruvlar</h2><span><b>${C.length}</b> ta · eng yangisi tepada</span></div>
+    ${C.length?`<div class="ie-table ai-tbl" role="table"><div class="ie-tr ie-trh" role="row"><span>Ism</span><span>Qism</span><span>Band</span><span>Vaqt</span></div>
+      ${C.map(c=>`<div class="ie-tr" role="row"><span class="nm">${esc(c.name||'—')}</span><span class="dl" data-l="Qism:">${AIP[c.kind]||esc(c.kind)}${c.mock?` <em class="ai-mk" title="Bir xil raqam = bitta to‘liq mock">Mock ${M[c.mock]}</em>`:''}</span><span class="dl" data-l="Band:"><b class="ie-bd sm">${(+c.band).toFixed(1)}</b></span><span class="dl" data-l="Vaqt:">${dt(c.at)}</span></div>`).join('')}</div>`
+      :'<div class="ie-empty"><b>Hali tekshiruv yo‘q</b><p>O‘quvchilar Speaking AI’da gapirganda shu yerda chiqadi.</p></div>'}</div>`;
+  const busy=(b,on)=>{b.disabled=on;b.classList.toggle('ie-busy',on)};
+  const send=async(o,b)=>{if(b)busy(b,true);let r=null;try{r=await cpost(Object.assign({action:'isetai',key:ss.get('tk')},o))}catch(e){}if(b)busy(b,false);
+    if(r&&r.error==='wrong teacher key'){ss.set('tk',null);teacher('',true);return null}return r};
+  $('#aiKeyF').onsubmit=async e=>{e.preventDefault();const inp=$('#aiKey'),v=inp.value.trim();if(!v){inp.focus();return}
+    const b=$('#aiKeyB');b.textContent='Tekshirilmoqda…';const r=await send({aikey:v},b);inp.value='';if(r===null)return;
+    if(r&&r.ok)tAI(['ok',r.warn?'Kalit saqlandi. Google hozir band edi, shuning uchun to‘liq tekshirib bo‘lmadi.':'Kalit tekshirildi va saqlandi. AI yoqildi.']);
+    else tAI(['er',r&&r.error==='badkey'?'Kalit noto‘g‘ri: Google uni qabul qilmadi. Eski kalit o‘zgarmadi.':'Saqlab bo‘lmadi. Internetni tekshiring.'])};
+  $('#aiOn').onchange=async e=>{const on=e.target.checked,r=await send({on},null);if(r===null)return;
+    tAI(r&&r.ok?['ok',on?'AI yoqildi.':'AI o‘chirildi.']:['er','Saqlab bo‘lmadi. Internetni tekshiring.'])};
+  $('#aiLimF').onsubmit=async e=>{e.preventDefault();const lim={};document.querySelectorAll('#aiLimF input[data-k]').forEach(i=>{lim[i.dataset.k]=Math.max(0,Math.min(50,Math.round(+i.value||0)))});
+    const r=await send({limits:lim},$('#aiLimB'));if(r===null)return;
+    tAI(r&&r.ok?['ok','Limit saqlandi.']:['er','Saqlab bo‘lmadi. Internetni tekshiring.'])};
 }
 
 route();
