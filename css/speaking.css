@@ -173,3 +173,12 @@ ul.li{margin:0;padding-left:20px}ul.li li{margin:4px 0}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 @media(max-width:480px){h1{font-size:24px}.card{padding:18px 16px}.bubble{font-size:21px}.brand small{display:none}.mode.tile b{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.fx,.exm.talk .ring,.spin,.steps div.run i{animation:none}.wave i,.tline i,.prep .bar i{transition:none}}
+.pa .bars{display:grid;gap:9px;margin-bottom:12px}
+.pa .bar{display:grid;grid-template-columns:84px minmax(0,1fr) 30px;align-items:center;gap:10px;font-size:13.5px;font-weight:700}
+.pa .bar i{display:block;height:8px;border-radius:8px;background:var(--line);overflow:hidden}.pa .bar i b{display:block;height:100%;border-radius:8px}
+.pa .bar span:last-child{text-align:right}
+.pa .lg{margin:0 0 4px;font-size:13px;color:var(--slate)}
+.pa .ws{line-height:2;font-size:15.5px;padding:10px 12px;border-radius:12px;background:var(--mist);margin-top:8px;overflow-wrap:anywhere}
+.pa .ws small{display:block;font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--slate);line-height:1.4}
+.pa .w2,.pa .w3{padding:1px 4px;border-radius:5px;font-weight:700}
+.pa .w2{background:var(--warnbg);color:var(--warn)}.pa .w3{background:var(--badbg);color:var(--bad)}

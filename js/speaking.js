@@ -349,11 +349,17 @@ function partBody(r,mode){
       ${b?`<details><summary>Yaxshiroq javob namunasi</summary><div class="bt">${esc(b.answer)}</div></details>`:''}</div>`}).join('');
   const ms=(r.mistakes||[]).map(m=>`<div><s>${esc(m.original)}</s> → <ins>${esc(m.correction)}</ins><em>${esc(m.type)}</em><small>${esc(m.explain_uz)}</small></div>`).join('');
   const pr=(r.pronunciation||[]).map(p=>`<div><b>${esc(p.word)}</b><small>${esc(p.tip_uz)}</small></div>`).join('');
+  /* real pronunciation scores (Azure, when the teacher saved its key): bars out of 100 and every word coloured by its score */
+  const az=r.az&&r.az.pron!=null?r.az:null;
+  const bar=(l,v)=>v==null?'':`<div class="bar"><span>${l}</span><i><b style="width:${+v}%;background:${v>=80?'var(--ok)':v>=60?'var(--warn)':'var(--bad)'}"></b></i><span>${+v}</span></div>`;
+  const ws=az?(az.answers||[]).map((a,i)=>a&&(a.words||[]).length?`<div class="ws"><small>${i+1}-javob · ${+a.pron}/100</small>${a.words.map(w=>{const v=+w[1];return `<span${v<60||w[2]==='Mispronunciation'?' class="w3"':v<80?' class="w2"':''}>${esc(w[0])}</span>`}).join(' ')}</div>`:'').join(''):'';
+  const pa=az?`<div class="card pa"><h2>Talaffuz tahlili</h2><div class="bars">${bar('Talaffuz',az.pron)}${bar('Aniqlik',az.acc)}${bar('Ravonlik',az.flu)}${bar('Ohang',az.pros)}</div>
+    <p class="lg"><span class="w2">sariq</span> — biroz noaniq, <span class="w3">qizil</span> — noto‘g‘ri aytilgan so‘z</p>${ws}${pr?`<div class="mis" style="margin-top:12px">${pr}</div>`:''}</div>`:'';
   return `${r.summary_uz?`<div class="card"><h2>Ekzaminator xulosasi</h2><p style="margin:0">${esc(r.summary_uz)}</p></div>`:''}
     ${(r.strengths_uz||[]).length?`<div class="card"><h2>Yaxshi tomonlar</h2><ul class="li">${li(r.strengths_uz)}</ul></div>`:''}
     <div class="card"><h2>Savollar va javoblaringiz</h2>${qs}</div>
     ${ms?`<div class="card"><h2>Xatolar</h2><div class="mis">${ms}</div></div>`:''}
-    ${pr?`<div class="card"><h2>Talaffuz</h2><div class="mis">${pr}</div></div>`:''}
+    ${pa||(pr?`<div class="card"><h2>Talaffuz</h2><div class="mis">${pr}</div></div>`:'')}
     ${r.plan_uz?`<div class="card"><h2>Shu hafta nima qilish kerak</h2><p style="margin:0">${esc(r.plan_uz)}</p></div>`:''}
     <div class="btns" style="margin-top:16px"><button class="btn ink" onclick="home()">Bosh sahifa</button><button class="btn" onclick="again('${mode||esc(r.part)}')">Yana mashq</button></div>`;
 }
