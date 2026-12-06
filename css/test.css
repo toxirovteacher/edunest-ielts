@@ -31,6 +31,9 @@ button,input,select{font:inherit;color:inherit}
 
 /* ----- exam shell ----- */
 #exam{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--paper)}
+/* 05.12.2026: anything a browser or an extension puts into the exam screen (his Edge: an empty box above the bottom bar) stays out
+   of the layout, so the passage and the questions always reach the bottom bar */
+#exam>:not(.top):not(#rbar):not(#ban):not(.ptitle):not(.mtabs):not(.body):not(.nav){position:absolute!important;pointer-events:none}
 .top{display:flex;align-items:center;gap:12px;height:58px;padding:0 14px;border-bottom:1px solid var(--line);background:var(--paper)}
 .top .brand img{width:30px;height:30px}.top .brand span{font-size:15px}
 .who{font-size:13.5px;color:var(--slate);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:22vw}
