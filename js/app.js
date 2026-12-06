@@ -180,14 +180,15 @@ async function loadDoc(file,ik){return JSON.parse(new TextDecoder().decode(await
    - the band: the official raw-score tables (Listening / Academic Reading) */
 const BANDS={listening:[[39,9],[37,8.5],[35,8],[32,7.5],[30,7],[26,6.5],[23,6],[18,5.5],[16,5],[13,4.5],[10,4],[8,3.5],[6,3],[4,2.5],[1,1],[0,0]],
              reading:[[39,9],[37,8.5],[35,8],[33,7.5],[30,7],[27,6.5],[23,6],[19,5.5],[15,5],[13,4.5],[10,4],[8,3.5],[6,3],[4,2.5],[1,1],[0,0]]};
-const band=(k,raw)=>BANDS[k].find(([m])=>raw>=m)[1];
+/* 06.12.2026: a test with n questions (n ≠ 40) is scaled to 40 first: band(k, raw, n) = the band of round(raw × 40 / n) */
+const band=(k,raw,n)=>{const r=n&&n!==40?Math.round(raw*40/n):raw;return BANDS[k].find(([m])=>r>=m)[1]};
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]/g,'');
 const isAnswered=(A,n)=>String((A||{})[n]||'').trim()!=='';
 function scoreAll(doc,A){
-  A=A||{};const ok={};let raw=0;
-  for(let q=1;q<=40;q++)ok[q]=isAnswered(A,q)&&(doc.answers[q]||[]).some(a=>norm(a)===norm(A[q]));
+  A=A||{};const ok={};let raw=0;const N=doc.parts[doc.parts.length-1].to;
+  for(let q=1;q<=N;q++)ok[q]=isAnswered(A,q)&&(doc.answers[q]||[]).some(a=>norm(a)===norm(A[q]));
   (doc.groups||[]).forEach(g=>{const ch=String(A[g.q[0]]||'').split('').slice(0,g.q.length);const k=ch.filter(c=>g.ans.includes(c)).length;g.q.forEach((q,i)=>ok[q]=i<k)});
-  for(let q=1;q<=40;q++)if(ok[q])raw++;
+  for(let q=1;q<=N;q++)if(ok[q])raw++;
   return {ok,raw,parts:doc.parts.map(p=>{let c=0;for(let q=p.from;q<=p.to;q++)if(ok[q])c++;return c})};
 }
 
@@ -361,16 +362,39 @@ const TESTS=[
  {k:'listening',id:'l1',min:35},{k:'listening',id:'l2',min:39},{k:'listening',id:'l3',min:41},{k:'listening',id:'l5',min:34},
  {k:'listening',id:'l6',min:30},{k:'listening',id:'l7',min:26},{k:'listening',id:'l8',min:28},{k:'listening',id:'l9',min:26},
  {k:'listening',id:'l10',min:26},
+ {k:'listening',id:'lp1',min:43,name:'December-January Prediction Test 1'},
+ {k:'listening',id:'lp2',min:45,name:'December-January Prediction Test 2'},
+ {k:'listening',id:'lp3',min:45,name:'December-January Prediction Test 3'},
+ {k:'listening',id:'lp4',min:45,name:'December-January Prediction Test 4'},
+ {k:'listening',id:'lp5',min:43,name:'December-January Prediction Test 5'},
+ {k:'listening',id:'lp6',min:46,name:'December-January Prediction Test 6'},
+ {k:'listening',id:'lp7',min:43,name:'December-January Prediction Test 7'},
+ {k:'listening',id:'lp8',min:46,name:'December-January Prediction Test 8'},
+ {k:'listening',id:'lp9',min:43,name:'December-January Prediction Test 9'},
+ {k:'listening',id:'lp10',min:44,name:'December-January Prediction Test 10'},
  {k:'reading',id:'r1',min:60},{k:'reading',id:'r2',min:60},{k:'reading',id:'r3',min:60},{k:'reading',id:'r4',min:60},
  {k:'reading',id:'r5',min:60},{k:'reading',id:'r6',min:60},{k:'reading',id:'r7',min:60},{k:'reading',id:'r8',min:60},
- {k:'reading',id:'r10',min:60},{k:'reading',id:'r27',min:60,name:'December-January Prediction Test 27'}];
+ {k:'reading',id:'r10',min:60},{k:'reading',id:'rp1',min:60,name:'December-January Prediction Test 1'},
+ {k:'reading',id:'rp2',min:60,name:'December-January Prediction Test 2'},
+ {k:'reading',id:'rp3',min:60,name:'December-January Prediction Test 3'},
+ {k:'reading',id:'rp4',min:60,name:'December-January Prediction Test 4'},
+ {k:'reading',id:'rp5',min:60,name:'December-January Prediction Test 5'},
+ {k:'reading',id:'rp6',min:60,name:'December-January Prediction Test 6'},
+ {k:'reading',id:'rp7',min:60,name:'December-January Prediction Test 7'},
+ {k:'reading',id:'rp8',min:60,name:'December-January Prediction Test 8'},
+ {k:'reading',id:'rp9',min:60,name:'December-January Prediction Test 9'},
+ {k:'reading',id:'rp10',min:60,name:'December-January Prediction Test 10'},
+ {k:'reading',id:'r27',min:60,name:'December-January Prediction Test 27'}];
 const SK={listening:'Listening',reading:'Reading'};
 /* questions per part: Listening 4 × 10, Reading 13 + 13 + 14, the same in every test but those in PSZT (build.py checks each test file
    against these two) */
 const PSZ={listening:[10,10,10,10],reading:[13,13,14]};
 /* the tests whose parts have other sizes (02.12.2026: Reading 27's passages are 14 + 13 + 13 questions) */
-const PSZT={r27:[14,13,13]};
+/* 06.12.2026: the Dec–Jan Prediction tests 1–10 (lp1–lp10, rp1–rp10, made by session 6) keep every question of the papers (his
+   choice: "full tests"): 40–49 questions; QN = a test's number of questions */
+const PSZT={r27:[14,13,13],lp1:[13,13,13,10],lp2:[13,13,10,13],lp3:[13,13,10,13],lp4:[10,13,13,13],lp5:[13,10,13,13],lp6:[10,13,13,13],lp7:[13,13,13,10],lp8:[13,13,10,13],lp9:[13,10,13,13],lp10:[13,13,13,7],rp1:[16,16,14],rp2:[13,16,16],rp3:[13,16,17],rp4:[16,13,17],rp5:[16,16,14],rp7:[16,16,14],rp8:[16,13,17],rp9:[16,13,17]};
 const pszOf=id=>PSZT[id]||PSZ[skOf(id)];
+const QN=id=>pszOf(id).reduce((a,b)=>a+b,0);
 const NO=id=>{const x=TESTS.find(t=>t.id===id);return x?TESTS.filter(t=>t.k===x.k).indexOf(x)+1:String(id).slice(1)};
 /* the name students see: "Test N" (N = NO), or the test's own name; the number on small badges (Xatolarim's L1 / R10 squares, the
    Ustoz paneli's T10): N, or the last number of the test's own name (r27 → 27) */
@@ -786,8 +810,8 @@ function globeInit(){
    without a board (the old server) they show "–" and there is no race line. */
 /* one test tile (the same tile as before 02.12.2026: in the globe's panel and in the list) */
 function tileHTML(x,res){const b=bestOf(res,x.id);return `<a class="ie-tile ie-${x.k}${b?' done':''}" href="test.html#${x.id}">
-  <span class="ie-tn${x.name?' ie-tlong':''}"><small>${SK[x.k]}</small>${esc(NM(x.id))}</span><span class="ie-tm">40 savol · ${x.k==='listening'?'~':''}${x.min} daqiqa</span>
-  <span class="ie-tbest">${b?`Eng yaxshi: <b>${(+b.band).toFixed(1)}</b> · ${b.raw}/40`:'Hali ishlanmagan'}</span><span class="ie-tgo">${b?'Qayta ishlash':'Boshlash'} →</span></a>`}
+  <span class="ie-tn${x.name?' ie-tlong':''}"><small>${SK[x.k]}</small>${esc(NM(x.id))}</span><span class="ie-tm">${QN(x.id)} savol · ${x.k==='listening'?'~':''}${x.min} daqiqa</span>
+  <span class="ie-tbest">${b?`Eng yaxshi: <b>${(+b.band).toFixed(1)}</b> · ${b.raw}/${QN(x.id)}`:'Hali ishlanmagan'}</span><span class="ie-tgo">${b?'Qayta ishlash':'Boshlash'} →</span></a>`}
 const band1=v=>(+v||0).toFixed(1);
 const firstName=p=>(String((p.user&&p.user.name)||(S&&S.name)||'').trim().split(/\s+/)[0])||'O‘quvchi';
 
@@ -811,13 +835,13 @@ function heroHTML(p){
 
 /* "Keyingi qadam": the same next-test rule as before (an unfinished test, else a new one of the skill with less progress, else the weakest) */
 function nextHTML(p){const n=nextTest(p.res),x=n.x,km=kmMe(p),last=p.res[0];
-  const lastL=last?`<p class="dn-last"><span aria-hidden="true">✓</span> Oxirgi: <b>${esc(TN(last.test))}</b> · ${band1(last.band)} · ${+last.raw||0}/40 · ${agoUz(last.at)}</p>`:'';
+  const lastL=last?`<p class="dn-last"><span aria-hidden="true">✓</span> Oxirgi: <b>${esc(TN(last.test))}</b> · ${band1(last.band)} · ${+last.raw||0}/${QN(last.test)} · ${agoUz(last.at)}</p>`:'';
   return `<section class="card dnext" aria-label="Keyingi qadam">
     <div class="dn-h"><span class="dn-k">Keyingi qadam</span><span class="dn-sec">${SK[x.k]}</span></div>
     <a class="dn-main" href="test.html#${x.id}">
       <span class="dn-cov" style="--c1:#141B2D;--c2:${SKC[x.k]}" aria-hidden="true"><span>${SK[x.k]}</span></span>
       <span class="dn-tx"><b>${esc(TN(x.id))}</b><small>${esc(n.why)}</small>
-        <span class="dn-meta"><em>40 savol</em><em>${x.k==='listening'?'~':''}${x.min} daqiqa</em>${km?`<em>${doneSet(p.res).has(x.id)?'qayta ishlash km bermaydi':'40 km gacha'}</em>`:''}</span></span>
+        <span class="dn-meta"><em>${QN(x.id)} savol</em><em>${x.k==='listening'?'~':''}${x.min} daqiqa</em>${km?`<em>${doneSet(p.res).has(x.id)?'qayta ishlash km bermaydi':'40 km gacha'}</em>`:''}</span></span>
       <span class="dn-go">${esc(n.go)}<i aria-hidden="true">→</i></span></a>
     ${lastL}</section>`}
 /* the square's word ("Listening") gets a smaller font until it fits (Multi-Level's fitCov) */
@@ -946,9 +970,9 @@ function lgList(R,k){const wk=k==='w';
   return `<div class="card lglist lg2"><div class="lg2-h"><b>Barcha ishtirokchilar</b><small>${R.length} kishi</small></div>${R.map((r,i)=>`<div class="lgr${r.me?' me':''}" style="--i:${Math.min(i,24)}"><span class="lgn${r.p&&r.p<=3&&r.v>0?' m'+r.p:''}">${r.p||'–'}</span>${avHTML(r.n,'sm')}<span class="lgw"><b>${esc(r.n)}${r.me?' <em>Siz</em>':''}</b></span><span class="lgt">${wk&&r.v?'+':''}${r.v}<small> km</small></span></div>`).join('')||'<div class="empty">Hali hech kim yugurmagan.</div>'}</div>`}
 /* the km rules: the same as km.ts on the server (spec: km rules) */
 const kmRulesHTML=()=>`<div class="card xprule" id="kmRules"><b>Kilometrlar qanday yig‘iladi</b>
-  <p>Har bir <b>to‘g‘ri javob — 1 km</b>. Listening va Reading testlarida 40 tadan savol bor: bir test 40 km gacha beradi.</p>
+  <p>Har bir <b>to‘g‘ri javob — 1 km</b>. Bir test ko‘pi bilan 40 km beradi.</p>
   <p>Har bir testning faqat <b>birinchi urinishi</b> hisoblanadi. Qayta ishlash — mashq uchun, u kilometrlarni o‘zgartirmaydi. Masalan, birinchi urinishda 31 ta to‘g‘ri → 31 km; shu testni qayta ishlab 38 ta to‘g‘ri topsangiz ham 31 km qoladi.</p>
-  <p>Birinchi urinishda 40 savolning <b>kamida 20 tasiga</b> javob berilgan bo‘lishi kerak, aks holda bu test uchun km berilmaydi.</p>
+  <p>Birinchi urinishda <b>kamida 20 ta savolga</b> javob berilgan bo‘lishi kerak, aks holda bu test uchun km berilmaydi.</p>
   <p><b>Hafta poygasi</b> har dushanba (Toshkent vaqti bilan 00:00) yangidan boshlanadi: unda shu haftada ishlangan birinchi urinishlar kilometri hisoblanadi. <b>Umumiy marafon</b> — boshidan beri yig‘ilgan kilometrlar.</p>
   <p class="muted">Reytingda boshqa o‘quvchilar faqat ism va familiyaning birinchi harfi bilan ko‘rinadi (masalan, “Aziza T.”).</p></div>`;
 function ligaHTML(p){
@@ -1021,11 +1045,11 @@ function tlSkill(k,p){const R=skRes(p,k),L=TESTS.filter(x=>x.k===k),done=L.filte
   const wrap=h=>`<section class="card tls" id="tl-${k}" style="--sc:${SKC[k]}">${h}<a class="tl-ai tl-next" href="test.html#${nx.x.id}">${nx.go}: ${esc(TN(nx.x.id))} <span aria-hidden="true">→</span></a></section>`;
   const head=tlHead(k,`${R.length} ta natija · ${done} / ${L.length} test ishlangan`);
   if(!R.length)return wrap(head+`<p class="muted tl-empty">Hali ${SK[k]} natijasi yo‘q.</p>`);
-  const B=R.map(r=>+r.band||0),l=R[R.length-1],Q=R.map(r=>+r.raw).filter(v=>v>=0),M=R.map(r=>+r.mins).filter(v=>v>0);
+  const B=R.map(r=>+r.band||0),l=R[R.length-1],Q=R.map(r=>+r.raw*40/QN(r.test)).filter(v=>v>=0),M=R.map(r=>+r.mins).filter(v=>v>0);
   let h=head+`<div class="tls-n"><div><b>${band1(l.band)}</b><span>oxirgi</span></div><div><b>${band1(Math.max(...B))}</b><span>eng yaxshi</span></div><div><b>${avgN(B).toFixed(1)}</b><span>o‘rtacha</span></div></div>`;
   const meta=[Q.length?`✓ O‘rtacha <b>${n1(avgN(Q))} / 40</b> to‘g‘ri javob`:'',M.length?`⏱ o‘rtacha <b>${Math.round(avgN(M))} daqiqa</b>`:''].filter(Boolean);
   if(meta.length)h+=`<p class="tl-meta">${meta.join(' · ')}</p>`;
-  const pts=R.filter(r=>okT(r.at)).map(r=>({l:dmT(r.at),v:+r.band||0,t:'Band '+band1(r.band)+' · '+(+r.raw||0)+'/40'}));
+  const pts=R.filter(r=>okT(r.at)).map(r=>({l:dmT(r.at),v:+r.band||0,t:'Band '+band1(r.band)+' · '+(+r.raw||0)+'/'+QN(r.test)}));
   if(pts.length>1)h+=`<div class="cwrap" style="--cc:${SKC[k]}">${lineChart(pts,bandC(pts,SK[k]+' natijalari'))}</div>`;
   return wrap(h+partsHTML(k,partAvg(k,R),p.v2))}
 function tahlilHTML(p){return `<h1 class="pgh">Tahlil</h1><p class="muted lgsub">Barcha raqamlar faqat sizning natijalaringizdan hisoblanadi.</p>${xatoCard(p)}
@@ -1063,7 +1087,7 @@ function profHTML(p){const u=p.user||{},nm=u.name||(S&&S.name)||'',R=p.res,days=
   const pts=R.filter(r=>okT(r.at)).slice().reverse().map(r=>({l:dmT(r.at),v:+r.band||0,t:TN(r.test)+' · Band '+band1(r.band)}));
   const seen=new Set(),rows=R.map(r=>{const t=TESTS.find(x=>x.id===r.test),latest=!seen.has(r.test);seen.add(r.test);
     const rev=!!(t&&latest&&p.v2&&r.ans&&typeof r.ans==='object'&&Object.keys(r.ans).length);
-    return `<div class="rrow"><span class="rsc ${pcCls(Math.round((+r.raw||0)/40*100))}">${band1(r.band)}</span><span class="rtx"><b>${esc(TN(r.test))}</b><small>${okT(r.at)?dmyT(r.at)+' '+hmT(r.at)+' · ':''}${+r.raw||0}/40 to‘g‘ri${+r.mins>0?' · '+Math.round(+r.mins)+' daqiqa':''}</small>${t?`<span class="rlk"><a href="test.html#${t.id}">Qayta ishlash</a>${rev?`<a href="test.html#${t.id}/review">Ko‘rib chiqish</a>`:''}</span>`:''}</span></div>`}).join('');
+    return `<div class="rrow"><span class="rsc ${pcCls(Math.round((+r.raw||0)/QN(r.test)*100))}">${band1(r.band)}</span><span class="rtx"><b>${esc(TN(r.test))}</b><small>${okT(r.at)?dmyT(r.at)+' '+hmT(r.at)+' · ':''}${+r.raw||0}/40 to‘g‘ri${+r.mins>0?' · '+Math.round(+r.mins)+' daqiqa':''}</small>${t?`<span class="rlk"><a href="test.html#${t.id}">Qayta ishlash</a>${rev?`<a href="test.html#${t.id}/review">Ko‘rib chiqish</a>`:''}</span>`:''}</span></div>`}).join('');
   return `<section class="pfh"><span class="pfav">${avHTML(nm,'xl')}</span>
     <div class="pfn"><h1>${esc(nm)}</h1><div class="st-meta">${u.tgu?`<span>${esc(u.tgu)}</span>`:''}${jt?`<span>📅 ${dmyT(jt)} dan beri</span>`:''}</div></div>
     ${km?`<div class="pfx"><b>${km.T}</b><small>km · ${km.place}-o‘rin</small></div>`:''}</section>
@@ -1155,7 +1179,7 @@ function pickOpt(doc,n,v){const R=qRoot(doc,n),s=R&&R.querySelector(`select[data
 /* the wrong (or unanswered) questions of a result: [{n, yours, right, text, yoursT, rightT}]; a "Choose TWO" set: each mark it missed is
    one item (a wrong letter chosen and a right letter not chosen, in order) */
 function wrongOf(doc,r){const A=Object.assign({},r.ans||{}),S=scoreAll(doc,A),out=[],seen=new Set();
-  for(let n=1;n<=40;n++){if(S.ok[n])continue;const g=grpOfQ(doc,n);
+  for(let n=1;n<=doc.parts[doc.parts.length-1].to;n++){if(S.ok[n])continue;const g=grpOfQ(doc,n);
     if(g){if(seen.has(g))continue;seen.add(g);const ch=String(A[g.q[0]]||'').split('').slice(0,g.q.length),bad=ch.filter(c=>!g.ans.includes(c)),miss=g.ans.filter(c=>!ch.includes(c));
       g.q.filter(q=>!S.ok[q]).forEach((q,j)=>{const y=bad[j]||'',k=miss[j]||'';out.push({n:q,yours:y,right:k,text:snippet(doc,q),yoursT:optLabel(doc,q,y),rightT:optLabel(doc,q,k)})});continue}
     const key=(doc.answers[n]||[]).map(String),R=qRoot(doc,n),pick=!!(R&&R.querySelector(`select[data-q="${n}"]`)),y=tidy(A[n]);
@@ -1190,7 +1214,7 @@ function xatoHTML(p){
     .filter(v=>v.its.length||(tab==='due'&&(v.g.err||v.g.none)));
   if(!ui.xOpen||ui.xOpen.sig!==X.sig+tab)ui.xOpen={sig:X.sig+tab,s:new Set(V.length?[V[0].g.id]:[])};
   const grp=({g,its})=>{const id=g.id,k=skOf(id),r=g.r,open=ui.xOpen.s.has(id);
-    const sub=g.err?'Test faylini ochib bo‘lmadi. Internetni tekshirib, qayta urinib ko‘ring.':`${dmyT(r.at)} · Band ${band1(r.band)} · ${+r.raw||0}/40`;
+    const sub=g.err?'Test faylini ochib bo‘lmadi. Internetni tekshirib, qayta urinib ko‘ring.':`${dmyT(r.at)} · Band ${band1(r.band)} · ${+r.raw||0}/${QN(r.test)}`;
     return `<section class="xg" data-id="${id}" style="--sc:${SKC[k]}"><button class="xg-h" type="button" aria-expanded="${open}" data-g="${id}"><span class="xg-ic">${k==='reading'?'R':'L'}${NUM(id)}</span><span class="xg-t"><b>${esc(TN(id))}</b><small>${sub}</small></span>${g.err||g.none?'':`<span class="xg-n${tab==='fix'?' z':''}">${its.length}</span>`}</button>
       <div class="xg-b"${open?'':' hidden'}>${g.err?'<button class="btn red" type="button" data-rt>Qayta urinish</button>':g.none?'<p class="xg-w">Bu urinishning javoblari saqlanmagan, shuning uchun xatolarni ko‘rsatib bo‘lmaydi.</p>'
         :(g.cut?'<p class="xg-w">Bu urinishning ba’zi javoblari saqlanmagan: ular “javob berilmagan” bo‘lib ko‘rinadi.</p>':'')+its.map(x=>xcHTML(id,x,x.fx)).join('')+
@@ -1250,7 +1274,7 @@ const telLink=u=>u.phone?`<a href="tel:${esc(u.phone)}">${esc(phoneNice(u.phone)
 const kmc=(u,k)=>u.km&&isFinite(u.km[k])?String(u.km[k]):'—';
 /* one skill column: the latest result of that skill, which test it was, and how many different tests were done */
 function bandOf(u,k){const r=(u.results||[]).filter(x=>String(x.test)[0]===k[0]).sort((a,b)=>b.at-a.at);if(!r.length)return '<i>—</i>';
-  const n=new Set(r.map(x=>x.test)).size;return `<b class="ie-bd sm">${(+r[0].band).toFixed(1)}</b><i>T${esc(String(NUM(r[0].test)))} ·${r[0].raw}/40${n>1?' · '+n+' test':''}</i>`}
+  const n=new Set(r.map(x=>x.test)).size;return `<b class="ie-bd sm">${(+r[0].band).toFixed(1)}</b><i>T${esc(String(NUM(r[0].test)))} ·${r[0].raw}/${QN(r[0].test)}${n>1?' · '+n+' test':''}</i>`}
 function tdraw(q){
   TQ=q;const now=Date.now(),day=864e5,U=TD;
   const kp=[['Jami foydalanuvchi',U.length],['Bugun qo‘shilgan',U.filter(u=>now-u.joined<day).length],['So‘nggi 7 kunda',U.filter(u=>now-u.joined<7*day).length],['Test ishlaganlar',U.filter(u=>(u.results||[]).length).length]];
@@ -1265,7 +1289,7 @@ function tdraw(q){
   const tq=$('#tq');tq.oninput=()=>{const v=tq.value,pos=tq.selectionStart;tdraw(v);const n=$('#tq');n.focus();n.setSelectionRange(pos,pos)};
   $('#tout').onclick=()=>{ss.set('tk',null);location.hash='#/'};
   /* CSV: the latest result of every test (one column per test), how many times each user took a test, km (all time, this week) */
-  $('#csv').onclick=()=>{const lb=(u,t)=>{const r=(u.results||[]).filter(x=>x.test===t).sort((a,b)=>b.at-a.at)[0];return r?r.band+' ('+r.raw+'/40)':''};
+  $('#csv').onclick=()=>{const lb=(u,t)=>{const r=(u.results||[]).filter(x=>x.test===t).sort((a,b)=>b.at-a.at)[0];return r?r.band+' ('+r.raw+'/'+QN(t)+')':''};
     const rows=[['Ism','Telegram','Telefon',...TESTS.map(x=>TN(x.id)),'Testlar soni','km','Bu hafta km','Qo‘shilgan','Oxirgi kirish','Kirishlar'],
       ...TD.map(u=>[u.name,u.tgu,u.phone,...TESTS.map(x=>lb(u,x.id)),(u.results||[]).length,u.km?u.km.T:'',u.km?u.km.w:'',dt(u.joined),dt(u.seen),u.visits])];
     const csv='﻿'+rows.map(r=>r.map(c=>'"'+String(c==null?'':c).replace(/"/g,'""')+'"').join(',')).join('\n');
@@ -1278,7 +1302,7 @@ function tStudent(uid){
   const R=(u.results||[]).slice().sort((a,b)=>b.at-a.at),heat=heatHTML(testDays(R),5),nd=+((heat.match(/Test ishlangan kunlar: (\d+) kun/)||[])[1]||0);
   const rs=r=>{const k=skOf(r.test),sz=pszOf(r.test)||[];
     return `<div class="ie-rs" data-test="${esc(r.test)}" data-at="${+r.at}"><div class="ie-rs-h"><b class="ie-bd sm">${(+r.band).toFixed(1)}</b><span><b>${esc(TN(r.test))}</b><i>${r.raw}/40${r.mins?' · '+r.mins+' daq.':''} · ${dt(r.at)}</i></span>
-      ${+r.raw>=40?'<em class="ie-ok">Xatosiz ✓</em>':'<button class="lp-btn lp-btn-sm lp-btn-line ie-xbtn" type="button" aria-expanded="false">Xatolar</button>'}</div>
+      ${+r.raw>=QN(r.test)?'<em class="ie-ok">Xatosiz ✓</em>':'<button class="lp-btn lp-btn-sm lp-btn-line ie-xbtn" type="button" aria-expanded="false">Xatolar</button>'}</div>
       <div class="ie-rs-p">${(r.parts||[]).map((n,i)=>`<span>${PNM[k]} ${i+1} <b>${n}${sz[i]!=null?'/'+sz[i]:''}</b></span>`).join('')}</div><div class="ie-rs-x hide"></div></div>`};
   $('#view').innerHTML=`<div class="ie-wrap ie-tw">${back}
     <div class="ie-thead"><h1>${esc(u.name)}</h1><div class="ie-tlinks">${tgLink(u)}${u.phone?telLink(u):''}</div></div>

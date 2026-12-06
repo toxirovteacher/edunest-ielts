@@ -29,14 +29,15 @@ async function loadDoc(file,ik){return JSON.parse(new TextDecoder().decode(await
    - the band: the official raw-score tables (Listening / Academic Reading) */
 const BANDS={listening:[[39,9],[37,8.5],[35,8],[32,7.5],[30,7],[26,6.5],[23,6],[18,5.5],[16,5],[13,4.5],[10,4],[8,3.5],[6,3],[4,2.5],[1,1],[0,0]],
              reading:[[39,9],[37,8.5],[35,8],[33,7.5],[30,7],[27,6.5],[23,6],[19,5.5],[15,5],[13,4.5],[10,4],[8,3.5],[6,3],[4,2.5],[1,1],[0,0]]};
-const band=(k,raw)=>BANDS[k].find(([m])=>raw>=m)[1];
+/* 06.12.2026: a test with n questions (n ≠ 40) is scaled to 40 first: band(k, raw, n) = the band of round(raw × 40 / n) */
+const band=(k,raw,n)=>{const r=n&&n!==40?Math.round(raw*40/n):raw;return BANDS[k].find(([m])=>r>=m)[1]};
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]/g,'');
 const isAnswered=(A,n)=>String((A||{})[n]||'').trim()!=='';
 function scoreAll(doc,A){
-  A=A||{};const ok={};let raw=0;
-  for(let q=1;q<=40;q++)ok[q]=isAnswered(A,q)&&(doc.answers[q]||[]).some(a=>norm(a)===norm(A[q]));
+  A=A||{};const ok={};let raw=0;const N=doc.parts[doc.parts.length-1].to;
+  for(let q=1;q<=N;q++)ok[q]=isAnswered(A,q)&&(doc.answers[q]||[]).some(a=>norm(a)===norm(A[q]));
   (doc.groups||[]).forEach(g=>{const ch=String(A[g.q[0]]||'').split('').slice(0,g.q.length);const k=ch.filter(c=>g.ans.includes(c)).length;g.q.forEach((q,i)=>ok[q]=i<k)});
-  for(let q=1;q<=40;q++)if(ok[q])raw++;
+  for(let q=1;q<=N;q++)if(ok[q])raw++;
   return {ok,raw,parts:doc.parts.map(p=>{let c=0;for(let q=p.from;q<=p.to;q++)if(ok[q])c++;return c})};
 }
 
@@ -289,13 +290,36 @@ const IC={full:'<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20
 const TESTS={l1:{file:'ielts-l1',kind:'listening',min:35},l2:{file:'ielts-l2',kind:'listening',min:39},l3:{file:'ielts-l3',kind:'listening',min:41},
   l5:{file:'ielts-l5',kind:'listening',min:34},l6:{file:'ielts-l6',kind:'listening',min:30},l7:{file:'ielts-l7',kind:'listening',min:26},l8:{file:'ielts-l8',kind:'listening',min:28},
   l9:{file:'ielts-l9',kind:'listening',min:26},l10:{file:'ielts-l10',kind:'listening',min:26},
+  lp1:{file:'ielts-lp1',kind:'listening',min:43,name:'December-January Prediction Test 1'},
+  lp2:{file:'ielts-lp2',kind:'listening',min:45,name:'December-January Prediction Test 2'},
+  lp3:{file:'ielts-lp3',kind:'listening',min:45,name:'December-January Prediction Test 3'},
+  lp4:{file:'ielts-lp4',kind:'listening',min:45,name:'December-January Prediction Test 4'},
+  lp5:{file:'ielts-lp5',kind:'listening',min:43,name:'December-January Prediction Test 5'},
+  lp6:{file:'ielts-lp6',kind:'listening',min:46,name:'December-January Prediction Test 6'},
+  lp7:{file:'ielts-lp7',kind:'listening',min:43,name:'December-January Prediction Test 7'},
+  lp8:{file:'ielts-lp8',kind:'listening',min:46,name:'December-January Prediction Test 8'},
+  lp9:{file:'ielts-lp9',kind:'listening',min:43,name:'December-January Prediction Test 9'},
+  lp10:{file:'ielts-lp10',kind:'listening',min:44,name:'December-January Prediction Test 10'},
   r1:{file:'ielts-r1',kind:'reading',min:60},r2:{file:'ielts-r2',kind:'reading',min:60},r3:{file:'ielts-r3',kind:'reading',min:60},r4:{file:'ielts-r4',kind:'reading',min:60},
   r5:{file:'ielts-r5',kind:'reading',min:60},r6:{file:'ielts-r6',kind:'reading',min:60},r7:{file:'ielts-r7',kind:'reading',min:60},r8:{file:'ielts-r8',kind:'reading',min:60},
-  r10:{file:'ielts-r10',kind:'reading',min:60},r27:{file:'ielts-r27',kind:'reading',min:60,name:'December-January Prediction Test 27'}};
+  r10:{file:'ielts-r10',kind:'reading',min:60},
+  rp1:{file:'ielts-rp1',kind:'reading',min:60,name:'December-January Prediction Test 1'},
+  rp2:{file:'ielts-rp2',kind:'reading',min:60,name:'December-January Prediction Test 2'},
+  rp3:{file:'ielts-rp3',kind:'reading',min:60,name:'December-January Prediction Test 3'},
+  rp4:{file:'ielts-rp4',kind:'reading',min:60,name:'December-January Prediction Test 4'},
+  rp5:{file:'ielts-rp5',kind:'reading',min:60,name:'December-January Prediction Test 5'},
+  rp6:{file:'ielts-rp6',kind:'reading',min:60,name:'December-January Prediction Test 6'},
+  rp7:{file:'ielts-rp7',kind:'reading',min:60,name:'December-January Prediction Test 7'},
+  rp8:{file:'ielts-rp8',kind:'reading',min:60,name:'December-January Prediction Test 8'},
+  rp9:{file:'ielts-rp9',kind:'reading',min:60,name:'December-January Prediction Test 9'},
+  rp10:{file:'ielts-rp10',kind:'reading',min:60,name:'December-January Prediction Test 10'},
+  r27:{file:'ielts-r27',kind:'reading',min:60,name:'December-January Prediction Test 27'}};
 /* "Choose TWO/THREE" sets: one list of checkboxes, each correct letter = 1 mark in any order (DOC.groups: [{q:[11,12],ans:['E','C']}]) */
 const GRP=()=>(DOC&&DOC.groups)||[];
 const grpOf=n=>GRP().find(g=>g.q.includes(n));
 /* BANDS, band(): shared/score.js */
+/* the open test's number of questions (06.12.2026: the Dec–Jan Prediction tests 1–10 have 40–49) */
+const QT=()=>DOC&&DOC.parts?DOC.parts[DOC.parts.length-1].to:40;
 document.addEventListener('contextmenu',e=>{if(!e.target.closest('input'))e.preventDefault()});
 ['copy','cut'].forEach(ev=>document.addEventListener(ev,e=>{if(!(document.activeElement&&document.activeElement.matches('input.gap')))e.preventDefault()}));
 
@@ -346,7 +370,7 @@ const hlPre=()=>ST+'hl:'+S.uid+':'+TID+':';   /* the highlights of this test on 
 function intro(saved){
   const L=T.kind==='listening';
   screen(`${brandHTML()}<h1>${esc(DOC.title)}</h1><p class="muted">${L?'Kompyuterdagi IELTS formatida: audio faqat bir marta eshittiriladi.':'Kompyuterdagi IELTS formatida: matn va savollar yonma-yon.'}</p>
-   <div class="facts"><div><b>${DOC.parts.length}</b><small>${L?'qism':'matn'}</small></div><div><b>40</b><small>savol</small></div><div><b>${L?'~'+(T.min||35):'60'}</b><small>daqiqa</small></div></div>
+   <div class="facts"><div><b>${DOC.parts.length}</b><small>${L?'qism':'matn'}</small></div><div><b>${QT()}</b><small>savol</small></div><div><b>${L?'~'+(T.min||35):'60'}</b><small>daqiqa</small></div></div>
    <ul class="rules">${L?'<li>Audio boshlangach to‘xtatib bo‘lmaydi — xuddi imtihondagidek.</li><li>Quloqchin taqing va ovoz balandligini tekshiring.</li><li>Audio tugagach, javoblarni tekshirish uchun 2 daqiqa beriladi.</li>'
      :'<li>Vaqt 60 daqiqa. Vaqt tugasa, test avtomatik topshiriladi.</li><li>Pastdagi raqamlar orqali istalgan savolga o‘tasiz.</li>'}
      <li>Matnni <b>belgilash</b> (highlight) mumkin: so‘zlarni belgilang va «Highlight»ni bosing (telefonda so‘zni bosib turing, keyin suring).</li>
@@ -373,7 +397,7 @@ async function loadAudio(){
 /* ---------- exam ---------- */
 function start(saved){
   const L=T.kind==='listening';FL={};ui.w={};ui.mode='exam';
-  if(saved){A=saved.A||{};ui.start=saved.start;ui.end=saved.end;(Array.isArray(saved.F)?saved.F:[]).forEach(n=>{if(n>=1&&n<=40)FL[n]=1})}
+  if(saved){A=saved.A||{};ui.start=saved.start;ui.end=saved.end;(Array.isArray(saved.F)?saved.F:[]).forEach(n=>{if(n>=1&&n<=QT())FL[n]=1})}
   else{A={};HL.clear(hlPre());ui.start=Date.now();ui.end=ui.start+(L?((audio&&isFinite(audio.duration)?audio.duration:1970)+DOC.review):DOC.minutes*60)*1000}   /* a new attempt starts without highlights */
   saveState();
   shell();showPart(0);
@@ -424,7 +448,7 @@ function tick(){
   t.classList.toggle('warn',left<=300);
   /* quiet reminders at 10, 5 and 1 minute left (as in the Multi-Level mock): a toast, never a sound (the audio may be playing) */
   [[600,'10 daqiqa'],[300,'5 daqiqa'],[60,'1 daqiqa']].forEach(([s,tx])=>{if(left<=s&&left>s-30&&!ui.w[s]){ui.w[s]=1;
-    let bl=0;for(let q=1;q<=40;q++)if(!answered(q))bl++;const fl=Object.keys(FL).length;
+    let bl=0;for(let q=1;q<=QT();q++)if(!answered(q))bl++;const fl=Object.keys(FL).length;
     toast(`${tx} qoldi.`+(bl?` ${bl} ta savol bo‘sh.`:'')+(fl?` ${fl} ta belgilangan savolni tekshiring.`:''),6000)}});
   if(left<=0){clearInterval(ui.tick);submit(true)}
 }
@@ -481,14 +505,14 @@ function goQ(n,flash){const i=partOf(n);if(i!==ui.part)showPart(i);
     if(flash){const b=el.closest('[data-k=q],[data-k=row],tr,p,li,[data-grp]')||el;b.classList.remove('xflash');void b.offsetWidth;b.classList.add('xflash');setTimeout(()=>b.classList.remove('xflash'),1900)}}
   setCur(n)}
 function setCur(n){ui.cur=n;$$('.num').forEach(b=>b.classList.toggle('now',+b.dataset.n===n));flagBtn()}
-function stepQ(d){const n=Math.min(40,Math.max(1,(ui.cur||DOC.parts[ui.part].from-(d>0?1:0))+d));goQ(n)}
+function stepQ(d){const n=Math.min(QT(),Math.max(1,(ui.cur||DOC.parts[ui.part].from-(d>0?1:0))+d));goQ(n)}
 const answered=n=>isAnswered(A,n);
 /* a question's state in the navigator and the grid: answered / empty (exam), right / wrong (review, a checked redo), open / right (redo) */
 const qState=n=>ui.mode==='exam'?(answered(n)?'an':''):ui.mode==='redo'?(OPEN.has(n)?(answered(n)?'an':''):'ok'):RESULT&&RESULT.ok?(RESULT.ok[n]?'ok':'bad'):'';
 function paintNav(){
   $$('.num').forEach(b=>{const n=+b.dataset.n,s=qState(n);b.classList.toggle('ans',s==='an');b.classList.toggle('right',s==='ok');b.classList.toggle('wrong',s==='bad');b.classList.toggle('fl',ui.mode==='exam'&&!!FL[n])});
   DOC.parts.forEach((p,i)=>{let c=0,k=0;for(let q=p.from;q<=p.to;q++){if(answered(q))c++;if(qState(q)==='ok')k++}const e=$('#cnt'+i);if(e)e.textContent=ui.mode==='exam'?c+' of '+(p.to-p.from+1):k+' / '+(p.to-p.from+1)});
-  const g=$('#xgn');if(g){let a=0;for(let q=1;q<=40;q++)if(answered(q))a++;g.textContent=ui.mode==='exam'?a+'/40':''}
+  const g=$('#xgn');if(g){let a=0;for(let q=1;q<=QT();q++)if(answered(q))a++;g.textContent=ui.mode==='exam'?a+'/'+QT():''}
   flagBtn()}
 /* ⚑: flag / unflag the current question (kept with the test in progress) */
 function flagBtn(){const b=$('#flag');if(!b)return;b.hidden=ui.mode!=='exam';const on=!!FL[ui.cur];b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));
@@ -496,14 +520,14 @@ function flagBtn(){const b=$('#flag');if(!b)return;b.hidden=ui.mode!=='exam';con
 function flagToggle(){if(ui.mode!=='exam'||!ui.cur)return;const n=ui.cur;if(FL[n])delete FL[n];else FL[n]=1;saveState();paintNav()}
 /* "Savollar": all 40 numbers by part (answered / empty / flagged / current; in review right / wrong); a tap opens that question */
 function qmap(){
-  const ex=ui.mode==='exam',rev=!ex&&ui.mode!=='redo';let a=0,k=0;for(let q=1;q<=40;q++){if(answered(q))a++;if(qState(q)==='ok')k++}const fl=Object.keys(FL).length;
+  const ex=ui.mode==='exam',rev=!ex&&ui.mode!=='redo';let a=0,k=0;for(let q=1;q<=QT();q++){if(answered(q))a++;if(qState(q)==='ok')k++}const fl=Object.keys(FL).length;
   const cell=n=>{const s=qState(n);let c=s;if(ex&&FL[n])c+=' fl';if(n===ui.cur)c+=' now';
     return `<button type="button" class="qc ${c}" data-n="${n}" aria-label="${n}-savol: ${s==='ok'?'to‘g‘ri':s==='bad'?'xato':s==='an'?'javob berilgan':'bo‘sh'}${ex&&FL[n]?', belgilangan':''}">${n}</button>`};
   const parts=DOC.parts.map((p,i)=>{const ns=[];for(let q=p.from;q<=p.to;q++)ns.push(q);const d=ns.filter(n=>ex?answered(n):qState(n)==='ok').length;
     return `<div class="qm-p${i===ui.part?' on':''}"><b>${esc(p.title)}<em>${d}/${ns.length}</em></b><div class="qm-g">${ns.map(cell).join('')}</div></div>`}).join('');
   const d=document.createElement('div');d.className='ov qm';
   d.innerHTML=`<div class="md" role="dialog" aria-modal="true" aria-label="Savollar"><div class="qm-h"><h3>Savollar</h3><button type="button" class="qm-x" aria-label="Yopish">✕</button></div>
-    <p class="qm-s">${ex?`${a} / 40 javob · ${40-a} ta bo‘sh${fl?' · '+fl+' ta belgilangan':''}`:ui.mode==='redo'?`${OPEN.size} ta xato ochiq · ${a-(40-OPEN.size)>0?a-(40-OPEN.size):0} tasiga javob yozildi`:`✓ ${k} to‘g‘ri · ✗ ${40-k} xato`}</p>
+    <p class="qm-s">${ex?`${a} / ${QT()} javob · ${QT()-a} ta bo‘sh${fl?' · '+fl+' ta belgilangan':''}`:ui.mode==='redo'?`${OPEN.size} ta xato ochiq · ${a-(QT()-OPEN.size)>0?a-(QT()-OPEN.size):0} tasiga javob yozildi`:`✓ ${k} to‘g‘ri · ✗ ${QT()-k} xato`}</p>
     <div class="qm-l">${rev?'<span><i class="qc ok"></i>to‘g‘ri</span><span><i class="qc bad"></i>xato</span>':ui.mode==='redo'?'<span><i class="qc ok"></i>to‘g‘ri</span><span><i class="qc an"></i>javob yozildi</span><span><i class="qc"></i>bo‘sh</span>':'<span><i class="qc an"></i>javob berilgan</span><span><i class="qc"></i>bo‘sh</span><span><i class="qc fl"></i>belgilangan</span>'}</div>
     <div class="qm-b">${parts}</div><p class="qm-tip">${rev?'Raqamni bosing: o‘sha savol va to‘g‘ri javobi ochiladi.':'Raqamni bosing: o‘sha savolga o‘tasiz.'+(ex?' Savolni belgilash uchun pastdagi ⚑ tugmasini bosing.':'')}</p></div>`;
   document.body.appendChild(d);const prev=document.activeElement;
@@ -535,7 +559,7 @@ applyOpts();
 /* ---------- submit + scoring ---------- */
 function modal(html){const m=$('#modal');m.innerHTML=`<div class="card">${html}</div>`;m.classList.remove('hide');m.onclick=e=>{if(e.target===m)closeModal()}}
 function closeModal(){$('#modal').classList.add('hide')}
-function confirmSubmit(){let miss=0;for(let q=1;q<=40;q++)if(!answered(q))miss++;
+function confirmSubmit(){let miss=0;for(let q=1;q<=QT();q++)if(!answered(q))miss++;
   modal(`<h2>Testni topshirasizmi?</h2><p class="muted">${miss?`<b>${miss} ta savol</b> javobsiz qoldi. Topshirgandan keyin javoblarni o‘zgartirib bo‘lmaydi.`:'Barcha savollarga javob berdingiz.'}</p>
     <div class="row2"><button class="btn line" id="mNo">Qaytish</button><button class="btn" id="mYes">Topshirish</button></div>`);
   $('#mNo').onclick=closeModal;$('#mYes').onclick=()=>{closeModal();submit(false)}}
@@ -543,7 +567,7 @@ function confirmSubmit(){let miss=0;for(let q=1;q<=40;q++)if(!answered(q))miss++
 function submit(auto){
   clearInterval(ui.tick);ui.mode='done';if(audio){audio.pause()}
   const {ok,raw,parts}=scoreAll(DOC,A);
-  const b=band(T.kind,raw),mins=Math.round((Date.now()-ui.start)/60000);
+  const b=band(T.kind,raw,QT()),mins=Math.round((Date.now()-ui.start)/60000);
   /* km (api-ielts v2, km.ts): 1 km per right answer on a test's FIRST attempt, and only with 20+ of the 40 answered (counted as the
      server counts: a non-empty answer); prev = the latest saved result of the same skill */
   let an=0;for(let q=1;q<=40;q++)if(A[q]!=null&&String(A[q]).trim()!=='')an++;
@@ -557,7 +581,7 @@ async function save(){const body={action:'ires',id:S.uid,t:S.t,test:TID,raw:RESU
 const savedTx=()=>SAVED>0?'Natija profilingizga saqlandi ✓':SAVED<0?'Natijani saqlab bo‘lmadi — internetni tekshiring.':'Natija saqlanmoqda…';
 function paintSaved(){const s=$('#saved');if(s){s.textContent=savedTx();s.classList.toggle('bad',SAVED<0)}}
 /* the next band up and how many more right answers it needs (null at the top band) */
-function nextBand(k,raw){const b=band(k,raw);for(let r=raw+1;r<=40;r++){const x=band(k,r);if(x>b)return {b:x,n:r-raw}}return null}
+function nextBand(k,raw){const b=band(k,raw,QT());for(let r=raw+1;r<=QT();r++){const x=band(k,r,QT());if(x>b)return {b:x,n:r-raw}}return null}
 /* the result screen (as on Multi-Level): the band ring, what the next band needs, the parts (a tap opens that part's answers), the change
    against the last result of the same skill, km (api-ielts v2 only), then review / Xatolarim / certificate / home */
 function results2(){
@@ -570,7 +594,7 @@ function results2(){
   const km=!V2?'':r.first?(r.an>=20?`<b>+${r.raw} km</b> Hafta poygasi va Umumiy marafonga qo‘shiladi.`:`Bu urinish uchun km berilmaydi: kamida 20 ta savolga javob berish kerak (${r.an} ta javob berildi).`):'Bu test uchun km faqat birinchi urinishda beriladi.';
   screen(`${brandHTML()}<h1>${esc(DOC.title)} — natija</h1>
     <div class="x2-hero"><div class="x2-ring" style="--p:${Math.round(r.band/9*100)}"><div><b>${r.band.toFixed(1)}</b><small>Band</small></div></div>
-      <div class="x2-lv"><b>${r.raw} / 40</b><small>to‘g‘ri javob${r.auto?' · vaqt tugadi':''}</small>${pv}</div></div>
+      <div class="x2-lv"><b>${r.raw} / ${QT()}</b><small>to‘g‘ri javob${r.auto?' · vaqt tugadi':''}</small>${pv}</div></div>
     <p class="x2-nx">${nx?`Band ${nx.b.toFixed(1)} uchun yana <b>${nx.n} ta</b> to‘g‘ri javob kerak.`:'Eng yuqori band: 9.0. Barakalla!'}</p>
     <p class="x2-msg">${msg}</p>
     <div class="x2-box"><h3>Qismlar bo‘yicha</h3>${rows}</div>
@@ -607,7 +631,7 @@ async function certificate(){
   x.fillStyle='#141B2D';x.fillText(tt,W/2,950);
   x.fillStyle='#5A6378';x.font=F(500,44);x.fillText('sinov testini to‘liq topshirgani uchun beriladi.',W/2,1020);
   const d=new Date(),dt=String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear();
-  x.fillStyle='#141B2D';x.font=F(700,40);x.fillText([`Band ${r.band.toFixed(1)}`,`To‘g‘ri javoblar: ${r.raw} / 40`,dt].join('   ·   '),W/2,1105);
+  x.fillStyle='#141B2D';x.font=F(700,40);x.fillText([`Band ${r.band.toFixed(1)}`,`To‘g‘ri javoblar: ${r.raw} / ${QT()}`,dt].join('   ·   '),W/2,1105);
   x.textAlign='left';x.fillStyle='#141B2D';x.font=F(800,44);x.fillText("A'zamjon Toxirov",150,1250);
   x.fillStyle='#5A6378';x.font=F(500,34);x.fillText('C1 o‘qituvchi, EDUNEST Academy',150,1298);
   x.strokeStyle='#141B2D';x.lineWidth=3;x.beginPath();x.moveTo(150,1195);x.lineTo(620,1195);x.stroke();
@@ -631,7 +655,7 @@ function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)re
 /* review right after the test (part i): read-only, the right answers shown; "Natija" goes back to the result screen */
 function review(i){
   ui.mode='review';$('#screen').classList.add('hide');$('#exam').classList.remove('hide');
-  $('#timer').textContent=RESULT.raw+' / 40 · Band '+RESULT.band.toFixed(1);$('#timer').classList.remove('warn');$('#ban').innerHTML='';
+  $('#timer').textContent=RESULT.raw+' / '+QT()+' · Band '+RESULT.band.toFixed(1);$('#timer').classList.remove('warn');$('#ban').innerHTML='';
   $('#sub').textContent='Bosh sahifa';
   $('#rbar').innerHTML=`<div class="reviewbar"><span>Ko‘rib chiqish rejimi</span>${T.kind==='listening'&&audioUrl?`<audio controls src="${audioUrl}"></audio>`:''}<button class="btn ink" id="toRes">Natija</button></div>`;
   $('#toRes').onclick=()=>{const a=$('#rbar audio');if(a)a.pause();results2()};
@@ -649,11 +673,11 @@ function openSaved(){
   LAST=R;A=Object.assign({},ans);const sc=scoreAll(DOC,A);
   if(MODE==='review'){
     RESULT={raw:+R.raw,band:+R.band,ok:sc.ok,parts:sc.parts};ui.mode='review';shell();
-    $('#timer').textContent=R.raw+' / 40 · Band '+(+R.band).toFixed(1);
+    $('#timer').textContent=R.raw+' / '+QT()+' · Band '+(+R.band).toFixed(1);
     /* answers cut when they were saved (very long ones): the missing ones show as not answered */
     savedBar('Ko‘rib chiqish',sc.raw<+R.raw?'Bu urinishning ba’zi javoblari saqlanmagan: ular “javob berilmagan” bo‘lib ko‘rinadi.':'',true);
     showPart(0);return}
-  const wrong=[];for(let n=1;n<=40;n++)if(!sc.ok[n])wrong.push(n);
+  const wrong=[];for(let n=1;n<=QT();n++)if(!sc.ok[n])wrong.push(n);
   if(!wrong.length){screen(`${top}<p class="muted">Bu urinishda xato yo‘q. Barakalla!</p>${home}`);return}
   openRedo(wrong);
 }
