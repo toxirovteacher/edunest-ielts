@@ -182,7 +182,9 @@ const BANDS={listening:[[39,9],[37,8.5],[35,8],[32,7.5],[30,7],[26,6.5],[23,6],[
              reading:[[39,9],[37,8.5],[35,8],[33,7.5],[30,7],[27,6.5],[23,6],[19,5.5],[15,5],[13,4.5],[10,4],[8,3.5],[6,3],[4,2.5],[1,1],[0,0]]};
 /* 06.12.2026: a test with n questions (n ≠ 40) is scaled to 40 first: band(k, raw, n) = the band of round(raw × 40 / n) */
 const band=(k,raw,n)=>{const r=n&&n!==40?Math.round(raw*40/n):raw;return BANDS[k].find(([m])=>r>=m)[1]};
-const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]/g,'');
+/* V2 (local, 06.12.2026, IEL-03): a point or colon between two digits is kept as one mark, so "5.96" is not "596" and "1.5" is not
+   "15" (keys such as "7:45 pm" / "7.45 pm" stay equal); commas and spaces are still ignored ("62,000" = "62000") */
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/(\d)\s*[.:]\s*(?=\d)/g,'$1d').replace(/[^a-z0-9]/g,'');
 const isAnswered=(A,n)=>String((A||{})[n]||'').trim()!=='';
 function scoreAll(doc,A){
   A=A||{};const ok={};let raw=0;const N=doc.parts[doc.parts.length-1].to;
@@ -191,6 +193,40 @@ function scoreAll(doc,A){
   for(let q=1;q<=N;q++)if(ok[q])raw++;
   return {ok,raw,parts:doc.parts.map(p=>{let c=0;for(let q=p.from;q<=p.to;q++)if(ok[q])c++;return c})};
 }
+/* ===== V2 (local, not live; 06.12.2026, IEL-01): a finished attempt is kept on this device until the server says it saved it =====
+   ob:<uid> = [{aid, test, at, raw, band, parts, mins, ans, secs, free, first, an, F, st, tries}] — one list per signed-in student, so
+   another student signing in on the same phone never sees or sends it. It is written BEFORE the running test's state is cleared and is
+   removed only when the server answers ok, or when the student's own saved results already hold it (the answer to an earlier send was
+   lost after the server saved it). The body sent is exactly the old `ires` body: no change to the server's contract.
+   st: 'local' (kept here, not sent yet / no internet) · 'sending' · 'fail' (the server refused or did not answer) */
+const OB={
+  key:uid=>ST+'ob:'+uid,
+  /* can this browser keep anything (private mode, storage full or blocked)? */
+  can:(()=>{try{const k=ST+'ob:__t';localStorage.setItem(k,'1');localStorage.removeItem(k);return true}catch(e){return false}})(),
+  list(uid){try{const a=JSON.parse(localStorage.getItem(this.key(uid))||'[]');return Array.isArray(a)?a.filter(x=>x&&x.aid&&x.test):[]}catch(e){return []}},
+  put(uid,L){try{if(L.length)localStorage.setItem(this.key(uid),JSON.stringify(L));else localStorage.removeItem(this.key(uid));return true}catch(e){return false}},
+  add(uid,a){const L=this.list(uid).filter(x=>x.aid!==a.aid);L.push(a);return this.put(uid,L)&&this.list(uid).some(x=>x.aid===a.aid)},
+  get(uid,aid){return this.list(uid).find(x=>x.aid===aid)||null},
+  set(uid,aid,patch){const L=this.list(uid),x=L.find(y=>y.aid===aid);if(!x)return;Object.assign(x,patch);this.put(uid,L)},
+  drop(uid,aid){this.put(uid,this.list(uid).filter(x=>x.aid!==aid))},
+  newId:(uid,test)=>uid+'-'+test+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7),
+  /* the server already has it: only for an attempt sent before (tries > 0), and only a saved result of the same test with the same
+     raw score and minutes, saved after the attempt was frozen (2 minutes' slack for the phone's clock) */
+  seen(a,res){return +a.tries>0&&(res||[]).some(r=>r&&r.test===a.test&&+r.raw===+a.raw&&+r.mins===+a.mins&&+r.at>=+a.at-120000)},
+  busy:{},
+  /* send one attempt ONCE. No quick automatic retries: when an answer is lost after the server saved, every retry would be one more
+     saved result (the server has no attempt id). A later send first checks the student's saved results (seen). Returns 'ok' | 'fail' |
+     'auth' | 'busy' (already being sent) */
+  async send(uid,t,a,url){
+    if(this.busy[a.aid])return 'busy';this.busy[a.aid]=1;
+    try{const tries=(+a.tries||0)+1;a.tries=tries;this.set(uid,a.aid,{st:'sending',tries});
+      const body={action:'ires',id:uid,t,test:a.test,raw:a.raw,band:a.band,parts:a.parts,mins:a.mins,ans:a.ans};
+      try{const j=await fetch(url,{method:'POST',body:JSON.stringify(body)}).then(r=>r.json());
+        if(j&&j.ok){this.drop(uid,a.aid);return 'ok'}
+        if(j&&j.ok===false&&/auth|token|sign/i.test(String(j.error||''))){this.set(uid,a.aid,{st:'fail'});return 'auth'}}catch(e){}
+      this.set(uid,a.aid,{st:'fail'});return 'fail'}
+    finally{delete this.busy[a.aid]}}
+};
 
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2600)}
 async function cget(p,ms){const c=new AbortController();const tm=setTimeout(()=>c.abort(),ms||20000);try{const r=await fetch(CLOUD_URL+'?'+new URLSearchParams(p),{signal:c.signal});return await r.json()}finally{clearTimeout(tm)}}
@@ -305,7 +341,8 @@ function route(){
   if(h[0]==='guide'||h[0]==='c1'){show('#guide');document.title='Listening qo‘llanmasi · A\'zamjon Toxirov · EDUNEST IELTS';return}
   document.title='EDUNEST IELTS · A\'zamjon Toxirov';
   if(h[0]==='teacher'){let id='';try{id=h[1]==='u'?decodeURIComponent(h[2]||''):''}catch(e){id=h[2]||''}teacher(id,h[1]==='ai');return}   /* #/teacher, #/teacher/u/<uid>, #/teacher/ai */
-  if(h[0]==='login'){S?location.replace('#/me'):login();return}
+  /* V2 (IEL-04): #/login/listening and #/login/reading keep the chosen skill through the Telegram sign-in (this tab only) */
+  if(h[0]==='login'){if(SK[h[1]])ss.set('want',h[1]);S?location.replace('#/me'):login();return}
   if(h[0]==='me'){S?me(h):location.replace('#/login');return}
   if(S&&!h[0]){location.replace('#/me');return}
   show('#landing');stkFx();shotZoom();
@@ -336,13 +373,31 @@ async function tgFlow(){
   while(flow===ui.flow&&Date.now()<end){
     let r=null;try{r=await cpost({action:'tgPoll',nonce:j.nonce})}catch(e){await new Promise(z=>setTimeout(z,1500))}
     if(flow!==ui.flow)return;
-    if(r&&!r.ok){$('#tgStat').innerHTML='<span>'+STAT.expired+'</span>';return}
+    if(r&&!r.ok){if(tgAdopt())return;$('#tgStat').innerHTML='<span>'+STAT.expired+'</span>';return}
     if(r&&r.st==='done'&&r.t){S={uid:r.uid,t:r.t,name:r.user.name,tgu:r.user.tgu};ls.set('session',JSON.stringify(S));toast('Xush kelibsiz, '+S.name.split(' ')[0]+'!');location.hash='#/me';return}
     if(r&&STAT[r.st])$('#tgStat').innerHTML='<span class="dot"></span><span>'+STAT[r.st]+'</span>';
     await new Promise(z=>setTimeout(z,400));
   }
   if(flow===ui.flow)$('#tgStat').innerHTML='<span>'+STAT.expired+'</span>';
 }
+/* the bot's "🌐 Saytga qaytish" button opens <site>/?tgn=<nonce> (06.12.2026, his "Yes, add the button"):
+   finish the sign-in here, in whichever browser Telegram opened. Since api-ielts v7 (09.12.2026) a finished nonce is kept
+   120 s, so both tabs can collect it; after that it is 'expired': this browser's saved session, else a gentle "go back" card. */
+function tgAdopt(){let s=null;try{s=JSON.parse(ls.get('session')||'null')}catch(e){}
+  if(!s||!s.t)return false;S=s;ui.flow++;tgGo('#/me');return true}
+function tgGo(h){if(location.hash===h)route();else location.hash=h}
+async function tgBack(n){
+  history.replaceState(null,'',location.pathname+location.hash);
+  if(S&&S.t){tgGo('#/me');return}
+  show('#app');$('#appSub').textContent='IELTS platformasi';
+  $('#view').innerHTML='<div class="ie-login"><div class="ie-lcard"><h1>EDUNEST IELTS’ga kirish</h1><div class="ie-wait"><span class="ie-spin"></span>Kirilmoqda…</div></div></div>';
+  let ex=false;
+  for(let i=0;i<3;i++){let r=null;try{r=await cpost({action:'tgPoll',nonce:n})}catch(e){await new Promise(z=>setTimeout(z,1500));continue}
+    if(r&&r.st==='done'&&r.t){S={uid:r.uid,t:r.t,name:r.user.name,tgu:r.user.tgu};ls.set('session',JSON.stringify(S));toast('Xush kelibsiz, '+S.name.split(' ')[0]+'!');tgGo('#/me');return}
+    if(r&&!r.ok){ex=r.error==='expired';break}}
+  if(tgAdopt())return;
+  if(ex){$('#view').innerHTML='<div class="ie-login"><div class="ie-lcard" id="tgDone"><h1>Kirish tugallandi</h1><p class="ie-muted">Avvalgi oynaga qayting — u yerda allaqachon kirgansiz.</p><a class="lp-btn ie-tgbtn ie-wide" href="#/login">Qaytadan kirish</a></div></div>';return}
+  tgGo('#/login')}
 
 /* ---------- student app: src/ielts/app/*.js (Multi-Level home, tabs, 02.12.2026); the old dashboard is gone ---------- */
 /* ---------- teacher panel: src/ielts/app/teacher.js (table + km, a student's page with Xatolar, 02.12.2026) ---------- */
@@ -437,6 +492,8 @@ function running(){if(!S)return null;let best=null;
 function nextTest(res){
   const run=running();if(run)return {x:run,why:'Tugallanmagan test — qolgan joyidan davom ettiring.',go:'Davom ettirish'};
   const done=new Set((res||[]).map(r=>r.test)),L=TESTS.filter(x=>x.k==='listening'),R=TESTS.filter(x=>x.k==='reading');
+  /* V2 (IEL-04): the skill chosen before signing in (#/login/listening | reading): its first 40-question test not done yet */
+  const w=ss.get('want');if(SK[w]){const x=TESTS.find(t=>t.k===w&&!done.has(t.id)&&QN(t.id)===40)||TESTS.find(t=>t.k===w&&!done.has(t.id));if(x)return {x,want:1,why:`Siz ${SK[w]}’ni tanladingiz — mana shu bo‘limdagi navbatdagi test.`,go:'Boshlash'}}
   const pl=L.filter(x=>done.has(x.id)).length/L.length,pr=R.filter(x=>done.has(x.id)).length/R.length;
   for(const g of (pl<=pr?[L,R]:[R,L])){const x=g.find(t=>!done.has(t.id));if(x)return {x,why:done.size?'Hali ishlanmagan test. Listening va Reading’ni navbatma-navbat ishlash eng foydali.':'Birinchi testdan boshlang: natija va sertifikat darhol chiqadi.',go:'Boshlash'}}
   const x=TESTS.slice().sort((a,b)=>+bestOf(res,a.id).band-+bestOf(res,b.id).band)[0];
@@ -543,6 +600,7 @@ async function me(h){
   if(!r){if(!P){view().innerHTML=`<div class="wrap"><div class="card sec"><h3>Internet aloqasi yo‘q</h3><p class="muted">Aloqani tekshirib, qayta urinib ko‘ring.</p><button class="btn red big" id="meRetry" type="button">Qayta urinish</button></div></div>`;
     $('#meRetry').onclick=()=>{lastFetch=0;route()}}return}
   lastFetch=Date.now();drawMe();document.body.dataset.meAt=String(lastFetch);
+  flushOB();
 }
 function drawMe(){
   if(!P)return;const tab=ui.stab,V=VIEWS[tab]||VIEWS.home;
@@ -875,8 +933,10 @@ function globeInit(){
    Every number comes from the student's own saved results; the race numbers (place, km) only from the server's board (api-ielts v2):
    without a board (the old server) they show "–" and there is no race line. */
 /* one test tile (the same tile as before 02.12.2026: in the globe's panel and in the list) */
-function tileHTML(x,res){const b=bestOf(res,x.id);return `<a class="ie-tile ie-${x.k}${b?' done':''}" href="test.html#${x.id}">
-  <span class="ie-tn${x.name?' ie-tlong':''}"><small>${SK[x.k]}</small>${esc(NM(x.id))}</span><span class="ie-tm">${QN(x.id)} savol · ${x.k==='listening'?'~':''}${x.min} daqiqa</span>
+/* V2 (local): the tile also says the mode (40 = exam format; more = extra practice) and the state on this device (in progress / not sent) */
+const tileState=id=>{if(!S)return '';if(OB.list(S.uid).some(a=>a.test===id))return 'Natija yuborilmagan';try{const s=JSON.parse(ls.get('run:'+S.uid+':'+id)||'null');if(s&&s.A&&s.end)return s.end>Date.now()?'Davom etmoqda':'Vaqt tugagan — topshiring'}catch(e){}return ''};
+function tileHTML(x,res){const b=bestOf(res,x.id),q=QN(x.id),st=tileState(x.id);return `<a class="ie-tile ie-${x.k}${b?' done':''}" href="test.html#${x.id}">
+  <span class="ie-tn${x.name?' ie-tlong':''}"><small>${SK[x.k]}${q>40?' · mashq':''}</small>${esc(NM(x.id))}</span><span class="ie-tm">${q} savol · ${x.k==='listening'?'~':''}${x.min} daqiqa${st?` · <b class="ie-tst">${st}</b>`:''}</span>
   <span class="ie-tbest">${b?`Eng yaxshi: <b>${(+b.band).toFixed(1)}</b> · ${b.raw}/${QN(x.id)}`:'Hali ishlanmagan'}</span><span class="ie-tgo">${b?'Qayta ishlash':'Boshlash'} →</span></a>`}
 const band1=v=>(+v||0).toFixed(1);
 const firstName=p=>(String((p.user&&p.user.name)||(S&&S.name)||'').trim().split(/\s+/)[0])||'O‘quvchi';
@@ -952,7 +1012,9 @@ const skillsHTML=p=>`<section class="dsk" aria-label="Ko‘nikmalarim"><div clas
 /* the list view ("Ro‘yxat"): every test, by skill */
 function listHTML(p){const done=doneSet(p.res);
   return `<div class="vtogrow"><h2 class="sech">Barcha testlar</h2>${viewTog('list')}</div>`+['listening','reading'].map(k=>{const g=TESTS.filter(x=>x.k===k),d=g.filter(x=>done.has(x.id)).length;
-    return `<section class="ie-skill"><div class="ie-sh"><h2 class="ie-h2">${SK[k]}</h2><span>${d} / ${g.length} ishlangan</span></div><div class="ie-lib">${g.map(x=>tileHTML(x,p.res)).join('')}</div></section>`}).join('')}
+    /* V2 (I2-01): by mode — the 40-question exam-format mocks first, then the longer sets as extra practice */
+    const ex=g.filter(x=>QN(x.id)===40),px=g.filter(x=>QN(x.id)!==40);
+    return `<section class="ie-skill"><div class="ie-sh"><h2 class="ie-h2">${SK[k]}</h2><span>${d} / ${g.length} ishlangan</span></div><h3 class="ie-mode">Imtihon formati · 40 savol · vaqt bilan</h3><div class="ie-lib">${ex.map(x=>tileHTML(x,p.res)).join('')}</div>${px.length?`<h3 class="ie-mode">Qo‘shimcha mashq · ${Math.min(...px.map(x=>QN(x.id)))}–${Math.max(...px.map(x=>QN(x.id)))} savol · band rasmiy jadvalga to‘g‘ri kelmaydi</h3><div class="ie-lib">${px.map(x=>tileHTML(x,p.res)).join('')}</div>`:''}</section>`}).join('')}
 
 /* 06.12.2026: Speaking AI (session 8's page speaking.html; his "Yes, connect it" typed in session 5) */
 const speakHTML=()=>`<a class="card dxato iesp" id="spCard" href="speaking.html"><span class="dx-ic" aria-hidden="true">🎙️</span><span class="dx-t"><b>Speaking AI</b><small>Gapiring — AI IELTS ekzaminatori kabi baholaydi</small></span><span class="dx-go"><em class="iesp-b">Part 1 · 2 · 3</em><i aria-hidden="true">→</i></span></a>`;
@@ -965,7 +1027,13 @@ const extrasHTML=()=>`<div class="ie-duo">
 </div>`;
 
 /* 06.12.2026 (Multi-Level §62): Xatolarim, Bu hafta and Ko‘nikmalarim live on Tahlil; the home page keeps the hero, the next step and the tests */
-function homeHTML(p){return heroHTML(p)+nextHTML(p)+(homeView()==='list'?listHTML(p):globeHTML(p))+speakHTML()+extrasHTML()}
+/* V2 (IEL-01): finished attempts kept on this device that the server has not confirmed yet; flushOB() sends them after every load */
+function obHTML(){if(!S)return '';const L=OB.list(S.uid);if(!L.length)return '';
+  return `<section class="card v2-ob" role="status"><b>${L.length} ta natija hali ustozga yuborilmagan</b><small>Ular shu qurilmada saqlangan va internet bo‘lishi bilan avtomatik yuboriladi.</small>${L.map(a=>`<a href="test.html#${esc(a.test)}">${esc(TN(a.test))} · ${+a.raw}/${QN(a.test)} · ${a.st==='fail'?'yuborilmadi — ochib qayta yuboring':'yuborilmoqda'} →</a>`).join('')}</section>`}
+async function flushOB(){if(!S||!OB.can)return;const uid=S.uid,res=(P&&P.res)||[];OB.list(uid).filter(a=>OB.seen(a,res)).forEach(a=>OB.drop(uid,a.aid));
+  const L=OB.list(uid);if(!L.length)return;let sent=0;for(const a of L){const r=await OB.send(uid,S.t,a,CLOUD_URL);if(r==='ok')sent++;if(r==='auth')break}
+  if(!S||S.uid!==uid)return;if(sent){toast(sent+' ta natija ustozga yuborildi ✓');lastFetch=0;route()}else{ui.meHtml=null;drawMe()}}
+function homeHTML(p){return heroHTML(p)+obHTML()+nextHTML(p)+(homeView()==='list'?listHTML(p):globeHTML(p))+speakHTML()+extrasHTML()}
 function homeBind(){ringAnim();fitCov();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitCov);
   document.querySelectorAll('#view [data-hv]').forEach(b=>b.onclick=()=>{if(b.classList.contains('on'))return;sfx('tap');store(ST+'hv:'+S.uid,b.dataset.hv);ui.meHtml=null;drawMe()});
   if(homeView()==='globe')globeInit()}
@@ -1376,8 +1444,13 @@ function tStudent(uid){
   const u=(TD||[]).find(x=>x.uid===uid),back='<a class="ie-back" href="#/teacher">← Foydalanuvchilar</a>';
   if(!u){$('#view').innerHTML=`<div class="ie-wrap ie-tw">${back}<div class="ie-empty"><b>O‘quvchi topilmadi</b><p>Havola eskirgan bo‘lishi mumkin. Ro‘yxatdan qayta tanlang.</p></div></div>`;return}
   const R=(u.results||[]).slice().sort((a,b)=>b.at-a.at),heat=heatHTML(testDays(R),5),nd=+((heat.match(/Test ishlangan kunlar: (\d+) kun/)||[])[1]||0);
+  /* V2 (I2-04, 09.12.2026): which try each row is. The server keeps rows in the order it received them (at = its own clock), so per test
+     the oldest row is the first, scored attempt and the later ones are retries; the newest of several is marked "so‘nggi". */
+  const TRY={};R.slice().reverse().forEach(r=>{(TRY[r.test]=TRY[r.test]||[]).push(r)});
+  const tryLab=r=>{const L=TRY[r.test]||[],i=L.indexOf(r);if(i<=0)return '<em class="ie-try first">1-urinish · baholangan</em>';
+    return `<em class="ie-try">${i===L.length-1?'So‘nggi qayta urinish':'Qayta urinish'} · ${i+1}-urinish</em>`};
   const rs=r=>{const k=skOf(r.test),sz=pszOf(r.test)||[];
-    return `<div class="ie-rs" data-test="${esc(r.test)}" data-at="${+r.at}"><div class="ie-rs-h"><b class="ie-bd sm">${(+r.band).toFixed(1)}</b><span><b>${esc(TN(r.test))}</b><i>${r.raw}/40${r.mins?' · '+r.mins+' daq.':''} · ${dt(r.at)}</i></span>
+    return `<div class="ie-rs" data-test="${esc(r.test)}" data-at="${+r.at}"><div class="ie-rs-h"><b class="ie-bd sm">${(+r.band).toFixed(1)}</b><span><b>${esc(TN(r.test))}</b>${tryLab(r)}<i>${r.raw}/${QN(r.test)}${r.mins?' · '+r.mins+' daq.':''} · qabul qilindi ${dt(r.at)}</i></span>
       ${+r.raw>=QN(r.test)?'<em class="ie-ok">Xatosiz ✓</em>':'<button class="lp-btn lp-btn-sm lp-btn-line ie-xbtn" type="button" aria-expanded="false">Xatolar</button>'}</div>
       <div class="ie-rs-p">${(r.parts||[]).map((n,i)=>`<span>${PNM[k]} ${i+1} <b>${n}${sz[i]!=null?'/'+sz[i]:''}</b></span>`).join('')}</div><div class="ie-rs-x hide"></div></div>`};
   $('#view').innerHTML=`<div class="ie-wrap ie-tw">${back}
@@ -1471,4 +1544,4 @@ function tAIdraw(j,msg){
     tAI(r&&r.ok?['ok','Limit saqlandi.']:['er','Saqlab bo‘lmadi. Internetni tekshiring.'])};
 }
 
-route();
+{const n=new URLSearchParams(location.search).get('tgn');if(n&&/^[0-9a-f]{24}$/.test(n))tgBack(n);else route()}

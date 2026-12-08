@@ -31,7 +31,9 @@ const BANDS={listening:[[39,9],[37,8.5],[35,8],[32,7.5],[30,7],[26,6.5],[23,6],[
              reading:[[39,9],[37,8.5],[35,8],[33,7.5],[30,7],[27,6.5],[23,6],[19,5.5],[15,5],[13,4.5],[10,4],[8,3.5],[6,3],[4,2.5],[1,1],[0,0]]};
 /* 06.12.2026: a test with n questions (n ≠ 40) is scaled to 40 first: band(k, raw, n) = the band of round(raw × 40 / n) */
 const band=(k,raw,n)=>{const r=n&&n!==40?Math.round(raw*40/n):raw;return BANDS[k].find(([m])=>r>=m)[1]};
-const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]/g,'');
+/* V2 (local, 06.12.2026, IEL-03): a point or colon between two digits is kept as one mark, so "5.96" is not "596" and "1.5" is not
+   "15" (keys such as "7:45 pm" / "7.45 pm" stay equal); commas and spaces are still ignored ("62,000" = "62000") */
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/(\d)\s*[.:]\s*(?=\d)/g,'$1d').replace(/[^a-z0-9]/g,'');
 const isAnswered=(A,n)=>String((A||{})[n]||'').trim()!=='';
 function scoreAll(doc,A){
   A=A||{};const ok={};let raw=0;const N=doc.parts[doc.parts.length-1].to;
@@ -40,6 +42,40 @@ function scoreAll(doc,A){
   for(let q=1;q<=N;q++)if(ok[q])raw++;
   return {ok,raw,parts:doc.parts.map(p=>{let c=0;for(let q=p.from;q<=p.to;q++)if(ok[q])c++;return c})};
 }
+/* ===== V2 (local, not live; 06.12.2026, IEL-01): a finished attempt is kept on this device until the server says it saved it =====
+   ob:<uid> = [{aid, test, at, raw, band, parts, mins, ans, secs, free, first, an, F, st, tries}] — one list per signed-in student, so
+   another student signing in on the same phone never sees or sends it. It is written BEFORE the running test's state is cleared and is
+   removed only when the server answers ok, or when the student's own saved results already hold it (the answer to an earlier send was
+   lost after the server saved it). The body sent is exactly the old `ires` body: no change to the server's contract.
+   st: 'local' (kept here, not sent yet / no internet) · 'sending' · 'fail' (the server refused or did not answer) */
+const OB={
+  key:uid=>ST+'ob:'+uid,
+  /* can this browser keep anything (private mode, storage full or blocked)? */
+  can:(()=>{try{const k=ST+'ob:__t';localStorage.setItem(k,'1');localStorage.removeItem(k);return true}catch(e){return false}})(),
+  list(uid){try{const a=JSON.parse(localStorage.getItem(this.key(uid))||'[]');return Array.isArray(a)?a.filter(x=>x&&x.aid&&x.test):[]}catch(e){return []}},
+  put(uid,L){try{if(L.length)localStorage.setItem(this.key(uid),JSON.stringify(L));else localStorage.removeItem(this.key(uid));return true}catch(e){return false}},
+  add(uid,a){const L=this.list(uid).filter(x=>x.aid!==a.aid);L.push(a);return this.put(uid,L)&&this.list(uid).some(x=>x.aid===a.aid)},
+  get(uid,aid){return this.list(uid).find(x=>x.aid===aid)||null},
+  set(uid,aid,patch){const L=this.list(uid),x=L.find(y=>y.aid===aid);if(!x)return;Object.assign(x,patch);this.put(uid,L)},
+  drop(uid,aid){this.put(uid,this.list(uid).filter(x=>x.aid!==aid))},
+  newId:(uid,test)=>uid+'-'+test+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7),
+  /* the server already has it: only for an attempt sent before (tries > 0), and only a saved result of the same test with the same
+     raw score and minutes, saved after the attempt was frozen (2 minutes' slack for the phone's clock) */
+  seen(a,res){return +a.tries>0&&(res||[]).some(r=>r&&r.test===a.test&&+r.raw===+a.raw&&+r.mins===+a.mins&&+r.at>=+a.at-120000)},
+  busy:{},
+  /* send one attempt ONCE. No quick automatic retries: when an answer is lost after the server saved, every retry would be one more
+     saved result (the server has no attempt id). A later send first checks the student's saved results (seen). Returns 'ok' | 'fail' |
+     'auth' | 'busy' (already being sent) */
+  async send(uid,t,a,url){
+    if(this.busy[a.aid])return 'busy';this.busy[a.aid]=1;
+    try{const tries=(+a.tries||0)+1;a.tries=tries;this.set(uid,a.aid,{st:'sending',tries});
+      const body={action:'ires',id:uid,t,test:a.test,raw:a.raw,band:a.band,parts:a.parts,mins:a.mins,ans:a.ans};
+      try{const j=await fetch(url,{method:'POST',body:JSON.stringify(body)}).then(r=>r.json());
+        if(j&&j.ok){this.drop(uid,a.aid);return 'ok'}
+        if(j&&j.ok===false&&/auth|token|sign/i.test(String(j.error||''))){this.set(uid,a.aid,{st:'fail'});return 'auth'}}catch(e){}
+      this.set(uid,a.aid,{st:'fail'});return 'fail'}
+    finally{delete this.busy[a.aid]}}
+};
 
 /* ===== HL · text highlighter for tests and exercises (Multi-Level test player) =====
    v2 (27.11.2026 evening): works like the highlighter of the computer-delivered IELTS test, ONE colour (yellow). It replaces the
@@ -325,7 +361,13 @@ document.addEventListener('contextmenu',e=>{if(!e.target.closest('input'))e.prev
 
 let S=null;try{S=JSON.parse(ls.get('session')||'null')}catch(e){}
 /* test.html#l2 = the test; #l2/review = its latest saved attempt, read-only; #l2/redo = only that attempt's wrong questions (02.12.2026) */
-const HP=location.hash.replace('#','').split('/'),TID=HP[0],MODE=HP[1]==='review'||HP[1]==='redo'?HP[1]:'';const T=TESTS[TID];
+const HP=location.hash.replace('#','').split('/'),TID=HP[0],MODE=HP[1]==='review'||HP[1]==='redo'?HP[1]:'';
+/* V2 (local, not live): test.html#demo = the public 3-question demo (demo.json, plain, no sign-in, nothing sent or kept) */
+/* V2: the public demo. 09.12.2026 his "Show it anyway": ON, knowing demo.json is a plain public file with 4 Reading 27 answers and their
+   explanations (every other test's evidence stays inside its encrypted file) */
+const DEMO_ON=true;const DEMO=DEMO_ON&&TID==='demo'&&!MODE;const T=DEMO?{kind:'reading',min:0}:TESTS[TID];
+/* V2 (IEL-03): the sets with more than 40 questions are extra practice, not the exam format (build.py checks this list against the files) */
+const EXT=['lp1','lp2','lp3','lp4','lp5','lp6','lp7','lp8','lp9','lp10','rp1','rp2','rp3','rp4','rp5','rp7','rp8','rp9'];
 let IK=null,DOC=null,USER=null,audio=null,audioUrl=null;
 /* iPhone silent mode (06.12.2026, Multi-Level's fix of 02.12, lb.html LSES): the home page's sounds set the tab's audio session to
    'ambient' (FEEL.init({ambient:true})) and WebKit keeps that for the whole tab, so with the ring switch on silent the Listening audio
@@ -340,8 +382,8 @@ addEventListener('pagehide',()=>LSES.off());
 let A={},ui={part:0,mode:'exam',start:0,end:0,tick:0,audioEnded:false,cur:0,w:{}},RESULT=null;
 /* ALL = the student's saved results, newest first (api-ielts v2's imy: with their answers; the old server's ime: the newest 20, no answers);
    V2 = imy answered; FL = the flagged questions {n:1}; LAST = the attempt being reviewed / redone; OPEN = the questions open in a redo;
-   SAVED = this result's save: 0 sending, 1 saved, -1 failed */
-let ALL=[],V2=false,FL={},LAST=null,OPEN=new Set(),SAVED=0;
+   RST = what happened to this result's save (V2, IEL-01: rcptHTML) */
+let ALL=[],V2=false,FL={},LAST=null,OPEN=new Set(),RST='local';   /* V2: RST = what happened to this result (rcptHTML) */
 
 function toast(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),ms||2600)}
 function screen(html){$('#exam').classList.add('hide');const s=$('#screen');s.classList.remove('hide');s.innerHTML=`<div class="card">${html}</div>`}
@@ -353,13 +395,19 @@ function fail(h,p,link,lt){screen(`${brandHTML()}<h1>${esc(h)}</h1><p class="mut
 /* ---------- boot ---------- */
 async function boot(){
   if(!T){fail('Test topilmadi','Havola noto‘g‘ri. Bosh sahifadan testni tanlang.','./#/me','Bosh sahifa');return}
+  if(DEMO){USER={name:'Mehmon'};try{DOC=await fetch('demo.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()})}catch(e){fail('Demo ochilmadi','Internetni tekshirib, sahifani yangilang.','javascript:location.reload()','Qayta urinish');return}
+    document.title='EDUNEST IELTS · 3 savollik demo';intro(null);return}
   if(!S){fail('Avval kiring','Testni ishlash uchun Telegram orqali kiring — 10 soniya.','./#/login','Telegram orqali kirish');return}
+  try{sessionStorage.removeItem(ST+'want')}catch(e){}   /* V2: the skill chosen before sign-in has done its job */
   /* api-ielts v2: imy = what ime gives + every own result with its saved answers (the result screen, review, redo); the old server
      (v1) answers imy with 'bad request': then ime, as before */
   const ask=a=>fetch(CLOUD_URL+'?'+new URLSearchParams({action:a,id:S.uid,t:S.t})).then(r=>r.json()).catch(()=>null);
   let me=await ask('imy');V2=!!(me&&me.ok);
   if(me&&me.ok===false&&me.error==='bad request')me=await ask('ime');
-  if(!me){fail('Internet yo‘q','Ulanishni tekshirib, sahifani yangilang.','javascript:location.reload()','Qayta urinish');return}
+  if(!me){/* V2 (IEL-01): no internet, but a finished attempt of this test is kept here: its result opens from this device */
+    const a=OB.list(S.uid).filter(x=>x.test===TID&&Array.isArray(x.pt)).sort((x,y)=>(y.at||0)-(x.at||0))[0];
+    if(a&&!MODE){USER={name:S.name||''};DOC={title:a.title||TID,parts:a.pt.map(([title,from,to])=>({title,from,to})),answers:{},shim:1};reopen(a);return}
+    fail('Internet yo‘q','Ulanishni tekshirib, sahifani yangilang.','javascript:location.reload()','Qayta urinish');return}
   if(!me.ok||!me.ik){ls.set('session',null);fail('Qayta kiring','Kirish muddati tugagan. Telegram orqali qayta kiring.');return}
   IK=me.ik;USER=me.user;ALL=(me.results||[]).filter(r=>r&&r.test).sort((x,y)=>(y.at||0)-(x.at||0));
   try{DOC=JSON.parse(new TextDecoder().decode(await decrypt(await fetchBin(T.file),IK)))}catch(e){fail('Yuklanmadi','Testni ochib bo‘lmadi. Sahifani yangilang.','javascript:location.reload()','Qayta urinish');return}
@@ -368,52 +416,103 @@ async function boot(){
   {const n=Object.keys(TESTS).filter(k=>TESTS[k].kind===T.kind).indexOf(TID)+1;if(n>0)DOC.title=String(DOC.title).replace(/Test \d+$/,T.name||'Test '+n)}
   document.title='EDUNEST IELTS · '+DOC.title;
   if(MODE){openSaved();return}
+  /* V2 (IEL-01): a finished attempt of this test that the server has not confirmed opens its result again, never a new test.
+     One the student's saved results already hold (the answer to a send was lost) is removed first. */
+  OB.list(S.uid).filter(a=>a.test===TID&&OB.seen(a,ALL)).forEach(a=>OB.drop(S.uid,a.aid));
+  const pend=OB.list(S.uid).filter(a=>a.test===TID).sort((x,y)=>(y.at||0)-(x.at||0))[0];
+  if(pend){reopen(pend);return}
   const saved=loadState();
   intro(saved);
 }
 /* a test in progress on this device: {A, start, end, F (the flagged questions; a state saved by the old player has none)} */
 const stKey=()=>'run:'+S.uid+':'+TID;
-function saveState(){if(ui.mode!=='exam')return;ls.set(stKey(),JSON.stringify({A,start:ui.start,end:ui.end,free:ui.free?1:0,F:Object.keys(FL).map(Number).sort((x,y)=>x-y)}))}
-function loadState(){try{const s=JSON.parse(ls.get(stKey())||'null');if(s&&s.end>Date.now())return s}catch(e){}return null}
-const hlPre=()=>ST+'hl:'+S.uid+':'+TID+':';   /* the highlights of this test on this device: + the part's number */
+function saveState(){if(ui.mode!=='exam'||DEMO)return;ls.set(stKey(),JSON.stringify({A,start:ui.start,end:ui.end,free:ui.free?1:0,F:Object.keys(FL).map(Number).sort((x,y)=>x-y),p:ui.part,c:ui.cur}))}
+/* V2 (IEL-02): a state whose time ran out while the page was closed is no longer dropped quietly: its answers are offered for submitting */
+function loadState(){try{const s=JSON.parse(ls.get(stKey())||'null');if(s&&s.A&&s.end){s.expired=s.end<=Date.now();if(s.expired&&!Object.keys(s.A).some(k=>String(s.A[k]).trim()))return null;return s}}catch(e){}return null}
+const hlPre=()=>ST+'hl:'+(S?S.uid:'guest')+':'+TID+':';   /* the highlights of this test on this device: + the part's number */
 
 function intro(saved){
-  const L=T.kind==='listening',fr=saved?!!saved.free:retry();
-  screen(`${brandHTML()}<h1>${esc(DOC.title)}</h1><p class="muted">${L?'Kompyuterdagi IELTS formatida: audio faqat bir marta eshittiriladi.':'Kompyuterdagi IELTS formatida: matn va savollar yonma-yon.'}</p>
-   <div class="facts"><div><b>${DOC.parts.length}</b><small>${L?'qism':'matn'}</small></div><div><b>${QT()}</b><small>savol</small></div>${fr?'<div><b>∞</b><small>vaqt cheklanmagan</small></div>':`<div><b>${L?'~'+(T.min||35):'60'}</b><small>daqiqa</small></div>`}</div>
-   <ul class="rules">${fr?`<li><b>Qayta urinish: vaqt cheklanmagan</b> — shoshilmang. Sarflagan vaqtingiz yozib boriladi va natijada ko‘rsatiladi${firstMins()?` (1-urinish: ${firstMins()} daqiqa)`:''}. Km faqat birinchi urinishda beriladi.</li>`:''}${L?'<li>Audio boshlangach to‘xtatib bo‘lmaydi — xuddi imtihondagidek.</li><li>Quloqchin taqing va ovoz balandligini tekshiring.</li>'+(fr?'':'<li>Audio tugagach, javoblarni tekshirish uchun 2 daqiqa beriladi.</li>')
-     :(fr?'':'<li>Vaqt 60 daqiqa. Vaqt tugasa, test avtomatik topshiriladi.</li>')+'<li>Pastdagi raqamlar orqali istalgan savolga o‘tasiz.</li>'}
-     <li>Matnni <b>belgilash</b> (highlight) mumkin: so‘zlarni belgilang va «Highlight»ni bosing (telefonda so‘zni bosib turing, keyin suring).</li>
-     <li>Savolni <b>⚑</b> bilan belgilab qo‘yishingiz mumkin: «Savollar» oynasida bo‘sh va belgilangan savollar ko‘rinadi.</li>
-     <li>Natija darhol chiqadi: band ball, sertifikat va har bir savolning to‘g‘ri javobi.</li></ul>
-   ${L?'<div id="aload"><small class="muted" id="apct">Audio yuklanmoqda… 0%</small><div class="prog"><i id="abar"></i></div></div>':''}
-   <button class="btn wide" id="go" ${L?'disabled':''}>${saved?'Testni davom ettirish':'Testni boshlash'}</button>
-   ${saved?'<button class="btn line wide" id="restart" style="margin-top:10px">Boshidan boshlash</button>':''}`);
-  $('#go').onclick=()=>start(saved);
-  if(saved)$('#restart').onclick=()=>{ls.set(stKey(),null);start(null)};
+  if(saved&&saved.expired){expiredScreen(saved);return}
+  const L=T.kind==='listening',fr=DEMO||(saved?!!saved.free:retry()),EX=QT()===40;
+  const lab=DEMO?'<span class="v2-lab">Bepul demo · kirish shart emas</span>':EX?'<span class="v2-lab">Imtihon formati · 40 savol</span>':`<span class="v2-lab px">Qo‘shimcha mashq · ${QT()} savol (imtihonda 40)</span>`;
+  const rules=DEMO?['Bu — haqiqiy testlardagi pleer: matn chapda, savollar o‘ngda (telefonda «Passage / Questions» tugmalari).','Javob bering va «Submit»ni bosing: natija, matndagi dalil va yangi savol ko‘rsatiladi.','Demo natijasi hech qayerga yuborilmaydi va saqlanmaydi.']:[
+     ...(fr?[`<b>Qayta urinish: vaqt cheklanmagan</b> — shoshilmang. Sarflagan vaqtingiz yozib boriladi va natijada ko‘rsatiladi${firstMins()?` (1-urinish: ${firstMins()} daqiqa)`:''}. Km faqat birinchi urinishda beriladi.`]:[]),
+     ...(L?['Vaqt «Testni boshlash»ni bosganingizdan keyin, audio haqiqatan eshitila boshlaganda boshlanadi. Ovoz chiqmasa — vaqt boshlanmaydi, hech narsa hisoblanmaydi.',
+            'Audioni to‘xtatib bo‘lmaydi — xuddi imtihondagidek. Agar audio o‘zi uzilib qolsa (qo‘ng‘iroq, qurilma), to‘xtagan vaqt hisoblanmaydi: «Davom ettirish»ni bosasiz.',
+            'Quloqchin taqing va pastdagi «Ovozni tekshirish» bilan ovozni sinab ko‘ring — bu vaqtga kirmaydi.',...(fr?[]:['Audio tugagach, javoblarni tekshirish uchun 2 daqiqa beriladi.'])]
+         :[...(fr?[]:['Vaqt 60 daqiqa. Vaqt tugasa, test avtomatik topshiriladi.']),'Pastdagi raqamlar orqali istalgan savolga o‘tasiz.']),
+     ...(fr?[]:['Sahifani yopsangiz ham vaqt davom etadi (imtihondagidek). Qaytganingizda javoblaringiz, qism va savol shu qurilmada tiklanadi; vaqt tugagan bo‘lsa, javoblarni topshirish taklif qilinadi.']),
+     'Matnni <b>belgilash</b> (highlight) mumkin: so‘zlarni belgilang va «Highlight»ni bosing (telefonda so‘zni bosib turing, keyin suring).',
+     'Savolni <b>⚑</b> bilan belgilab qo‘yishingiz mumkin: «Savollar» oynasida bo‘sh va belgilangan savollar ko‘rinadi.',
+     `Natija darhol chiqadi: to‘g‘ri javoblar soni${EX?', taxminiy band':''} va har bir savolning to‘g‘ri javobi. Natija avval shu qurilmada saqlanadi, keyin ustozga yuboriladi.`];
+  screen(`${brandHTML()}${lab}<h1>${esc(DOC.title)}</h1><p class="muted">${DEMO?'Haqiqiy Reading testidan olingan parcha va 3 ta savol. Telefon raqami yoki kirish shart emas.':L?'Kompyuterdagi IELTS formatida: audio faqat bir marta eshittiriladi.':'Kompyuterdagi IELTS formatida: matn va savollar yonma-yon.'}</p>
+   <div class="facts">${DEMO?'<div><b>1</b><small>matn (parcha)</small></div><div><b>3</b><small>savol</small></div><div><b>∞</b><small>vaqt cheklanmagan</small></div>':`<div><b>${DOC.parts.length}</b><small>${L?'qism':'matn'}</small></div><div><b>${QT()}</b><small>savol</small></div>${fr?'<div><b>∞</b><small>vaqt cheklanmagan</small></div>':`<div><b>${L?'~'+(T.min||35):'60'}</b><small>daqiqa</small></div>`}`}</div>
+   <ul class="rules">${rules.map(x=>`<li>${x}</li>`).join('')}</ul>
+   ${L?'<div id="aload"><small class="muted" id="apct">Audio yuklanmoqda… 0%</small><div class="prog"><i id="abar"></i></div></div><div class="schk hide" id="schk"><button class="btn line" id="sbtn" type="button">🔊 Ovozni tekshirish</button><span>Qisqa signal chalinadi. Vaqtga kirmaydi.</span></div><p class="aerr hide" id="aerr" role="alert"></p>':''}
+   <button class="btn wide" id="go" ${L?'disabled':''}>${DEMO?'Demoni boshlash':saved?'Testni davom ettirish':'Testni boshlash'}</button>
+   ${saved?'<button class="btn line wide" id="restart" style="margin-top:10px">Boshidan boshlash</button>':''}
+   ${DEMO?'<a class="btn line wide" href="./" style="margin-top:10px">Bosh sahifa</a>':''}`);
+  $('#go').onclick=()=>L?startL(saved):start(saved);
+  if(saved)$('#restart').onclick=()=>confirmRestart(saved);
   if(L)loadAudio();
 }
+/* V2 (IEL-02): time ran out while the page was closed: the answers are kept and offered, a restart asks first */
+function expiredScreen(sv){let n=0;for(const k in sv.A)if(String(sv.A[k]).trim())n++;
+  screen(`${brandHTML()}<h1>${esc(DOC.title)}</h1><p class="aerr" role="alert">Vaqt tugagan: sahifa yopiq turganda testning vaqti tugadi.</p>
+   <p class="muted">Javoblaringiz shu qurilmada saqlangan (${n} ta javob). Ularni hozir topshirishingiz mumkin — natija vaqt tugagan paytdagi javoblar bo‘yicha hisoblanadi.</p>
+   <button class="btn wide" id="xsub">Javoblarni topshirish</button><button class="btn line wide" id="restart" style="margin-top:10px">Boshidan boshlash</button>`);
+  $('#xsub').onclick=()=>{A=sv.A||{};FL={};(Array.isArray(sv.F)?sv.F:[]).forEach(q=>{if(q>=1&&q<=QT())FL[q]=1});ui.start=sv.start;ui.end=sv.end;ui.free=!!sv.free;ui.mode='exam';submit(true)};
+  $('#restart').onclick=()=>confirmRestart(sv)}
+function confirmRestart(sv){let n=0;for(const k in (sv.A||{}))if(String(sv.A[k]).trim())n++;const back=document.activeElement;
+  modal(`<h2>Boshidan boshlaysizmi?</h2><p class="muted">Hozirgi javoblaringiz (${n} ta) o‘chadi. «Bekor qilish»ni bossangiz, ular saqlanib qoladi.</p>
+    <div class="row2"><button class="btn line" id="mNo">Bekor qilish</button><button class="btn" id="mYes">Ha, boshidan</button></div>`);
+  $('#mNo').focus();$('#mNo').onclick=()=>{closeModal();if(back&&back.focus)back.focus()};$('#mYes').onclick=()=>{closeModal();ls.set(stKey(),null);intro(null)}}
 /* the test's audio, decrypted on this device once (the exam, and review / redo when the student asks for it) */
 async function getAudio(onp){if(!audioUrl){const raw=await decrypt(await fetchBin(DOC.audio,onp),IK);audioUrl=URL.createObjectURL(new Blob([raw],{type:'audio/mpeg'}))}return audioUrl}
 async function loadAudio(){
   try{
-    await getAudio(p=>{const v=Math.round(p*100);$('#abar').style.width=v+'%';$('#apct').textContent='Audio yuklanmoqda… '+v+'%'});
+    await getAudio(p=>{const v=Math.round(p*100),b=$('#abar'),t=$('#apct');if(b)b.style.width=v+'%';if(t)t.textContent='Audio yuklanmoqda… '+v+'%'});
     audio=new Audio(audioUrl);audio.preload='auto';audio.addEventListener('play',()=>LSES.on());audio.addEventListener('pause',()=>{if(audio.paused&&![...document.querySelectorAll('audio')].some(a=>!a.paused))LSES.off()});   /* not in the page: its own listeners */
-    await new Promise(r=>{audio.addEventListener('loadedmetadata',r,{once:true});setTimeout(r,4000)});
-    $('#apct').textContent='Audio tayyor ✓';$('#go').disabled=false;
-  }catch(e){$('#apct').textContent='Audio yuklanmadi. Sahifani yangilang.'}
+    /* V2 (IEL-02): ready = the browser really read the file (no "ready" after a timeout any more) */
+    const ok=await new Promise(r=>{let d=0;const y=v=>{if(!d){d=1;r(v)}};audio.addEventListener('loadedmetadata',()=>y(true),{once:true});audio.addEventListener('error',()=>y(false),{once:true});setTimeout(()=>y(isFinite(audio.duration)&&audio.duration>0),15000)});
+    if(!$('#apct'))return;   /* the intro is gone (submitted / left): nothing to show */
+    if(!ok){$('#apct').textContent='Audio tayyor emas';aerr('Audio faylini ochib bo‘lmadi. Test boshlanmadi, hech narsa hisoblanmadi — sahifani yangilang.');return}
+    $('#apct').textContent='Audio tayyor ✓';$('#go').disabled=false;$('#schk').classList.remove('hide');$('#sbtn').onclick=soundCheck;
+  }catch(e){const t=$('#apct');if(t)t.textContent='Audio yuklanmadi. Sahifani yangilang.'}
+}
+function aerr(m){const e=$('#aerr');if(!e)return;e.textContent=m;e.classList.toggle('hide',!m)}
+/* V2 (IEL-02): the untimed sound check — a short tone made in the browser (no file, no download), never the test's audio */
+function soundCheck(){const sp=$('#schk span');
+  try{const C=window.AudioContext||window.webkitAudioContext,c=new C();LSES.on();const o=c.createOscillator(),g=c.createGain(),v=+(ls.get('vol')||0.9);
+    o.frequency.value=660;g.gain.setValueAtTime(0.0001,c.currentTime);g.gain.exponentialRampToValueAtTime(Math.max(0.02,0.3*v),c.currentTime+0.05);g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+0.9);
+    o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+0.95);o.onended=()=>{try{c.close()}catch(e){}LSES.off()};
+    sp.textContent='Signal eshitildimi? Eshitilmasa: ovoz balandligi, quloqchin va telefonning «jim» rejimini tekshiring.'}
+  catch(e){sp.textContent='Bu brauzerda signal chalib bo‘lmadi. Testni boshlaganda ovoz chiqmasa, vaqt boshlanmaydi.'}}
+/* playback is real when the audio's position moves (not just when play() did not fail) */
+function heard(a,ms){const t0=a.currentTime;return new Promise(r=>{let d=0;const tu=()=>{if(a.currentTime>t0+0.15)done(true)};
+  const done=v=>{if(d)return;d=1;a.removeEventListener('timeupdate',tu);clearTimeout(tm);r(v)};a.addEventListener('timeupdate',tu);const tm=setTimeout(()=>done(a.currentTime>t0+0.15),ms)})}
+async function startL(saved){
+  const go=$('#go');if(!audio||go.disabled)return;go.disabled=true;const gt=go.textContent;go.textContent='Audio boshlanmoqda…';aerr('');
+  audio.volume=+(ls.get('vol')||0.9);
+  let at=0;if(saved){at=Math.max(0,(Date.now()-saved.start)/1000);if(isFinite(audio.duration)&&at>=audio.duration){start(saved,{ended:1});return}}
+  try{audio.currentTime=at}catch(e){}
+  LSES.on();let ok=false;try{await audio.play();ok=await heard(audio,8000)}catch(e){ok=false}
+  if(!ok){try{audio.pause()}catch(e){}go.disabled=false;go.textContent=gt;
+    aerr(saved?'Audio davom etmadi — ovoz chiqmadi. Qayta bosing; bo‘lmasa, sahifani yangilang.':'Audio boshlanmadi — ovoz chiqmadi. Vaqt boshlanmadi, hech narsa hisoblanmadi. Qayta bosing; bo‘lmasa, sahifani yangilang.');return}
+  start(saved,{playing:1});
 }
 
 /* ---------- exam ---------- */
-function start(saved){
-  const L=T.kind==='listening';FL={};ui.w={};ui.mode='exam';
-  ui.free=saved?!!saved.free:retry();
+function start(saved,o){
+  o=o||{};const L=T.kind==='listening';FL={};ui.w={};ui.mode='exam';ui.held=0;
+  ui.free=DEMO||(saved?!!saved.free:retry());
   if(saved){A=saved.A||{};ui.start=saved.start;ui.end=saved.end;(Array.isArray(saved.F)?saved.F:[]).forEach(n=>{if(n>=1&&n<=QT())FL[n]=1})}
-  else{A={};HL.clear(hlPre());ui.start=Date.now();ui.end=ui.start+(ui.free?30*864e5:(L?((audio&&isFinite(audio.duration)?audio.duration:1970)+DOC.review):DOC.minutes*60)*1000)}   /* a new attempt starts without highlights */
+  else{A={};HL.clear(hlPre());ui.start=Date.now()-(L&&audio?audio.currentTime*1000:0);ui.end=ui.start+(ui.free?30*864e5:(L?((audio&&isFinite(audio.duration)?audio.duration:1970)+DOC.review):DOC.minutes*60)*1000)}   /* a new attempt starts without highlights */
   saveState();
-  shell();showPart(0);
+  shell();showPart(saved&&saved.p>=0&&saved.p<DOC.parts.length?saved.p:0);
+  if(saved&&saved.c>=1&&saved.c<=QT())goQ(saved.c);   /* V2: back to the question the student was on */
   ui.tick=setInterval(tick,500);tick();
-  if(L)playAudio();
+  if(L){watchAudio();if(o.ended)ui.audioEnded=true;banner()}
 }
 /* the exam's frame (also for review and redo): top bar, the part's title, the passage / questions, the bottom navigator */
 function shell(){
@@ -439,22 +538,26 @@ function bindTop(){
   const v=$('#vol');if(v){v.oninput=()=>{if(audio)audio.volume=+v.value;ls.set('vol',v.value)}}
   $('#prev').onclick=()=>stepQ(-1);$('#next').onclick=()=>stepQ(1);
   $('#flag').onclick=flagToggle;$('#xgrid').onclick=qmap;
-  $('#sub').onclick=()=>ui.mode==='review'?location.href='./#/me':ui.mode==='redo'?check():ui.mode==='checked'?location.href='./#/me/xato':confirmSubmit();
+  $('#sub').onclick=()=>ui.mode==='review'?(DEMO?results2():location.href='./#/me'):ui.mode==='redo'?check():ui.mode==='checked'?location.href='./#/me/xato':confirmSubmit();
   $$('#mtabs button').forEach(b=>b.onclick=()=>{$$('#mtabs button').forEach(x=>x.classList.toggle('on',x===b));$('#body').classList.toggle('show-q',b.dataset.v==='q')});
   const d=$('#div');if(d){let drag=false;d.onpointerdown=e=>{drag=true;d.setPointerCapture(e.pointerId)};d.onpointerup=()=>drag=false;
     d.onpointermove=e=>{if(!drag)return;const r=$('#body').getBoundingClientRect();const p=Math.min(72,Math.max(28,(e.clientX-r.left)/r.width*100));$('#body').style.setProperty('--left',p+'%')}}
 }
-function playAudio(){
-  if(!audio)return;audio.volume=+($('#vol')?$('#vol').value:0.9);
-  const el=(Date.now()-ui.start)/1000;
-  if(el>0.5&&isFinite(audio.duration)){if(el>=audio.duration){ui.audioEnded=true;banner();return}audio.currentTime=el}
-  audio.onended=()=>{ui.audioEnded=true;banner()};
-  LSES.on();audio.play().catch(()=>{$('#ban').innerHTML='<div class="banner red" id="tap">Audioni boshlash uchun shu yerni bosing</div>';$('#tap').onclick=()=>{LSES.on();audio.play();$('#ban').innerHTML=''}});
-  banner();
-}
-function banner(){if(T.kind!=='listening'||ui.mode!=='exam')return;$('#ban').innerHTML=ui.audioEnded?(ui.free?'<div class="banner">Audio tugadi. Vaqt cheklanmagan: javoblaringizni tekshirib, tayyor bo‘lsangiz «Submit»ni bosing.</div>':'<div class="banner">Audio tugadi. Javoblaringizni tekshirib chiqing — test vaqt tugaganda avtomatik topshiriladi.</div>'):''}
+/* V2 (IEL-02): the interruption rule — the audio stops by itself (a call, the phone, a stall): the clock stops with it, a banner says so,
+   and «Davom ettirish» plays on from the same place. Only the exam: our own pause (submit) comes after ui.mode changes. */
+function watchAudio(){if(!audio)return;
+  audio.onended=()=>{ui.audioEnded=true;ui.held=0;banner();saveState()};
+  const stop=()=>{if(ui.mode==='exam'&&!audio.ended&&!ui.audioEnded&&!ui.held){ui.held=ui.hl=Date.now();banner();saveState()}};
+  audio.onpause=stop;audio.onwaiting=stop;audio.onerror=stop;audio.onstalled=()=>{if(audio.readyState<3)stop()};
+  audio.onplaying=()=>{if(ui.held){shiftHold();ui.held=0;banner();saveState()}}}
+function shiftHold(){const d=Date.now()-ui.hl;ui.start+=d;ui.end+=d;ui.hl=Date.now()}
+function banner(){if(T.kind!=='listening'||ui.mode!=='exam')return;
+  if(ui.held){$('#ban').innerHTML='<div class="banner red" role="alert">Audio to‘xtadi — vaqt ham to‘xtatildi.<button type="button" id="resume">Davom ettirish</button></div>';
+    $('#resume').onclick=()=>{LSES.on();audio.play().catch(()=>toast('Audio boshlanmadi. Yana bosing.'))};return}
+  $('#ban').innerHTML=ui.audioEnded?(ui.free?'<div class="banner">Audio tugadi. Vaqt cheklanmagan: javoblaringizni tekshirib, tayyor bo‘lsangiz «Submit»ni bosing.</div>':'<div class="banner">Audio tugadi. Javoblaringizni tekshirib chiqing — test vaqt tugaganda avtomatik topshiriladi.</div>'):''}
 function tick(){
   if(ui.mode!=='exam')return;
+  if(ui.held){shiftHold();const t=$('#timer');t.textContent='⏸ audio to‘xtadi';t.classList.remove('warn');if((ui.hs=(ui.hs||0)+1)%10===0)saveState();return}
   if(ui.free){const el=Math.max(0,Math.round((Date.now()-ui.start)/1000)),t=$('#timer');   /* a 2nd or later try: no limit, the time spent counts up */
     t.textContent='⏱ '+mmss(el)+(T.kind==='listening'&&!ui.audioEnded?' · audio':' · cheklanmagan');t.classList.remove('warn');t.title='Vaqt cheklanmagan';return}const left=Math.max(0,Math.round((ui.end-Date.now())/1000));
   const t=$('#timer');t.textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0')+(T.kind==='listening'&&!ui.audioEnded?' · audio':'');
@@ -583,50 +686,125 @@ const retry=()=>ALL.some(x=>x.test===TID);
 const firstMins=()=>{const f=ALL.filter(x=>x.test===TID).sort((a,b)=>(a.at||0)-(b.at||0))[0];return f&&+f.mins>0?+f.mins:0};
 const mmss=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
 function submit(auto){
+  if(ui.mode!=='exam')return;   /* V2 (IEL-01): one submit only — a double tap, the clock and the button together */
   clearInterval(ui.tick);ui.mode='done';if(audio){audio.pause()}
+  if(ui.held)shiftHold();
   const {ok,raw,parts}=scoreAll(DOC,A);
-  const b=band(T.kind,raw,QT()),mins=Math.round((Date.now()-ui.start)/60000);
+  /* an attempt submitted after its time ran out (expiredScreen) counts only up to the end of its time */
+  const endT=ui.free?Date.now():Math.min(Date.now(),ui.end||Date.now());
+  const b=band(T.kind,raw,QT()),mins=Math.round((endT-ui.start)/60000);
   /* km (api-ielts v2, km.ts): 1 km per right answer on a test's FIRST attempt, and only with 20+ of the 40 answered (counted as the
      server counts: a non-empty answer); prev = the latest saved result of the same skill */
   let an=0;for(let q=1;q<=40;q++)if(A[q]!=null&&String(A[q]).trim()!=='')an++;
-  RESULT={raw,band:b,ok,parts,mins,auto,an,secs:Math.round((Date.now()-ui.start)/1000),free:!!ui.free,first:!ALL.some(x=>x.test===TID),prev:ALL.find(x=>TESTS[x.test]&&TESTS[x.test].kind===T.kind)||null};
-  ls.set(stKey(),null);SAVED=0;
-  results2();save();
+  RESULT={raw,band:b,ok,parts,mins,auto,an,secs:Math.round((endT-ui.start)/1000),free:!!ui.free,first:!ALL.some(x=>x.test===TID),prev:ALL.find(x=>TESTS[x.test]&&TESTS[x.test].kind===T.kind)||null,F:Object.keys(FL).map(Number)};
+  if(DEMO){RST='demo';results2();return}
+  /* V2 (IEL-01): the finished attempt is frozen with its own id and kept on this device BEFORE the running state is cleared */
+  const a={aid:OB.newId(S.uid,TID),test:TID,at:Date.now(),raw,band:b,parts,mins,ans:Object.assign({},A),ok:Object.keys(ok).filter(n=>ok[n]).map(Number),title:DOC.title,pt:DOC.parts.map(p=>[p.title,p.from,p.to]),secs:RESULT.secs,free:RESULT.free,first:RESULT.first,an,auto:!!auto,F:RESULT.F,st:'local',tries:0};
+  RESULT.aid=a.aid;RESULT.a=a;
+  const kept=OB.add(S.uid,a);
+  if(kept)ls.set(stKey(),null);
+  RST=kept?'local':'nostore';
+  results2();sendNow();
 }
-async function save(){const body={action:'ires',id:S.uid,t:S.t,test:TID,raw:RESULT.raw,band:RESULT.band,parts:RESULT.parts,mins:RESULT.mins,ans:A};
-  for(let i=0;i<3;i++){try{const j=await fetch(CLOUD_URL,{method:'POST',body:JSON.stringify(body)}).then(r=>r.json());if(j.ok){SAVED=1;paintSaved();return}}catch(e){}await new Promise(r=>setTimeout(r,1500))}
-  SAVED=-1;paintSaved()}
-const savedTx=()=>SAVED>0?'Natija profilingizga saqlandi ✓':SAVED<0?'Natijani saqlab bo‘lmadi — internetni tekshiring.':'Natija saqlanmoqda…';
-function paintSaved(){const s=$('#saved');if(s){s.textContent=savedTx();s.classList.toggle('bad',SAVED<0)}}
+/* a finished attempt the server has not confirmed (page reloaded, phone restarted): its result again, and it is sent again */
+function reopen(a){A=Object.assign({},a.ans||{});const sc=DOC.shim?{ok:Object.fromEntries((a.ok||[]).map(n=>[n,true])),parts:a.parts}:scoreAll(DOC,A);ui.mode='done';FL={};(Array.isArray(a.F)?a.F:[]).forEach(n=>FL[n]=1);
+  RESULT={raw:+a.raw,band:+a.band,ok:sc.ok,parts:Array.isArray(a.parts)?a.parts:sc.parts,mins:+a.mins||0,auto:!!a.auto,an:+a.an||0,secs:+a.secs||0,free:!!a.free,first:!!a.first,
+    prev:ALL.find(x=>TESTS[x.test]&&TESTS[x.test].kind===T.kind)||null,F:a.F||[],aid:a.aid,a};
+  RST=a.st==='fail'?'fail':'local';results2();sendNow()}
+async function sendNow(){if(DEMO||!RESULT||!RESULT.a)return;
+  const ns=RST==='nostore';
+  if(navigator.onLine===false){RST=ns?'nostore':'local';paintSaved();return}
+  RST='sending';paintSaved();
+  /* sent before (a lost answer?): first ask the student's saved results — already there means done, never a second copy */
+  if(+RESULT.a.tries>0){const j=await fetch(CLOUD_URL+'?'+new URLSearchParams({action:'imy',id:S.uid,t:S.t})).then(x=>x.json()).catch(()=>null);
+    if(j&&j.ok&&OB.seen(RESULT.a,j.results)){OB.drop(S.uid,RESULT.a.aid);RST='ok';paintSaved();return}
+    if(!j||!j.ok){RST=j&&j.error==='auth'?'auth':ns?'nostore':'fail';paintSaved();return}}
+  const r=await OB.send(S.uid,S.t,RESULT.a,CLOUD_URL);if(r==='busy')return;
+  RST=r==='ok'?'ok':r==='auth'?'auth':ns?'nostore':'fail';paintSaved()}
+addEventListener('online',()=>{if(RESULT&&RESULT.a&&RST!=='ok'&&RST!=='sending')sendNow()});
+/* the receipt: words for every state (never colour alone); "Ustozga yuborildi" only after the server's ok */
+const RC={demo:['i','Demo natija','Hech qayerga yuborilmaydi va saqlanmaydi.'],
+  local:['💾','Qurilmada saqlandi','Internet bo‘lishi bilan ustozga avtomatik yuboriladi. Sahifani yopsangiz ham natija yo‘qolmaydi.'],
+  sending:['↻','Yuborilmoqda…','Natija shu qurilmada ham saqlangan.'],
+  ok:['✓','Ustozga yuborildi','Natija profilingizga saqlandi.'],
+  fail:['!','Yuborilmadi','Natija shu qurilmada saqlangan. Internetni tekshirib, qayta yuboring.'],
+  auth:['!','Yuborilmadi: kirish muddati tugagan','Natija shu qurilmada saqlangan. Qayta kiring — kirgach, u avtomatik yuboriladi.'],
+  nostore:['!','Qurilmaga saqlab bo‘lmadi','Brauzer xotirasi yopiq (masalan, maxfiy rejim). Natija yuborilmaguncha sahifani yopmang.']};
+function rcptHTML(){const c=RC[RST]||RC.local,bad=/fail|auth|nostore/.test(RST);
+  return `<div class="rcpt${RST==='ok'?' ok':bad?' fail':''}" id="saved" role="status" aria-live="polite" tabindex="-1" data-st="${RST}"><i aria-hidden="true">${c[0]}</i><span>${c[1]}<small>${c[2]}</small></span>${RST==='fail'||RST==='nostore'?'<button class="btn ink" id="resend" type="button">Qayta yuborish</button>':RST==='auth'?'<a class="btn ink" href="./#/login">Qayta kirish</a>':''}</div>`}
+function paintSaved(){const s=$('#saved');if(!s)return;const f=s.contains(document.activeElement);s.outerHTML=rcptHTML();const n=$('#saved');if(f&&n)n.focus();
+  const b=$('#resend');if(b)b.onclick=()=>{b.disabled=true;sendNow()};const x=$('#nxAct');if(x)x.innerHTML=nxAct()}
 /* the next band up and how many more right answers it needs (null at the top band) */
 function nextBand(k,raw){const b=band(k,raw,QT());for(let r=raw+1;r<=QT();r++){const x=band(k,r,QT());if(x>b)return {b:x,n:r-raw}}return null}
 /* the result screen (as on Multi-Level): the band ring, what the next band needs, the parts (a tap opens that part's answers), the change
    against the last result of the same skill, km (api-ielts v2 only), then review / Xatolarim / certificate / home */
+/* V2 (I2-03): three layers — the summary (raw x/N first; a band only where the 40-question tables apply, said to be an estimate of
+   the skill, not Overall; the receipt), the parts (answered, right, flagged), then what to repair first and one next step (I2-04) */
 function results2(){
-  const r=RESULT,L=T.kind==='listening',nx=nextBand(T.kind,r.raw);
-  const msg=r.band>=7.5?'Ajoyib natija! Bu daraja ko‘plab universitetlar talabidan yuqori.':r.band>=6.5?'Yaxshi natija. Xatolarni tahlil qilsangiz, keyingi bosqichga yaqinsiz.':r.band>=5.5?'Yomon emas. Xatolaringizni javoblar bilan birga ko‘rib chiqing.':'Boshlanish nuqtasi shu. Xatolarni tahlil qilish — eng tez o‘sish yo‘li.';
-  let pv='';if(r.prev&&isFinite(+r.prev.band)){const pb=+r.prev.band,d=Math.round((r.band-pb)*10)/10;
-    pv=`<span class="pv${d>0?' up':d<0?' dn':''}">${d>0?'▲ +'+d.toFixed(1):d<0?'▼ −'+(-d).toFixed(1):'= 0'} · oldingi ${L?'Listening':'Reading'}: ${pb.toFixed(1)}</span>`}
-  const rows=DOC.parts.map((p,i)=>{const of=p.to-p.from+1,k=r.parts[i]||0,pc=Math.round(k/of*100),c=pc>=80?'var(--ok)':pc>=50?'#D99A00':'var(--bad)';
-    return `<button type="button" class="x2-pr" data-p="${i}"><span><b>${esc(p.title)}</b><small>${p.from}–${p.to}-savollar</small></span><span class="x2-pb"><i style="width:${pc}%;background:${c}"></i></span><em>${k}/${of}<small>${pc}%</small></em></button>`}).join('');
-  const km=!V2?'':r.first?(r.an>=20?`<b>+${r.raw} km</b> Hafta poygasi va Umumiy marafonga qo‘shiladi.`:`Bu urinish uchun km berilmaydi: kamida 20 ta savolga javob berish kerak (${r.an} ta javob berildi).`):'Bu test uchun km faqat birinchi urinishda beriladi.';
-  screen(`${brandHTML()}<h1>${esc(DOC.title)} — natija</h1>
-    <div class="x2-hero"><div class="x2-ring" style="--p:${Math.round(r.band/9*100)}"><div><b>${r.band.toFixed(1)}</b><small>Band</small></div></div>
-      <div class="x2-lv"><b>${r.raw} / ${QT()}</b><small>to‘g‘ri javob${r.auto?' · vaqt tugadi':''}</small>${pv}</div></div>
-    <p class="x2-tm">⏱ Sarflangan vaqt: <b>${Math.floor(r.secs/60)} daqiqa ${r.secs%60} soniya</b>${r.free?' · vaqt cheklanmagan urinish':''}${r.free&&firstMins()?` · 1-urinish: ${firstMins()} daqiqa`:''}</p>
-    <p class="x2-nx">${nx?`Band ${nx.b.toFixed(1)} uchun yana <b>${nx.n} ta</b> to‘g‘ri javob kerak.`:'Eng yuqori band: 9.0. Barakalla!'}</p>
+  const r=RESULT,L=T.kind==='listening',N=QT(),EX=N===40&&!DEMO,SKL=L?'Listening':'Reading',pc=Math.round(r.raw/N*100);
+  const wrong=[];for(let n=1;n<=N;n++)if(!r.ok[n])wrong.push(n);
+  const lab=DEMO?'<span class="v2-lab">Demo · 3 savol</span>':EX?'<span class="v2-lab">Imtihon formati · 40 savol</span>':`<span class="v2-lab px">Qo‘shimcha mashq · ${N} savol</span>`;
+  const bd=DEMO?'':EX?`<div class="v2-bd"><b>${r.band.toFixed(1)}</b><small>${SKL} band<br>taxminiy</small></div>`:`<div class="v2-bd"><b>~${r.band.toFixed(1)}</b><small>mashq bahosi<br>rasmiy emas</small></div>`;
+  const est=DEMO?'3 ta savol bilan band ball hisoblanmaydi — bu faqat pleer va tahlilni ko‘rsatish uchun.'
+    :EX?`Taxminiy <b>${SKL} band</b> (40 savollik jadval bo‘yicha) — bu bitta ko‘nikma bahosi, Overall band emas va rasmiy IELTS natijasi emas.`
+    :`Bu to‘plamda ${N} ta savol bor (imtihonda 40 ta). Asosiy natija — <b>${r.raw}/${N}</b>. Mashq bahosi 40 savolga moslab hisoblangan; u rasmiy band emas.`;
+  /* the change against the last result: only between two 40-question tests of the same skill */
+  let pv='';if(EX&&r.prev&&!EXT.includes(r.prev.test)&&r.prev.test!==undefined&&isFinite(+r.prev.band)){const pb=+r.prev.band,d=Math.round((r.band-pb)*10)/10;
+    pv=`<span class="pv${d>0?' up':d<0?' dn':''}">${d>0?'▲ +'+d.toFixed(1):d<0?'▼ −'+(-d).toFixed(1):'= 0'} · oldingi ${SKL}: ${pb.toFixed(1)}</span>`}
+  const nb=EX?nextBand(T.kind,r.raw):null;
+  const rows=DOC.parts.map((p,i)=>{const of=p.to-p.from+1,k=r.parts[i]||0,q=Math.round(k/of*100),c=q>=80?'var(--ok)':q>=50?'#D99A00':'var(--bad)';
+    let an=0,fl=0;for(let n=p.from;n<=p.to;n++){if(isAnswered(A,n))an++;if((r.F||[]).includes(n))fl++}
+    return `<button type="button" class="x2-pr" data-p="${i}"><span><b>${esc(p.title)}</b><small>${p.from}–${p.to} · ${an}/${of} javob berilgan${fl?` · ⚑ ${fl}`:''}</small></span><span class="x2-pb"><i style="width:${q}%;background:${c}"></i></span><em>${k}/${of}<small>${q}%</small></em></button>`}).join('');
+  const km=DEMO||!V2?'':r.first?(r.an>=20?`<b>+${r.raw} km</b> Hafta poygasi va Umumiy marafonga qo‘shiladi.`:`Bu urinish uchun km berilmaydi: kamida 20 ta savolga javob berish kerak (${r.an} ta javob berildi).`):'Bu test uchun km faqat birinchi urinishda beriladi.';
+  const msg=pc>=80?'Kuchli natija. Qolgan xatolarni dalil bilan tahlil qiling.':pc>=60?'Yaxshi asos. Eng ko‘p xato qilingan qismdan boshlang.':pc>=40?'Xatolarni javob va dalil bilan ko‘rib chiqing — eng tez o‘sish yo‘li shu.':'Boshlanish nuqtasi shu. Har bir xatoni javob bilan birga ko‘rib chiqing.';
+  const n0=wrong[0],ev=n0&&evOf(n0);
+  const fix=!wrong.length?'<div class="v2-fix"><h3>Xato yo‘q</h3><p>Barcha savollarga to‘g‘ri javob berdingiz.</p></div>'
+    :`<div class="v2-fix"><span class="tag">Birinchi tuzatiladigan xato</span><h3>${n0}-savol</h3><p>${ev?'Javobingiz, to‘g‘ri javob, matndagi dalil va chalg‘ituvchi javob izohi bilan.':'Javobingiz va to‘g‘ri javob bilan.'+(L?' Audioni qayta tinglab, javob aytilgan joyni toping.':' Matndan javob yozilgan joyni toping.')}</p><button class="btn ink" type="button" id="fix1">${n0}-savolni ko‘rish</button></div>`;
+  const nx=DEMO?'':nextStep(r,wrong);
+  const demoNext=!DEMO?'':`<div class="v2-fix"><span class="tag">Yangi savol · xuddi shu ko‘nikma (TRUE / FALSE / NOT GIVEN)</span><h3>Yana bitta savol</h3><p>Xatoni ko‘rib chiqqach, shu ko‘nikmani boshqa savolda sinab ko‘ring.</p><button class="btn ink" type="button" id="fresh">Yangi savolni ochish</button></div>
+    <div class="v2-fix"><h3>To‘liq testni tanlang</h3><p>Kirish Telegram orqali — taxminan 10 soniya, parol kerak emas. Kirgach, tanlagan bo‘limingiz ochiladi.</p><div class="v2-pick"><a href="./#/login/listening">Listening<small>40 savollik testlar · audio bilan</small></a><a href="./#/login/reading">Reading<small>40 savollik testlar · 60 daqiqa</small></a></div></div>`;
+  screen(`${brandHTML()}${lab}<h1>${esc(DOC.title)} — natija</h1>
+    <div class="v2-hero"><div class="v2-main"><span class="v2-raw">${r.raw}<small> / ${N}</small></span><small>to‘g‘ri javob${r.auto?' · vaqt tugadi':''}</small>${pv?'<br>'+pv:''}<p class="v2-est">${est}</p></div>${bd}</div>
+    ${rcptHTML()}
+    <p class="x2-tm">⏱ Sarflangan vaqt: <b>${Math.floor(r.secs/60)} daqiqa ${r.secs%60} soniya</b>${r.free&&!DEMO?' · vaqt cheklanmagan urinish':''}${r.free&&!DEMO&&firstMins()?` · 1-urinish: ${firstMins()} daqiqa`:''}</p>
+    ${EX?`<p class="x2-nx">${nb?`Band ${nb.b.toFixed(1)} uchun yana <b>${nb.n} ta</b> to‘g‘ri javob kerak.`:'Eng yuqori band: 9.0. Barakalla!'}</p>`:''}
     <p class="x2-msg">${msg}</p>
+    ${fix}${demoNext}
     <div class="x2-box"><h3>Qismlar bo‘yicha</h3>${rows}</div>
+    ${nx}
     ${km?`<p class="x2-km">${km}</p>`:''}
-    <p class="saved${SAVED<0?' bad':''}" id="saved">${savedTx()}</p>
-    <div class="row2"><button class="btn ink" id="rv">Javoblarni ko‘rib chiqish</button>${V2?'<a class="btn line" href="./#/me/xato">Xatolarim</a>':''}</div>
-    <button class="btn wide certb" id="cert">Sertifikatni olish</button>
-    <a class="btn line wide" href="./#/me">Bosh sahifa</a>
-    ${L?'<p class="muted" style="font-size:14px;margin-top:14px">Maslahat: ko‘rib chiqishda audioni qayta tinglab, xato qilgan joylaringizni toping — bepul qo‘llanmadagi usul aynan shu.</p>':''}`);
+    ${DOC.shim?'<p class="x2-msg">Javoblarni ko‘rib chiqish uchun internet kerak: internet qaytgach sahifani yangilang.</p>':''}
+    <div class="row2"${DOC.shim?' hidden':''}><button class="btn ink" id="rv">Javoblarni ko‘rib chiqish</button>${V2&&!DEMO?'<a class="btn line" href="./#/me/xato">Xatolarim</a>':''}</div>
+    ${DEMO?'<a class="btn line wide" href="./">Bosh sahifa</a>':`<button class="btn wide certb" id="cert">Sertifikatni olish</button><a class="btn line wide" href="./#/me">Bosh sahifa</a>`}`);
   $('#screen .card').classList.add('res');
-  $('#rv').onclick=()=>review(0);$('#cert').onclick=certificate;
-  $$('#screen .x2-pr').forEach(b=>b.onclick=()=>review(+b.dataset.p));
+  $('#rv').onclick=()=>review(0);const c=$('#cert');if(c)c.onclick=certificate;
+  const f=$('#fix1');if(f){if(DOC.shim)f.hidden=true;else f.onclick=()=>review(partOf(n0),n0)}
+  const fr=$('#fresh');if(fr)fr.onclick=fresh;
+  $$('#screen .x2-pr').forEach(b=>{if(DOC.shim)b.disabled=true;else b.onclick=()=>review(+b.dataset.p)});
+  paintSaved();
 }
+/* V2 (I2-04): one next step from this attempt's own evidence, said to be a suggestion from one attempt (no trend from other formats) */
+function nextStep(r,wrong){
+  const per=DOC.parts.map((p,i)=>({i,t:p.title,w:wrong.filter(n=>n>=p.from&&n<=p.to).length})).sort((a,b)=>b.w-a.w)[0];
+  const ids=Object.keys(TESTS).filter(k=>TESTS[k].kind===T.kind&&k!==TID),done=new Set(ALL.map(x=>x.test));
+  const nt=ids.find(k=>!done.has(k)&&!EXT.includes(k))||ids.find(k=>!done.has(k));
+  let h,p,act;
+  if(!wrong.length){h='Keyingi test';p='Bu testda xato yo‘q: shu ko‘nikmada yangi test ishlang.';act=nt?`<a class="btn ink" href="test.html#${nt}">Yangi testni boshlash</a>`:''}
+  else{h=`${wrong.length} ta xato ustida ishlash`;p=`Eng ko‘p xato: ${esc(per.t)} (${per.w} ta). Faqat xato savollar ochiladi, vaqt yo‘q, natija o‘zgarmaydi.`;
+    act=`<span id="nxAct">${nxAct()}</span>`}
+  return `<div class="v2-fix"><span class="tag">Keyingi qadam · tavsiya</span><h3>${h}</h3><p>${p}</p>${act}<span class="v2-pmeta">Tavsiya shu bitta urinishdagi xatolar asosida — umumiy darajangiz haqida xulosa emas.</span></div>`}
+/* the redo opens the server's copy of the attempt: only once the server has it */
+const nxAct=()=>RST==='ok'||!RESULT.a?`<a class="btn ink" href="test.html#${TID}/redo">Xatolarni qayta ishlash</a>`:'<small class="v2-pmeta">Natija ustozga yuborilgach ochiladi.</small>';
+/* V2 (I2-03): the evidence of question n, from the test file itself (DOC.evid, inside the encrypted .bin; 09.12.2026: never in a public
+   plain file, as the quotes and explanations give the answers away), or null */
+const evOf=n=>(DOC.evid||{})[n]||null;
+/* the demo's fresh question: another question of the same skill, never one of the three */
+function fresh(){const f=DOC.fresh,e=f.ev||null,back=document.activeElement;
+  modal(`<h2>Yangi savol</h2><p class="muted">Matn o‘sha — «Martello Towers» parchasi. Bu savol demodagi 3 ta savoldan boshqa.</p><div class="fq">${f.html}</div><div id="fres" aria-live="polite"></div>
+    <div class="row2"><button class="btn line" id="mNo" type="button">Yopish</button><button class="btn" id="mYes" type="button">Tekshirish</button></div>`);
+  $('#modal input').focus();$('#mNo').onclick=()=>{closeModal();if(back&&back.focus)back.focus()};
+  $('#mYes').onclick=()=>{const c=$(`#modal input[name="q${f.n}"]:checked`);if(!c){toast('Javobni tanlang');return}const ok=f.ans.some(a=>norm(a)===norm(c.value));
+    $('#fres').innerHTML=`<div class="evbox"><b>${ok?'✓ To‘g‘ri':'✗ Noto‘g‘ri'} — to‘g‘ri javob: ${esc(f.ans[0])}</b>${e?`<b>Dalil (matndan)</b><q>${esc(e.ev[0])}</q><b>Nega</b>${esc(e.why)}<b>Chalg‘ituvchi javob</b>${esc(e.trap)}<span class="draft">Izoh qoralama — ustoz hali tekshirmagan.</span>`:''}</div>`}}
 /* ---------- certificate (same layout as Multi-Level) ---------- */
 async function certificate(){
   const r=RESULT,W=2000,H=1414,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
@@ -650,7 +828,10 @@ async function certificate(){
   x.fillStyle='#141B2D';x.fillText(tt,W/2,950);
   x.fillStyle='#5A6378';x.font=F(500,44);x.fillText('sinov testini to‘liq topshirgani uchun beriladi.',W/2,1020);
   const d=new Date(),dt=String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear();
-  x.fillStyle='#141B2D';x.font=F(700,40);x.fillText([`Band ${r.band.toFixed(1)}`,`To‘g‘ri javoblar: ${r.raw} / ${QT()}`,dt].join('   ·   '),W/2,1105);
+  const EXc=QT()===40,SKc=T.kind==='listening'?'Listening':'Reading';
+  x.fillStyle='#141B2D';x.font=F(700,40);x.fillText((EXc?[`${SKc} band ${r.band.toFixed(1)} (taxminiy)`,`To‘g‘ri javoblar: ${r.raw} / 40`,dt]:[`To‘g‘ri javoblar: ${r.raw} / ${QT()}`,'qo‘shimcha mashq',dt]).join('   ·   '),W/2,1105);
+  /* V2 (IEL-03): the certificate says what it is: unofficial, one skill, not Overall */
+  x.fillStyle='#5A6378';x.font=F(600,30);x.fillText('Norasmiy mashq natijasi · rasmiy IELTS natijasi emas · Overall band emas',W/2,1160);
   x.textAlign='left';x.fillStyle='#141B2D';x.font=F(800,44);x.fillText("A'zamjon Toxirov",150,1250);
   x.fillStyle='#5A6378';x.font=F(500,34);x.fillText('C1 o‘qituvchi, EDUNEST Academy',150,1298);
   x.strokeStyle='#141B2D';x.lineWidth=3;x.beginPath();x.moveTo(150,1195);x.lineTo(620,1195);x.stroke();
@@ -672,13 +853,14 @@ function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)re
   let f=0;(function tick(){x.clearRect(0,0,W,H);P.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=H*.0009;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore()});
     if(++f<110)requestAnimationFrame(tick);else cv.remove()})()}
 /* review right after the test (part i): read-only, the right answers shown; "Natija" goes back to the result screen */
-function review(i){
+function review(i,n){
   ui.mode='review';$('#screen').classList.add('hide');$('#exam').classList.remove('hide');
-  $('#timer').textContent=RESULT.raw+' / '+QT()+' · Band '+RESULT.band.toFixed(1);$('#timer').classList.remove('warn');$('#ban').innerHTML='';
-  $('#sub').textContent='Bosh sahifa';
+  /* V2 (IEL-03): a band only for a 40-question test, never for the demo */
+  $('#timer').textContent=RESULT.raw+' / '+QT()+(QT()===40&&!DEMO?' · Band '+RESULT.band.toFixed(1):'');$('#timer').classList.remove('warn');$('#ban').innerHTML='';
+  $('#sub').textContent=DEMO?'Natija':'Bosh sahifa';
   $('#rbar').innerHTML=`<div class="reviewbar"><span>Ko‘rib chiqish rejimi</span>${T.kind==='listening'&&audioUrl?`<audio controls src="${audioUrl}"></audio>`:''}<button class="btn ink" id="toRes">Natija</button></div>`;
   $('#toRes').onclick=()=>{const a=$('#rbar audio');if(a)a.pause();results2()};
-  showPart(i||0);
+  showPart(i||0);if(n)goQ(n,true);
 }
 /* test.html#<id>/review and #<id>/redo (from Xatolarim and the home page): the student's latest saved attempt of this test, whose answers
    api-ielts v2 sends. Review = read-only with the right answers; redo = only its wrong questions open, no timer, "Tekshirish" */
@@ -692,7 +874,7 @@ function openSaved(){
   LAST=R;A=Object.assign({},ans);const sc=scoreAll(DOC,A);
   if(MODE==='review'){
     RESULT={raw:+R.raw,band:+R.band,ok:sc.ok,parts:sc.parts};ui.mode='review';shell();
-    $('#timer').textContent=R.raw+' / '+QT()+' · Band '+(+R.band).toFixed(1);
+    $('#timer').textContent=R.raw+' / '+QT()+(QT()===40?' · Band '+(+R.band).toFixed(1):'');
     /* answers cut when they were saved (very long ones): the missing ones show as not answered */
     savedBar('Ko‘rib chiqish',sc.raw<+R.raw?'Bu urinishning ba’zi javoblari saqlanmagan: ular “javob berilmagan” bo‘lib ko‘rinadi.':'',true);
     showPart(0);return}
@@ -729,7 +911,7 @@ function check(){
   showPart(ui.part);
 }
 function mark(){
-  $$('#pq input, #pq select').forEach(x=>x.disabled=true);
+  $$('#pq input, #pq select').forEach(x=>x.disabled=true);evidence();
   GRP().forEach(g=>{const box=$(`#pq [data-grp="${g.q[0]}-${g.q[g.q.length-1]}"]`);if(!box)return;
     box.querySelectorAll('input[type=checkbox]').forEach(c=>{const l=c.closest('label');if(!l)return;
       if(g.ans.includes(c.value))l.classList.add('key-opt');else if(c.checked)l.classList.add('bad-opt')})});
@@ -746,6 +928,21 @@ function mark(){
       else if(r.checked)cell.classList.add(cell.tagName==='TD'?'bad-cell':'bad-opt')});
   }
 }
-addEventListener('beforeunload',e=>{if(ui.mode==='exam'&&ui.start){saveState();e.preventDefault();e.returnValue=''}});
+/* V2 (I2-03 / IEL-05): in review only (never during the test), a pilot question with evidence gets its passage text marked, why the key is
+   right, why a tempting answer is wrong, and a different question of the same skill */
+function evidence(){if(ui.mode!=='review'&&ui.mode!=='checked')return;const p=DOC.parts[ui.part],pp=$('#pp');
+  for(let n=p.from;n<=p.to;n++){const e=evOf(n);if(!e)continue;const el=elFor(n);if(!el||el.querySelector('.evbox'))continue;
+    if(pp)e.ev.forEach(t=>evMark(pp,t,n));
+    const fr=e.fresh&&e.fresh!==n&&!DEMO?`<button class="btn line" type="button" data-evq="${e.fresh}">Shu ko‘nikmadagi boshqa savol: ${e.fresh}-savol</button>`:'';
+    el.insertAdjacentHTML('beforeend',`<div class="evbox" data-ev="${n}"><b>Dalil (matndan)</b>${e.ev.map(t=>`<q>${esc(t)}</q>`).join(' … ')}<b>Nega «${esc((DOC.answers[n]||[''])[0])}»</b>${esc(e.why)}<b>Chalg‘ituvchi javob</b>${esc(e.trap)}<br><span class="draft">Izoh qoralama — ustoz hali tekshirmagan.</span><br>${pp?`<button class="btn line" type="button" data-evgo="${n}">Matnda ko‘rsatish</button> `:''}${fr}</div>`)}
+  $$('#pq [data-evgo]').forEach(b=>b.onclick=()=>{const m=pp&&pp.querySelector(`mark.ev[data-ev="${b.dataset.evgo}"]`);if(!m)return;
+    const tb=$('#mtabs button[data-v="p"]');if(tb&&getComputedStyle($('#mtabs')).display!=='none')tb.click();m.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});
+  $$('#pq [data-evq]').forEach(b=>b.onclick=()=>goQ(+b.dataset.evq,true))}
+function evMark(root,txt,n){if(root.querySelector(`mark.ev[data-ev="${n}"]`)&&[...root.querySelectorAll(`mark.ev[data-ev="${n}"]`)].map(m=>m.textContent).join('').includes(txt))return;
+  const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const nodes=[];let all='',t;while((t=tw.nextNode())){nodes.push([t,all.length]);all+=t.nodeValue}
+  const i=all.indexOf(txt);if(i<0)return;const j=i+txt.length;
+  for(const [nd,o] of nodes){const a=Math.max(i,o),b=Math.min(j,o+nd.nodeValue.length);if(a>=b)continue;
+    const r=document.createRange();r.setStart(nd,a-o);r.setEnd(nd,b-o);const m=document.createElement('mark');m.className='ev';m.dataset.ev=n;try{r.surroundContents(m)}catch(e){}}}
+addEventListener('beforeunload',e=>{if((ui.mode==='exam'&&ui.start&&!DEMO)||RST==='nostore'){saveState();e.preventDefault();e.returnValue=''}});
 addEventListener('hashchange',()=>location.reload());
 boot();
