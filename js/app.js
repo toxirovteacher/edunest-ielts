@@ -1434,6 +1434,11 @@ function tAIdraw(j,msg){
         <p class="ie-muted ai-p">Kalit faqat serverda saqlanadi va bu yerda qayta ko‘rsatilmaydi. Saqlashdan oldin server uni Google bilan tekshiradi.</p>
         <input class="ai-in" id="aiKey" type="password" autocomplete="new-password" spellcheck="false" placeholder="${A.keySet?'Yangi kalit bilan almashtirish':'Kalitni shu yerga qo‘ying'}" aria-label="Gemini kaliti">
         <button class="lp-btn lp-btn-sm" type="submit" id="aiKeyB">Tekshirib saqlash</button></form>
+      <form class="ie-tcard" id="azF" autocomplete="off"><h3>Azure Speech kaliti <small>talaffuz uchun, ixtiyoriy</small></h3>
+        <p class="ie-muted ai-p" id="azSt">${A.azSet?'Azure: ✓ ulangan ('+esc(A.azRegion||'')+') — talaffuz haqiqiy ball bilan':'Azure: ulanmagan — talaffuzni AI o‘zi baholaydi'}</p>
+        <input class="ai-in" id="azKey" type="password" autocomplete="new-password" spellcheck="false" placeholder="${A.azSet?'Yangi kalit bilan almashtirish':'Kalitni shu yerga qo‘ying'}" aria-label="Azure Speech kaliti (talaffuz uchun, ixtiyoriy)">
+        <label class="ai-rg"><span>Region</span><input class="ai-in" id="azRg" type="text" autocomplete="off" spellcheck="false" placeholder="eastus" value="${esc(A.azRegion||'eastus')}" aria-label="Region"></label>
+        <button class="lp-btn lp-btn-sm" type="submit" id="azB">Azure’ni saqlash</button></form>
       <div class="ie-tcard"><h3>Holati</h3>
         <label class="ai-sw"><input type="checkbox" id="aiOn" ${A.on?'checked':''} ${A.keySet?'':'disabled'}><span>O‘quvchilar uchun yoqilgan</span></label>
         <p class="ie-muted ai-p">${A.keySet?'O‘chirsangiz, o‘quvchilar sahifada “hozircha yoqilmagan” ni ko‘radi.':'Avval Gemini kalitini saqlang: kalit saqlanganda AI o‘zi yoqiladi.'}</p></div>
@@ -1452,6 +1457,13 @@ function tAIdraw(j,msg){
     const b=$('#aiKeyB');b.textContent='Tekshirilmoqda…';const r=await send({aikey:v},b);inp.value='';if(r===null)return;
     if(r&&r.ok)tAI(['ok',r.warn?'Kalit saqlandi. Google hozir band edi, shuning uchun to‘liq tekshirib bo‘lmadi.':'Kalit tekshirildi va saqlandi. AI yoqildi.']);
     else tAI(['er',r&&r.error==='badkey'?'Kalit noto‘g‘ri: Google uni qabul qilmadi. Eski kalit o‘zgarmadi.':'Saqlab bo‘lmadi. Internetni tekshiring.'])};
+  /* Azure (api-ielts v6): azkey + azregion through isetai; an empty key removes the saved one (asked first); the key is never shown again */
+  $('#azF').onsubmit=async e=>{e.preventDefault();const inp=$('#azKey'),v=inp.value.trim(),rg=$('#azRg').value.trim()||'eastus';
+    if(!v&&!A.azSet){inp.focus();return}
+    if(!v&&!confirm('Azure kaliti o‘chirilsinmi? Talaffuzni yana AI o‘zi baholaydi.'))return;
+    const b=$('#azB');b.textContent='Tekshirilmoqda…';const r=await send({azkey:v,azregion:rg},b);inp.value='';if(r===null)return;
+    if(r&&r.ok)tAI(['ok',v?'Azure kaliti tekshirildi va saqlandi.':'Azure kaliti o‘chirildi.']);
+    else tAI(['er',r&&r.error==='badazkey'?'Azure kaliti noto‘g‘ri':r&&r.error==='badregion'?'Region noto‘g‘ri (masalan: eastus)':'Saqlab bo‘lmadi. Internetni tekshiring.'])};
   $('#aiOn').onchange=async e=>{const on=e.target.checked,r=await send({on},null);if(r===null)return;
     tAI(r&&r.ok?['ok',on?'AI yoqildi.':'AI o‘chirildi.']:['er','Saqlab bo‘lmadi. Internetni tekshiring.'])};
   $('#aiLimF').onsubmit=async e=>{e.preventDefault();const lim={};document.querySelectorAll('#aiLimF input[data-k]').forEach(i=>{lim[i.dataset.k]=Math.max(0,Math.min(50,Math.round(+i.value||0)))});
