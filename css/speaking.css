@@ -186,3 +186,16 @@ ul.li{margin:0;padding-left:20px}ul.li li{margin:4px 0}
 .pa .ws small{display:block;font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--slate);line-height:1.4}
 .pa .w2,.pa .w3{padding:1px 4px;border-radius:5px;font-weight:700}
 .pa .w2{background:var(--warnbg);color:var(--warn)}.pa .w3{background:var(--badbg);color:var(--bad)}
+/* 09.12.2026: the examiner's follow-ups and the word-by-word pronunciation (Gemini) */
+.qa.fu{border-top:0;margin-top:8px;padding:0 0 0 14px;border-left:3px solid var(--line)}
+.qa.fu .q{font-weight:600;color:var(--slate)}.qa.fu .q i{font-style:normal;font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;margin-right:6px;color:var(--red)}
+.qa .tr u.pw{text-decoration:underline wavy var(--bad);text-decoration-thickness:1.5px;text-underline-offset:4px;color:var(--bad);font-weight:700}
+.pa .snd{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--badbg);font-size:14.5px}
+.pws{display:grid;gap:10px}
+.pws>div{padding:12px;border-radius:12px;background:var(--mist)}
+.pws .pt{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.pws .pt b{font-size:17px;color:var(--bad)}
+.pws .pt span{font-size:13px;color:var(--slate)}
+.pws .ps{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}
+.pws .ps .say{font-weight:800;font-size:16px;color:var(--ok);letter-spacing:.02em}.pws .ps .ipa{font-size:14px;color:var(--slate)}
+.pws .lis{margin-left:auto;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.pws small{display:block;color:var(--slate);margin-top:6px;font-size:13.5px}

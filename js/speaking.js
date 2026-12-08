@@ -209,13 +209,15 @@ const PART_INFO={
   '2':['Part 2 · Kartochka','Mavzu kartochkasi beriladi. 1 daqiqa tayyorlanasiz (qoralama yozish mumkin), keyin 1–2 daqiqa to‘xtamasdan gapirasiz.'],
   '3':['Part 3 · Muhokama','Ekzaminator mavzu bo‘yicha chuqurroq 4 ta savol beradi. Fikringizni sabab va misollar bilan asoslang (40–60 soniya).']};
 const HINT={'1':'Shoshmang — sabab va misol bilan to‘liq javob bering','2':'Kartochkadagi hamma savolga to‘xtamasdan gapiring (1–2 daqiqa)','3':'Fikr + sabab + misol: 40–60 soniya'};
+const HINTF={'1':'Sababini 1–2 gap bilan ayting','2':'Qisqa javob: 1–2 gap yetarli','3':'Fikringizni sabab yoki misol bilan chuqurlashtiring'};   // follow-up questions
 /* the progress at the top: the three parts of a full mock, or the questions of one part */
 function progHtml(){
-  const R=RUN,P=R.parts[R.k],n=P.set.steps.length,frac=Math.min(1,R.i/n);
-  if(R.mode!=='full'){const lab='PART '+P.set.part+(P.set.part==='2'?'':` · ${Math.min(R.i+1,n)}/${n}`);
+  const R=RUN,P=R.parts[R.k],main=st=>st.filter(x=>!x.fu).length,n=main(P.set.steps),done=main(P.set.steps.slice(0,R.i)),frac=Math.min(1,done/n);
+  const cur=Math.min(Math.max(1,done+(P.set.steps[R.i]&&P.set.steps[R.i].fu?0:1)),n);
+  if(R.mode!=='full'){const lab='PART '+P.set.part+(P.set.part==='2'?'':` · ${cur}/${n}`);
     return `<div class="prog"><div class="on"><small>${lab}</small><div class="bar"><i style="width:${Math.max(4,frac*100)}%"></i></div></div></div>`}
-  return `<div class="prog">${R.parts.map((p,j)=>{const m=p.set.steps.length,st=j<R.k?'done':j===R.k?'on':'';
-    return `<div class="${st}"><small>PART ${p.set.part}${st==='on'&&p.set.part!=='2'?` · ${Math.min(R.i+1,m)}/${m}`:''}</small><div class="bar"><i style="width:${j<R.k?100:j===R.k?Math.max(4,frac*100):0}%"></i></div></div>`}).join('')}</div>`}
+  return `<div class="prog">${R.parts.map((p,j)=>{const m=main(p.set.steps),st=j<R.k?'done':j===R.k?'on':'';
+    return `<div class="${st}"><small>PART ${p.set.part}${st==='on'&&p.set.part!=='2'?` · ${cur}/${m}`:''}</small><div class="bar"><i style="width:${j<R.k?100:j===R.k?Math.max(4,frac*100):0}%"></i></div></div>`}).join('')}</div>`}
 function intro(){
   const P=RUN.parts[RUN.k],[n,d]=PART_INFO[P.set.part];
   view(`${progHtml()}<div class="intro"><div class="pn">P${P.set.part}</div><h2>${n}</h2><p>${d}</p>
@@ -267,17 +269,38 @@ async function step(){
   }else{
     const pre=RUN.i===0&&(P.set.part==='1'?LINES.p1:P.set.part==='3'?LINES.p3:null);
     if(say()){await ask(s.q,'Ekzaminator so‘ramoqda…',s.au,pre||null);if(!RUN||RUN.stop)return}
-    view(`${progHtml()}<div class="qsmall"><small>Savol</small>${esc(s.q)}</div><div id="recbox"></div>`);
+    view(`${progHtml()}<div class="qsmall"><small>${s.fu?'Qo‘shimcha savol':'Savol'}</small>${esc(s.q)}</div><div id="recbox"></div>`);
   }
   await record(s);
   if(!RUN||RUN.stop)return;
-  if(s.prep&&say()&&RUN.mode==='full'){await voice('Thank you.','x-thanks.mp3');if(!RUN||RUN.stop)return}
+  if(s.prep&&say()){await voice('Thank you.','x-thanks.mp3');if(!RUN||RUN.stop)return}
+  await followUp(P,s);
+  if(!RUN||RUN.stop)return;
   RUN.i++;
   if(RUN.i<P.set.steps.length)return step();
   send(RUN.k);   /* this part is checked now, while the next one is recorded */
   RUN.k++;RUN.i=0;
   if(RUN.k<RUN.parts.length)return intro();
   waitAll();
+}
+/* like a real examiner (09.12.2026): after an answer the examiner may ask one follow-up about what was just said.
+   Part 1: "Why?" after a short answer (once); Part 2: one rounding-off question after the long turn; Part 3: up to 2 deeper questions.
+   The server decides from the answer's audio (iaif); slow or no answer within 10 s = no follow-up, the test simply goes on. */
+const FU={'1':{max:1,rec:30},'2':{max:1,rec:30},'3':{max:2,rec:45}};
+async function followUp(P,s){
+  const part=P.set.part,it=P.items[P.items.length-1],F=FU[part];P.fuN=P.fuN||0;
+  if(s.fu||!it||!it.a||it.quiet||P.fuN>=F.max)return;
+  if(part==='1'&&it.sec>=15)return;          /* a full Part 1 answer already has its reason */
+  if(part==='3'&&RUN.i>0&&P.set.steps[RUN.i-1].fu)return;   /* never two follow-ups in a row */
+  view(`${progHtml()}<div class="exm" id="exm"><div class="ring"></div><div class="ring r2"></div><div class="ring r3"></div><div class="face">${FACE}</div></div>
+    <div class="who" id="who">Ekzaminator tinglamoqda…</div>`);
+  let fq='';
+  try{const c=new AbortController(),t=setTimeout(()=>c.abort(),10000);
+    const next=P.set.steps.slice(RUN.i+1).filter(x=>!x.fu).map(x=>x.q);
+    const r=await fetch(CLOUD_URL,{method:'POST',body:JSON.stringify({action:'iaif',id:S.uid,t:S.t,part,topic:P.set.topic,q:s.prep?P.set.card.t:s.q,a:it.a,next}),signal:c.signal}).then(x=>x.json());
+    clearTimeout(t);fq=r&&r.ok&&typeof r.fq==='string'?r.fq.trim():''}catch(e){}
+  if(!RUN||RUN.stop||!fq)return;
+  P.fuN++;P.set.steps.splice(RUN.i+1,0,{q:fq,rec:F.rec,au:'',fu:1});
 }
 function countdown(sec,btn){return new Promise(res=>{
   const t0=Date.now();let done=false;
@@ -292,7 +315,7 @@ async function record(s){
     await new Promise(r=>$('#again').onclick=r);return record(s)}
   SPhid=false;
   box.innerHTML=`<div class="wave" id="wave">${'<i></i>'.repeat(25)}</div><div class="time"><b id="tt">0:00</b><small>${mmss(s.rec)} dan · yozilmoqda</small></div><div class="tline" id="tl"><i></i></div>
-    <div class="dock"><button class="stop" id="fin" type="button" disabled aria-label="Javobni tugatish"><i></i></button><b>Javobni tugatish</b><small>${HINT[P.set.part]}</small></div>`;
+    <div class="dock"><button class="stop" id="fin" type="button" disabled aria-label="Javobni tugatish"><i></i></button><b>Javobni tugatish</b><small>${(s.fu?HINTF:HINT)[P.set.part]}</small></div>`;
   const rec=spRec(stream),stopM=meter(stream,$('#wave')),t0=Date.now();
   await new Promise(res=>{let done=false;const fin=()=>{if(done)return;done=true;clearInterval(iv);res()};
     const iv=setInterval(()=>{if(!RUN||RUN.stop)return fin();const used=(Date.now()-t0)/1000,left=s.rec-used,tt=$('#tt'),tl=$('#tl');if(!tt)return fin();
@@ -303,12 +326,12 @@ async function record(s){
   if(!RUN||RUN.stop)return;
   box.innerHTML='<div class="saving"><div class="spin"></div>Javob saqlanmoqda…</div>';
   let w=null;try{w=await spWav(out.blob)}catch(e){}
-  P.items.push({q:s.q,a:w?w.b64:'',sec:Math.round(w?w.sec:out.sec),url:w?w.url:'',quiet:!w||w.rms<.003,hid:SPhid});
+  P.items.push({q:s.q,a:w?w.b64:'',sec:Math.round(w?w.sec:out.sec),url:w?w.url:'',quiet:!w||w.rms<.003,hid:SPhid,fu:s.fu?1:0});
 }
 /* ---------------- checking ---------------- */
 async function send(k){
   const P=RUN.parts[k],run=RUN;P.sending=true;P.err='';P.t0=Date.now();render();
-  const items=P.items.map(x=>({q:x.q,a:x.a,sec:x.sec}));
+  const items=P.items.map(x=>({q:x.q,a:x.a,sec:x.sec,fu:x.fu||0}));
   if(items.every(x=>!x.a||x.a.length<1000)){P.sending=false;P.err='empty';render();return}
   let r=null;
   try{const c=new AbortController(),t=setTimeout(()=>c.abort(),240000);
@@ -386,25 +409,34 @@ function showResult(r,back,prev){
 }
 function partBody(r,mode){
   const li=a=>(a||[]).map(x=>`<li>${esc(x)}</li>`).join('');
-  const qs=(r.qs||[]).map((q,i)=>{const tr=(r.transcripts||[])[i]||'',b=(r.better||[]).find(x=>x.q===i+1),au=(r.audio||[])[i],qt=(r.quiet||[])[i];
-    return `<div class="qa"><div class="q">${i+1}. ${esc(q)}</div>${au?`<audio controls preload="none" src="${au}"></audio>`:''}
-      <div class="tr${tr?'':' empty'}">${tr?esc(tr):'Javob eshitilmadi yoki ingliz tilida emas.'}</div>${qt?'<div class="note warn">Bu javob juda jim yozilgan yoki yozuv paytida ekran o‘chgan.</div>':''}
+  const fu=r.fu||[],PW=(r.pronunciation||[]).filter(p=>p&&p.word&&/^[A-Za-z-]+$/.test(p.word));let qn=0;
+  /* the words Gemini heard said wrongly are underlined in red where they first appear in that answer (on the plain text only, never inside a tag) */
+  const mark=(t,i)=>{const ws=PW.filter(p=>(p.q||0)===i+1).map(p=>p.word.toLowerCase()),done={};
+    return String(t).split(/([A-Za-z-]+)/).map((x,j)=>{const k=x.toLowerCase();if(j%2&&ws.indexOf(k)>=0&&!done[k]){done[k]=1;return '<u class="pw">'+esc(x)+'</u>'}return esc(x)}).join('')};
+  const qs=(r.qs||[]).map((q,i)=>{const tr=(r.transcripts||[])[i]||'',b=(r.better||[]).find(x=>x.q===i+1),au=(r.audio||[])[i],qt=(r.quiet||[])[i],f=fu[i];if(!f)qn++;
+    return `<div class="qa${f?' fu':''}"><div class="q">${f?'<i>Qo‘shimcha savol</i>':qn+'. '}${esc(q)}</div>${au?`<audio controls preload="none" src="${au}"></audio>`:''}
+      <div class="tr${tr?'':' empty'}">${tr?mark(tr,i):'Javob eshitilmadi yoki ingliz tilida emas.'}</div>${qt?'<div class="note warn">Bu javob juda jim yozilgan yoki yozuv paytida ekran o‘chgan.</div>':''}
       ${(r.notes_uz||[])[i]?`<div class="nt">${esc(r.notes_uz[i])}</div>`:''}
       ${b?`<details><summary>Yaxshiroq javob namunasi</summary><div class="bt">${esc(b.answer)}</div></details>`:''}</div>`}).join('');
   const ms=(r.mistakes||[]).map(m=>`<div><s>${esc(m.original)}</s> → <ins>${esc(m.correction)}</ins><em>${esc(m.type)}</em><small>${esc(m.explain_uz)}</small></div>`).join('');
-  const pr=(r.pronunciation||[]).map(p=>`<div><b>${esc(p.word)}</b><small>${esc(p.tip_uz)}</small></div>`).join('');
+  /* each word: how it sounded → how to say it (respelling + IPA), a tip, and a button that says it with the free voice */
+  const pr=(r.pronunciation||[]).filter(p=>p&&p.word).map(p=>`<div><div class="pt"><b>${esc(p.word)}</b>${p.heard&&p.heard.toLowerCase()!==p.word.toLowerCase()?`<span>eshitildi: «${esc(p.heard)}»</span>`:''}</div>
+    ${p.say||p.ipa?`<div class="ps">${p.say?`<span class="say">${esc(p.say)}</span>`:''}${p.ipa?`<span class="ipa">${esc(p.ipa)}</span>`:''}<button type="button" class="lis" data-w="${esc(p.word)}">🔊 Tinglash</button></div>`:''}
+    ${p.tip_uz?`<small>${esc(p.tip_uz)}</small>`:''}</div>`).join('');
   /* real pronunciation scores (Azure, when the teacher saved its key): bars out of 100 and every word coloured by its score */
   const az=r.az&&r.az.pron!=null?r.az:null;
   const bar=(l,v)=>v==null?'':`<div class="bar"><span>${l}</span><i><b style="width:${+v}%;background:${v>=80?'var(--ok)':v>=60?'var(--warn)':'var(--bad)'}"></b></i><span>${+v}</span></div>`;
   const ws=az?(az.answers||[]).map((a,i)=>a&&(a.words||[]).length?`<div class="ws"><small>${i+1}-javob · ${+a.pron}/100</small>${a.words.map(w=>{const v=+w[1];return `<span${v<60||w[2]==='Mispronunciation'?' class="w3"':v<80?' class="w2"':''}>${esc(w[0])}</span>`}).join(' ')}</div>`:'').join(''):'';
   const pa=az?`<div class="card pa"><h2>Talaffuz tahlili</h2><div class="bars">${bar('Talaffuz',az.pron)}${bar('Aniqlik',az.acc)}${bar('Ravonlik',az.flu)}${bar('Ohang',az.pros)}</div>
-    <p class="lg"><span class="w2">sariq</span> — biroz noaniq, <span class="w3">qizil</span> — noto‘g‘ri aytilgan so‘z</p>${ws}${pr?`<div class="mis" style="margin-top:12px">${pr}</div>`:''}</div>`:'';
+    <p class="lg"><span class="w2">sariq</span> — biroz noaniq, <span class="w3">qizil</span> — noto‘g‘ri aytilgan so‘z</p>${ws}${pr?`<div class="pws" style="margin-top:12px">${pr}</div>`:''}</div>`:'';
+  const snd=r.sounds_uz?`<p class="snd">${esc(r.sounds_uz)}</p>`:'';
   return `${r.summary_uz?`<div class="card"><h2>Ekzaminator xulosasi</h2><p style="margin:0">${esc(r.summary_uz)}</p></div>`:''}
     ${(r.strengths_uz||[]).length?`<div class="card"><h2>Yaxshi tomonlar</h2><ul class="li">${li(r.strengths_uz)}</ul></div>`:''}
     <div class="card"><h2>Savollar va javoblaringiz</h2>${qs}</div>
     ${ms?`<div class="card"><h2>Xatolar</h2><div class="mis">${ms}</div></div>`:''}
-    ${pa||(pr?`<div class="card"><h2>Talaffuz</h2><div class="mis">${pr}</div></div>`:'')}
+    ${pa||(pr||snd?`<div class="card pa"><h2>Talaffuz tahlili</h2>${snd}${pr?`<p class="lg">Javoblaringizda <u class="pw" style="text-decoration:underline wavy var(--bad);color:var(--bad);font-weight:700">qizil</u> chizilgan so‘zlar:</p><div class="pws">${pr}</div>`:''}</div>`:'')}
     ${r.plan_uz?`<div class="card"><h2>Shu hafta nima qilish kerak</h2><p style="margin:0">${esc(r.plan_uz)}</p></div>`:''}
     <div class="btns" style="margin-top:16px"><button class="btn ink" onclick="home()">Bosh sahifa</button><button class="btn" onclick="again('${mode||esc(r.part)}')">Yana mashq</button></div>`;
 }
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.lis');if(b&&!RUN){spStop();spSay(b.dataset.w)}});
 boot();
