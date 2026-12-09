@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>EDUNEST IELTS · Reading tahlili</title>
+<style>
+body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f6f4ef;color:#1d1b16}
+.box{max-width:520px;margin:14vh auto 0;padding:28px 22px;text-align:center}
+.box h1{font-size:22px;margin:0 0 8px}.box p{margin:0 0 20px;color:#5f5a50}
+.box a{display:inline-block;padding:12px 20px;border-radius:12px;background:#c8102e;color:#fff;text-decoration:none;font-weight:700}
+</style>
+</head>
+<body>
+<div class="box" id="box" role="status" aria-live="polite"><p>Tahlil yuklanmoqda…</p></div>
+<script>
+/* EDUNEST IELTS · the Reading analysis ("tahlil olami") of a Dec–Jan Prediction Reading test, for the signed-in student.
+   reading-tahlil.html#rp1 opens the analysis of rp1.
+   Made by IELTS materials (session 6) as a draft, 09.12.2026; taken into the IELTS site's build by session 5 the same day (only the
+   CLOUD_URL line written the way test.html writes it). build.py fills the SHARED placeholder below with shared/crypt.js and checks
+   that AN is the same list as in test.html (where the "Tahlil olami" buttons are).
+   Files it uses: tahlil-template.html (the analysis page itself, no test content) + ielts-<id>-an.bin (that test's analysis
+   data: passages, questions, keys, evidence; encrypted with the IELTS key like the tests).
+   The student's latest saved attempt of the test (imy results, the same answers test.html saves) opens the analysis on its
+   result screen. No saved attempt: the student is sent to the test first. */
+const CLOUD_URL = "https://tuffyskazbkbezsghgtk.supabase.co/functions/v1/api-ielts";
+const ST='edunest_ielts:';
+/* ===== the IELTS test files (shared by the test player and the app, 01.12.2026; moved out of test.html unchanged) =====
+   A file is "EDN1" + salt (16) + iv (12) + AES-GCM data; the key comes from the IELTS key (ik, sent by the server after the sign-in)
+   with PBKDF2-SHA256, 150 000 rounds. fetchBin reports the download progress when the server sends the file's length. */
+async function decrypt(buf,ik){
+  if(String.fromCharCode(...buf.slice(0,4))!=='EDN1')throw new Error('bad');
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(ik),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:buf.slice(4,20),iterations:150000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+  return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(20,32)},key,buf.slice(32)));
+}
+async function fetchBin(name,onp){
+  const r=await fetch(name+'.bin',{cache:'no-cache'});if(!r.ok)throw new Error('net');
+  const total=+r.headers.get('content-length')||0;if(!r.body||!total||!onp)return new Uint8Array(await r.arrayBuffer());
+  const rd=r.body.getReader();const chunks=[];let got=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;chunks.push(value);got+=value.length;onp(got/total)}
+  const out=new Uint8Array(got);let o=0;for(const c of chunks){out.set(c,o);o+=c.length}return out;
+}
+/* a whole test (questions, passages, the key) as an object */
+async function loadDoc(file,ik){return JSON.parse(new TextDecoder().decode(await decrypt(await fetchBin(file),ik)))}
+
+/* the tests whose analysis is on the site (09.12.2026: rp11 and rp12 joined with their tests) */
+const AN=['rp1','rp2','rp3','rp4','rp5','rp6','rp7','rp8','rp9','rp10','rp11','rp12'];
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function say(h,p,link,lt){document.getElementById('box').innerHTML=`<h1>${esc(h)}</h1><p>${esc(p)}</p>`+(link?`<a href="${esc(link)}">${esc(lt)}</a>`:'')}
+(async()=>{
+  const id=location.hash.replace('#','').split('/')[0];
+  if(!AN.includes(id)){say('Tahlil topilmadi','Havola noto‘g‘ri. Bosh sahifadan testni tanlang.','./#/me','Bosh sahifa');return}
+  let S=null;try{S=JSON.parse(localStorage.getItem(ST+'session')||'null')}catch(e){}
+  if(!S){say('Avval kiring','Tahlilni ochish uchun Telegram orqali kiring — 10 soniya.','./#/login','Telegram orqali kirish');return}
+  const me=await fetch(CLOUD_URL+'?'+new URLSearchParams({action:'imy',id:S.uid,t:S.t})).then(r=>r.json()).catch(()=>null);
+  if(!me){say('Internet yo‘q','Ulanishni tekshirib, sahifani yangilang.','javascript:location.reload()','Qayta urinish');return}
+  if(!me.ok||!me.ik){say('Qayta kiring','Kirish muddati tugagan. Telegram orqali qayta kiring.','./#/login','Telegram orqali kirish');return}
+  /* the student's latest saved attempt of this test, with its answers */
+  const R=(me.results||[]).filter(r=>r&&r.test===id&&r.ans&&typeof r.ans==='object'&&Object.keys(r.ans).length).sort((x,y)=>(y.at||0)-(x.at||0))[0];
+  if(!R){say('Bu testni hali ishlamagansiz','Avval testni ishlang: tugatgach, uning tahlili shu yerda ochiladi.','test.html#'+id,'Testni boshlash');return}
+  let tpl,js,D;
+  try{
+    const [t,b]=await Promise.all([fetch('tahlil-template.html',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('net');return r.text()}),fetchBin('ielts-'+id+'-an')]);
+    tpl=t;js=new TextDecoder().decode(await decrypt(b,me.ik));D=JSON.parse(js);
+    if(D.id!==id||tpl.indexOf('/*DATA*/')<0)throw new Error('bad');
+  }catch(e){say('Yuklanmadi','Tahlilni ochib bo‘lmadi. Sahifani yangilang.','javascript:location.reload()','Qayta urinish');return}
+  /* set before the page's own script runs: the site mode (no teacher sample button; add window.EDN_TEACHER=1 for the teacher to
+     keep it) and the answers. "<" is escaped so a typed answer can never close the script. */
+  const pre='<script>window.EDN_SITE=1;window.EDN_ANSWERS='+JSON.stringify(R.ans).replace(/</g,'\\u003c')+';<\/script>';
+  const title='Reading tahlili · Dec-Jan Prediction Test '+D.num+' · EDUNEST IELTS';
+  /* function replacements: the data holds "$" signs, which a string replacement would read as patterns ("$&", "$'") */
+  const page=tpl.replace('/*TITLE*/',()=>title).replace('/*DATA*/',()=>js).replace('<head>',()=>'<head>'+pre);
+  document.open();document.write(page);document.close();
+})();
+</script>
+</body>
+</html>

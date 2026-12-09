@@ -336,6 +336,26 @@ const TESTS={l1:{file:'ielts-l1',kind:'listening',min:35},l2:{file:'ielts-l2',ki
   lp8:{file:'ielts-lp8',kind:'listening',min:46,name:'December-January Prediction Test 8'},
   lp9:{file:'ielts-lp9',kind:'listening',min:43,name:'December-January Prediction Test 9'},
   lp10:{file:'ielts-lp10',kind:'listening',min:44,name:'December-January Prediction Test 10'},
+  lp11:{file:'ielts-lp11',kind:'listening',min:32,name:'December-January Prediction Test 11'},
+  lp12:{file:'ielts-lp12',kind:'listening',min:39,name:'December-January Prediction Test 12'},
+  lp13:{file:'ielts-lp13',kind:'listening',min:30,name:'December-January Prediction Test 13'},
+  lp14:{file:'ielts-lp14',kind:'listening',min:26,name:'December-January Prediction Test 14'},
+  lp15:{file:'ielts-lp15',kind:'listening',min:41,name:'December-January Prediction Test 15'},
+  lp16:{file:'ielts-lp16',kind:'listening',min:42,name:'December-January Prediction Test 16'},
+  lp17:{file:'ielts-lp17',kind:'listening',min:44,name:'December-January Prediction Test 17'},
+  lp18:{file:'ielts-lp18',kind:'listening',min:44,name:'December-January Prediction Test 18'},
+  lp19:{file:'ielts-lp19',kind:'listening',min:42,name:'December-January Prediction Test 19'},
+  lp20:{file:'ielts-lp20',kind:'listening',min:38,name:'December-January Prediction Test 20'},
+  lp21:{file:'ielts-lp21',kind:'listening',min:39,name:'December-January Prediction Test 21'},
+  lp22:{file:'ielts-lp22',kind:'listening',min:28,name:'December-January Prediction Test 22'},
+  lp23:{file:'ielts-lp23',kind:'listening',min:41,name:'December-January Prediction Test 23'},
+  lp24:{file:'ielts-lp24',kind:'listening',min:41,name:'December-January Prediction Test 24'},
+  lp25:{file:'ielts-lp25',kind:'listening',min:34,name:'December-January Prediction Test 25'},
+  lp26:{file:'ielts-lp26',kind:'listening',min:32,name:'December-January Prediction Test 26'},
+  l27:{file:'ielts-l27',kind:'listening',min:31,name:'December-January Prediction Test 27'},
+  lp28:{file:'ielts-lp28',kind:'listening',min:32,name:'December-January Prediction Test 28'},
+  lp29:{file:'ielts-lp29',kind:'listening',min:30,name:'December-January Prediction Test 29'},
+  lp30:{file:'ielts-lp30',kind:'listening',min:31,name:'December-January Prediction Test 30'},
   r1:{file:'ielts-r1',kind:'reading',min:60},r2:{file:'ielts-r2',kind:'reading',min:60},r3:{file:'ielts-r3',kind:'reading',min:60},r4:{file:'ielts-r4',kind:'reading',min:60},
   r5:{file:'ielts-r5',kind:'reading',min:60},r6:{file:'ielts-r6',kind:'reading',min:60},r7:{file:'ielts-r7',kind:'reading',min:60},r8:{file:'ielts-r8',kind:'reading',min:60},
   r10:{file:'ielts-r10',kind:'reading',min:60},
@@ -349,7 +369,26 @@ const TESTS={l1:{file:'ielts-l1',kind:'listening',min:35},l2:{file:'ielts-l2',ki
   rp8:{file:'ielts-rp8',kind:'reading',min:60,name:'December-January Prediction Test 8'},
   rp9:{file:'ielts-rp9',kind:'reading',min:60,name:'December-January Prediction Test 9'},
   rp10:{file:'ielts-rp10',kind:'reading',min:60,name:'December-January Prediction Test 10'},
-  r27:{file:'ielts-r27',kind:'reading',min:60,name:'December-January Prediction Test 27'}};
+  rp11:{file:'ielts-rp11',kind:'reading',min:60,name:'December-January Prediction Test 11'},
+  rp12:{file:'ielts-rp12',kind:'reading',min:60,name:'December-January Prediction Test 12'},
+  rp13:{file:'ielts-rp13',kind:'reading',min:60,name:'December-January Prediction Test 13'},
+  rp14:{file:'ielts-rp14',kind:'reading',min:60,name:'December-January Prediction Test 14'},
+  rp15:{file:'ielts-rp15',kind:'reading',min:60,name:'December-January Prediction Test 15'},
+  rp16:{file:'ielts-rp16',kind:'reading',min:60,name:'December-January Prediction Test 16'},
+  rp17:{file:'ielts-rp17',kind:'reading',min:60,name:'December-January Prediction Test 17'},
+  rp18:{file:'ielts-rp18',kind:'reading',min:60,name:'December-January Prediction Test 18'},
+  rp19:{file:'ielts-rp19',kind:'reading',min:60,name:'December-January Prediction Test 19'},
+  rp20:{file:'ielts-rp20',kind:'reading',min:60,name:'December-January Prediction Test 20'},
+  rp21:{file:'ielts-rp21',kind:'reading',min:60,name:'December-January Prediction Test 21'},
+  rp22:{file:'ielts-rp22',kind:'reading',min:60,name:'December-January Prediction Test 22'},
+  rp23:{file:'ielts-rp23',kind:'reading',min:60,name:'December-January Prediction Test 23'},
+  rp24:{file:'ielts-rp24',kind:'reading',min:60,name:'December-January Prediction Test 24'},
+  rp25:{file:'ielts-rp25',kind:'reading',min:60,name:'December-January Prediction Test 25'},
+  rp26:{file:'ielts-rp26',kind:'reading',min:60,name:'December-January Prediction Test 26'},
+  r27:{file:'ielts-r27',kind:'reading',min:60,name:'December-January Prediction Test 27'},
+  rp28:{file:'ielts-rp28',kind:'reading',min:60,name:'December-January Prediction Test 28'},
+  rp29:{file:'ielts-rp29',kind:'reading',min:60,name:'December-January Prediction Test 29'},
+  rp30:{file:'ielts-rp30',kind:'reading',min:60,name:'December-January Prediction Test 30'}};
 /* "Choose TWO/THREE" sets: one list of checkboxes, each correct letter = 1 mark in any order (DOC.groups: [{q:[11,12],ans:['E','C']}]) */
 const GRP=()=>(DOC&&DOC.groups)||[];
 const grpOf=n=>GRP().find(g=>g.q.includes(n));
@@ -367,7 +406,10 @@ const HP=location.hash.replace('#','').split('/'),TID=HP[0],MODE=HP[1]==='review
    explanations (every other test's evidence stays inside its encrypted file) */
 const DEMO_ON=true;const DEMO=DEMO_ON&&TID==='demo'&&!MODE;const T=DEMO?{kind:'reading',min:0}:TESTS[TID];
 /* V2 (IEL-03): the sets with more than 40 questions are extra practice, not the exam format (build.py checks this list against the files) */
-const EXT=['lp1','lp2','lp3','lp4','lp5','lp6','lp7','lp8','lp9','lp10','rp1','rp2','rp3','rp4','rp5','rp7','rp8','rp9'];
+const EXT=['lp1','lp2','lp3','lp4','lp5','lp6','lp7','lp8','lp9','lp10','rp1','rp2','rp3','rp4','rp5','rp7','rp8','rp9','rp14'];
+/* 09.12.2026: the tests with a Reading analysis ("Tahlil olami", reading-tahlil.html#<id>, made by IELTS materials): a card on the result
+   screen and a button in the saved attempt's review. The same list as in tahlil/reading-tahlil.html (build.py checks) */
+const AN=['rp1','rp2','rp3','rp4','rp5','rp6','rp7','rp8','rp9','rp10','rp11','rp12'];
 let IK=null,DOC=null,USER=null,audio=null,audioUrl=null;
 /* iPhone silent mode (06.12.2026, Multi-Level's fix of 02.12, lb.html LSES): the home page's sounds set the tab's audio session to
    'ambient' (FEEL.init({ambient:true})) and WebKit keeps that for the whole tab, so with the ring switch on silent the Listening audio
@@ -733,7 +775,7 @@ const RC={demo:['i','Demo natija','Hech qayerga yuborilmaydi va saqlanmaydi.'],
 function rcptHTML(){const c=RC[RST]||RC.local,bad=/fail|auth|nostore/.test(RST);
   return `<div class="rcpt${RST==='ok'?' ok':bad?' fail':''}" id="saved" role="status" aria-live="polite" tabindex="-1" data-st="${RST}"><i aria-hidden="true">${c[0]}</i><span>${c[1]}<small>${c[2]}</small></span>${RST==='fail'||RST==='nostore'?'<button class="btn ink" id="resend" type="button">Qayta yuborish</button>':RST==='auth'?'<a class="btn ink" href="./#/login">Qayta kirish</a>':''}</div>`}
 function paintSaved(){const s=$('#saved');if(!s)return;const f=s.contains(document.activeElement);s.outerHTML=rcptHTML();const n=$('#saved');if(f&&n)n.focus();
-  const b=$('#resend');if(b)b.onclick=()=>{b.disabled=true;sendNow()};const x=$('#nxAct');if(x)x.innerHTML=nxAct()}
+  const b=$('#resend');if(b)b.onclick=()=>{b.disabled=true;sendNow()};const x=$('#nxAct');if(x)x.innerHTML=nxAct();const y=$('#anAct');if(y)y.innerHTML=anAct()}
 /* the next band up and how many more right answers it needs (null at the top band) */
 function nextBand(k,raw){const b=band(k,raw,QT());for(let r=raw+1;r<=QT();r++){const x=band(k,r,QT());if(x>b)return {b:x,n:r-raw}}return null}
 /* the result screen (as on Multi-Level): the band ring, what the next band needs, the parts (a tap opens that part's answers), the change
@@ -761,6 +803,8 @@ function results2(){
   const fix=!wrong.length?'<div class="v2-fix"><h3>Xato yo‘q</h3><p>Barcha savollarga to‘g‘ri javob berdingiz.</p></div>'
     :`<div class="v2-fix"><span class="tag">Birinchi tuzatiladigan xato</span><h3>${n0}-savol</h3><p>${ev?'Javobingiz, to‘g‘ri javob, matndagi dalil va chalg‘ituvchi javob izohi bilan.':'Javobingiz va to‘g‘ri javob bilan.'+(L?' Audioni qayta tinglab, javob aytilgan joyni toping.':' Matndan javob yozilgan joyni toping.')}</p><button class="btn ink" type="button" id="fix1">${n0}-savolni ko‘rish</button></div>`;
   const nx=DEMO?'':nextStep(r,wrong);
+  /* 09.12.2026: the Reading analysis of this test (AN), opened from the server's copy of the attempt: only once the server has it */
+  const an=!DEMO&&V2&&AN.includes(TID)?`<div class="v2-fix"><span class="tag">Reading tahlili</span><h3>Tahlil olami</h3><p>Har bir xato alohida kartada: matndagi dalil gap, savol va matndagi so‘z juftlari, tuzoq va yana bir urinish. Oxirida — sinonim o‘yini.</p><span id="anAct">${anAct()}</span></div>`:'';
   const demoNext=!DEMO?'':`<div class="v2-fix"><span class="tag">Yangi savol · xuddi shu ko‘nikma (TRUE / FALSE / NOT GIVEN)</span><h3>Yana bitta savol</h3><p>Xatoni ko‘rib chiqqach, shu ko‘nikmani boshqa savolda sinab ko‘ring.</p><button class="btn ink" type="button" id="fresh">Yangi savolni ochish</button></div>
     <div class="v2-fix"><h3>To‘liq testni tanlang</h3><p>Kirish Telegram orqali — taxminan 10 soniya, parol kerak emas. Kirgach, tanlagan bo‘limingiz ochiladi.</p><div class="v2-pick"><a href="./#/login/listening">Listening<small>40 savollik testlar · audio bilan</small></a><a href="./#/login/reading">Reading<small>40 savollik testlar · 60 daqiqa</small></a></div></div>`;
   screen(`${brandHTML()}${lab}<h1>${esc(DOC.title)} — natija</h1>
@@ -769,7 +813,7 @@ function results2(){
     <p class="x2-tm">⏱ Sarflangan vaqt: <b>${Math.floor(r.secs/60)} daqiqa ${r.secs%60} soniya</b>${r.free&&!DEMO?' · vaqt cheklanmagan urinish':''}${r.free&&!DEMO&&firstMins()?` · 1-urinish: ${firstMins()} daqiqa`:''}</p>
     ${EX?`<p class="x2-nx">${nb?`Band ${nb.b.toFixed(1)} uchun yana <b>${nb.n} ta</b> to‘g‘ri javob kerak.`:'Eng yuqori band: 9.0. Barakalla!'}</p>`:''}
     <p class="x2-msg">${msg}</p>
-    ${fix}${demoNext}
+    ${fix}${demoNext}${an}
     <div class="x2-box"><h3>Qismlar bo‘yicha</h3>${rows}</div>
     ${nx}
     ${km?`<p class="x2-km">${km}</p>`:''}
@@ -795,6 +839,7 @@ function nextStep(r,wrong){
   return `<div class="v2-fix"><span class="tag">Keyingi qadam · tavsiya</span><h3>${h}</h3><p>${p}</p>${act}<span class="v2-pmeta">Tavsiya shu bitta urinishdagi xatolar asosida — umumiy darajangiz haqida xulosa emas.</span></div>`}
 /* the redo opens the server's copy of the attempt: only once the server has it */
 const nxAct=()=>RST==='ok'||!RESULT.a?`<a class="btn ink" href="test.html#${TID}/redo">Xatolarni qayta ishlash</a>`:'<small class="v2-pmeta">Natija ustozga yuborilgach ochiladi.</small>';
+const anAct=()=>RST==='ok'||!RESULT.a?`<a class="btn ink" href="reading-tahlil.html#${TID}">Tahlil olamini ochish</a>`:'<small class="v2-pmeta">Natija ustozga yuborilgach ochiladi.</small>';
 /* V2 (I2-03): the evidence of question n, from the test file itself (DOC.evid, inside the encrypted .bin; 09.12.2026: never in a public
    plain file, as the quotes and explanations give the answers away), or null */
 const evOf=n=>(DOC.evid||{})[n]||null;
@@ -877,6 +922,8 @@ function openSaved(){
     $('#timer').textContent=R.raw+' / '+QT()+(QT()===40?' · Band '+(+R.band).toFixed(1):'');
     /* answers cut when they were saved (very long ones): the missing ones show as not answered */
     savedBar('Ko‘rib chiqish',sc.raw<+R.raw?'Bu urinishning ba’zi javoblari saqlanmagan: ular “javob berilmagan” bo‘lib ko‘rinadi.':'',true);
+    /* 09.12.2026: the Reading analysis of this attempt (the same newest saved attempt reading-tahlil.html opens) */
+    if(AN.includes(TID))$('#rbar .reviewbar').insertAdjacentHTML('beforeend',`<a class="btn ink" href="reading-tahlil.html#${TID}">Tahlil olami</a>`);
     showPart(0);return}
   const wrong=[];for(let n=1;n<=QT();n++)if(!sc.ok[n])wrong.push(n);
   if(!wrong.length){screen(`${top}<p class="muted">Bu urinishda xato yo‘q. Barakalla!</p>${home}`);return}

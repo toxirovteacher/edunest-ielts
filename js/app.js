@@ -412,7 +412,9 @@ $('#c1share').onclick=async()=>{const url=location.origin+location.pathname+'#/g
    The ids keep the numbers of the teacher's pack (Listening 4 has no audio and Reading 9's answer key is wrong, so l4 and r9 are missing on purpose);
    the number students see is the test's place among its skill here (NO: 1–9 with no gaps, his wish 01.12.2026); a test added later goes at the end.
    02.12.2026: r27 = Reading 27 of the Dec–Jan predictions; a test with its own name shows that name instead of "Test N" (his words:
-   "the two 27 tests are called December-January Prediction Test 27"); Listening 27 (l27) comes when its audio is here. */
+   "the two 27 tests are called December-January Prediction Test 27"); Listening 27 (l27) comes when its audio is here.
+   09.12.2026: the Dec–Jan Prediction tests 11–30 (lp11–lp30, rp11–rp30, made by IELTS materials) + l27 with its audio, in number order
+   (r27 between rp26 and rp28); they all have names, so the numbers of the unnamed tests above do not change. */
 const TESTS=[
  {k:'listening',id:'l1',min:35},{k:'listening',id:'l2',min:39},{k:'listening',id:'l3',min:41},{k:'listening',id:'l5',min:34},
  {k:'listening',id:'l6',min:30},{k:'listening',id:'l7',min:26},{k:'listening',id:'l8',min:28},{k:'listening',id:'l9',min:26},
@@ -427,6 +429,26 @@ const TESTS=[
  {k:'listening',id:'lp8',min:46,name:'December-January Prediction Test 8'},
  {k:'listening',id:'lp9',min:43,name:'December-January Prediction Test 9'},
  {k:'listening',id:'lp10',min:44,name:'December-January Prediction Test 10'},
+ {k:'listening',id:'lp11',min:32,name:'December-January Prediction Test 11'},
+ {k:'listening',id:'lp12',min:39,name:'December-January Prediction Test 12'},
+ {k:'listening',id:'lp13',min:30,name:'December-January Prediction Test 13'},
+ {k:'listening',id:'lp14',min:26,name:'December-January Prediction Test 14'},
+ {k:'listening',id:'lp15',min:41,name:'December-January Prediction Test 15'},
+ {k:'listening',id:'lp16',min:42,name:'December-January Prediction Test 16'},
+ {k:'listening',id:'lp17',min:44,name:'December-January Prediction Test 17'},
+ {k:'listening',id:'lp18',min:44,name:'December-January Prediction Test 18'},
+ {k:'listening',id:'lp19',min:42,name:'December-January Prediction Test 19'},
+ {k:'listening',id:'lp20',min:38,name:'December-January Prediction Test 20'},
+ {k:'listening',id:'lp21',min:39,name:'December-January Prediction Test 21'},
+ {k:'listening',id:'lp22',min:28,name:'December-January Prediction Test 22'},
+ {k:'listening',id:'lp23',min:41,name:'December-January Prediction Test 23'},
+ {k:'listening',id:'lp24',min:41,name:'December-January Prediction Test 24'},
+ {k:'listening',id:'lp25',min:34,name:'December-January Prediction Test 25'},
+ {k:'listening',id:'lp26',min:32,name:'December-January Prediction Test 26'},
+ {k:'listening',id:'l27',min:31,name:'December-January Prediction Test 27'},
+ {k:'listening',id:'lp28',min:32,name:'December-January Prediction Test 28'},
+ {k:'listening',id:'lp29',min:30,name:'December-January Prediction Test 29'},
+ {k:'listening',id:'lp30',min:31,name:'December-January Prediction Test 30'},
  {k:'reading',id:'r1',min:60},{k:'reading',id:'r2',min:60},{k:'reading',id:'r3',min:60},{k:'reading',id:'r4',min:60},
  {k:'reading',id:'r5',min:60},{k:'reading',id:'r6',min:60},{k:'reading',id:'r7',min:60},{k:'reading',id:'r8',min:60},
  {k:'reading',id:'r10',min:60},{k:'reading',id:'rp1',min:60,name:'December-January Prediction Test 1'},
@@ -439,7 +461,26 @@ const TESTS=[
  {k:'reading',id:'rp8',min:60,name:'December-January Prediction Test 8'},
  {k:'reading',id:'rp9',min:60,name:'December-January Prediction Test 9'},
  {k:'reading',id:'rp10',min:60,name:'December-January Prediction Test 10'},
- {k:'reading',id:'r27',min:60,name:'December-January Prediction Test 27'}];
+ {k:'reading',id:'rp11',min:60,name:'December-January Prediction Test 11'},
+ {k:'reading',id:'rp12',min:60,name:'December-January Prediction Test 12'},
+ {k:'reading',id:'rp13',min:60,name:'December-January Prediction Test 13'},
+ {k:'reading',id:'rp14',min:60,name:'December-January Prediction Test 14'},
+ {k:'reading',id:'rp15',min:60,name:'December-January Prediction Test 15'},
+ {k:'reading',id:'rp16',min:60,name:'December-January Prediction Test 16'},
+ {k:'reading',id:'rp17',min:60,name:'December-January Prediction Test 17'},
+ {k:'reading',id:'rp18',min:60,name:'December-January Prediction Test 18'},
+ {k:'reading',id:'rp19',min:60,name:'December-January Prediction Test 19'},
+ {k:'reading',id:'rp20',min:60,name:'December-January Prediction Test 20'},
+ {k:'reading',id:'rp21',min:60,name:'December-January Prediction Test 21'},
+ {k:'reading',id:'rp22',min:60,name:'December-January Prediction Test 22'},
+ {k:'reading',id:'rp23',min:60,name:'December-January Prediction Test 23'},
+ {k:'reading',id:'rp24',min:60,name:'December-January Prediction Test 24'},
+ {k:'reading',id:'rp25',min:60,name:'December-January Prediction Test 25'},
+ {k:'reading',id:'rp26',min:60,name:'December-January Prediction Test 26'},
+ {k:'reading',id:'r27',min:60,name:'December-January Prediction Test 27'},
+ {k:'reading',id:'rp28',min:60,name:'December-January Prediction Test 28'},
+ {k:'reading',id:'rp29',min:60,name:'December-January Prediction Test 29'},
+ {k:'reading',id:'rp30',min:60,name:'December-January Prediction Test 30'}];
 const SK={listening:'Listening',reading:'Reading'};
 /* questions per part: Listening 4 × 10, Reading 13 + 13 + 14, the same in every test but those in PSZT (build.py checks each test file
    against these two) */
@@ -447,7 +488,8 @@ const PSZ={listening:[10,10,10,10],reading:[13,13,14]};
 /* the tests whose parts have other sizes (02.12.2026: Reading 27's passages are 14 + 13 + 13 questions) */
 /* 06.12.2026: the Dec–Jan Prediction tests 1–10 (lp1–lp10, rp1–rp10, made by session 6) keep every question of the papers (his
    choice: "full tests"): 40–49 questions; QN = a test's number of questions */
-const PSZT={r27:[14,13,13],lp1:[13,13,13,10],lp2:[13,13,10,13],lp3:[13,13,10,13],lp4:[10,13,13,13],lp5:[13,10,13,13],lp6:[10,13,13,13],lp7:[13,13,13,10],lp8:[13,13,10,13],lp9:[13,10,13,13],lp10:[13,13,13,7],rp1:[16,16,14],rp2:[13,16,16],rp3:[13,16,17],rp4:[16,13,17],rp5:[16,16,14],rp7:[16,16,14],rp8:[16,13,17],rp9:[16,13,17]};
+const PSZT={r27:[14,13,13],lp1:[13,13,13,10],lp2:[13,13,10,13],lp3:[13,13,10,13],lp4:[10,13,13,13],lp5:[13,10,13,13],lp6:[10,13,13,13],lp7:[13,13,13,10],lp8:[13,13,10,13],lp9:[13,10,13,13],lp10:[13,13,13,7],rp1:[16,16,14],rp2:[13,16,16],rp3:[13,16,17],rp4:[16,13,17],rp5:[16,16,14],rp7:[16,16,14],rp8:[16,13,17],rp9:[16,13,17],
+  rp14:[13,14,14],rp19:[14,13,13],rp23:[13,14,13],rp24:[14,13,13],rp25:[14,13,13],rp26:[14,13,13]};   /* 09.12.2026: + the Dec–Jan tests 11–30 whose parts are not 13/13/14 (rp14 has 41 questions) */
 const pszOf=id=>PSZT[id]||PSZ[skOf(id)];
 const QN=id=>pszOf(id).reduce((a,b)=>a+b,0);
 const NO=id=>{const x=TESTS.find(t=>t.id===id);return x?TESTS.filter(t=>t.k===x.k).indexOf(x)+1:String(id).slice(1)};
