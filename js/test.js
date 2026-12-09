@@ -57,7 +57,13 @@ const OB={
   add(uid,a){const L=this.list(uid).filter(x=>x.aid!==a.aid);L.push(a);return this.put(uid,L)&&this.list(uid).some(x=>x.aid===a.aid)},
   get(uid,aid){return this.list(uid).find(x=>x.aid===aid)||null},
   set(uid,aid,patch){const L=this.list(uid),x=L.find(y=>y.aid===aid);if(!x)return;Object.assign(x,patch);this.put(uid,L)},
-  drop(uid,aid){this.put(uid,this.list(uid).filter(x=>x.aid!==aid))},
+  /* an entry is dropped only once the server holds it (ok, or seen). One made by Tahlil olami's save hook (via 't') also leaves its id
+     in tdone:<uid> (the last 30), whichever page sent it (the home page sends every kept attempt): so the hook answers 'ok' to the same
+     attempt (t0) again and never sends it a second time (09.12.2026, one flow) */
+  drop(uid,aid){const L=this.list(uid),x=L.find(y=>y.aid===aid);if(x&&x.via==='t')this.done(uid,aid);this.put(uid,L.filter(y=>y.aid!==aid))},
+  dkey:uid=>ST+'tdone:'+uid,
+  dlist(uid){try{const a=JSON.parse(localStorage.getItem(this.dkey(uid))||'[]');return Array.isArray(a)?a.filter(x=>typeof x==='string'):[]}catch(e){return []}},
+  done(uid,aid){try{localStorage.setItem(this.dkey(uid),JSON.stringify(this.dlist(uid).filter(x=>x!==aid).concat(aid).slice(-30)))}catch(e){}},
   newId:(uid,test)=>uid+'-'+test+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7),
   /* the server already has it: only for an attempt sent before (tries > 0), and only a saved result of the same test with the same
      raw score and minutes, saved after the attempt was frozen (2 minutes' slack for the phone's clock) */
@@ -399,17 +405,21 @@ document.addEventListener('contextmenu',e=>{if(!e.target.closest('input'))e.prev
 ['copy','cut'].forEach(ev=>document.addEventListener(ev,e=>{if(!(document.activeElement&&document.activeElement.matches('input.gap')))e.preventDefault()}));
 
 let S=null;try{S=JSON.parse(ls.get('session')||'null')}catch(e){}
-/* test.html#l2 = the test; #l2/review = its latest saved attempt, read-only; #l2/redo = only that attempt's wrong questions (02.12.2026) */
-const HP=location.hash.replace('#','').split('/'),TID=HP[0],MODE=HP[1]==='review'||HP[1]==='redo'?HP[1]:'';
+/* test.html#l2 = the test; #l2/review = its latest saved attempt, read-only; #l2/redo = only that attempt's wrong questions (02.12.2026);
+   #l2/cert = the certificate of its latest saved attempt (09.12.2026, one flow: Tahlil olami's "Sertifikatni olish" links here, as its
+   tests never reach this player's result screen) */
+const HP=location.hash.replace('#','').split('/'),TID=HP[0],MODE=['review','redo','cert'].includes(HP[1])?HP[1]:'';
 /* V2 (local, not live): test.html#demo = the public 3-question demo (demo.json, plain, no sign-in, nothing sent or kept) */
 /* V2: the public demo. 09.12.2026 his "Show it anyway": ON, knowing demo.json is a plain public file with 4 Reading 27 answers and their
    explanations (every other test's evidence stays inside its encrypted file) */
 const DEMO_ON=true;const DEMO=DEMO_ON&&TID==='demo'&&!MODE;const T=DEMO?{kind:'reading',min:0}:TESTS[TID];
 /* V2 (IEL-03): the sets with more than 40 questions are extra practice, not the exam format (build.py checks this list against the files) */
 const EXT=['lp1','lp2','lp3','lp4','lp5','lp6','lp7','lp8','lp9','lp10','rp1','rp2','rp3','rp4','rp5','rp7','rp8','rp9','rp14'];
-/* 09.12.2026: the tests with a Reading analysis ("Tahlil olami", reading-tahlil.html#<id>, made by IELTS materials): a card on the result
-   screen and a button in the saved attempt's review. The same list as in tahlil/reading-tahlil.html (build.py checks) */
-const AN=['rp1','rp2','rp3','rp4','rp5','rp6','rp7','rp8','rp9','rp10','rp11','rp12'];
+/* 09.12.2026: the tests with a Reading analysis ("Tahlil olami", reading-tahlil.html#<id>, made by IELTS materials). One flow (his words
+   the same evening: "the student need to do the test before entering to the tahlil olami"): they are taken there, the test first, then
+   its analysis; this player only finishes an attempt it already holds on this device (oldRun). This is the one list: build.py copies it
+   into tahlil/reading-tahlil.html and the app (data.js) */
+const AN=['rp1','rp2','rp3','rp4','rp5','rp6','rp7','rp8','rp9','rp10','rp11','rp12','rp13','rp14','rp15','rp16','rp17','rp18','rp19','rp20','rp21','rp22','rp23','rp24','rp25','rp26','r27','rp28','rp29','rp30'];
 let IK=null,DOC=null,USER=null,audio=null,audioUrl=null;
 /* iPhone silent mode (06.12.2026, Multi-Level's fix of 02.12, lb.html LSES): the home page's sounds set the tab's audio session to
    'ambient' (FEEL.init({ambient:true})) and WebKit keeps that for the whole tab, so with the ring switch on silent the Listening audio
@@ -439,6 +449,9 @@ async function boot(){
   if(!T){fail('Test topilmadi','Havola noto‘g‘ri. Bosh sahifadan testni tanlang.','./#/me','Bosh sahifa');return}
   if(DEMO){USER={name:'Mehmon'};try{DOC=await fetch('demo.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()})}catch(e){fail('Demo ochilmadi','Internetni tekshirib, sahifani yangilang.','javascript:location.reload()','Qayta urinish');return}
     document.title='EDUNEST IELTS · 3 savollik demo';intro(null);return}
+  /* 09.12.2026 (one flow): a test with Tahlil olami opens there (#<id>, /review and /redo alike), unless this device holds an attempt
+     of it for this player (half-done, or finished and not sent): that one is finished here first. /cert stays here (openCert) */
+  if(AN.includes(TID)&&MODE!=='cert'&&!(S&&oldRun())){location.replace('reading-tahlil.html#'+TID);return}
   if(!S){fail('Avval kiring','Testni ishlash uchun Telegram orqali kiring — 10 soniya.','./#/login','Telegram orqali kirish');return}
   try{sessionStorage.removeItem(ST+'want')}catch(e){}   /* V2: the skill chosen before sign-in has done its job */
   /* api-ielts v2: imy = what ime gives + every own result with its saved answers (the result screen, review, redo); the old server
@@ -447,7 +460,7 @@ async function boot(){
   let me=await ask('imy');V2=!!(me&&me.ok);
   if(me&&me.ok===false&&me.error==='bad request')me=await ask('ime');
   if(!me){/* V2 (IEL-01): no internet, but a finished attempt of this test is kept here: its result opens from this device */
-    const a=OB.list(S.uid).filter(x=>x.test===TID&&Array.isArray(x.pt)).sort((x,y)=>(y.at||0)-(x.at||0))[0];
+    const a=OB.list(S.uid).filter(x=>x.test===TID&&x.via!=='t'&&Array.isArray(x.pt)).sort((x,y)=>(y.at||0)-(x.at||0))[0];   /* via 't' = made in Tahlil olami: its own page */
     if(a&&!MODE){USER={name:S.name||''};DOC={title:a.title||TID,parts:a.pt.map(([title,from,to])=>({title,from,to})),answers:{},shim:1};reopen(a);return}
     fail('Internet yo‘q','Ulanishni tekshirib, sahifani yangilang.','javascript:location.reload()','Qayta urinish');return}
   if(!me.ok||!me.ik){ls.set('session',null);fail('Qayta kiring','Kirish muddati tugagan. Telegram orqali qayta kiring.');return}
@@ -461,11 +474,16 @@ async function boot(){
   /* V2 (IEL-01): a finished attempt of this test that the server has not confirmed opens its result again, never a new test.
      One the student's saved results already hold (the answer to a send was lost) is removed first. */
   OB.list(S.uid).filter(a=>a.test===TID&&OB.seen(a,ALL)).forEach(a=>OB.drop(S.uid,a.aid));
-  const pend=OB.list(S.uid).filter(a=>a.test===TID).sort((x,y)=>(y.at||0)-(x.at||0))[0];
+  const pend=OB.list(S.uid).filter(a=>a.test===TID&&a.via!=='t').sort((x,y)=>(y.at||0)-(x.at||0))[0];
   if(pend){reopen(pend);return}
   const saved=loadState();
+  /* 09.12.2026 (one flow): nothing of this player's is left for a Tahlil olami test (its kept attempt was already saved): it goes there */
+  if(AN.includes(TID)&&!saved){location.replace('reading-tahlil.html#'+TID);return}
   intro(saved);
 }
+/* 09.12.2026 (one flow): this device holds an attempt of this test for this player: half-done (loadState), or finished and not yet sent
+   (an outbox entry not made in Tahlil olami). The same rule as the loader's and the app's (data.js oldRun) */
+function oldRun(){return !!loadState()||OB.list(S.uid).some(a=>a.test===TID&&a.via!=='t')}
 /* a test in progress on this device: {A, start, end, F (the flagged questions; a state saved by the old player has none)} */
 const stKey=()=>'run:'+S.uid+':'+TID;
 function saveState(){if(ui.mode!=='exam'||DEMO)return;ls.set(stKey(),JSON.stringify({A,start:ui.start,end:ui.end,free:ui.free?1:0,F:Object.keys(FL).map(Number).sort((x,y)=>x-y),p:ui.part,c:ui.cur}))}
@@ -872,7 +890,7 @@ async function certificate(){
   const tt=`“IELTS ${DOC.title}”`;let ts=58;x.font=F(800,ts);while(x.measureText(tt).width>W-360&&ts>30){ts-=2;x.font=F(800,ts)}
   x.fillStyle='#141B2D';x.fillText(tt,W/2,950);
   x.fillStyle='#5A6378';x.font=F(500,44);x.fillText('sinov testini to‘liq topshirgani uchun beriladi.',W/2,1020);
-  const d=new Date(),dt=String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear();
+  const d=new Date(r.day||Date.now()),dt=String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear();   /* day: openCert's saved attempt; else today */
   const EXc=QT()===40,SKc=T.kind==='listening'?'Listening':'Reading';
   x.fillStyle='#141B2D';x.font=F(700,40);x.fillText((EXc?[`${SKc} band ${r.band.toFixed(1)} (taxminiy)`,`To‘g‘ri javoblar: ${r.raw} / 40`,dt]:[`To‘g‘ri javoblar: ${r.raw} / ${QT()}`,'qo‘shimcha mashq',dt]).join('   ·   '),W/2,1105);
   /* V2 (IEL-03): the certificate says what it is: unofficial, one skill, not Overall */
@@ -910,6 +928,7 @@ function review(i,n){
 /* test.html#<id>/review and #<id>/redo (from Xatolarim and the home page): the student's latest saved attempt of this test, whose answers
    api-ielts v2 sends. Review = read-only with the right answers; redo = only its wrong questions open, no timer, "Tekshirish" */
 function openSaved(){
+  if(MODE==='cert'){openCert();return}
   const top=`${brandHTML()}<h1>${esc(DOC.title)}</h1>`,home='<a class="btn wide" href="./#/me">Bosh sahifa</a>';
   if(!V2){screen(`${top}<p class="muted">${MODE==='review'?'Javoblarni ko‘rib chiqish hozircha mavjud emas.':'Xatolar ustida ishlash hozircha mavjud emas.'}</p>${home}`);return}
   const R=ALL.find(x=>x.test===TID);
@@ -928,6 +947,18 @@ function openSaved(){
   const wrong=[];for(let n=1;n<=QT();n++)if(!sc.ok[n])wrong.push(n);
   if(!wrong.length){screen(`${top}<p class="muted">Bu urinishda xato yo‘q. Barakalla!</p>${home}`);return}
   openRedo(wrong);
+}
+/* 09.12.2026 (one flow): test.html#<id>/cert = the certificate of the student's newest saved attempt of this test, the one the old
+   result screen would have drawn (dated with that attempt's day). Tahlil olami's result screen links here once the server has the attempt;
+   "Tahlil olami" leads back there */
+function openCert(){
+  const R=ALL.find(x=>x.test===TID);
+  if(!R){screen(`${brandHTML()}<h1>${esc(DOC.title)}</h1><p class="muted">Bu testni hali ishlamagansiz.</p><a class="btn wide" href="test.html#${TID}">Testni boshlash</a>`);return}
+  RESULT={raw:+R.raw||0,band:+R.band||0,day:+R.at||0};
+  const d=new Date(RESULT.day||Date.now()),dt=String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear();
+  screen(`${brandHTML()}<h1>${esc(DOC.title)} — sertifikat</h1><p class="muted">So‘nggi saqlangan urinish: <b>${RESULT.raw} / ${QT()}</b> to‘g‘ri${QT()===40?` · band <b>${RESULT.band.toFixed(1)}</b>`:''} · ${dt}</p>
+    <button class="btn wide certb" id="cert">Sertifikatni olish</button>${AN.includes(TID)?`<a class="btn ink wide" href="reading-tahlil.html#${TID}">Tahlil olami</a>`:''}<a class="btn line wide" href="./#/me">Bosh sahifa</a>`);
+  $('#cert').onclick=certificate;certificate();
 }
 function openRedo(wrong){
   OPEN=new Set(wrong);wrong.forEach(n=>delete A[n]);

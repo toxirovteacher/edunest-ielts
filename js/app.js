@@ -208,7 +208,13 @@ const OB={
   add(uid,a){const L=this.list(uid).filter(x=>x.aid!==a.aid);L.push(a);return this.put(uid,L)&&this.list(uid).some(x=>x.aid===a.aid)},
   get(uid,aid){return this.list(uid).find(x=>x.aid===aid)||null},
   set(uid,aid,patch){const L=this.list(uid),x=L.find(y=>y.aid===aid);if(!x)return;Object.assign(x,patch);this.put(uid,L)},
-  drop(uid,aid){this.put(uid,this.list(uid).filter(x=>x.aid!==aid))},
+  /* an entry is dropped only once the server holds it (ok, or seen). One made by Tahlil olami's save hook (via 't') also leaves its id
+     in tdone:<uid> (the last 30), whichever page sent it (the home page sends every kept attempt): so the hook answers 'ok' to the same
+     attempt (t0) again and never sends it a second time (09.12.2026, one flow) */
+  drop(uid,aid){const L=this.list(uid),x=L.find(y=>y.aid===aid);if(x&&x.via==='t')this.done(uid,aid);this.put(uid,L.filter(y=>y.aid!==aid))},
+  dkey:uid=>ST+'tdone:'+uid,
+  dlist(uid){try{const a=JSON.parse(localStorage.getItem(this.dkey(uid))||'[]');return Array.isArray(a)?a.filter(x=>typeof x==='string'):[]}catch(e){return []}},
+  done(uid,aid){try{localStorage.setItem(this.dkey(uid),JSON.stringify(this.dlist(uid).filter(x=>x!==aid).concat(aid).slice(-30)))}catch(e){}},
   newId:(uid,test)=>uid+'-'+test+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7),
   /* the server already has it: only for an attempt sent before (tries > 0), and only a saved result of the same test with the same
      raw score and minutes, saved after the attempt was frozen (2 minutes' slack for the phone's clock) */
@@ -527,9 +533,29 @@ function kmMe(p){const R=p&&p.board&&p.board.rows;if(!R||!R.length)return null;c
   return {T:+me.T||0,w:+me.w||0,l:+me.l||0,place:better.length+1,n:R.length,gap:better.length?Math.min(...better.map(r=>r.T))-me.T:0,
     wplace:me.w>0?R.filter(r=>r.w>me.w).length+1:0}}
 
-/* an unfinished test on this device (the player keeps it until its timer would have ended) */
+/* an unfinished test on this device (the player keeps it until its timer would have ended; 09.12.2026: also one inside Tahlil olami, tRun) */
 function running(){if(!S)return null;let best=null;
-  TESTS.forEach(x=>{try{const s=JSON.parse(ls.get('run:'+S.uid+':'+x.id)||'null');if(s&&s.end>Date.now()&&(!best||s.start>best.start))best={x,start:s.start}}catch(e){}});return best&&best.x}
+  TESTS.forEach(x=>{try{const s=JSON.parse(ls.get('run:'+S.uid+':'+x.id)||'null');if(s&&s.end>Date.now()&&(!best||s.start>best.start))best={x,start:s.start}}catch(e){}
+    const t=tRun(x.id);if(t&&t.end>Date.now()&&(!best||t.start>best.start))best={x,start:t.start}});return best&&best.x}
+/* 09.12.2026 (one flow, his words: "the student need to do the test before entering to the tahlil olami ... the tahlil olami need to
+   open only after the student finishes the test"): the Reading tests with Tahlil olami (AN: build.py copies test.html's list here) are
+   taken in reading-tahlil.html#<id>, the test first, then its analysis. Only an attempt the old player (test.html) already holds on this
+   device for one of them (half-done, or finished and not yet sent: oldRun, the same rule as test.html's and the loader's) is finished
+   there. testHref = the link that opens a test (mode 'review' | 'redo': test.html's views of the latest saved attempt). */
+const AN=['rp1','rp2','rp3','rp4','rp5','rp6','rp7','rp8','rp9','rp10','rp11','rp12','rp13','rp14','rp15','rp16','rp17','rp18','rp19','rp20','rp21','rp22','rp23','rp24','rp25','rp26','r27','rp28','rp29','rp30'];
+function oldRun(id){if(!S)return false;if(OB.list(S.uid).some(a=>a.test===id&&a.via!=='t'))return true;
+  try{const s=JSON.parse(ls.get('run:'+S.uid+':'+id)||'null');return !!(s&&s.A&&s.end&&(s.end>Date.now()||Object.keys(s.A).some(k=>String(s.A[k]).trim())))}catch(e){return false}}
+const testHref=(id,mode)=>AN.includes(id)&&!oldRun(id)?'reading-tahlil.html#'+id:'test.html#'+id+(mode?'/'+mode:'');
+const inTahlil=id=>testHref(id).startsWith('reading-tahlil');
+/* Tahlil olami of test id is open: a finished attempt with answers, saved (res) or kept on this device (the loader's rule) */
+const ansIn=x=>!!x&&typeof x==='object'&&Object.keys(x).some(k=>String(x[k]==null?'':x[k]).trim()!=='');
+const anOpen=(id,res)=>(res||[]).some(r=>r.test===id&&ansIn(r.ans))||!!(S&&OB.list(S.uid).some(a=>a.test===id&&ansIn(a.ans)));
+/* an exam in progress inside Tahlil olami: IELTS materials' page keeps each student's progress under this key (their note, 09.12.2026):
+   {v:1, st, t0, dl, free, ans, …}; in progress = v 1, st 'exam', t0 > 0; it ends at dl (ms), an untimed re-take (free) never.
+   → {start, end} or null (also for a test the old player is finishing: oldRun) */
+function tRun(id){if(!S||!inTahlil(id))return null;
+  try{const s=JSON.parse(localStorage.getItem('edunest-reading-analysis-'+id+'-v1-'+S.uid)||'null');
+    return s&&s.v===1&&s.st==='exam'&&+s.t0>0?{start:+s.t0,end:s.free?Infinity:+s.dl||0}:null}catch(e){return null}}
 /* what to do next: an unfinished test, else the first new test of the skill with less progress, else the weakest test */
 function nextTest(res){
   const run=running();if(run)return {x:run,why:'Tugallanmagan test — qolgan joyidan davom ettiring.',go:'Davom ettirish'};
@@ -976,10 +1002,13 @@ function globeInit(){
    without a board (the old server) they show "–" and there is no race line. */
 /* one test tile (the same tile as before 02.12.2026: in the globe's panel and in the list) */
 /* V2 (local): the tile also says the mode (40 = exam format; more = extra practice) and the state on this device (in progress / not sent) */
-const tileState=id=>{if(!S)return '';if(OB.list(S.uid).some(a=>a.test===id))return 'Natija yuborilmagan';try{const s=JSON.parse(ls.get('run:'+S.uid+':'+id)||'null');if(s&&s.A&&s.end)return s.end>Date.now()?'Davom etmoqda':'Vaqt tugagan — topshiring'}catch(e){}return ''};
-function tileHTML(x,res){const b=bestOf(res,x.id),q=QN(x.id),st=tileState(x.id);return `<a class="ie-tile ie-${x.k}${b?' done':''}" href="test.html#${x.id}">
+/* 09.12.2026 (one flow): a test taken in Tahlil olami shows that page's exam (tRun), not this player's run state */
+const tileState=id=>{if(!S)return '';if(OB.list(S.uid).some(a=>a.test===id))return 'Natija yuborilmagan';
+  if(inTahlil(id)){const t=tRun(id);return t?(t.end>Date.now()?'Davom etmoqda':'Vaqt tugagan — topshiring'):''}try{const s=JSON.parse(ls.get('run:'+S.uid+':'+id)||'null');if(s&&s.A&&s.end)return s.end>Date.now()?'Davom etmoqda':'Vaqt tugagan — topshiring'}catch(e){}return ''};
+/* 09.12.2026 (one flow): a test with Tahlil olami opens it (testHref) and says whether its analysis is open yet */
+function tileHTML(x,res){const b=bestOf(res,x.id),q=QN(x.id),st=tileState(x.id),an=AN.includes(x.id),ao=an&&anOpen(x.id,res);return `<a class="ie-tile ie-${x.k}${b?' done':''}" href="${testHref(x.id)}">
   <span class="ie-tn${x.name?' ie-tlong':''}"><small>${SK[x.k]}${q>40?' · mashq':''}</small>${esc(NM(x.id))}</span><span class="ie-tm">${q} savol · ${x.k==='listening'?'~':''}${x.min} daqiqa${st?` · <b class="ie-tst">${st}</b>`:''}</span>
-  <span class="ie-tbest">${b?`Eng yaxshi: <b>${(+b.band).toFixed(1)}</b> · ${b.raw}/${QN(x.id)}`:'Hali ishlanmagan'}</span><span class="ie-tgo">${b?'Qayta ishlash':'Boshlash'} →</span></a>`}
+  <span class="ie-tbest">${b?`Eng yaxshi: <b>${(+b.band).toFixed(1)}</b> · ${b.raw}/${QN(x.id)}`:'Hali ishlanmagan'}</span>${an?`<span class="ie-tan${ao?' on':''}">${ao?'🔓 Tahlil olami ochiq':'🔒 Tahlil olami · test tugagach ochiladi'}</span>`:''}<span class="ie-tgo">${ao&&inTahlil(x.id)?'Tahlil olami':b?'Qayta ishlash':'Boshlash'} →</span></a>`}
 const band1=v=>(+v||0).toFixed(1);
 const firstName=p=>(String((p.user&&p.user.name)||(S&&S.name)||'').trim().split(/\s+/)[0])||'O‘quvchi';
 
@@ -1006,7 +1035,7 @@ function nextHTML(p){const n=nextTest(p.res),x=n.x,km=kmMe(p),last=p.res[0];
   const lastL=last?`<p class="dn-last"><span aria-hidden="true">✓</span> Oxirgi: <b>${esc(TN(last.test))}</b> · ${band1(last.band)} · ${+last.raw||0}/${QN(last.test)} · ${agoUz(last.at)}</p>`:'';
   return `<section class="card dnext" aria-label="Keyingi qadam">
     <div class="dn-h"><span class="dn-k">Keyingi qadam</span><span class="dn-sec">${SK[x.k]}</span></div>
-    <a class="dn-main" href="test.html#${x.id}">
+    <a class="dn-main" href="${testHref(x.id)}">
       <span class="dn-cov" style="--c1:#141B2D;--c2:${SKC[x.k]}" aria-hidden="true"><span>${SK[x.k]}</span></span>
       <span class="dn-tx"><b>${esc(TN(x.id))}</b><small>${esc(n.why)}</small>
         <span class="dn-meta"><em>${QN(x.id)} savol</em><em>${x.k==='listening'?'~':''}${x.min} daqiqa</em>${km?`<em>${doneSet(p.res).has(x.id)?'qayta ishlash km bermaydi':'40 km gacha'}</em>`:''}</span></span>
@@ -1071,7 +1100,7 @@ const extrasHTML=()=>`<div class="ie-duo">
 /* 06.12.2026 (Multi-Level §62): Xatolarim, Bu hafta and Ko‘nikmalarim live on Tahlil; the home page keeps the hero, the next step and the tests */
 /* V2 (IEL-01): finished attempts kept on this device that the server has not confirmed yet; flushOB() sends them after every load */
 function obHTML(){if(!S)return '';const L=OB.list(S.uid);if(!L.length)return '';
-  return `<section class="card v2-ob" role="status"><b>${L.length} ta natija hali ustozga yuborilmagan</b><small>Ular shu qurilmada saqlangan va internet bo‘lishi bilan avtomatik yuboriladi.</small>${L.map(a=>`<a href="test.html#${esc(a.test)}">${esc(TN(a.test))} · ${+a.raw}/${QN(a.test)} · ${a.st==='fail'?'yuborilmadi — ochib qayta yuboring':'yuborilmoqda'} →</a>`).join('')}</section>`}
+  return `<section class="card v2-ob" role="status"><b>${L.length} ta natija hali ustozga yuborilmagan</b><small>Ular shu qurilmada saqlangan va internet bo‘lishi bilan avtomatik yuboriladi.</small>${L.map(a=>`<a href="${esc(testHref(a.test))}">${esc(TN(a.test))} · ${+a.raw}/${QN(a.test)} · ${a.st==='fail'?'yuborilmadi — ochib qayta yuboring':'yuborilmoqda'} →</a>`).join('')}</section>`}
 async function flushOB(){if(!S||!OB.can)return;const uid=S.uid,res=(P&&P.res)||[];OB.list(uid).filter(a=>OB.seen(a,res)).forEach(a=>OB.drop(uid,a.aid));
   const L=OB.list(uid);if(!L.length)return;let sent=0;for(const a of L){const r=await OB.send(uid,S.t,a,CLOUD_URL);if(r==='ok')sent++;if(r==='auth')break}
   if(!S||S.uid!==uid)return;if(sent){toast(sent+' ta natija ustozga yuborildi ✓');lastFetch=0;route()}else{ui.meHtml=null;drawMe()}}
@@ -1140,7 +1169,7 @@ function lgMe(R,k,p,w){const me=R.find(r=>r.me);if(!me)return '';const wk=k==='w
       :`🏆 Siz ${wk?'bu hafta':'umumiy marafonda'} 1-o‘rindasiz!${nx?` ${esc(nx.n)} sizdan <b>${me.v-nx.v} km</b> ortda.`:''}`}
   return `<section class="card lgme" aria-label="Sizning o‘rningiz"><div class="lgme-pl">${me.p?`<b>${me.p}</b><small>-o‘rin</small>`:'<b>–</b><small>o‘rin yo‘q</small>'}</div>
     <div class="lgme-tx"><span class="lgme-k">${wk?'Bu hafta':'Jami'}: <b>${me.v} km</b> · <span>${R.length} kishi ichida</span>${st.cur?` · <span>🔥 ${st.cur} kun ketma-ket</span>`:''}</span><p>${msg}</p>${bar}${lgMove(k,w,me)}</div>
-    <a class="btn red lgme-go" href="test.html#${n.x.id}">${esc(n.go)} <span aria-hidden="true">→</span></a></section>`}
+    <a class="btn red lgme-go" href="${testHref(n.x.id)}">${esc(n.go)} <span aria-hidden="true">→</span></a></section>`}
 function lgLast(R,w){const L=R.filter(r=>r.l>0).sort((a,b)=>b.l-a.l||String(a.n).localeCompare(String(b.n))).slice(0,3);if(!L.length)return '';
   L.forEach((r,i)=>{r.lp=i&&L[i-1].l===r.l?L[i-1].lp:i+1});const mw=L.find(r=>r.me);
   return `<section class="card lglast" aria-label="O‘tgan hafta g‘oliblari"><div class="lglast-h"><b>🏅 O‘tgan hafta g‘oliblari</b><small>${dmD(w.m-7)} – ${dmD(w.m-1)}</small></div>
@@ -1227,7 +1256,7 @@ function tlNext(k,res){const run=running();if(run&&run.k===k)return {x:run,go:'D
 const tlHead=(k,sub)=>`<div class="tls-h"><span class="dsi" aria-hidden="true">${SKI[k]}</span><div><h2>${SK[k]}</h2><small>${sub}</small></div></div>`;
 const avgN=a=>a.reduce((s,v)=>s+v,0)/a.length;
 function tlSkill(k,p){const R=skRes(p,k),L=TESTS.filter(x=>x.k===k),done=L.filter(x=>R.some(r=>r.test===x.id)).length,nx=tlNext(k,p.res);
-  const wrap=h=>`<section class="card tls" id="tl-${k}" style="--sc:${SKC[k]}">${h}<a class="tl-ai tl-next" href="test.html#${nx.x.id}">${nx.go}: ${esc(TN(nx.x.id))} <span aria-hidden="true">→</span></a></section>`;
+  const wrap=h=>`<section class="card tls" id="tl-${k}" style="--sc:${SKC[k]}">${h}<a class="tl-ai tl-next" href="${testHref(nx.x.id)}">${nx.go}: ${esc(TN(nx.x.id))} <span aria-hidden="true">→</span></a></section>`;
   const head=tlHead(k,`${R.length} ta natija · ${done} / ${L.length} test ishlangan`);
   if(!R.length)return wrap(head+`<p class="muted tl-empty">Hali ${SK[k]} natijasi yo‘q.</p>`);
   const B=R.map(r=>+r.band||0),l=R[R.length-1],Q=R.map(r=>+r.raw*40/QN(r.test)).filter(v=>v>=0),M=R.map(r=>+r.mins).filter(v=>v>0);
@@ -1272,7 +1301,7 @@ function profHTML(p){const u=p.user||{},nm=u.name||(S&&S.name)||'',R=p.res,days=
   const pts=R.filter(r=>okT(r.at)).slice().reverse().map(r=>({l:dmT(r.at),v:+r.band||0,t:TN(r.test)+' · Band '+band1(r.band)}));
   const seen=new Set(),rows=R.map(r=>{const t=TESTS.find(x=>x.id===r.test),latest=!seen.has(r.test);seen.add(r.test);
     const rev=!!(t&&latest&&p.v2&&r.ans&&typeof r.ans==='object'&&Object.keys(r.ans).length);
-    return `<div class="rrow"><span class="rsc ${pcCls(Math.round((+r.raw||0)/QN(r.test)*100))}">${band1(r.band)}</span><span class="rtx"><b>${esc(TN(r.test))}</b><small>${okT(r.at)?dmyT(r.at)+' '+hmT(r.at)+' · ':''}${+r.raw||0}/40 to‘g‘ri${+r.mins>0?' · '+Math.round(+r.mins)+' daqiqa':''}</small>${t?`<span class="rlk"><a href="test.html#${t.id}">Qayta ishlash</a>${rev?`<a href="test.html#${t.id}/review">Ko‘rib chiqish</a>`:''}</span>`:''}</span></div>`}).join('');
+    return `<div class="rrow"><span class="rsc ${pcCls(Math.round((+r.raw||0)/QN(r.test)*100))}">${band1(r.band)}</span><span class="rtx"><b>${esc(TN(r.test))}</b><small>${okT(r.at)?dmyT(r.at)+' '+hmT(r.at)+' · ':''}${+r.raw||0}/40 to‘g‘ri${+r.mins>0?' · '+Math.round(+r.mins)+' daqiqa':''}</small>${t?`<span class="rlk">${inTahlil(t.id)?`<a href="${testHref(t.id)}">Tahlil olami</a>`:`<a href="test.html#${t.id}">Qayta ishlash</a>${rev?`<a href="test.html#${t.id}/review">Ko‘rib chiqish</a>`:''}`}</span>`:''}</span></div>`}).join('');
   return `<section class="pfh"><span class="pfav">${avHTML(nm,'xl')}</span>
     <div class="pfn"><h1>${esc(nm)}</h1><div class="st-meta">${u.tgu?`<span>${esc(u.tgu)}</span>`:''}${jt?`<span>📅 ${dmyT(jt)} dan beri</span>`:''}</div></div>
     ${km?`<div class="pfx"><b>${km.T}</b><small>km · ${km.place}-o‘rin</small></div>`:''}</section>
@@ -1390,7 +1419,7 @@ function xcHTML(id,x,fx,yl){const k=skOf(id),i=partNo(id,x.n)-1;
 function xatoHTML(p){
   if(!p.v2)return `<div class="xb" data-ready="1"><div class="xb-e"><b>Xatolar hozircha ko‘rinmaydi</b>Javoblaringiz yuklanmadi. Birozdan keyin qayta oching.</div></div>`;
   const L=xLatest(p);
-  if(!L.length)return `<div class="xb" data-ready="1">${xHero(0,0,0)}<div class="xb-e"><b>Hali natija yo‘q</b>Birinchi testni ishlang: xatolaringiz shu yerda chiqadi — savol, javobingiz va to‘g‘ri javob.<a href="test.html#${nextTest(p.res).x.id}">Testni boshlash</a></div></div>`;
+  if(!L.length)return `<div class="xb" data-ready="1">${xHero(0,0,0)}<div class="xb-e"><b>Hali natija yo‘q</b>Birinchi testni ishlang: xatolaringiz shu yerda chiqadi — savol, javobingiz va to‘g‘ri javob.<a href="${testHref(nextTest(p.res).x.id)}">Testni boshlash</a></div></div>`;
   const X=XS&&XS.sig===xSig(p)?XS:null;
   /* data-ik: the page changes when the key arrives with the fresh data, so it is drawn (and bound: the loading starts) again */
   if(!X||!X.ready)return `<div class="xb" data-ready="0" data-ik="${p.ik?1:0}">${xHero('…','…',L.length)}<div class="xb-e"><div class="spin"></div>Xatolar tekshirilmoqda… <b id="xbN">${X?X.n:0} / ${L.length}</b></div></div>`;
@@ -1403,7 +1432,7 @@ function xatoHTML(p){
     return `<section class="xg" data-id="${id}" style="--sc:${SKC[k]}"><button class="xg-h" type="button" aria-expanded="${open}" data-g="${id}"><span class="xg-ic">${k==='reading'?'R':'L'}${NUM(id)}</span><span class="xg-t"><b>${esc(TN(id))}</b><small>${sub}</small></span>${g.err||g.none?'':`<span class="xg-n${tab==='fix'?' z':''}">${its.length}</span>`}</button>
       <div class="xg-b"${open?'':' hidden'}>${g.err?'<button class="btn red" type="button" data-rt>Qayta urinish</button>':g.none?'<p class="xg-w">Bu urinishning javoblari saqlanmagan, shuning uchun xatolarni ko‘rsatib bo‘lmaydi.</p>'
         :(g.cut?'<p class="xg-w">Bu urinishning ba’zi javoblari saqlanmagan: ular “javob berilmagan” bo‘lib ko‘rinadi.</p>':'')+its.map(x=>xcHTML(id,x,x.fx)).join('')+
-        `<div class="xc-l"><a href="test.html#${id}/redo">Faqat xatolarni qayta ishlash →</a><a href="test.html#${id}/review">Ko‘rib chiqish →</a></div>`}</div></section>`};
+        `<div class="xc-l">${inTahlil(id)?`<a href="${testHref(id)}">Xatolarni Tahlil olamida ko‘rish →</a>`:`<a href="test.html#${id}/redo">Faqat xatolarni qayta ishlash →</a><a href="test.html#${id}/review">Ko‘rib chiqish →</a>`}</div>`}</div></section>`};
   return `<div class="xb" data-ready="1">${xHero(due,fix,X.G.length)}
     <div class="xb-t" role="group" aria-label="Xatolar"><button type="button" data-t="due" aria-pressed="${tab==='due'}">Tuzatish kerak <small>${due}</small></button><button type="button" data-t="fix" aria-pressed="${tab==='fix'}">Tuzatildi <small>${fix}</small></button></div>
     ${V.length?V.map(grp).join(''):tab==='due'?'<div class="xb-e"><b>Xato yo‘q 👏</b>Barcha xatolar tuzatilgan.</div>':'<div class="xb-e"><b>Hali tuzatilgan xato yo‘q</b>“Faqat xatolarni qayta ishlash”ni oching: to‘g‘ri ishlagan savollaringiz shu yerga o‘tadi.</div>'}

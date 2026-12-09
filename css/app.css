@@ -2384,6 +2384,9 @@ span.pfav{cursor:default}
 .ie-tm b.ie-tst{font-weight:800;color:#B45309}
 .v2-ob{display:flex;flex-direction:column;gap:6px;margin:12px 0;padding:14px 16px;border-left:4px solid #D99A00}
 .v2-ob b{font-size:15px}.v2-ob small{color:var(--slate,#5A6378);font-size:13.5px}.v2-ob a{font-weight:700;font-size:14.5px}
+/* ===== 09.12.2026 (one flow): a Reading test with Tahlil olami: its analysis opens after a finished attempt (home.js tileHTML) ===== */
+.ie-tan{font-size:12.5px;font-weight:700;letter-spacing:.01em;color:var(--slate,#5A6378)}.ie-tan.on{color:#0E8A4F}
+body.dark .ie-tan.on{color:#4ADE80}
 /* Knowledge Planet 2.0 on IELTS (06.12.2026): Multi-Level's platform/planet2.css (his ChatGPT redesign dda1099, ML §45) as it is, plus its two
    focus lines from ML plat.css (IELTS keeps its own 21.11 plat.css). Loaded last, as on Multi-Level. */
 .glb :focus-visible{outline:2px solid #F5B700;outline-offset:3px}

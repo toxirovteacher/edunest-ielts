@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>EDUNEST IELTS · Reading tahlili</title>
+<title>EDUNEST IELTS · Reading</title>
 <style>
 body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f6f4ef;color:#1d1b16}
 .box{max-width:520px;margin:14vh auto 0;padding:28px 22px;text-align:center}
@@ -13,17 +13,21 @@ body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-seri
 </style>
 </head>
 <body>
-<div class="box" id="box" role="status" aria-live="polite"><p>Tahlil yuklanmoqda…</p></div>
+<div class="box" id="box" role="status" aria-live="polite"><p>Test yuklanmoqda…</p></div>
 <script>
-/* EDUNEST IELTS · the Reading analysis ("tahlil olami") of a Dec–Jan Prediction Reading test, for the signed-in student.
-   reading-tahlil.html#rp1 opens the analysis of rp1.
-   Made by IELTS materials (session 6) as a draft, 09.12.2026; taken into the IELTS site's build by session 5 the same day (only the
-   CLOUD_URL line written the way test.html writes it). build.py fills the SHARED placeholder below with shared/crypt.js and checks
-   that AN is the same list as in test.html (where the "Tahlil olami" buttons are).
-   Files it uses: tahlil-template.html (the analysis page itself, no test content) + ielts-<id>-an.bin (that test's analysis
-   data: passages, questions, keys, evidence; encrypted with the IELTS key like the tests).
-   The student's latest saved attempt of the test (imy results, the same answers test.html saves) opens the analysis on its
-   result screen. No saved attempt: the student is sent to the test first. */
+/* EDUNEST IELTS · Tahlil olami: a Dec–Jan Prediction Reading test and then its analysis, in one page, for the signed-in student.
+   09.12.2026, his words: "the student need to do the test before entering to the tahlil olami ... the tahlil olami need to open only
+   after the student finishes the test". reading-tahlil.html#rp1 = Reading · December-January Prediction Test 1.
+   The page itself is IELTS materials' tahlil-template.html (the exam, its start screen, the analysis, no test content); this loader
+   (session 5) fills it with ielts-<id>-an.bin (the analysis data: passages, questions, keys, evidence; encrypted with the IELTS key like
+   the tests) and puts the save hook in front of its script: ednHook below, filled by build.py with shared/score.js, shared/outbox.js and
+   tahlil/edn.js (EDN_SAVE, EDN_TRIES, EDN_ANSWERS, EDN_UID, EDN_SITE: see edn.js). The test is marked on its own encrypted file
+   (ielts-<id>.bin) and saved like test.html's results (api-ielts unchanged).
+   A finished attempt (the newest saved one, or one kept on this device) opens on its analysis; none: the start screen.
+   An attempt the old player (test.html) already holds on this device for this test (half-done, or finished and not yet sent) is
+   finished there first. build.py fills AN from test.html's list, and SHARED with shared/crypt.js. Everything here is local to this
+   function, so nothing of it is left in the written page except the window.EDN_* names. */
+(async()=>{
 const CLOUD_URL = "https://tuffyskazbkbezsghgtk.supabase.co/functions/v1/api-ielts";
 const ST='edunest_ielts:';
 /* ===== the IELTS test files (shared by the test player and the app, 01.12.2026; moved out of test.html unchanged) =====
@@ -45,34 +49,179 @@ async function fetchBin(name,onp){
 /* a whole test (questions, passages, the key) as an object */
 async function loadDoc(file,ik){return JSON.parse(new TextDecoder().decode(await decrypt(await fetchBin(file),ik)))}
 
-/* the tests whose analysis is on the site (09.12.2026: rp11 and rp12 joined with their tests) */
-const AN=['rp1','rp2','rp3','rp4','rp5','rp6','rp7','rp8','rp9','rp10','rp11','rp12'];
+const AN=['rp1','rp2','rp3','rp4','rp5','rp6','rp7','rp8','rp9','rp10','rp11','rp12','rp13','rp14','rp15','rp16','rp17','rp18','rp19','rp20','rp21','rp22','rp23','rp24','rp25','rp26','r27','rp28','rp29','rp30'];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function say(h,p,link,lt){document.getElementById('box').innerHTML=`<h1>${esc(h)}</h1><p>${esc(p)}</p>`+(link?`<a href="${esc(link)}">${esc(lt)}</a>`:'')}
-(async()=>{
-  const id=location.hash.replace('#','').split('/')[0];
-  if(!AN.includes(id)){say('Tahlil topilmadi','Havola noto‘g‘ri. Bosh sahifadan testni tanlang.','./#/me','Bosh sahifa');return}
-  let S=null;try{S=JSON.parse(localStorage.getItem(ST+'session')||'null')}catch(e){}
-  if(!S){say('Avval kiring','Tahlilni ochish uchun Telegram orqali kiring — 10 soniya.','./#/login','Telegram orqali kirish');return}
-  const me=await fetch(CLOUD_URL+'?'+new URLSearchParams({action:'imy',id:S.uid,t:S.t})).then(r=>r.json()).catch(()=>null);
-  if(!me){say('Internet yo‘q','Ulanishni tekshirib, sahifani yangilang.','javascript:location.reload()','Qayta urinish');return}
-  if(!me.ok||!me.ik){say('Qayta kiring','Kirish muddati tugagan. Telegram orqali qayta kiring.','./#/login','Telegram orqali kirish');return}
-  /* the student's latest saved attempt of this test, with its answers */
-  const R=(me.results||[]).filter(r=>r&&r.test===id&&r.ans&&typeof r.ans==='object'&&Object.keys(r.ans).length).sort((x,y)=>(y.at||0)-(x.at||0))[0];
-  if(!R){say('Bu testni hali ishlamagansiz','Avval testni ishlang: tugatgach, uning tahlili shu yerda ochiladi.','test.html#'+id,'Testni boshlash');return}
-  let tpl,js,D;
-  try{
-    const [t,b]=await Promise.all([fetch('tahlil-template.html',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('net');return r.text()}),fetchBin('ielts-'+id+'-an')]);
-    tpl=t;js=new TextDecoder().decode(await decrypt(b,me.ik));D=JSON.parse(js);
-    if(D.id!==id||tpl.indexOf('/*DATA*/')<0)throw new Error('bad');
-  }catch(e){say('Yuklanmadi','Tahlilni ochib bo‘lmadi. Sahifani yangilang.','javascript:location.reload()','Qayta urinish');return}
-  /* set before the page's own script runs: the site mode (no teacher sample button; add window.EDN_TEACHER=1 for the teacher to
-     keep it) and the answers. "<" is escaped so a typed answer can never close the script. */
-  const pre='<script>window.EDN_SITE=1;window.EDN_ANSWERS='+JSON.stringify(R.ans).replace(/</g,'\\u003c')+';<\/script>';
-  const title='Reading tahlili · Dec-Jan Prediction Test '+D.num+' · EDUNEST IELTS';
-  /* function replacements: the data holds "$" signs, which a string replacement would read as patterns ("$&", "$'") */
-  const page=tpl.replace('/*TITLE*/',()=>title).replace('/*DATA*/',()=>js).replace('<head>',()=>'<head>'+pre);
-  document.open();document.write(page);document.close();
+/* the save hook: its text (Function.prototype.toString) runs in the written page, called with C; this copy never runs */
+function ednHook(C){const ST=C.st;
+/* ===== IELTS scoring (shared by the test player, Xatolarim and the teacher's view, 01.12.2026; the player's rules, moved unchanged) =====
+   - a written answer is right when, ignoring case, accents, spaces and punctuation, it equals one of the key's answers
+   - "Choose TWO/THREE" sets (doc.groups: [{q:[11,12],ans:['E','C']}]): the chosen letters are kept on each question of the set;
+     every chosen letter that is in the key = 1 mark, given to the set's first questions in order
+   - the band: the official raw-score tables (Listening / Academic Reading) */
+const BANDS={listening:[[39,9],[37,8.5],[35,8],[32,7.5],[30,7],[26,6.5],[23,6],[18,5.5],[16,5],[13,4.5],[10,4],[8,3.5],[6,3],[4,2.5],[1,1],[0,0]],
+             reading:[[39,9],[37,8.5],[35,8],[33,7.5],[30,7],[27,6.5],[23,6],[19,5.5],[15,5],[13,4.5],[10,4],[8,3.5],[6,3],[4,2.5],[1,1],[0,0]]};
+/* 06.12.2026: a test with n questions (n ≠ 40) is scaled to 40 first: band(k, raw, n) = the band of round(raw × 40 / n) */
+const band=(k,raw,n)=>{const r=n&&n!==40?Math.round(raw*40/n):raw;return BANDS[k].find(([m])=>r>=m)[1]};
+/* V2 (local, 06.12.2026, IEL-03): a point or colon between two digits is kept as one mark, so "5.96" is not "596" and "1.5" is not
+   "15" (keys such as "7:45 pm" / "7.45 pm" stay equal); commas and spaces are still ignored ("62,000" = "62000") */
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/(\d)\s*[.:]\s*(?=\d)/g,'$1d').replace(/[^a-z0-9]/g,'');
+const isAnswered=(A,n)=>String((A||{})[n]||'').trim()!=='';
+function scoreAll(doc,A){
+  A=A||{};const ok={};let raw=0;const N=doc.parts[doc.parts.length-1].to;
+  for(let q=1;q<=N;q++)ok[q]=isAnswered(A,q)&&(doc.answers[q]||[]).some(a=>norm(a)===norm(A[q]));
+  (doc.groups||[]).forEach(g=>{const ch=String(A[g.q[0]]||'').split('').slice(0,g.q.length);const k=ch.filter(c=>g.ans.includes(c)).length;g.q.forEach((q,i)=>ok[q]=i<k)});
+  for(let q=1;q<=N;q++)if(ok[q])raw++;
+  return {ok,raw,parts:doc.parts.map(p=>{let c=0;for(let q=p.from;q<=p.to;q++)if(ok[q])c++;return c})};
+}
+/* ===== V2 (local, not live; 06.12.2026, IEL-01): a finished attempt is kept on this device until the server says it saved it =====
+   ob:<uid> = [{aid, test, at, raw, band, parts, mins, ans, secs, free, first, an, F, st, tries}] — one list per signed-in student, so
+   another student signing in on the same phone never sees or sends it. It is written BEFORE the running test's state is cleared and is
+   removed only when the server answers ok, or when the student's own saved results already hold it (the answer to an earlier send was
+   lost after the server saved it). The body sent is exactly the old `ires` body: no change to the server's contract.
+   st: 'local' (kept here, not sent yet / no internet) · 'sending' · 'fail' (the server refused or did not answer) */
+const OB={
+  key:uid=>ST+'ob:'+uid,
+  /* can this browser keep anything (private mode, storage full or blocked)? */
+  can:(()=>{try{const k=ST+'ob:__t';localStorage.setItem(k,'1');localStorage.removeItem(k);return true}catch(e){return false}})(),
+  list(uid){try{const a=JSON.parse(localStorage.getItem(this.key(uid))||'[]');return Array.isArray(a)?a.filter(x=>x&&x.aid&&x.test):[]}catch(e){return []}},
+  put(uid,L){try{if(L.length)localStorage.setItem(this.key(uid),JSON.stringify(L));else localStorage.removeItem(this.key(uid));return true}catch(e){return false}},
+  add(uid,a){const L=this.list(uid).filter(x=>x.aid!==a.aid);L.push(a);return this.put(uid,L)&&this.list(uid).some(x=>x.aid===a.aid)},
+  get(uid,aid){return this.list(uid).find(x=>x.aid===aid)||null},
+  set(uid,aid,patch){const L=this.list(uid),x=L.find(y=>y.aid===aid);if(!x)return;Object.assign(x,patch);this.put(uid,L)},
+  /* an entry is dropped only once the server holds it (ok, or seen). One made by Tahlil olami's save hook (via 't') also leaves its id
+     in tdone:<uid> (the last 30), whichever page sent it (the home page sends every kept attempt): so the hook answers 'ok' to the same
+     attempt (t0) again and never sends it a second time (09.12.2026, one flow) */
+  drop(uid,aid){const L=this.list(uid),x=L.find(y=>y.aid===aid);if(x&&x.via==='t')this.done(uid,aid);this.put(uid,L.filter(y=>y.aid!==aid))},
+  dkey:uid=>ST+'tdone:'+uid,
+  dlist(uid){try{const a=JSON.parse(localStorage.getItem(this.dkey(uid))||'[]');return Array.isArray(a)?a.filter(x=>typeof x==='string'):[]}catch(e){return []}},
+  done(uid,aid){try{localStorage.setItem(this.dkey(uid),JSON.stringify(this.dlist(uid).filter(x=>x!==aid).concat(aid).slice(-30)))}catch(e){}},
+  newId:(uid,test)=>uid+'-'+test+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7),
+  /* the server already has it: only for an attempt sent before (tries > 0), and only a saved result of the same test with the same
+     raw score and minutes, saved after the attempt was frozen (2 minutes' slack for the phone's clock) */
+  seen(a,res){return +a.tries>0&&(res||[]).some(r=>r&&r.test===a.test&&+r.raw===+a.raw&&+r.mins===+a.mins&&+r.at>=+a.at-120000)},
+  busy:{},
+  /* send one attempt ONCE. No quick automatic retries: when an answer is lost after the server saved, every retry would be one more
+     saved result (the server has no attempt id). A later send first checks the student's saved results (seen). Returns 'ok' | 'fail' |
+     'auth' | 'busy' (already being sent) */
+  async send(uid,t,a,url){
+    if(this.busy[a.aid])return 'busy';this.busy[a.aid]=1;
+    try{const tries=(+a.tries||0)+1;a.tries=tries;this.set(uid,a.aid,{st:'sending',tries});
+      const body={action:'ires',id:uid,t,test:a.test,raw:a.raw,band:a.band,parts:a.parts,mins:a.mins,ans:a.ans};
+      try{const j=await fetch(url,{method:'POST',body:JSON.stringify(body)}).then(r=>r.json());
+        if(j&&j.ok){this.drop(uid,a.aid);return 'ok'}
+        if(j&&j.ok===false&&/auth|token|sign/i.test(String(j.error||''))){this.set(uid,a.aid,{st:'fail'});return 'auth'}}catch(e){}
+      this.set(uid,a.aid,{st:'fail'});return 'fail'}
+    finally{delete this.busy[a.aid]}}
+};
+/* ===== Tahlil olami's save hook (09.12.2026, one flow: the test first, then its analysis). reading-tahlil.html writes it into IELTS
+   materials' page (tahlil-template.html) before the page's own script, inside ednHook(C), after shared/score.js and shared/outbox.js:
+   nothing here is global except the window.EDN_* names below. build.py checks that this text holds no script or comment tag.
+   C = {uid, test, url, st, title, doc, res}: doc = the test's parts, key and groups (from its own encrypted file) for marking;
+   res = the student's saved results of this test (imy), with their answers.
+   - window.EDN_SAVE(ans, {secs, t0, free, auto}) → Promise {st, raw, band}. ans = the answers in test.html's format ({"1":"TRUE",
+     "21":"AC","22":"AC", …}); t0 = when this attempt began (Date.now(), ms): the same t0 is the same attempt, so a second call (the
+     page's "Qayta yuborish", a reload) sends the copy kept the first time, never a second one; secs = the time spent (cut at the test's
+     minutes unless free); free = an untimed 2nd or later try; auto = the time ran out. The attempt is marked here (shared/score.js),
+     kept on this device in the outbox exactly like test.html's (+ via:'t', t0) and sent with the same `ires` body (api-ielts unchanged).
+     st: 'ok' the server saved it · 'local' kept here, it goes out when there is internet · 'fail' the server did not answer (kept here)
+     · 'auth' the sign-in has expired (kept here) · 'nostore' this browser keeps nothing (private mode): only this open page holds it
+     · 'bad' no answers object (nothing kept or sent).
+   - window.EDN_TRIES = [{at, raw, band, mins}] the saved and the unsent attempts of this test, oldest first ([] = the first try).
+   - window.EDN_ANSWERS = the newest finished attempt's answers (unset when there is none: the start screen).
+   - window.EDN_UID (for the per-student progress key), window.EDN_SITE = 1.
+   - window event 'edn-saved' {detail: {st: 'ok', t0, raw, band}}: an attempt kept here went out later (when the page opened, or when
+     the internet came back). ===== */
+const DOC=C.doc,NQ=DOC.parts[DOC.parts.length-1].to,HELD={},INF={};
+const mine=()=>OB.list(C.uid).filter(a=>a.test===C.test);
+const filled=x=>!!x&&typeof x==='object'&&Object.keys(x).some(k=>String(x[k]==null?'':x[k]).trim()!=='');
+const one=r=>({test:C.test,at:+r.at||0,raw:+r.raw||0,band:+r.band||0,mins:+r.mins||0,ans:r.ans&&typeof r.ans==='object'?r.ans:{}});
+function paint(){
+  const L=C.res.concat(mine(),Object.values(HELD)).map(one).sort((x,y)=>x.at-y.at);
+  window.EDN_TRIES=L.map(x=>({at:x.at,raw:x.raw,band:x.band,mins:x.mins}));
+  const f=L.filter(x=>filled(x.ans)).pop();if(f)window.EDN_ANSWERS=Object.assign({},f.ans);
+}
+/* the sign-in this page was opened with (signed out, or another student signed in since: nothing is sent from here) */
+const sess=()=>{try{const s=JSON.parse(localStorage.getItem(C.st+'session')||'null');return s&&s.uid===C.uid&&s.t?s:null}catch(e){return null}};
+/* the attempts the server has saved, by id: the same t0 again is answered 'ok' and never sent a second time, also after a reload
+   and also when another page sent it (the home page sends every kept attempt; OB.drop then lists its id in tdone:<uid>, the last 30 on
+   this device, read here at each call). DONE = the ones saved while this page is open (for a browser that keeps nothing). By id, not
+   by time: a phone's clock can be minutes off the server's. An attempt whose answer was lost after the server saved it stays in the
+   outbox with tries > 0: before it goes out again, the student's saved results are checked (OB.seen), as in test.html. */
+const DONE=new Set(),isDone=aid=>DONE.has(aid)||OB.dlist(C.uid).includes(aid);
+function done(aid){DONE.add(aid);OB.done(C.uid,aid)}
+function sent(a,res){delete HELD[a.aid];done(a.aid);
+  if(Array.isArray(res))C.res=res.filter(r=>r&&r.test===C.test).map(one);
+  else if(!C.res.some(r=>+r.at===+a.at&&+r.raw===+a.raw))C.res.push(one(a));
+  paint()}
+/* one send of a kept attempt: the steps of test.html's sendNow (sent before: first the student's saved results, so a lost answer is
+   never a second copy); a send already on its way is shared, never doubled */
+function out(a){
+  if(INF[a.aid])return INF[a.aid];
+  const p=(async()=>{
+    const ns=!OB.get(C.uid,a.aid),S=sess();
+    if(navigator.onLine===false||!S)return ns?'nostore':'local';
+    if(+a.tries>0){const j=await fetch(C.url+'?'+new URLSearchParams({action:'imy',id:S.uid,t:S.t})).then(x=>x.json()).catch(()=>null);
+      if(j&&j.ok&&OB.seen(a,j.results)){OB.drop(C.uid,a.aid);sent(a,j.results);return 'ok'}
+      if(!j||!j.ok)return j&&j.error==='auth'?'auth':ns?'nostore':'fail'}
+    const r=await OB.send(C.uid,S.t,a,C.url);
+    if(r==='ok'){sent(a);return 'ok'}
+    return r==='auth'?'auth':ns?'nostore':r==='busy'?'local':'fail'})();
+  INF[a.aid]=p;p.then(()=>{delete INF[a.aid]},()=>{delete INF[a.aid]});return p}
+window.EDN_SAVE=async function(ans,o){
+  o=o||{};if(!ans||typeof ans!=='object')return {st:'bad',raw:0,band:0};
+  const t0=Math.round(+o.t0)||0,aid=C.uid+'-'+C.test+'-t'+(t0>0?t0.toString(36):Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7));
+  let a=OB.get(C.uid,aid)||HELD[aid]||null;
+  if(!a){
+    const A={};Object.keys(ans).forEach(k=>{const n=Number(k),v=ans[k]==null?'':String(ans[k]);if(String(n)===k&&n>=1&&n<=NQ&&v.trim()!=='')A[k]=v});
+    const sc=scoreAll(DOC,A),b=band('reading',sc.raw,NQ);
+    if(isDone(aid))return {st:'ok',raw:sc.raw,band:b};   /* this attempt is already saved */
+    const free=!!o.free,secs=Math.min(free?30*86400:(+DOC.minutes||60)*60,Math.max(0,Math.round(+o.secs||0)));
+    /* km (api-ielts): the first attempt, 20+ of questions 1–40 answered (test.html counts the same way) */
+    let an=0;for(let q=1;q<=40;q++)if(A[q]!=null&&String(A[q]).trim()!=='')an++;
+    a={aid,test:C.test,at:Date.now(),raw:sc.raw,band:b,parts:sc.parts,mins:Math.round(secs/60),ans:A,ok:Object.keys(sc.ok).filter(n=>sc.ok[n]).map(Number),
+       title:C.title,pt:DOC.parts.map(p=>[p.title,p.from,p.to]),secs,free,first:!C.res.length&&!mine().length,an,auto:!!o.auto,F:[],st:'local',tries:0,via:'t',t0};
+    if(!OB.add(C.uid,a))HELD[aid]=a;
+    paint()}
+  const st=await out(a);return {st,raw:+a.raw,band:+a.band}};
+/* start: the attempts the server already has are dropped, the rest go out once (when the page opens and when the internet comes back;
+   no quick retries: test.html's rule) */
+mine().filter(a=>a.via==='t'&&OB.seen(a,C.res)).forEach(a=>{OB.drop(C.uid,a.aid);done(a.aid)});
+window.EDN_SITE=1;window.EDN_UID=C.uid;paint();
+function flush(){mine().filter(a=>a.via==='t').concat(Object.values(HELD)).forEach(a=>{if(INF[a.aid])return;
+  out(a).then(st=>{if(st==='ok')dispatchEvent(new CustomEvent('edn-saved',{detail:{st:'ok',t0:a.t0,raw:+a.raw,band:+a.band}}))})})}
+setTimeout(flush,1500);addEventListener('online',flush);
+
+}
+const id=location.hash.replace('#','').split('/')[0];
+if(!AN.includes(id)){say('Test topilmadi','Havola noto‘g‘ri. Bosh sahifadan testni tanlang.','./#/me','Bosh sahifa');return}
+let S=null;try{S=JSON.parse(localStorage.getItem(ST+'session')||'null')}catch(e){}
+if(!S){say('Avval kiring','Testni ishlash uchun Telegram orqali kiring — 10 soniya.','./#/login','Telegram orqali kirish');return}
+try{sessionStorage.removeItem(ST+'want')}catch(e){}   /* the skill chosen before sign-in has done its job (as in test.html) */
+/* the old player's attempt of this test on this device: test.html's loadState (a half-done test) or an unsent one in the outbox */
+const get=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(ST+k)||'null');return v==null?d:v}catch(e){return d}};
+const run=get('run:'+S.uid+':'+id,null),ob=get('ob:'+S.uid,[]);
+if((run&&run.A&&run.end&&(run.end>Date.now()||Object.keys(run.A).some(k=>String(run.A[k]).trim())))||(Array.isArray(ob)&&ob.some(a=>a&&a.aid&&a.test===id&&a.via!=='t'))){location.replace('test.html#'+id);return}
+const me=await fetch(CLOUD_URL+'?'+new URLSearchParams({action:'imy',id:S.uid,t:S.t})).then(r=>r.json()).catch(()=>null);
+if(!me){say('Internet yo‘q','Ulanishni tekshirib, sahifani yangilang.','javascript:location.reload()','Qayta urinish');return}
+if(!me.ok||!me.ik){say('Qayta kiring','Kirish muddati tugagan. Telegram orqali qayta kiring.','./#/login','Telegram orqali kirish');return}
+let tpl,js,T;
+try{
+  const [t,b,x]=await Promise.all([fetch('tahlil-template.html',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('net');return r.text()}),fetchBin('ielts-'+id+'-an'),fetchBin('ielts-'+id)]);
+  const [jb,jx]=await Promise.all([decrypt(b,me.ik),decrypt(x,me.ik)]);
+  tpl=t;js=new TextDecoder().decode(jb);T=JSON.parse(new TextDecoder().decode(jx));
+  if(JSON.parse(js).id!==id||tpl.indexOf('/*DATA*/')<0||/<\/script/i.test(js)||!Array.isArray(T.parts)||!T.parts.length||!T.answers)throw new Error('bad');
+}catch(e){say('Yuklanmadi','Testni ochib bo‘lmadi. Sahifani yangilang.','javascript:location.reload()','Qayta urinish');return}
+/* every test in AN is named "December-January Prediction Test <its number>" in TESTS (build.py checks) */
+const title='December-January Prediction Test '+id.replace(/\D/g,'');
+const C={uid:S.uid,test:id,url:CLOUD_URL,st:ST,title,
+  doc:{minutes:+T.minutes||60,parts:T.parts.map(p=>({title:String(p.title||''),from:+p.from,to:+p.to})),answers:T.answers,groups:T.groups||[]},
+  res:(me.results||[]).filter(r=>r&&r.test===id).map(r=>({test:id,at:+r.at||0,raw:+r.raw||0,band:+r.band||0,mins:+r.mins||0,ans:r.ans&&typeof r.ans==='object'?r.ans:{}}))};
+/* "<" is escaped, so a typed answer can never close the script */
+const pre='<script>('+ednHook.toString()+')('+JSON.stringify(C).replace(/</g,'\\u003c')+');<\/script>';
+/* function replacements: the data holds "$" signs, which a string replacement would read as patterns ("$&", "$'") */
+const page=tpl.replace('/*TITLE*/',()=>'EDUNEST IELTS · Reading · '+title).replace('/*DATA*/',()=>js).replace('<head>',()=>'<head>'+pre);
+document.open();document.write(page);document.close();
 })();
 </script>
 </body>

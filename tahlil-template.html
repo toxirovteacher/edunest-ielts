@@ -41,6 +41,24 @@ button{font:inherit;color:inherit;cursor:pointer}
 .teach{margin-top:22px;padding-top:16px;border-top:1px dashed var(--line)}
 .teach p{margin:8px 0 0}
 .site .teach{display:none}
+.st-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.home{flex:none;font-size:13.5px;font-weight:800;color:var(--ink);text-decoration:none;border:1.5px solid var(--line);border-radius:999px;padding:6px 12px;background:#fff}
+.st .retry{background:#FFF7DD;border:1px solid #F1D98C;border-radius:14px;padding:11px 13px;color:#5C4A0E;font-size:14.5px}
+.st .aerr{color:var(--bad);font-weight:800}
+/* Tahlil olami, still locked (start screen) and unlocked (result screen) */
+.lockt{margin-top:16px;border-radius:20px;padding:16px;color:var(--tx);background:radial-gradient(420px 170px at 92% -10%,rgba(122,178,255,.17),transparent 70%),linear-gradient(180deg,var(--c2),var(--deep));border:1px solid var(--ln)}
+.lockt-h{display:flex;align-items:center;gap:12px}
+.lockt-h b{display:block;font-size:16.5px;font-weight:900}
+.lockt-h small{color:var(--mu);font-weight:700;font-size:13px}
+.st .lockt p{color:var(--mu);font-size:14px;margin:12px 0 0}
+.lk{position:relative;flex:none;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;color:var(--gd);background:rgba(255,216,77,.1);border:1px solid rgba(255,216,77,.35)}
+.lk svg{width:22px;height:22px;overflow:visible}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.chips span{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;color:var(--mu);background:rgba(255,255,255,.04);border:1px solid var(--ln);border-radius:999px;padding:5px 10px}
+.chips i{width:7px;height:7px;border-radius:50%;background:var(--ln)}
+.chips .lit,.chips .dn{color:#fff;border-color:rgba(255,216,77,.45)}
+.chips .lit i{background:var(--gd);box-shadow:0 0 8px var(--gd)}
+.chips .dn i{background:var(--gn)}
 
 /* exam */
 .ex{display:flex;flex-direction:column;height:100vh;height:100dvh}
@@ -48,6 +66,11 @@ button{font:inherit;color:inherit;cursor:pointer}
 .ex-title{font-weight:700;color:var(--slate);font-size:14px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .timer{font-variant-numeric:tabular-nums;font-weight:800;background:var(--mist);border-radius:999px;padding:6px 12px}
 .timer.low{background:#FDE7E9;color:var(--bad)}
+.timer.free{background:#E9F7EF;color:var(--ok)}
+.timer .tl{font-weight:700}
+@media (max-width:520px){.timer .tl{display:none}}
+.ib{flex:none;width:36px;height:36px;border-radius:10px;border:1.5px solid var(--line);background:#fff;color:var(--ink);display:grid;place-items:center;padding:0}
+.ib svg{width:18px;height:18px}
 .ex-tabs{display:none}
 .ex-body{flex:1;display:grid;grid-template-columns:1fr 1fr;min-height:0}
 .pane{overflow:auto;padding:20px 26px 48px;-webkit-overflow-scrolling:touch}
@@ -110,7 +133,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 /* result */
 .res{max-width:560px;margin:0 auto;padding:22px 16px 50px}
-.res-top{margin-bottom:16px}
+.res-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}
 .res-card{background:var(--ink);color:#fff;border-radius:26px;padding:24px 20px;margin-bottom:16px;box-shadow:0 20px 50px rgba(20,27,45,.25)}
 .res-card .kick{color:var(--gd)}
 .res-score{display:flex;align-items:baseline;gap:4px;margin:10px 0 2px}
@@ -122,6 +145,21 @@ button{font:inherit;color:inherit;cursor:pointer}
 .bar{height:8px;background:rgba(255,255,255,.12);border-radius:99px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--gd);border-radius:99px}
 .res-note{color:var(--mu)!important;margin:12px 0 0}
+/* what happened to the attempt (the site's test player's receipt) */
+.rcpt{display:flex;align-items:center;gap:12px;border:1.5px solid var(--line);background:#fff;border-radius:16px;padding:12px 14px;margin:0 0 12px}
+.rcpt i{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:900;background:var(--mist)}
+.rcpt span{flex:1;min-width:0;font-weight:800;font-size:14.5px}
+.rcpt small{display:block;font-weight:600;color:var(--slate);font-size:13px;line-height:1.4;margin-top:2px}
+.rcpt.ok{border-color:#A6DDBF;background:#F0FAF4}
+.rcpt.ok i{background:var(--ok);color:#fff}
+.rcpt.fail{border-color:#F2B8BD;background:#FFF5F6}
+.rcpt.fail i{background:var(--bad);color:#fff}
+.rcpt[data-st=sending] i{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.rcpt .btn{flex:none;text-decoration:none}
+.tline{font-size:14px;color:var(--slate);margin:0 0 12px;line-height:1.5}
+.certl{margin:0 0 14px}
+.certl .btn{width:100%;text-decoration:none}
 
 /* the call to action */
 .cta{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;border:0;border-radius:18px;padding:17px 18px;background:linear-gradient(135deg,#E3101F,#FF4D5A);color:#fff;box-shadow:0 12px 30px rgba(227,16,31,.35);overflow:hidden;text-align:center}
@@ -131,14 +169,54 @@ button{font:inherit;color:inherit;cursor:pointer}
 @keyframes shine{60%,100%{transform:translateX(100%)}}
 .cta.sm{padding:13px 16px;margin-top:16px}
 .cta.sm b{font-size:16px}
+/* the unlock moment: the lock opens, a gold ring bursts, the four stages light up */
+.unl{position:relative;overflow:hidden;border-radius:24px;padding:20px 18px 18px;margin:0 0 4px;color:var(--tx);background:radial-gradient(520px 240px at 88% -12%,rgba(122,178,255,.2),transparent 65%),radial-gradient(420px 220px at -6% 112%,rgba(227,16,31,.22),transparent 65%),linear-gradient(180deg,var(--c2),var(--bg));border:1px solid var(--ln);box-shadow:0 18px 50px rgba(10,15,30,.3)}
+.unl-h{display:flex;align-items:center;gap:14px}
+.unl .lk{width:50px;height:50px;border-radius:15px}
+.unl .lk svg{width:26px;height:26px}
+.unl .kick{color:var(--gd)}
+.unl h2{margin:3px 0 0;font-size:24px;line-height:1.15;font-weight:900;color:#fff}
+.unl p{color:var(--mu);font-size:14.5px;line-height:1.5;margin:12px 0 0}
+.unl .cta{margin-top:16px}
+.unl .sc{opacity:0}
+.unl .so{transform:translateY(-1.5px)}
+.unl.anim{animation:uglow 1.8s .45s ease-out both}
+.unl.anim .sc{animation:scl .45s .25s both}
+.unl.anim .so{animation:sop .45s .6s both}
+.unl.anim .lk::after{content:"";position:absolute;inset:-1px;border-radius:inherit;border:2px solid var(--gd);pointer-events:none;animation:burst .9s .7s ease-out both}
+.unl.anim h2,.unl.anim .kick{animation:pin .5s .8s both}
+.unl.anim .chips span{animation:pin .4s both}
+.unl.anim .chips span:nth-child(1){animation-delay:1s}
+.unl.anim .chips span:nth-child(2){animation-delay:1.1s}
+.unl.anim .chips span:nth-child(3){animation-delay:1.2s}
+.unl.anim .chips span:nth-child(4){animation-delay:1.3s}
+@keyframes scl{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-4px)}}
+@keyframes sop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(-1.5px)}}
+@keyframes burst{from{transform:scale(.85);opacity:1}to{transform:scale(2.6);opacity:0}}
+@keyframes uglow{0%{box-shadow:0 18px 50px rgba(10,15,30,.3)}25%{box-shadow:0 0 0 3px rgba(255,216,77,.55),0 18px 70px rgba(255,216,77,.35)}100%{box-shadow:0 18px 50px rgba(10,15,30,.3)}}
+@keyframes pin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
-/* the jump into the analysis */
-.warp{position:fixed;inset:0;z-index:50;background:radial-gradient(circle at var(--x) var(--y),#1F2A58,#0A0F1E 65%);clip-path:circle(0 at var(--x) var(--y));transition:clip-path .85s cubic-bezier(.7,0,.2,1),opacity .5s;display:grid;place-items:center;text-align:center;padding:20px}
-.warp.on{clip-path:circle(150% at var(--x) var(--y))}
-.warp.out{opacity:0}
-.warp-t{color:#EAF0FF;font-weight:900;font-size:24px;opacity:0;transform:translateY(10px);transition:.5s .45s}
-.warp-t small{display:block;color:var(--gd);font-size:13px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:8px}
-.warp.on .warp-t{opacity:1;transform:none}
+/* the way into Tahlil olami: a portal opens from the button (with a gold edge), stars rush past, the name assembles,
+   the four stages light up, then a scan line wipes the portal away */
+.portal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;text-align:center;padding:20px;cursor:pointer;overflow:hidden;background:radial-gradient(circle at 50% 46%,#24346A,#0A0F1E 64%);clip-path:circle(0 at var(--x) var(--y))}
+.portal.full{clip-path:inset(0 0 0 0);transition:none}
+.portal.full.wipe{clip-path:inset(100% 0 0 0);transition:clip-path .62s cubic-bezier(.6,0,.3,1)}
+.portal canvas{position:absolute;inset:0;width:100%;height:100%}
+.pring{position:fixed;z-index:51;border-radius:50%;pointer-events:none;border:3px solid rgba(255,216,77,.95);box-shadow:0 0 34px 8px rgba(255,216,77,.45),inset 0 0 34px 8px rgba(255,216,77,.3);transform:scale(0)}
+.scanl{position:fixed;left:0;right:0;top:0;height:3px;z-index:52;pointer-events:none;background:linear-gradient(90deg,transparent,#FFD84D 18%,#fff 50%,#FFD84D 82%,transparent);box-shadow:0 0 22px 6px rgba(255,216,77,.55);transition:transform .62s cubic-bezier(.6,0,.3,1)}
+.pw{position:relative;z-index:1;color:var(--tx)}
+.pw small{display:block;color:var(--mu);font-size:12.5px;font-weight:800;letter-spacing:.22em;text-transform:uppercase;margin-bottom:12px;animation:pin .5s .3s both}
+.portal.quick .pw small{animation-delay:.08s}
+.pw h2{margin:0;font-size:clamp(34px,9.5vw,66px);font-weight:900;letter-spacing:.05em;line-height:1.05;color:var(--gd);text-shadow:0 0 30px rgba(255,216,77,.5)}
+.pw .wd{display:inline-block;white-space:nowrap}
+.pw .wd span{display:inline-block;animation:lt .55s cubic-bezier(.2,.8,.2,1) both}
+.pw .chips{justify-content:center;margin-top:24px}
+.pw .chips span:not(.dn),.pw .chips span:not(.dn) i{animation:.4s both;animation-delay:var(--d)}
+.pw .chips span:not(.dn){animation-name:chl}
+.pw .chips span:not(.dn) i{animation-name:chd}
+@keyframes lt{from{opacity:0;transform:translateY(22px) scale(.5);filter:blur(10px)}to{opacity:1;transform:none;filter:none}}
+@keyframes chl{to{color:#fff;border-color:rgba(255,216,77,.5)}}
+@keyframes chd{to{background:var(--gd);box-shadow:0 0 9px var(--gd)}}
 
 /* analysis universe */
 .u{min-height:100vh;color:var(--tx);background:radial-gradient(900px 500px at 85% -5%,rgba(122,178,255,.14),transparent 60%),radial-gradient(800px 500px at -10% 105%,rgba(227,16,31,.16),transparent 60%),var(--bg)}
@@ -358,11 +436,16 @@ mark.c3{background:rgba(255,140,200,.34)}
 (()=>{
 'use strict';
 const D=JSON.parse(document.getElementById('data').textContent);
-const KEY='edunest-reading-analysis-'+D.id+'-v1';
+// on the IELTS site (its loader sets the EDN_ values, see the end of this script) the progress is kept per student
+const UID=window.EDN_UID?String(window.EDN_UID):'',KEY0='edunest-reading-analysis-'+D.id+'-v1',KEY=KEY0+(UID?'-'+UID:'');
 const app=document.getElementById('app');
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SITE=!!window.EDN_SITE,HOOK=typeof window.EDN_SAVE==='function';
+const HOME=SITE?'<a class="home" href="./#/me">Bosh sahifa</a>':'';
+// the certificate is the IELTS site's (test.html#<id>/cert draws it from the newest saved attempt of this test)
+const CERT=SITE&&HOOK?'test.html#'+encodeURIComponent(D.id)+'/cert':'';
 
 // scoring: the same rules as the IELTS site (shared/score.js)
 const BANDS=[[39,9],[37,8.5],[35,8],[33,7.5],[30,7],[27,6.5],[23,6],[19,5.5],[15,5],[13,4.5],[10,4],[8,3.5],[6,3],[4,2.5],[1,1],[0,0]];
@@ -390,7 +473,7 @@ const TT={
  ngf:{n:'FALSE yoki NOT GIVEN',r:'FALSE — matn teskarisini aytadi. NOT GIVEN — matn bu haqda umuman gapirmaydi.'},
  near:{n:'Qo‘shni so‘z',r:'To‘g‘ri gapni topish yetmaydi: bo‘shliqqa ma’no jihatdan aynan qaysi so‘z mos kelishini tekshiring.'},
  form:{n:'Grammatika tuzog‘i',r:'Bo‘shliq atrofini o‘qing: ot kerakmi yoki sifat, birlikmi yoki ko‘plik?'},
- limit:{n:'So‘z chegarasi',r:'Ko‘rsatmadagi so‘z chegarasini kuzating (ONE WORD ONLY — bitta so‘z). Oshsa, to‘g‘ri bo‘lsa ham 0 ball.'},
+ limit:{n:'So‘z chegarasi',r:'Ko‘rsatmadagi so‘z chegarasini kuzating (masalan, ONE WORD ONLY). Oshsa, to‘g‘ri bo‘lsa ham 0 ball.'},
  place:{n:'Joy tuzog‘i',r:'Bir mavzu bir necha paragrafda bo‘lishi mumkin: savolning aniq fikri qaysi gapda ekanini toping.'},
  scope:{n:'«Both / neither» tuzog‘i',r:'a few, only, both, neither kabi kichik so‘zlar javobni butunlay o‘zgartiradi.'},
  blank:{n:'Bo‘sh javob',r:'Hech qachon bo‘sh qoldirmang: noto‘g‘ri javob uchun ball ayirilmaydi.'},
@@ -400,37 +483,61 @@ const ICON={
  trap:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>',
  arrow:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
  x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
- dl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>'};
+ dl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>',
+ lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/><circle cx="12" cy="16" r="1.3" fill="currentColor" stroke="none"/></svg>',
+ unlock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path class="sc" d="M8 11V7.5a4 4 0 0 1 8 0V11"/><path class="so" d="M8 11V7.5a4 4 0 0 1 7.7-1.5"/><circle cx="12" cy="16" r="1.3" fill="currentColor" stroke="none"/></svg>',
+ fs:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>'};
 
 // state, kept in this browser
-const fresh=()=>({v:1,st:'start',ans:{},left:D.minutes*60,tp:D.parts.map(()=>0),part:0,tab:'pass',sample:false,fx:{},i:0,syn:null});
+const fresh=()=>({v:1,st:'start',ans:{},tp:D.parts.map(()=>0),part:0,tab:'pass',sample:false,fx:{},i:0,syn:null,t0:0,dl:0,free:false,secs:0,auto:false,sv:null,unl:0});
+// a new attempt keeps which saved attempt the page last showed (S.from), so a reload while it runs does not replace it
+const renew=()=>{const n=fresh();if(S&&S.from)n.from=S.from;return n};
+// answers as one string, keys in number order: is the site's newest attempt the one this page already shows?
+const canon=o=>JSON.stringify(Object.keys(o||{}).sort((a,b)=>a-b).reduce((r,k)=>(r[k]=String(o[k]),r),{}));
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+// kept before EDN_UID, without the student's id: taken over only when it shows this student's newest attempt
+if(!S&&UID&&window.EDN_ANSWERS&&typeof window.EDN_ANSWERS==='object'){try{const o=JSON.parse(localStorage.getItem(KEY0));if(o&&o.v===1&&o.from===canon(window.EDN_ANSWERS))S=o}catch(e){}}
 if(!S||S.v!==1)S=fresh();
+// an exam kept by the older page, whose clock ran only while it was open: its time left becomes a deadline
+if(S.st==='exam'&&!S.t0){const l=Math.max(0,+S.left||0);S.t0=Date.now()-(D.minutes*60-l)*1000;S.dl=Date.now()+l*1000}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-let timer=null;
+let timer=null,tk=0;
+// attempts: on the site EDN_TRIES = the student's saved attempts of this test, oldest first (with those still waiting on this
+// device). None: the first attempt, timed. Any: a re-take, untimed (as in the site's test player; km only for the first).
+// TRS = attempts finished on this page since it opened (MINE) that the site kept: the next try is then a re-take too.
+const TR0=Array.isArray(window.EDN_TRIES)?window.EDN_TRIES.filter(t=>t&&typeof t==='object'):null,TRS=[],CNT=new Set(),MINE=new Set();
+const tries=()=>TR0?TR0.concat(TRS):[];
+const retake=()=>tries().length>0;
+const firstMins=()=>{const f=[...tries()].sort((a,b)=>(+a.at||0)-(+b.at||0))[0];return f&&+f.mins>0?Math.round(+f.mins):0};
 function go(st){S.st=st;if(['scan','fix','syn','fin'].includes(st))S.an=st;save();render();window.scrollTo(0,0)}
 function render(){clearInterval(timer);timer=null;document.body.className='';({start,exam,res,scan,fix,syn,fin}[S.st]||start)()}
 
-/* ---------- start ---------- */
+/* ---------- start: the test first; Tahlil olami stays locked until it is finished ---------- */
 function start(){
- const sw=QN.length-score(D.sample).raw;
+ const sw=QN.length-score(D.sample).raw,re=retake(),fm=firstMins();
  app.innerHTML=`<div class="st"><div class="st-card">
- <div class="brand">EDUNEST <b>IELTS</b></div>
- <div class="kick" style="margin-top:18px">Dec-Jan Prediction</div>
+ <div class="st-top"><div class="brand">EDUNEST <b>IELTS</b></div>${HOME}</div>
+ <div class="kick" style="margin-top:18px">Dec-Jan Prediction${re?` · ${tries().length+1}-urinish`:''}</div>
  <h1>Reading<br>Test ${D.num}</h1>
- <ul class="meta"><li>${D.parts.length} passage</li><li>${D.N} savol</li><li>${D.minutes} daqiqa</li></ul>
- <p>Testni haqiqiy imtihondagidek ishlang. Tugatgach, <b>«Testni tahlil qilish»</b> tugmasi sizni tahlil olamiga olib kiradi: xatolaringizni topasiz, tuzatasiz va ballga aylantirasiz.</p>
+ <ul class="meta"><li>${D.parts.length} passage</li><li>${D.N} savol</li><li>${re?'vaqt cheklanmagan':D.minutes+' daqiqa'}</li></ul>
+ ${re?`<p class="retry"><b>Qayta urinish: vaqt cheklanmagan</b> — shoshilmang. Sarflagan vaqtingiz yozib boriladi va natijada ko‘rsatiladi${fm?` (1-urinish: ${fm} daqiqa)`:''}. Km faqat birinchi urinishda beriladi.</p>`
+  :`<p>Testni haqiqiy imtihondagidek ishlang. Vaqt ${D.minutes} daqiqa. Vaqt tugasa, test avtomatik topshiriladi. Sahifani yopsangiz ham vaqt davom etadi (imtihondagidek).</p>`}
  <button class="btn red big" data-a="begin">Testni boshlash</button>
+ <div class="lockt"><div class="lockt-h"><span class="lk">${ICON.lock}</span><div><b>Tahlil olami</b><small>Test tugagach ochiladi</small></div></div>
+  <div class="chips">${STEPS.map(t=>`<span><i></i>${t}</span>`).join('')}</div>
+  <p>Xatolaringizni topasiz, tuzatasiz va ballga aylantirasiz.</p></div>
  <div class="teach"><button class="btn line big" data-a="sample">Ustoz uchun sinov: tayyor javoblar bilan</button>
  <p class="small">Testni ishlamasdan, namunaviy javoblar bilan (${D.N-sw} ta to‘g‘ri, ${sw} ta xato) natija va tahlilni ochadi.</p></div>
  </div></div>`}
 
 /* ---------- the exam ---------- */
 function exam(){
+ // the time ran out while the page was closed: the answers are kept and offered for submitting (as in the site's test player)
+ if(!S.free&&Date.now()>=S.dl){if(Object.values(S.ans).some(v=>String(v).trim())){expired();return}S=renew();save();start();return}
  document.body.className='in-exam';
  app.innerHTML=`<div class="ex">
  <header class="ex-top"><div class="brand">EDUNEST <b>IELTS</b></div><div class="ex-title">${esc(D.name)}</div>
-  <div class="timer" id="tm">--:--</div><button class="btn red sm" data-a="finish">Yakunlash</button></header>
+  <div class="timer${S.free?' free':''}" id="tm">--:--</div>${document.documentElement.requestFullscreen?`<button class="ib" data-a="fs" title="To‘liq ekran" aria-label="To‘liq ekran">${ICON.fs}</button>`:''}<button class="btn red sm" data-a="finish">Yakunlash</button></header>
  <div class="ex-tabs"><button data-tab="pass">Matn</button><button data-tab="qs">Savollar</button></div>
  <div class="ex-body" id="exb">
   <div class="pane pass" id="pp">${D.parts.map((p,i)=>`<section data-part="${i}">${p.passage}</section>`).join('')}</div>
@@ -445,6 +552,16 @@ function exam(){
  $$('#qq [data-grp]').forEach(box=>{const v=String(S.ans[grpRange(box)[0]]||'');$$('input[type=checkbox]',box).forEach(c=>c.checked=v.includes(c.value))});
  $('#qq').addEventListener('input',onAns);$('#qq').addEventListener('change',onAns);
  showPart(S.part,false);setTab(S.tab);showTime();timer=setInterval(tick,1000)}
+function expired(){const n=Object.values(S.ans).filter(v=>String(v).trim()).length;
+ app.innerHTML=`<div class="st"><div class="st-card">
+ <div class="st-top"><div class="brand">EDUNEST <b>IELTS</b></div>${HOME}</div>
+ <div class="kick" style="margin-top:18px">Dec-Jan Prediction</div>
+ <h1>Reading<br>Test ${D.num}</h1>
+ <p class="aerr" role="alert">Vaqt tugagan: sahifa yopiq turganda testning vaqti tugadi.</p>
+ <p>Javoblaringiz shu qurilmada saqlangan (${n} ta javob). Ularni hozir topshirishingiz mumkin — natija vaqt tugagan paytdagi javoblar bo‘yicha hisoblanadi.</p>
+ <button class="btn red big" data-a="xsub">Javoblarni topshirish</button>
+ <button class="btn line big" data-a="restart" style="margin-top:10px">Boshidan boshlash</button>
+ </div></div>`}
 const grpRange=box=>box.dataset.grp.split('-').map(Number);
 function onAns(e){const t=e&&e.target;
  // a "choose TWO" set takes no more letters than it has numbers (as on the IELTS site)
@@ -458,7 +575,7 @@ function readAns(){const A={};
  $$('#qq [data-grp]').forEach(box=>{const [a,b]=grpRange(box),v=$$('input[type=checkbox]:checked',box).map(c=>c.value).sort().join('');
   for(let q=a;q<=b;q++)if(v.length>=q-a+1)A[q]=v});
  return A}
-function toast(msg){const o=document.createElement('div');o.className='toast';o.textContent=msg;document.body.appendChild(o);setTimeout(()=>o.remove(),2200)}
+function toast(msg,ms=2200){const o=document.createElement('div');o.className='toast';o.textContent=msg;document.body.appendChild(o);setTimeout(()=>o.remove(),ms)}
 function showPart(i,top=true){S.part=i;save();
  $$('#pp>section,#qq>section').forEach(s=>s.hidden=+s.dataset.part!==i);
  $$('.part-b').forEach(b=>b.classList.toggle('on',+b.dataset.partB===i));
@@ -467,10 +584,20 @@ function showPart(i,top=true){S.part=i;save();
 function marks(){const A=S.ans;$$('#nums .num').forEach(b=>b.classList.toggle('done',!!A[b.dataset.num]));
  D.parts.forEach((p,i)=>{let c=0;for(let n=p.from;n<=p.to;n++)if(A[n])c++;const e=$(`[data-cnt="${i}"]`);if(e)e.textContent=` ${c}/${p.to-p.from+1}`})}
 function setTab(t){S.tab=t;$('#exb').dataset.tab=t;$$('.ex-tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t))}
-function showTime(){const e=$('#tm');if(!e)return;const m=Math.floor(S.left/60),s=S.left%60;
- e.textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');e.classList.toggle('low',S.left<300)}
-function tick(){if(S.st!=='exam')return;if(S.left<=0){finish(true);return}
- S.left--;S.tp[S.part]=(S.tp[S.part]||0)+1;showTime();if(S.left%5===0)save()}
+// the clock runs on the wall clock, also while the page is closed (as in the site's test player): a timed attempt has a
+// deadline (S.dl), a re-take counts up from its start (S.t0)
+const mmss=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+const leftS=()=>Math.max(0,Math.round((S.dl-Date.now())/1000));
+function showTime(){const e=$('#tm');if(!e)return;
+ if(S.free){e.innerHTML='⏱ '+mmss(Math.max(0,Math.round((Date.now()-S.t0)/1000)))+'<span class="tl"> · cheklanmagan</span>';e.title='Vaqt cheklanmagan';return}
+ const l=leftS();e.textContent=mmss(l);e.classList.toggle('low',l<300)}
+const WARN={};
+function tick(){if(S.st!=='exam'||!$('#qq'))return;
+ if(!S.free&&Date.now()>=S.dl){finish(true,true);return}
+ S.tp[S.part]=(S.tp[S.part]||0)+1;showTime();if(++tk%5===0)save();
+ // quiet reminders at 10, 5 and 1 minute left (as in the site's test player)
+ if(!S.free){const l=leftS();[[600,'10 daqiqa'],[300,'5 daqiqa'],[60,'1 daqiqa']].forEach(([s,tx])=>{if(l<=s&&l>s-30&&!WARN[s]){WARN[s]=1;
+  const bl=D.N-Object.keys(S.ans).length;toast(`${tx} qoldi.`+(bl?` ${bl} ta savol bo‘sh.`:''),6000)}})}}
 function jump(n){const p=D.parts.findIndex(p=>n>=p.from&&n<=p.to);if(p!==S.part)showPart(p);
  if(innerWidth<=820)setTab('qs');
  const el=$(`#qq [data-n="${n}"]`)||$(`#qq input.gap[data-q="${n}"]`)||$(`#qq select[data-q="${n}"]`)||$(`#qq input[name="q${n}"]`)
@@ -478,11 +605,39 @@ function jump(n){const p=D.parts.findIndex(p=>n>=p.from&&n<=p.to);if(p!==S.part)
  if(!el)return;const box=el.closest('[data-k=q],tr,[data-k=row],p')||el;
  box.scrollIntoView({block:'center',behavior:RM?'auto':'smooth'});box.classList.remove('flash');void box.offsetWidth;box.classList.add('flash');
  if(el.matches('input.gap,select'))el.focus({preventScroll:true})}
-function finish(now){
+function finish(now,auto){
  if(!now){const miss=D.N-Object.keys(readAns()).length;
   modal(`<h3>Testni yakunlaysizmi?</h3><p>${miss?`<b>${miss} ta</b> savol javobsiz qoldi.`:'Hamma savollarga javob berdingiz.'}</p>`,[['Davom etish','line',null],['Yakunlash','red',()=>finish(true)]]);return}
+ if(S.st!=='exam')return;   // already finished (the time ran out while the "Yakunlash" question was open)
+ $$('.modal').forEach(m=>m.remove());
  if($('#qq'))S.ans=readAns();
- go('res')}
+ // the time spent: a timed attempt counts only up to its deadline (also when it is submitted later, from expired())
+ const end=S.free?Date.now():Math.min(Date.now(),S.dl||Date.now());
+ S.secs=S.t0?Math.max(0,Math.round((end-S.t0)/1000)):0;S.auto=!!auto;S.from=canon(S.ans);S.unl=0;
+ S.sv=HOOK?{t0:S.t0,secs:S.secs,free:!!S.free,auto:!!auto,st:'sending'}:null;if(HOOK)MINE.add(S.t0);
+ go('res');send()}
+/* the IELTS site saves the attempt: EDN_SAVE(ans,{secs,t0,free,auto}) → {st,raw,band}; the same t0 is the same attempt, never saved
+   twice. The receipt says what happened, in the words of the site's test player ("Ustozga yuborildi" only after the server's ok). */
+const RC={sending:['↻','Yuborilmoqda…',''],
+ local:['💾','Qurilmada saqlandi','Internet bo‘lishi bilan ustozga avtomatik yuboriladi. Sahifani yopsangiz ham natija yo‘qolmaydi.'],
+ ok:['✓','Ustozga yuborildi','Natija profilingizga saqlandi.'],
+ fail:['!','Yuborilmadi','Natija shu qurilmada saqlangan. Internetni tekshirib, qayta yuboring.'],
+ auth:['!','Yuborilmadi: kirish muddati tugagan','Natija shu qurilmada saqlangan. Qayta kiring — kirgach, u avtomatik yuboriladi.'],
+ nostore:['!','Qurilmaga saqlab bo‘lmadi','Brauzer xotirasi yopiq (masalan, maxfiy rejim). Natija yuborilmaguncha sahifani yopmang.']};
+function rcHTML(){const v=S.sv,c=RC[v.st]||RC.sending,bad=/fail|auth|nostore/.test(v.st);
+ return `<div class="rcpt${v.st==='ok'?' ok':bad?' fail':''}" role="status" aria-live="polite" data-st="${esc(v.st)}"><i aria-hidden="true">${c[0]}</i><span>${c[1]}${c[2]?`<small>${c[2]}</small>`:''}</span>${v.st==='fail'||v.st==='nostore'?'<button class="btn sm" data-a="resend">Qayta yuborish</button>':v.st==='auth'?'<a class="btn sm" href="./#/login">Qayta kirish</a>':v.st==='ok'&&CERT?`<a class="btn sm" href="${CERT}">Sertifikatni olish</a>`:''}</div>`}
+function paint(){const e=$('#rc');if(e&&S.sv)e.innerHTML=rcHTML()}
+const SENDING=new Set();
+async function send(){const v=S.sv;if(!HOOK||!v||SENDING.has(v.t0)||v.st==='ok')return;SENDING.add(v.t0);v.st='sending';save();paint();
+ const sc=score(),A=Object.assign({},S.ans);let r=null;
+ try{r=await window.EDN_SAVE(A,{secs:v.secs,t0:v.t0,free:v.free,auto:!!v.auto})}catch(e){}
+ SENDING.delete(v.t0);const st=r&&r.st!=='sending'&&RC[r.st]?r.st:'fail';
+ // kept by the site (sent, or waiting on this device): the next try on this page is a re-take
+ if(st!=='nostore'&&MINE.has(v.t0)&&!CNT.has(v.t0)){CNT.add(v.t0);TRS.push({at:Date.now(),raw:sc.raw,band:band(sc.raw),mins:Math.round(v.secs/60)})}
+ v.st=st;if(S.sv===v){save();paint()}}
+// an attempt that waited on this device (or, in private mode, only in this open page) went out later
+function onSaved(e){const d=(e&&e.detail)||{},v=S.sv;
+ if(!v||!['local','fail','auth','sending','nostore'].includes(v.st)||!RC[d.st]||d.st==='sending'||(d.t0!=null&&+d.t0!==+v.t0))return;v.st=d.st;save();paint()}
 function modal(html,btns){const m=document.createElement('div');m.className='modal';
  m.innerHTML=`<div class="mbox">${html}<div class="mbtns">${btns.map((b,i)=>`<button class="btn ${b[1]}" data-m="${i}">${esc(b[0])}</button>`).join('')}</div></div>`;
  m.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b&&e.target!==m)return;m.remove();if(b){const f=btns[+b.dataset.m][2];if(f)f()}});
@@ -490,25 +645,69 @@ function modal(html,btns){const m=document.createElement('div');m.className='mod
 
 /* ---------- the result ---------- */
 function res(){
- const sc=score(),w=QN.length-sc.raw;
- app.innerHTML=`<div class="res"><div class="res-top brand">EDUNEST <b>IELTS</b></div>
+ const sc=score(),w=QN.length-sc.raw,anim=!S.unl&&!RM,fm=firstMins(),an=['scan','fix','syn','fin'].indexOf(S.an);
+ if(!S.unl){S.unl=1;save()}
+ app.innerHTML=`<div class="res"><div class="res-top"><div class="brand">EDUNEST <b>IELTS</b></div>${HOME}</div>
  <div class="res-card">
-  <div class="kick">${esc(D.name)}${S.sample?' · namunaviy javoblar':''}</div>
+  <div class="kick">${esc(D.name)}${S.sample?' · namunaviy javoblar':''}${S.auto?' · vaqt tugadi':''}</div>
   <div class="res-score"><b>${sc.raw}</b><span>/${D.N}</span></div>
   <div class="res-band">~${B(sc.raw)}<small>mashq bahosi</small></div>
   ${D.parts.map((p,i)=>{const n=p.to-p.from+1;return `<div class="rp"><span>${esc(p.title)}</span><div class="bar"><i style="width:${100*sc.parts[i]/n}%"></i></div><b>${sc.parts[i]}/${n}</b></div>`}).join('')}
   ${D.N!==40?`<p class="small res-note">Testda ${D.N} ta savol bor: baho 40 ballik shkalaga moslab hisoblangan.</p>`:''}
  </div>
- <button class="cta" data-a="analyse"><b>${S.an?'Tahlilni davom ettirish':w?'Testni tahlil qilish':'Tahlilni ochish'}</b><small>${w?`${w} ta xato — ${w} ta imkoniyat · 5–10 daqiqa`:'Xatosiz! Natijangizni ko‘ring'}</small></button>
+ ${S.sv?`<div id="rc">${rcHTML()}</div>`:S.srv&&CERT&&!S.sample?`<p class="certl"><a class="btn line" href="${CERT}">Sertifikatni olish</a></p>`:''}
+ ${S.t0?`<p class="tline">⏱ Sarflangan vaqt: <b>${Math.floor(S.secs/60)} daqiqa ${S.secs%60} soniya</b>${S.free?' · vaqt cheklanmagan urinish':''}${S.free&&fm?` · 1-urinish: ${fm} daqiqa`:''}</p>`:''}
+ <section class="unl${anim?' anim':''}" aria-label="Tahlil olami">
+  <div class="unl-h"><span class="lk">${ICON.unlock}</span><div><div class="kick">${an>=0?'To‘xtagan joyingizdan davom etasiz':'Test tugadi'}</div><h2>${an>=0?'Tahlil olami':'Tahlil olami ochildi!'}</h2></div></div>
+  <div class="chips">${STEPS.map((t,i)=>`<span class="${i<an?'dn':'lit'}"><i></i>${t}</span>`).join('')}</div>
+  <p>${w?'Har bir xatoni topasiz, tuzatasiz va ballga aylantirasiz.':'Xatosiz! Tahlil olamida natijangiz rentgenini ko‘ring.'}</p>
+  <button class="cta" data-a="analyse"><b>${an>=0?'Tahlilni davom ettirish →':'Tahlil olamiga kirish →'}</b>${w?`<small>${w} ta xato — ${w} ta imkoniyat · 5–10 daqiqa</small>`:''}</button>
+ </section>
  <button class="btn line big" data-a="restart" style="margin-top:12px">Testni qaytadan ishlash</button>
  </div>`}
+/* the way in: a portal opens from the button with a gold edge, stars rush past, TAHLIL OLAMI assembles and its four stages
+   light up, then a scan line wipes the portal away and the analysis is there. Shorter when continuing; a tap skips it. */
+let ENT=false;
 function enterUniverse(e){const to=S.an||'scan';
- if(RM){go(to);return}
+ if(RM){go(to);return}if(ENT)return;ENT=true;
+ const quick=!!S.an,an=['scan','fix','syn','fin'].indexOf(S.an);
  const b=e&&e.target.closest('[data-a]'),r=b?b.getBoundingClientRect():{left:innerWidth/2,top:innerHeight/2,width:0,height:0};
- const o=document.createElement('div');o.className='warp';o.style.setProperty('--x',(r.left+r.width/2)+'px');o.style.setProperty('--y',(r.top+r.height/2)+'px');
- o.innerHTML='<div class="warp-t"><small>Reading tahlili</small>Tahlil olamiga xush kelibsiz</div>';
- document.body.appendChild(o);requestAnimationFrame(()=>requestAnimationFrame(()=>o.classList.add('on')));
- setTimeout(()=>{go(to);o.classList.add('out');setTimeout(()=>o.remove(),600)},1250)}
+ const cx=r.left+r.width/2,cy=r.top+r.height/2;let k=0;
+ const L=w=>[...w].map(c=>`<span style="animation-delay:${((quick?.12:.38)+(k++)*(quick?.025:.055)).toFixed(3)}s">${c}</span>`).join('');
+ const o=document.createElement('div');o.className='portal'+(quick?' quick':'');o.style.setProperty('--x',cx+'px');o.style.setProperty('--y',cy+'px');
+ o.innerHTML=`<canvas></canvas><div class="pw"><small>${quick?'Tahlilni davom ettiramiz':'Reading tahlili'}</small><h2 aria-label="Tahlil olami"><span class="wd">${L('TAHLIL')}</span> <span class="wd">${L('OLAMI')}</span></h2>
+  <div class="chips">${STEPS.map((t,i)=>`<span class="${i<an?'dn':''}" style="--d:${((quick?.3:1.05)+i*(quick?.06:.13)).toFixed(2)}s"><i></i>${t}</span>`).join('')}</div></div>`;
+ // the gold edge: a ring as big as the portal's last circle (radius 150% of the screen's diagonal ÷ √2), growing with it.
+ // The script moves the circle and the ring together, frame by frame: as two CSS transitions they run on different threads
+ // and drift apart on a busy phone. The curve is the CSS cubic-bezier(.7,0,.2,1): slow start, fast middle, soft end.
+ const R=1.5*Math.hypot(innerWidth,innerHeight)/Math.SQRT2,ring=document.createElement('div');ring.className='pring';
+ ring.style.cssText=`left:${cx-R}px;top:${cy-R}px;width:${2*R}px;height:${2*R}px`;
+ o.style.clipPath=`circle(0px at ${cx}px ${cy}px)`;
+ document.body.append(o,ring);
+ const stop=warp(o.firstChild,quick?900:1650);
+ const ez=t=>{let a=0,b=1,u=t;for(let i=0;i<16;i++){u=(a+b)/2;if(3*(1-u)*(1-u)*u*.7+3*(1-u)*u*u*.2+u*u*u<t)a=u;else b=u}return 3*(1-u)*u*u+u*u*u};
+ const ms=quick?500:750,T0=performance.now();let oraf=0;
+ const open=t=>{const k=Math.max(0,Math.min(1,(t-T0)/ms)),e=k<1?ez(k):1;
+  o.style.clipPath=`circle(${(e*R).toFixed(1)}px at ${cx}px ${cy}px)`;ring.style.transform=`scale(${e.toFixed(4)})`;ring.style.opacity=k<.55?'1':String(Math.max(0,(1-k)/.45).toFixed(3));
+  if(k<1)oraf=requestAnimationFrame(open)};
+ oraf=requestAnimationFrame(open);
+ let done=false,t1=0;
+ const reveal=()=>{if(done)return;done=true;clearTimeout(t1);cancelAnimationFrame(oraf);stop();ring.remove();go(to);
+  o.style.clipPath='';o.classList.add('full');void o.offsetWidth;
+  const ln=document.createElement('div');ln.className='scanl';document.body.appendChild(ln);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{o.classList.add('wipe');ln.style.transform=`translateY(${innerHeight}px)`}));
+  setTimeout(()=>{o.remove();ln.remove();ENT=false},720)};
+ t1=setTimeout(reveal,quick?950:1700);
+ o.addEventListener('click',reveal)}
+// stars rushing past the centre, faster and faster, on the portal's own canvas
+function warp(cv,ms){const dp=Math.min(2,devicePixelRatio||1),W=cv.width=innerWidth*dp,H=cv.height=innerHeight*dp,x=cv.getContext('2d'),X=W/2,Y=H*.46,M=Math.hypot(W,H)/2,P=[];
+ for(let i=0;i<150;i++)P.push({a:Math.random()*Math.PI*2,r:14*dp+Math.random()*M*.6,v:.5+Math.random()*1.1,c:i%6?'#EAF0FF':'#FFD84D'});
+ const t0=performance.now();let raf=0;
+ const f=t=>{const k=Math.min(1,(t-t0)/ms),sp=dp*(1.2+k*k*24);x.clearRect(0,0,W,H);x.globalAlpha=Math.max(0,Math.min(1,k*5,(1-k)*3));x.lineCap='round';
+  for(const p of P){const r0=p.r;p.r+=p.v*sp;if(p.r>M*1.2){p.r=14*dp+Math.random()*M*.25;continue}
+   x.strokeStyle=p.c;x.lineWidth=dp*(.6+p.v*.9);x.beginPath();x.moveTo(X+Math.cos(p.a)*r0,Y+Math.sin(p.a)*r0);x.lineTo(X+Math.cos(p.a)*p.r,Y+Math.sin(p.a)*p.r);x.stroke()}
+  if(k<1)raf=requestAnimationFrame(f)};
+ raf=requestAnimationFrame(f);return()=>{cancelAnimationFrame(raf);x.clearRect(0,0,W,H)}}
 
 /* ---------- the universe: frame ---------- */
 const STEPS=['Skaner','Tuzatish','Sinonimlar','Yakun'];
@@ -562,7 +761,7 @@ function grpDone(q){const g=grpOf(q),d=new Set();if(!g)return d;const ok=score()
  g.q.forEach(m=>{if(ok[m])d.add(D.key[m][0]);if(m!==q&&S.fx[m]&&S.fx[m].ok)d.add(D.key[tgt(m)][0])});return d}
 const ansOf=q=>{const a=String(S.ans[q]||'').trim(),g=grpOf(q);if(g)return String(S.ans[g.q[0]]||'');return D.q[q].typed?a.toUpperCase():a};
 const mineLabel=q=>{const a=ansOf(q);if(!a)return'';return grpOf(q)?a.split('').join(', '):optLabel(q,a)};
-const limWord=n=>n===1?'bitta so‘z (ONE WORD ONLY)':n===2?'ikki so‘zgacha (NO MORE THAN TWO WORDS)':n+' so‘zgacha';
+const limWord=n=>n===1?'bitta so‘z (ONE WORD)':n===2?'ikki so‘zgacha (NO MORE THAN TWO WORDS)':n===3?'uch so‘zgacha (NO MORE THAN THREE WORDS)':n+' so‘zgacha';
 function markHTML(t,ph,cls){const lo=t.toLowerCase(),R=[];
  (ph||[]).forEach((p,i)=>{if(!p)return;const k=lo.indexOf(p.toLowerCase());if(k<0)return;const e=k+p.length;if(R.some(r=>k<r[1]&&e>r[0]))return;R.push([k,e,i])});
  R.sort((a,b)=>a[0]-b[0]);let o='',x=0;
@@ -694,7 +893,7 @@ function answered(q,restore){const Q=NQ(q),F=S.fx[q],K=D.key[tgt(q)];
 function whyHTML(q){const Q=NQ(q),d=diag(q),T=TT[d.tt]||TT[Q.tt],k=optLabel(q,D.key[tgt(q)][0]),last=S.i+1>=wrongs().length;
  const pairs=Q.pairs.length?`<div class="pairs">${Q.pairs.map((p,i)=>`<div class="pair"><span class="a"><span class="tag">Savolda</span><mark class="c${i%4}">${esc(p[0])}</mark></span><span class="eq${p[3]==='x'?' ne':''}">${p[3]==='x'?'≠':'='}</span><span class="b"><span class="tag">Matnda</span><mark class="c${i%4}">${esc(p[1])}</mark></span><small>${esc(p[2])}</small></div>`).join('')}</div>`:'';
  return `<div class="sh"><i>3</i>Nega «${esc(k)}»?</div>${pairs}<p class="why">${esc(Q.why)}</p>
- <div class="trap"><div class="trap-h">${ICON.trap}<span>Sizning tuzog‘ingiz:</span><b>${esc(T.n)}</b></div>${d.line?`<p class="me">${d.line}</p>`:''}${d.trap?`<p>${esc(Q.trap)}</p>`:''}<div class="shield">${ICON.shield}<span>${esc(T.r)}</span></div></div>
+ <div class="trap"><div class="trap-h">${ICON.trap}<span>Sizning tuzog‘ingiz:</span><b>${esc(T.n)}</b></div>${d.line?`<p class="me">${d.line}</p>`:''}${d.trap?`<p>${esc(Q.trap)}</p>`:''}<div class="shield">${ICON.shield}<span>${esc(T===TT.limit&&Q.lim?`Ko‘rsatmadagi so‘z chegarasini kuzating: bu savolda — ${limWord(Q.lim)}. Oshsa, to‘g‘ri bo‘lsa ham 0 ball.`:T.r)}</span></div></div>
  <button class="cta sm" data-a="next"><b>${last?'Davom etish →':'Keyingi xato →'}</b></button>`}
 
 /* ---------- 3. synonym hunt ---------- */
@@ -759,7 +958,7 @@ function confetti(){if(RM)return;const c=$('#fxc'),x=c.getContext('2d'),dp=devic
  const t0=performance.now();
  (function f(t){const k=(t-t0)/2600;x.clearRect(0,0,W,H);
   for(const p of P){p.vy+=H*.0007;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.globalAlpha=Math.max(0,1-k);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore()}
-  if(k<1)requestAnimationFrame(f);else x.clearRect(0,0,W,H)})(t0)}
+  if(k<1&&S.st==='fin')requestAnimationFrame(f);else x.clearRect(0,0,W,H)})(t0)}
 function wrapText(x,t,w){const W=t.split(' '),L=[];let s='';for(const k of W){const n=s?s+' '+k:k;if(x.measureText(n).width>w&&s){L.push(s);s=k}else s=n}if(s)L.push(s);return L}
 async function png(){
  const sc=score(),wr=wrongs(),fx=fixedN(),pot=sc.raw+fx,self=wr.filter(q=>S.fx[q]&&S.fx[q].f).length,top=topTraps();
@@ -795,9 +994,14 @@ document.addEventListener('click',e=>{
  const tb=e.target.closest('button[data-tab]');if(tb){setTab(tb.dataset.tab);return}
  const a=e.target.closest('[data-a]');if(!a||a.disabled)return;
  const A={
-  begin:()=>{const f=S.from;S=fresh();if(f)S.from=f;S.st='exam';save();render()},
-  sample:()=>{const f=S.from;S=fresh();if(f)S.from=f;S.ans=Object.assign({},D.sample);S.tp=D.sampleT.map(m=>m*60);S.left=0;S.sample=true;go('res')},
+  // a site loader older than EDN_SAVE could not save an attempt made here: the student takes the test in the site's player
+  begin:()=>{if(SITE&&!HOOK){location.href='test.html#'+encodeURIComponent(D.id);return}
+   const re=retake();S=renew();S.free=re;S.t0=Date.now();S.dl=re?0:S.t0+D.minutes*60000;S.st='exam';save();render()},
+  sample:()=>{S=renew();S.ans=Object.assign({},D.sample);S.tp=D.sampleT.map(m=>m*60);S.sample=true;go('res')},
   finish:()=>finish(false),
+  xsub:()=>finish(true,true),
+  resend:()=>send(),
+  fs:()=>{try{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();if(p&&p.catch)p.catch(()=>{})}catch(err){}},
   analyse:()=>enterUniverse(e),
   'to-fix':()=>go('fix'),
   hint,show,
@@ -806,21 +1010,37 @@ document.addEventListener('click',e=>{
   'to-fin':()=>go('fin'),
   'to-res':()=>go('res'),
   png,allq,
-  restart:()=>modal('<h3>Qaytadan boshlaysizmi?</h3><p>Javoblaringiz va tahlil o‘chiriladi.</p>',[['Yo‘q','line',null],['Ha, qaytadan','red',()=>{const f=S.from;S=fresh();if(f)S.from=f;save();render();scrollTo(0,0)}]])};
+  restart:()=>{const again=()=>{S=renew();save();render();scrollTo(0,0)};
+   if(S.st==='exam'){const n=Object.values(S.ans).filter(v=>String(v).trim()).length;
+    modal(`<h3>Boshidan boshlaysizmi?</h3><p>Hozirgi javoblaringiz (${n} ta) o‘chadi. «Bekor qilish»ni bossangiz, ular saqlanib qoladi.</p>`,[['Bekor qilish','line',null],['Ha, boshidan','red',again]]);return}
+   modal(HOOK&&!S.sample?`<h3>Qaytadan ishlaysizmi?</h3><p>Yangi urinish boshlanadi. Oldingi natijangiz profilingizda qoladi, tahlil esa yangi natija bilan boshidan boshlanadi.${S.sv&&S.sv.st==='nostore'?' <b>Diqqat: oxirgi natija hali yuborilmagan — u yo‘qoladi.</b>':''}</p>`
+    :'<h3>Qaytadan boshlaysizmi?</h3><p>Javoblaringiz va tahlil o‘chiriladi.</p>',[['Yo‘q','line',null],['Ha, qaytadan','red',again]])}};
  const f=A[a.dataset.a];if(f){e.preventDefault();f()}});
 document.addEventListener('keydown',e=>{
  if(e.key==='Enter'&&e.target.id==='gin'){e.preventDefault();answer(e.target.value)}
  else if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('sn')){e.preventDefault();tapSent(e.target)}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
-/* opened by the IELTS site right after the student's own test (its loader sets these before this script runs):
-   EDN_ANSWERS = {"1":"TRUE","21":"AC","22":"AC",…} the student's answers (a choose-TWO set: its letters on every question of the set),
-   EDN_TP = seconds per passage (optional; without it the minutes are not shown), EDN_SITE = hide the teacher button (EDN_TEACHER keeps it).
-   The same answers again = carry on where the student stopped; new answers = a fresh analysis from the result screen.
-   begin / sample / restart keep S.from, so a reload does not replace a practice attempt made here with the site's answers. */
-if(window.EDN_ANSWERS&&typeof window.EDN_ANSWERS==='object'){const from=JSON.stringify(window.EDN_ANSWERS);
- if(S.from!==from){S=fresh();S.ans=Object.assign({},window.EDN_ANSWERS);if(Array.isArray(window.EDN_TP))S.tp=D.parts.map((p,i)=>Math.max(0,+window.EDN_TP[i]||0));S.left=0;S.from=from;S.st='res';save()}}
-if(window.EDN_SITE&&!window.EDN_TEACHER)document.documentElement.classList.add('site');
+document.addEventListener('visibilitychange',()=>{if(document.hidden){save();return}
+ if(S.st==='exam'&&$('#qq')){if(!S.free&&Date.now()>=S.dl)finish(true,true);else showTime()}});
+// the exam rules of the site's test player: leaving a running test asks first (and leaving before an unsaved result is kept);
+// no context menu outside a text box; no copying, except from the student's own typed answer
+addEventListener('beforeunload',e=>{if((S.st==='exam'&&$('#qq'))||(S.sv&&S.sv.st==='nostore')){save();e.preventDefault();e.returnValue=''}});
+document.addEventListener('contextmenu',e=>{if(!(e.target&&e.target.closest&&e.target.closest('input')))e.preventDefault()});
+['copy','cut'].forEach(ev=>document.addEventListener(ev,e=>{const a=document.activeElement;if(!(a&&a.matches&&a.matches('input')))e.preventDefault()}));
+[window,document].forEach(t=>t.addEventListener('edn-saved',onSaved));
+/* opened by the IELTS site (its loader writes this page and sets these before this script runs):
+   EDN_SITE = site mode (no teacher sample button; EDN_TEACHER keeps it; a "Bosh sahifa" link), EDN_UID = the signed-in student
+   (progress kept per student), EDN_ANSWERS = the student's newest FINISHED attempt of this test {"1":"TRUE","21":"AC","22":"AC",…}
+   (a choose-TWO set: its letters on every question of the set), EDN_TRIES = the student's saved attempts [{at,raw,band,mins}],
+   oldest first, EDN_SAVE(ans,{secs,t0,free,auto}) = saves an attempt finished here (auto: the time ran out), EDN_TP = seconds
+   per passage (optional).
+   No finished attempt: the start screen, Tahlil olami locked until the test is finished. The same answers again = carry on where
+   the student stopped; other answers = that attempt's result screen and a fresh analysis. A new attempt keeps S.from, so a
+   reload while it runs does not replace it with the saved one. */
+if(window.EDN_ANSWERS&&typeof window.EDN_ANSWERS==='object'){const from=canon(window.EDN_ANSWERS);
+ if(S.from!==from){S=fresh();S.srv=1;S.ans=Object.assign({},window.EDN_ANSWERS);if(Array.isArray(window.EDN_TP))S.tp=D.parts.map((p,i)=>Math.max(0,+window.EDN_TP[i]||0));S.from=from;S.st='res';save()}}
+if(SITE&&!window.EDN_TEACHER)document.documentElement.classList.add('site');
 render();
+if(S.sv&&S.sv.st!=='ok')send();   // not confirmed yet (closed while sending, offline): asked again with the same t0
 })();
 </script>
 </body>
