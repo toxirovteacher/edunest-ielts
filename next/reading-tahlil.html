@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>EDUNEST IELTS · Reading</title>
+<style>
+body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f6f4ef;color:#1d1b16}
+.box{max-width:520px;margin:14vh auto 0;padding:28px 22px;text-align:center}
+.box h1{font-size:22px;margin:0 0 8px}.box p{margin:0 0 20px;color:#5f5a50}
+.box a{display:inline-block;padding:12px 20px;border-radius:12px;background:#c8102e;color:#fff;text-decoration:none;font-weight:700}
+</style>
+</head>
+<body>
+<div class="box" id="box" role="status" aria-live="polite"><p>Test yuklanmoqda…</p></div>
+<script>
+/* EDUNEST IELTS · Tahlil olami: a Dec–Jan Prediction Reading test and then its analysis, in one page, for the signed-in student.
+   09.12.2026, his words: "the student need to do the test before entering to the tahlil olami ... the tahlil olami need to open only
+   after the student finishes the test". reading-tahlil.html#rp1 = Reading · December-January Prediction Test 1.
+   The page itself is IELTS materials' tahlil-template.html (the exam, its start screen, the analysis, no test content); this loader
+   (session 5) fills it with ielts-<id>-an.bin (the analysis data: passages, questions, keys, evidence; encrypted with the IELTS key like
+   the tests) and puts the save hook in front of its script: ednHook below, filled by build.py with shared/score.js, shared/outbox.js,
+   app/watermark.js and tahlil/edn.js (EDN_SAVE, EDN_TRIES, EDN_ANSWERS, EDN_UID, EDN_SITE, EDN_NAME, EDN_WMARK: see edn.js). The test is marked on its own encrypted file
+   (ielts-<id>.bin) and saved like test.html's results (api-ielts unchanged).
+   A finished attempt (the newest saved one, or one kept on this device) opens on its analysis; none: the start screen.
+   An attempt the old player (test.html) already holds on this device for this test (half-done, or finished and not yet sent) is
+   finished there first. build.py fills AN from test.html's list, and SHARED with shared/crypt.js. Everything here is local to this
+   function, so nothing of it is left in the written page except the window.EDN_* names. */
+(async()=>{
+const CLOUD_URL = "https://tuffyskazbkbezsghgtk.supabase.co/functions/v1/api-ielts";
+const ST='edunest_ielts:';
+/* ===== the IELTS test files (shared by the test player and the app, 01.12.2026; moved out of test.html unchanged) =====
+   A file is "EDN1" + salt (16) + iv (12) + AES-GCM data; the key comes from the IELTS key (ik, sent by the server after the sign-in)
+   with PBKDF2-SHA256, 150 000 rounds. fetchBin reports the download progress when the server sends the file's length. */
+async function decrypt(buf,ik){
+  if(String.fromCharCode(...buf.slice(0,4))!=='EDN1')throw new Error('bad');
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(ik),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:buf.slice(4,20),iterations:150000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+  return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(20,32)},key,buf.slice(32)));
+}
+async function fetchBin(name,onp){
+  const r=await fetch('../'+name+'.bin',{cache:'no-cache'});if(!r.ok)throw new Error('net');
+  const total=+r.headers.get('content-length')||0;if(!r.body||!total||!onp)return new Uint8Array(await r.arrayBuffer());
+  const rd=r.body.getReader();const chunks=[];let got=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;chunks.push(value);got+=value.length;onp(got/total)}
+  const out=new Uint8Array(got);let o=0;for(const c of chunks){out.set(c,o);o+=c.length}return out;
+}
+/* a whole test (questions, passages, the key) as an object */
+async function loadDoc(file,ik){return JSON.parse(new TextDecoder().decode(await decrypt(await fetchBin(file),ik)))}
+
+const AN=['rp1','rp2','rp3','rp4','rp5','rp6','rp7','rp8','rp9','rp10','rp11','rp12','rp13','rp14','rp15','rp16','rp17','rp18','rp19','rp20','rp21','rp22','rp23','rp24','rp25','rp26','r27','rp28','rp29','rp30'];
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function say(h,p,link,lt){document.getElementById('box').innerHTML=`<h1>${esc(h)}</h1><p>${esc(p)}</p>`+(link?`<a href="${esc(link)}">${esc(lt)}</a>`:'')}
+/* the save hook: its text (Function.prototype.toString) runs in the written page, called with C; this copy never runs */
+function ednHook(C){const ST=C.st;
+/* ===== IELTS scoring (shared by the test player, Xatolarim and the teacher's view, 01.12.2026; the player's rules, moved unchanged) =====
+   - a written answer is right when, ignoring case, accents, spaces and punctuation, it equals one of the key's answers
+   - "Choose TWO/THREE" sets (doc.groups: [{q:[11,12],ans:['E','C']}]): the chosen letters are kept on each question of the set;
+     every chosen letter that is in the key = 1 mark, given to the set's first questions in order
+   - the band: the official raw-score tables (Listening / Academic Reading) */
+const BANDS={listening:[[39,9],[37,8.5],[35,8],[32,7.5],[30,7],[26,6.5],[23,6],[18,5.5],[16,5],[13,4.5],[10,4],[8,3.5],[6,3],[4,2.5],[1,1],[0,0]],
+             reading:[[39,9],[37,8.5],[35,8],[33,7.5],[30,7],[27,6.5],[23,6],[19,5.5],[15,5],[13,4.5],[10,4],[8,3.5],[6,3],[4,2.5],[1,1],[0,0]]};
+/* 06.12.2026: a test with n questions (n ≠ 40) is scaled to 40 first: band(k, raw, n) = the band of round(raw × 40 / n) */
+const band=(k,raw,n)=>{const r=n&&n!==40?Math.round(raw*40/n):raw;return BANDS[k].find(([m])=>r>=m)[1]};
+/* V2 (local, 06.12.2026, IEL-03): a point or colon between two digits is kept as one mark, so "5.96" is not "596" and "1.5" is not
+   "15" (keys such as "7:45 pm" / "7.45 pm" stay equal); commas and spaces are still ignored ("62,000" = "62000") */
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/(\d)\s*[.:]\s*(?=\d)/g,'$1d').replace(/[^a-z0-9]/g,'');
+const isAnswered=(A,n)=>String((A||{})[n]||'').trim()!=='';
+function scoreAll(doc,A){
+  A=A||{};const ok={};let raw=0;const N=doc.parts[doc.parts.length-1].to;
+  for(let q=1;q<=N;q++)ok[q]=isAnswered(A,q)&&(doc.answers[q]||[]).some(a=>norm(a)===norm(A[q]));
+  (doc.groups||[]).forEach(g=>{const ch=String(A[g.q[0]]||'').split('').slice(0,g.q.length);const k=ch.filter(c=>g.ans.includes(c)).length;g.q.forEach((q,i)=>ok[q]=i<k)});
+  for(let q=1;q<=N;q++)if(ok[q])raw++;
+  return {ok,raw,parts:doc.parts.map(p=>{let c=0;for(let q=p.from;q<=p.to;q++)if(ok[q])c++;return c})};
+}
+/* ===== V2 (local, not live; 06.12.2026, IEL-01): a finished attempt is kept on this device until the server says it saved it =====
+   ob:<uid> = [{aid, test, at, raw, band, parts, mins, ans, secs, free, first, an, F, st, tries}] — one list per signed-in student, so
+   another student signing in on the same phone never sees or sends it. It is written BEFORE the running test's state is cleared and is
+   removed only when the server answers ok, or when the student's own saved results already hold it (the answer to an earlier send was
+   lost after the server saved it). The body sent is the old `ires` body (+ lv, redesign v10).
+   st: 'local' (kept here, not sent yet / no internet) · 'sending' · 'fail' (the server refused or did not answer)
+   Redesign (api-ielts v10, 10.12.2026): the server marks the answers itself and answers {ok, raw, band, parts, at}; its figure is kept
+   in OB.saved[aid] (this page's memory only). An attempt may carry lv (how many times the student left the test page: only counted). */
+const OB={
+  key:uid=>ST+'ob:'+uid,
+  /* can this browser keep anything (private mode, storage full or blocked)? */
+  can:(()=>{try{const k=ST+'ob:__t';localStorage.setItem(k,'1');localStorage.removeItem(k);return true}catch(e){return false}})(),
+  list(uid){try{const a=JSON.parse(localStorage.getItem(this.key(uid))||'[]');return Array.isArray(a)?a.filter(x=>x&&x.aid&&x.test):[]}catch(e){return []}},
+  put(uid,L){try{if(L.length)localStorage.setItem(this.key(uid),JSON.stringify(L));else localStorage.removeItem(this.key(uid));return true}catch(e){return false}},
+  add(uid,a){const L=this.list(uid).filter(x=>x.aid!==a.aid);L.push(a);return this.put(uid,L)&&this.list(uid).some(x=>x.aid===a.aid)},
+  get(uid,aid){return this.list(uid).find(x=>x.aid===aid)||null},
+  set(uid,aid,patch){const L=this.list(uid),x=L.find(y=>y.aid===aid);if(!x)return;Object.assign(x,patch);this.put(uid,L)},
+  /* an entry is dropped only once the server holds it (ok, or seen). One made by Tahlil olami's save hook (via 't') also leaves its id
+     in tdone:<uid> (the last 30), whichever page sent it (the home page sends every kept attempt): so the hook answers 'ok' to the same
+     attempt (t0) again and never sends it a second time (09.12.2026, one flow) */
+  drop(uid,aid){const L=this.list(uid),x=L.find(y=>y.aid===aid);if(x&&x.via==='t')this.done(uid,aid);this.put(uid,L.filter(y=>y.aid!==aid))},
+  dkey:uid=>ST+'tdone:'+uid,
+  dlist(uid){try{const a=JSON.parse(localStorage.getItem(this.dkey(uid))||'[]');return Array.isArray(a)?a.filter(x=>typeof x==='string'):[]}catch(e){return []}},
+  done(uid,aid){try{localStorage.setItem(this.dkey(uid),JSON.stringify(this.dlist(uid).filter(x=>x!==aid).concat(aid).slice(-30)))}catch(e){}},
+  newId:(uid,test)=>uid+'-'+test+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7),
+  /* the server already has it: only for an attempt sent before (tries > 0), and only a saved result of the same test and minutes,
+     saved after the attempt was frozen (2 minutes' slack for the phone's clock), with the same answers when the saved result carries
+     any (the non-empty ones, trimmed: the server marks them itself, so its raw can differ from this device's), else with the same raw
+     score (today's rule). match gives that saved result (the newest when several match: most likely this attempt's own row), or null */
+  ansKey:x=>JSON.stringify(Object.keys(x&&typeof x==='object'?x:{}).map(k=>[k,String(x[k]==null?'':x[k]).trim()]).filter(p=>p[1]!=='').sort((p,q)=>p[0]<q[0]?-1:p[0]>q[0]?1:0)),
+  match(a,res){if(!(+a.tries>0))return null;const k=OB.ansKey(a.ans);
+    return (res||[]).filter(r=>r&&r.test===a.test&&+r.mins===+a.mins&&+r.at>=+a.at-120000&&(OB.ansKey(r.ans)!=='[]'?OB.ansKey(r.ans)===k:+r.raw===+a.raw))
+      .reduce((x,r)=>!x||+r.at>+x.at?r:x,null)},
+  seen(a,res){return !!OB.match(a,res)},
+  saved:{},
+  busy:{},
+  /* send one attempt ONCE. No quick automatic retries: when an answer is lost after the server saved, every retry would be one more
+     saved result (the server has no attempt id). A later send first checks the student's saved results (seen). Returns 'ok' | 'fail' |
+     'auth' | 'busy' (already being sent) */
+  async send(uid,t,a,url){
+    if(this.busy[a.aid])return 'busy';this.busy[a.aid]=1;
+    try{const tries=(+a.tries||0)+1;a.tries=tries;this.set(uid,a.aid,{st:'sending',tries});
+      const body={action:'ires',id:uid,t,test:a.test,raw:a.raw,band:a.band,parts:a.parts,mins:a.mins,ans:a.ans};
+      if(a.lv!=null)body.lv=a.lv;
+      try{const j=await fetch(url,{method:'POST',body:JSON.stringify(body)}).then(r=>r.json());
+        if(j&&j.ok){if(j.raw!=null)this.saved[a.aid]={raw:+j.raw,band:+j.band,parts:j.parts,at:+j.at};this.drop(uid,a.aid);return 'ok'}
+        if(j&&j.ok===false&&/auth|token|sign/i.test(String(j.error||''))){this.set(uid,a.aid,{st:'fail'});return 'auth'}}catch(e){}
+      this.set(uid,a.aid,{st:'fail'});return 'fail'}
+    finally{delete this.busy[a.aid]}}
+};
+/* ---- The student's bands (redesign "Break the Ice", 10.12.2026, plan Task 13) ----
+   Built into js/app.js (Asosiy) and js/test.js (the result's crystal) by build.py, so both pages count the same way.
+   scoresAt(results, at?, ai?) → {L?, R?, S?}: the newest band of each skill at or before `at` (no `at`: the newest of all): a result's test id
+     l… → L, r… → R, the AI Speaking entries (aiBands) → S. A band that is not a number from 0 to 9 is skipped, so nothing shows NaN.
+   overall(sc) → the overall band only when all four skills have one (IELTS needs four), the mean rounded as IELTS does (a fraction under .25
+     down, under .75 to .5, else up); otherwise null. Writing has no page on IELTS yet, so today there is never an overall band.
+   aiEntries(checks) → [{band, at, tag}]: IELTS AI's Speaking results (iaih's checks, newest first) worked out exactly as their page
+     speaking.js shows its history ("Natijalar": groupHist + combine, their answer 10.12.2026): a check of one part = one entry, its own band,
+     tag '1' | '2' | '3'; the rows of one full mock (the same mock id) = one entry at its newest row's place and time, counted only once all
+     three parts are there, tag 'full', its band from the criteria: each criterion the rounded mean over the parts, the band the IELTS-rounded
+     mean of the four (never the mean of the parts' bands); a row without a result is ignored. A band may be null (the entry is still listed).
+   AI_SPIRE: the Speaking band is shown only while this is on. IELTS AI agreed 10.12.2026 (HANDOFF.md, Task 4): the newest entry of any kind,
+     the same number their Speaking page shows.
+   aiBands(url, id, t) → Promise<[{band, at, tag}]>: [] with no request while AI_SPIRE is off; else the read-only GET iaih (the call
+     speaking.html makes) and the entries whose band is a number from 0 to 9; [] on a refusal, no network or a slow server (15 s). */
+let AI_SPIRE=true;
+const ieltsRound=v=>{const f=Math.floor(v),d=v-f;return d<.25?f:d<.75?f+.5:f+1};
+const bandOk=b=>{if(b==null||b==='')return null;b=+b;return b>=0&&b<=9?b:null};
+function scoresAt(results,at,ai){
+  const lim=at==null?Infinity:+at,o={},t={};
+  const put=(k,b,w)=>{b=bandOk(b);w=+w||0;if(b==null||w>lim)return;if(t[k]==null||w>t[k]){t[k]=w;o[k]=b}};
+  (results||[]).forEach(r=>{if(!r)return;const c=String(r.test||'')[0];if(c==='l'||c==='r')put(c==='l'?'L':'R',r.band,r.at)});
+  (ai||[]).forEach(e=>{if(e)put('S',e.band,e.at)});
+  return o}
+function overall(sc){if(!sc)return null;const v=['L','R','W','S'].map(k=>sc[k]);
+  return v.every(x=>typeof x==='number'&&isFinite(x))?ieltsRound(v.reduce((a,b)=>a+b,0)/4):null}
+const AI_CRIT=['fluency','vocabulary','grammar','pronunciation'];
+function aiEntries(checks){
+  const out=[],mocks={};
+  (checks||[]).forEach(c=>{if(!c||!c.r)return;
+    if(c.mock){const m=mocks[c.mock]=mocks[c.mock]||{at:c.at,rows:[]};m.rows.push(c);if(m.rows.length===1)out.push({mock:c.mock})}
+    else out.push(c)});
+  return out.map(c=>{
+    if(!c.mock)return {band:c.r.band==null?null:+c.r.band,at:+c.at||0,tag:String(c.r.part||String(c.type||'').replace(/^s/,''))};
+    const m=mocks[c.mock],rs=m.rows.map(x=>x.r);
+    if(rs.length<3)return null;
+    const sc=AI_CRIT.map(k=>Math.round(rs.reduce((a,r)=>a+((r.scores||{})[k]||0),0)/rs.length));
+    return {band:ieltsRound(sc.reduce((a,b)=>a+b,0)/4),at:+m.at||0,tag:'full'}}).filter(Boolean)}
+async function aiBands(url,id,t){
+  if(!AI_SPIRE||!url||!id||!t)return [];
+  const c=new AbortController(),tm=setTimeout(()=>c.abort(),15000);
+  try{const r=await fetch(url+'?'+new URLSearchParams({action:'iaih',id,t}),{signal:c.signal}),j=await r.json();
+    return j&&j.ok&&Array.isArray(j.checks)?aiEntries(j.checks).filter(e=>bandOk(e.band)!=null):[]}
+  catch(e){return []}
+  finally{clearTimeout(tm)}}
+/* ===== The watermark (redesign, plan Task 18, 10.12.2026; spec 8.2). The signed-in student's own name (and Telegram @username when
+   the sign-in gives it), faint, diagonal and repeated, as the background picture of a part of the page: behind the words, never covering
+   one, never text (it cannot be selected or copied). Where: the Reading passage in test.html (the exam, the review, a redo; never on
+   Listening, never on the public demo), IELTS materials' passages through window.EDN_WMARK (the Tahlil save hook), and the guide's
+   signed-in part if it is hidden (Task 14). Never on a public page. One text in three places: js/app.js, js/test.js and the save hook
+   (build.py puts it there), so it holds no script tag and no HTML comment opener.
+   wmarkSVG(text, dark) → the tile: the text XML-escaped, turned −30°, fill rgba(14,20,27,.07) on light pages, rgba(244,248,251,.06) on
+   dark ones; five copies (the middle and the four corners), so the repeated tiles join into unbroken rows.
+   wmark(el, name, tgu) → sets the tile as el's background (a data URI, encodeURIComponent; it scrolls with el's text), light or dark
+   from body.dark, and marks el with data-wm; an empty name and @username takes it away. ===== */
+/* only what XML allows (no control characters, no half of an emoji) and at most 60 characters, cut between characters; no look-behind
+   in the patterns (older iPhones, Safari before 16.4, would refuse the whole script) */
+function wmarkTxt(s){
+  return Array.from(String(s==null?'':s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F￾￿]/g,'').replace(/\s+/g,' ').trim())
+    .filter(c=>!(c.length===1&&c.charCodeAt(0)>=0xD800&&c.charCodeAt(0)<=0xDFFF)).slice(0,60).join('')}
+function wmarkSVG(text,dark){
+  const t=wmarkTxt(text),e=t.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'})[c]);
+  /* the tile fits the turned text with room around it (about 9.5 px a character at 16 px; wide letters and emoji use the margin) */
+  const L=Math.max(120,Array.from(t).length*9.5),W=Math.round(L*.87+120),H=Math.round(L*.5+110);
+  const at=[[W/2,H/2],[0,0],[W,0],[0,H],[W,H]].map(([x,y])=>'<text transform="translate('+x+' '+y+') rotate(-30)">'+e+'</text>').join('');
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'"><g fill="'+(dark?'rgba(244,248,251,.06)':'rgba(14,20,27,.07)')
+    +'" font-family="Inter, system-ui, sans-serif" font-size="16" font-weight="600" text-anchor="middle" dominant-baseline="middle">'+at+'</g></svg>'}
+function wmark(el,name,tgu){
+  if(!el||!el.style)return;
+  const n=wmarkTxt(name),g=wmarkTxt(tgu).replace(/^@+/,''),t=n+(n&&g?' · ':'')+(g?'@'+g:'');
+  if(!t){el.style.backgroundImage='';delete el.dataset.wm;return}
+  const dark=!!(document.body&&document.body.classList.contains('dark'));
+  try{el.style.backgroundImage='url("data:image/svg+xml,'+encodeURIComponent(wmarkSVG(t,dark))+'")';el.style.backgroundRepeat='repeat';el.style.backgroundAttachment='local';el.dataset.wm='1'}catch(x){}}
+/* ---- Lite mode (redesign "Break the Ice", 10.12.2026, plan Task 3) ----
+   Every 3D effect has a calm, still version. Lite is on by itself when the device can't or shouldn't run 3D, and the student can turn it on
+   or off in the footer (remembered). liteWhy decides from the facts, in this order (the first that applies wins):
+     no WebGL2 → 'webgl2'; reduced motion → 'motion' (both always Lite); ?lite=1 → 'url'; ?lite=0 → full; footer switch on → 'pref';
+     footer switch off → full; Data Saver → 'data'; ≤ 2 GB memory → 'mem'; ≤ 2 cores → 'cores'; otherwise full ('').
+   At load: LITE = {on, why, probe} and <html data-lite="<why>|off">; probe = full and nobody chose full, so the 3D may still drop to Lite
+   when its first 2 s run under 30 frames per second (fpsProbe) or its WebGL context is lost: liteSwitch('fps' | 'lost') then switches the
+   page in place and fires the window event 'lite'. */
+function liteWhy(e){
+  if(!e.webgl2)return 'webgl2';
+  if(e.reduce)return 'motion';
+  if(e.q==='1')return 'url';
+  if(e.q==='0')return '';
+  if(e.pref==='1')return 'pref';
+  if(e.pref==='0')return '';
+  if(e.saveData)return 'data';
+  if(e.mem!=null&&e.mem<=2)return 'mem';
+  if(e.cores!=null&&e.cores<=2)return 'cores';
+  return '';
+}
+function liteEnv(){
+  let webgl2=false;
+  try{const c=document.createElement('canvas').getContext('webgl2');webgl2=!!c;
+    if(c){const x=c.getExtension('WEBGL_lose_context');if(x)x.loseContext()}}catch(e){}   // only asked, then given back at once
+  let pref=null;try{pref=localStorage.getItem(ST+'lite')}catch(e){}
+  const n=navigator,cn=n.connection||{};
+  return {webgl2,reduce:!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches),q:new URLSearchParams(location.search).get('lite'),
+    pref:pref==='1'||pref==='0'?pref:null,saveData:!!cn.saveData,mem:typeof n.deviceMemory==='number'?n.deviceMemory:null,
+    cores:typeof n.hardwareConcurrency==='number'&&n.hardwareConcurrency>0?n.hardwareConcurrency:null};
+}
+let LITE={on:false,why:'',probe:false};
+function liteSwitch(why){
+  if(LITE.on)return;
+  LITE={on:true,why:why,probe:false};document.documentElement.setAttribute('data-lite',why);
+  window.dispatchEvent(new Event('lite'));
+}
+function litePref(v){
+  try{if(v==null)localStorage.removeItem(ST+'lite');else localStorage.setItem(ST+'lite',v)}catch(e){}
+  location.reload();
+}
+/* average frames per second over ms of VISIBLE time (a hidden tab draws no frames: a pause longer than half a second starts the count again) */
+function fpsProbe(ms){
+  ms=ms||2000;
+  return new Promise(res=>{let n=0,t0=0,last=0;
+    const tick=t=>{if(!t0||t-last>500){t0=t;n=0}else n++;last=t;
+      if(n&&t-t0>=ms)return res(n*1000/(t-t0));requestAnimationFrame(tick)};
+    requestAnimationFrame(tick)});
+}
+if(typeof document!=='undefined'){
+  const e=liteEnv(),why=liteWhy(e);
+  LITE={on:!!why,why:why,probe:!why&&e.q!=='0'&&e.pref!=='0'};
+  document.documentElement.setAttribute('data-lite',why||'off');
+}
+function fetchRetry(url,o){
+  const gaps=[500,1500,3000],on=o&&o.onBytes;
+  return (async()=>{
+    let err=null;
+    for(let i=0;i<=gaps.length;i++){
+      if(i)await new Promise(r=>setTimeout(r,gaps[i-1]));
+      try{
+        const r=await fetch(url);
+        if(!r.ok){err=new Error(url+': '+r.status);if(r.status<500&&r.status!==408&&r.status!==429)break;continue}
+        if(!on||!r.body||!r.body.getReader)return r;
+        const size=+r.headers.get('content-length')||0,rd=r.body.getReader(),parts=[];let n=0;
+        on(0,size);
+        for(;;){const x=await rd.read();if(x.done)break;parts.push(x.value);n+=x.value.length;on(n,size)}
+        return new Response(new Blob(parts),{status:r.status,statusText:r.statusText,headers:r.headers});
+      }catch(e){err=e}
+    }
+    throw err;
+  })();
+}
+/* ---- The band crystal (redesign "Break the Ice", 10.12.2026, plan Task 17) ----
+   One source for both views. crystalModel(sc, seed, o) works out the crystal from the student's bands (sc = {L, R, W, S}: a band from 0
+   to 9 each; anything else, or none, = that skill has no band yet) and a seed (seedOf(uid, at): the student's id and the result's time,
+   never shown): four spires L, R, W, S in that order, taller for a higher band (h = 0.3 + 0.7 × band / 9), a skill with no band a short
+   frozen stub (h 0.18); their widths, leans and turns and 5–9 chips of ice come from rng(seed), so the same inputs always give the same
+   crystal. o.hot = the skill just tested (it glows red); o.gold = the band9 easter egg. crystalSVG draws the model (Lite, the landing's
+   sample, the share card without 3D); fx/crystal.js builds it in 3D from the same model (crystalModel is a global of the page's script:
+   js/app.js and js/test.js both have this file). The SVG's colours are the page's (var(--red), var(--frost)…) with the same colours as
+   fallbacks, so it looks the same drawn as a picture (the share card), where the page's variables do not reach.
+   CRYSTAL_URL, CRYSTAL_DEPS (build.py): js/crystal.js?v=… and the Three.js files it imports; crystalMod() fetches them whole (fetchRetry,
+   where the page has it: a file cut halfway is fetched again) and imports js/crystal.js, once (again after a failure). */
+const CRYSTAL_URL=new URL('js/crystal.js?v=97e9540ce7',document.baseURI).href,CRYSTAL_DEPS=['vendor/three-0.187.0/three.module.js?v=104f561458','vendor/three-0.187.0/three.core.js'];   // build.py: js/crystal.js?v=… and the Three.js files it imports
+let CRY_MOD=null;
+function crystalMod(){
+  if(!CRY_MOD){
+    const get=typeof fetchRetry==='function'?u=>fetchRetry(u,{onBytes(){}}):()=>Promise.resolve();
+    CRY_MOD=Promise.all([CRYSTAL_URL].concat(CRYSTAL_DEPS.map(u=>new URL(u,document.baseURI).href)).map(get)).then(()=>import(CRYSTAL_URL));
+    CRY_MOD.catch(()=>{CRY_MOD=null});
+  }
+  return CRY_MOD;
+}
+/* FNV-1a, 32 bit (over the text's UTF-16 code units), and mulberry32 */
+function fnv1a(s){s=String(s);let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)}return h>>>0}
+function seedOf(uid,at){return fnv1a(uid+'|'+at)}
+function rng(seed){let s=seed>>>0;return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const CRY_K=['L','R','W','S'],CRY_NAME={L:'Listening',R:'Reading',W:'Writing',S:'Speaking'};
+const CRY_LEAN={L:-.1,R:.1,W:-.32,S:.3};   // each spire's lean (radians; + = its tip to the right): the cluster fans out
+/* a band: a number (or a number as text) from 0 to 9; else null */
+function cryBand(v){if(typeof v==='string'&&v.trim()!=='')v=+v;return typeof v==='number'&&isFinite(v)&&v>=0&&v<=9?v:null}
+function crystalModel(sc,seed,o){
+  sc=sc||{};o=o||{};const r=rng(seed);
+  const spires=CRY_K.map(k=>{const b=cryBand(sc[k]),stub=b===null;
+    return {k,band:b,h:stub?.18:.3+.7*b/9,r:.82+r()*.3,lean:CRY_LEAN[k]+(r()-.5)*.12,turn:r()*Math.PI/3,stub,hot:!stub&&o.hot===k}});
+  const n=5+Math.floor(r()*5),chips=[];
+  for(let i=0;i<n;i++)chips.push({x:r()*2-1,y:r(),s:.5+r()*.5,a:r()*360});
+  return {spires,chips,gold:!!o.gold};
+}
+/* the SVG: viewBox 240 × 300, the spires standing on a floe of ice at y = 262; each spire a hexagonal prism seen from the side (its shaded
+   face .f1, its lit face .f2, the ridge between them, a pointed tip); stubs first, the glowing spire last (in front); each .cs group can
+   grow (CSS scaleY from its foot: the landing, the result screen) */
+function crystalSVG(sc,seed,o){
+  const m=crystalModel(sc,seed,o),G=m.gold,f=n=>(+n).toFixed(1),B=262,HM=214,X={L:106,R:136,W:76,S:166};
+  const col=s=>G?['#B98A2E','#E8B54A',s.stub?.45:1,s.stub?.6:1]   // [shaded face, lit face, their opacities]
+    :s.hot?['var(--red,#E3101F)','var(--red-light,#FF4D57)',1,1]
+    :s.stub?['var(--frost,#D6E2EC)','var(--frost,#D6E2EC)',.16,.32]
+    :['var(--frost,#D6E2EC)','var(--snow,#F4F8FB)',.58,.94];
+  const rank=s=>s.stub?0:s.hot?2:1;
+  const sp=m.spires.slice().sort((a,b)=>rank(a)-rank(b)).map(s=>{
+    const x=X[s.k],H=s.h*HM,hw=13*s.r,tl=Math.min(H*.34,hw*2.1),ys=B-H+tl,t=s.turn/(Math.PI/3),rx=x+hw*(t*1.2-.6),ax=x+(rx-x)*.45,ay=B-H,c=col(s);
+    const L=f(x-hw),Rr=f(x+hw),RX=f(rx),YS=f(ys),A=f(ax)+','+f(ay);
+    const out=`${L},${B} ${L},${YS} ${A} ${Rr},${YS} ${Rr},${B}`;
+    return `<g transform="rotate(${f(s.lean*180/Math.PI)} ${x} ${B})"><g class="cs${s.stub?' stub':''}${s.hot?' hot':''}" data-k="${s.k}">`+
+      (s.hot&&!G?`<polygon points="${out}" fill="none" stroke="var(--red,#E3101F)" stroke-width="8" stroke-opacity=".26" stroke-linejoin="round"/>`:'')+
+      `<polygon class="f1" points="${L},${B} ${L},${YS} ${A} ${RX},${YS} ${RX},${B}" style="fill:${c[0]}" fill-opacity="${c[2]}"/>`+
+      `<polygon class="f2" points="${RX},${B} ${RX},${YS} ${A} ${Rr},${YS} ${Rr},${B}" style="fill:${c[1]}" fill-opacity="${c[3]}"/>`+
+      `<polyline points="${RX},${B} ${RX},${YS} ${A}" fill="none" stroke="#fff" stroke-opacity="${s.stub?.22:.5}" stroke-width="1"/></g></g>`;
+  }).join('');
+  const ch=m.chips.map(c=>{const cx=120+c.x*92,cy=266+(c.y-.5)*22,z=3+c.s*6,a=c.a*Math.PI/180,co=Math.cos(a),si=Math.sin(a);
+    const P=[[0,-z],[z*.55,0],[0,z],[-z*.55,0]].map(([u,v])=>f(cx+u*co-v*si)+','+f(cy+u*si+v*co)).join(' ');
+    return `<polygon class="cc" points="${P}" style="fill:${G?'#E8B54A':'var(--snow,#F4F8FB)'}" fill-opacity="${G?.85:.62}"/>`}).join('');
+  const have=m.spires.filter(s=>!s.stub);
+  const label='Band kristali: '+(have.length?have.map(s=>CRY_NAME[s.k]+' '+f(s.band)).join(', '):'hali natija yo‘q');
+  return `<svg viewBox="0 0 240 300" role="img" aria-label="${label}" xmlns="http://www.w3.org/2000/svg" class="cry${G?' gold':''}">`+
+    `<polygon class="cb" points="30,266 62,251 178,251 210,266 178,281 62,281" style="fill:${G?'#E8B54A':'var(--frost,#D6E2EC)'}" fill-opacity="${G?.18:.1}" stroke="${G?'#E8B54A':'#D6E2EC'}" stroke-opacity=".28"/>`+
+    sp+ch+'</svg>';
+}
+/* ===== Tahlil olami's save hook (09.12.2026, one flow: the test first, then its analysis). reading-tahlil.html writes it into IELTS
+   materials' page (tahlil-template.html) before the page's own script, inside ednHook(C), after shared/score.js and shared/outbox.js:
+   nothing here is global except the window.EDN_* names below. build.py checks that this text holds no script or comment tag.
+   (Redesign Task 18: app/watermark.js comes before this file too, for EDN_WMARK. Task 19: shared/bands.js, app/lite.js, fetchRetry
+   and app/crystal-svg.js too, for EDN_CRYSTAL.)
+   C = {uid, test, url, st, title, name, tgu, doc, res, all}: doc = the test's parts, key and groups (from its own encrypted file) for
+   marking; res = the student's saved results of this test (imy), with their answers; all = every saved result's {test, band, at} (imy);
+   name, tgu = the signed-in student's name and Telegram @username (imy's user; tgu may be '').
+   - window.EDN_NAME = the student's name and @username for a watermark ("Aziza Testova · @aziza_k", or the name alone), and
+     window.EDN_WMARK(el) puts them, faint and repeated, behind el's text (app/watermark.js: a background picture, never text): the
+     page's passages carry the student's own name (spec 8.2). Both are set before the page's own script runs.
+   - window.EDN_SAVE(ans, {secs, t0, free, auto, lv}) → Promise {st, raw, band, at?}. ans = the answers in test.html's format ({"1":"TRUE",
+     "21":"AC","22":"AC", …}); t0 = when this attempt began (Date.now(), ms): the same t0 is the same attempt, so a second call (the
+     page's "Qayta yuborish", a reload) sends the copy kept the first time, never a second one; secs = the time spent (cut at the test's
+     minutes unless free); free = an untimed 2nd or later try; auto = the time ran out; lv = how many times the student left the page.
+     The attempt is marked here (shared/score.js), kept on this device in the outbox exactly like test.html's (+ via:'t', t0, lv) and
+     sent with the same `ires` body (+ lv). Redesign (api-ielts v10, 10.12.2026): the server marks it again itself and saves its own
+     figure; once saved ('ok') EDN_SAVE gives that figure {raw, band, at: the saved row's time} (the page's own mark until then).
+     st: 'ok' the server saved it · 'local' kept here, it goes out when there is internet · 'fail' the server did not answer (kept here)
+     · 'auth' the sign-in has expired (kept here) · 'nostore' this browser keeps nothing (private mode): only this open page holds it
+     · 'bad' no answers object (nothing kept or sent).
+   - window.EDN_TRIES = [{at, raw, band, mins}] the saved and the unsent attempts of this test, oldest first ([] = the first try).
+   - window.EDN_ANSWERS = the newest finished attempt's answers (unset when there is none: the start screen).
+   - window.EDN_UID (for the per-student progress key), window.EDN_SITE = 1.
+   - window event 'edn-saved' {detail: {st: 'ok', t0, raw, band, at?}} (the server's figure): an attempt kept here went out later (when the page opened, or when
+     the internet came back).
+   - window.EDN_CRYSTAL(el, {band, at?}) (redesign Task 19, IELTS materials' yes 10.12: above the Tahlil olami unlock card, never delaying
+     or covering it) = the band crystal in el, as on test.html's result screen: Reading hot, the student's newest band in each skill as
+     of `at` (EDN_SAVE's answer gives it; none: now): C.all, this result ({band, at}) and IELTS AI's Speaking entries (aiBands, asked
+     once, waited for at most 1.5 s). Seed seedOf(uid, at). The SVG grows (reduced motion: fades in); without Lite the 3D crystal then
+     takes its place (js/crystal.js and Three.js fetched only then); Lite: the SVG stays. el gets the class edn-cry and keeps its own
+     size (the crystal fills it, 240 × 300 is its shape); a second call replaces the first. Nothing is sent. ===== */
+const DOC=C.doc,NQ=DOC.parts[DOC.parts.length-1].to,HELD={},INF={};
+const mine=()=>OB.list(C.uid).filter(a=>a.test===C.test);
+const filled=x=>!!x&&typeof x==='object'&&Object.keys(x).some(k=>String(x[k]==null?'':x[k]).trim()!=='');
+const one=r=>({test:C.test,at:+r.at||0,raw:+r.raw||0,band:+r.band||0,mins:+r.mins||0,ans:r.ans&&typeof r.ans==='object'?r.ans:{}});
+/* v10: the figure to show for an attempt: the server's (OB.saved: its answer to the send, or the saved result found by OB.match),
+   else this page's own mark (today's server answers {ok:true} only) */
+const fig=a=>{const s=OB.saved[a.aid];if(!s||s.raw==null)return {raw:+a.raw,band:+a.band};const f={raw:+s.raw,band:+s.band};if(+s.at>0)f.at=+s.at;return f};
+function paint(){
+  const L=C.res.concat(mine(),Object.values(HELD)).map(one).sort((x,y)=>x.at-y.at);
+  window.EDN_TRIES=L.map(x=>({at:x.at,raw:x.raw,band:x.band,mins:x.mins}));
+  const f=L.filter(x=>filled(x.ans)).pop();if(f)window.EDN_ANSWERS=Object.assign({},f.ans);
+}
+/* the sign-in this page was opened with (signed out, or another student signed in since: nothing is sent from here) */
+const sess=()=>{try{const s=JSON.parse(localStorage.getItem(C.st+'session')||'null');return s&&s.uid===C.uid&&s.t?s:null}catch(e){return null}};
+/* the attempts the server has saved, by id: the same t0 again is answered 'ok' and never sent a second time, also after a reload
+   and also when another page sent it (the home page sends every kept attempt; OB.drop then lists its id in tdone:<uid>, the last 30 on
+   this device, read here at each call). DONE = the ones saved while this page is open (for a browser that keeps nothing). By id, not
+   by time: a phone's clock can be minutes off the server's. An attempt whose answer was lost after the server saved it stays in the
+   outbox with tries > 0: before it goes out again, the student's saved results are checked (OB.seen), as in test.html. */
+const DONE=new Set(),isDone=aid=>DONE.has(aid)||OB.dlist(C.uid).includes(aid);
+function done(aid){DONE.add(aid);OB.done(C.uid,aid)}
+function sent(a,res){delete HELD[a.aid];done(a.aid);
+  if(Array.isArray(res))C.res=res.filter(r=>r&&r.test===C.test).map(one);
+  else{const f=Object.assign({},a,fig(a));if(!C.res.some(r=>+r.at===+f.at&&+r.raw===+f.raw))C.res.push(one(f))}
+  paint()}
+/* one send of a kept attempt: the steps of test.html's sendNow (sent before: first the student's saved results, so a lost answer is
+   never a second copy); a send already on its way is shared, never doubled */
+function out(a){
+  if(INF[a.aid])return INF[a.aid];
+  const p=(async()=>{
+    const ns=!OB.get(C.uid,a.aid),S=sess();
+    if(navigator.onLine===false||!S)return ns?'nostore':'local';
+    if(+a.tries>0){const j=await fetch(C.url+'?'+new URLSearchParams({action:'imy',id:S.uid,t:S.t})).then(x=>x.json()).catch(()=>null);
+      const m=j&&j.ok?OB.match(a,j.results):null;
+      if(m){OB.saved[a.aid]={raw:+m.raw,band:+m.band,parts:m.parts,at:+m.at};OB.drop(C.uid,a.aid);sent(a,j.results);return 'ok'}
+      if(!j||!j.ok)return j&&j.error==='auth'?'auth':ns?'nostore':'fail'}
+    const r=await OB.send(C.uid,S.t,a,C.url);
+    if(r==='ok'){sent(a);return 'ok'}
+    return r==='auth'?'auth':ns?'nostore':r==='busy'?'local':'fail'})();
+  INF[a.aid]=p;p.then(()=>{delete INF[a.aid]},()=>{delete INF[a.aid]});return p}
+window.EDN_SAVE=async function(ans,o){
+  o=o||{};if(!ans||typeof ans!=='object')return {st:'bad',raw:0,band:0};
+  const t0=Math.round(+o.t0)||0,aid=C.uid+'-'+C.test+'-t'+(t0>0?t0.toString(36):Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7));
+  let a=OB.get(C.uid,aid)||HELD[aid]||null;
+  if(!a){
+    const A={};Object.keys(ans).forEach(k=>{const n=Number(k),v=ans[k]==null?'':String(ans[k]);if(String(n)===k&&n>=1&&n<=NQ&&v.trim()!=='')A[k]=v});
+    const sc=scoreAll(DOC,A),b=band('reading',sc.raw,NQ);
+    if(isDone(aid))return Object.assign({st:'ok'},fig({aid,raw:sc.raw,band:b}));   /* this attempt is already saved */
+    const free=!!o.free,secs=Math.min(free?30*86400:(+DOC.minutes||60)*60,Math.max(0,Math.round(+o.secs||0)));
+    /* km (api-ielts): the first attempt, 20+ of questions 1–40 answered (test.html counts the same way) */
+    let an=0;for(let q=1;q<=40;q++)if(A[q]!=null&&String(A[q]).trim()!=='')an++;
+    a={aid,test:C.test,at:Date.now(),raw:sc.raw,band:b,parts:sc.parts,mins:Math.round(secs/60),ans:A,ok:Object.keys(sc.ok).filter(n=>sc.ok[n]).map(Number),
+       title:C.title,pt:DOC.parts.map(p=>[p.title,p.from,p.to]),secs,free,first:!C.res.length&&!mine().length,an,auto:!!o.auto,F:[],st:'local',tries:0,via:'t',t0};
+    if(o.lv!=null)a.lv=Math.max(0,Math.floor(+o.lv||0));   /* v10: the times the student left the page (the server keeps it) */
+    if(!OB.add(C.uid,a))HELD[aid]=a;
+    paint()}
+  const st=await out(a);return st==='ok'?Object.assign({st},fig(a)):{st,raw:+a.raw,band:+a.band}};
+/* start: the attempts the server already has are dropped, the rest go out once (when the page opens and when the internet comes back;
+   no quick retries: test.html's rule) */
+mine().filter(a=>a.via==='t'&&OB.seen(a,C.res)).forEach(a=>{OB.drop(C.uid,a.aid);done(a.aid)});
+window.EDN_SITE=1;window.EDN_UID=C.uid;
+const NM=String(C.name||'').trim(),TG=String(C.tgu||'').trim().replace(/^@+/,'');
+window.EDN_NAME=NM+(NM&&TG?' · ':'')+(TG?'@'+TG:'');window.EDN_WMARK=el=>wmark(el,NM,TG);
+paint();
+/* EDN_CRYSTAL (see the top). The styles are the result screen's (test.html), under .edn-cry, added to the page at the first call */
+const CRY_E='cubic-bezier(.16,1,.3,1)',CRY_CSS='.edn-cry{position:relative}.edn-cry svg.cry{display:block;width:100%;height:100%;transition:opacity .6s '+CRY_E+'}'
+  +'.edn-cry canvas.cry-gl{position:absolute;inset:0;display:block;width:100%;height:100%;opacity:0;transition:opacity .6s '+CRY_E+'}.edn-cry canvas.cry-gl.on{opacity:1}'
+  +'.edn-cry.gl-on svg.cry{opacity:0;visibility:hidden;transition:opacity .6s '+CRY_E+',visibility 0s linear .6s}'
+  +'.edn-cry .cs{transform-box:fill-box;transform-origin:50% 100%}.edn-cry .grow .cs{animation:ednCryUp 1.4s '+CRY_E+' both}.edn-cry .grow .cs.stub{animation-duration:.8s}'
+  +'.edn-cry .grow .cc{animation:ednCryIn .6s '+CRY_E+' 1s both}.edn-cry .fade{animation:ednCryIn .6s '+CRY_E+' both}'
+  +'@keyframes ednCryUp{from{transform:scaleY(.02);opacity:0}to{transform:none;opacity:1}}@keyframes ednCryIn{from{opacity:0}to{opacity:1}}';
+let CRY_AI=null,CRY_H=null,CRY_N=0;
+const cryStop=()=>{const h=CRY_H;CRY_H=null;if(h)try{h.stop()}catch(e){}};
+window.EDN_CRYSTAL=function(el,o){
+  if(!el||typeof el.appendChild!=='function')return;o=o||{};
+  const n=++CRY_N,at=+o.at>0?+o.at:Date.now(),b=o.band==null||o.band===''?NaN:+o.band,S=sess();
+  cryStop();
+  if(!document.getElementById('ednCryCss')){const s=document.createElement('style');s.id='ednCryCss';s.textContent=CRY_CSS;document.head.appendChild(s)}
+  el.classList.add('edn-cry');el.classList.remove('gl-on');el.textContent='';
+  if(!CRY_AI)CRY_AI=S?aiBands(C.url,S.uid,S.t):Promise.resolve([]);
+  if(!LITE.on)crystalMod().catch(()=>{});
+  let ai=[];
+  Promise.race([CRY_AI.then(x=>{ai=x||[]}),new Promise(r=>setTimeout(r,1500))]).then(()=>{
+    if(n!==CRY_N)return;
+    const sc=scoresAt((C.all||[]).concat(isFinite(b)?[{test:C.test,band:b,at}]:[]),at,ai),seed=seedOf(C.uid,at);
+    el.innerHTML=crystalSVG(sc,seed,{hot:'R'});
+    const s=el.querySelector('svg.cry'),calm=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if(s)s.classList.add(calm?'fade':'grow');
+    setTimeout(()=>{if(n!==CRY_N||LITE.on)return;
+      crystalMod().then(m=>{if(n!==CRY_N||LITE.on||!el.isConnected||CRY_H)return;
+        let h;try{h=m.mountCrystal(el,sc,seed,{hot:'R'})}catch(e){liteSwitch('lost');return}
+        CRY_H=h;el.classList.add('gl-on');const c=el.querySelector('canvas.cry-gl');
+        if(c){c.setAttribute('role','img');c.setAttribute('aria-label',s&&s.getAttribute('aria-label')||'Band kristali');
+          c.addEventListener('webglcontextlost',()=>liteSwitch('lost'));requestAnimationFrame(()=>requestAnimationFrame(()=>c.classList.add('on')))}
+        if(LITE.probe)fpsProbe(2000).then(x=>{if(x<30)liteSwitch('fps')});
+      }).catch(()=>{})},calm?650:1650);   /* no files: the SVG stays */
+  });
+};
+addEventListener('lite',()=>{cryStop();document.querySelectorAll('.edn-cry.gl-on').forEach(e=>e.classList.remove('gl-on'))});
+function flush(){mine().filter(a=>a.via==='t').concat(Object.values(HELD)).forEach(a=>{if(INF[a.aid])return;
+  out(a).then(st=>{if(st==='ok')dispatchEvent(new CustomEvent('edn-saved',{detail:Object.assign({st:'ok',t0:a.t0},fig(a))}))})})}
+setTimeout(flush,1500);addEventListener('online',flush);
+
+}
+const id=location.hash.replace('#','').split('/')[0];
+if(!AN.includes(id)){say('Test topilmadi','Havola noto‘g‘ri. Bosh sahifadan testni tanlang.','./#/me','Bosh sahifa');return}
+let S=null;try{S=JSON.parse(localStorage.getItem(ST+'session')||'null')}catch(e){}
+if(!S){say('Avval kiring','Testni ishlash uchun Telegram orqali kiring — 10 soniya.','./#/login','Telegram orqali kirish');return}
+try{sessionStorage.removeItem(ST+'want')}catch(e){}   /* the skill chosen before sign-in has done its job (as in test.html) */
+/* the old player's attempt of this test on this device: test.html's loadState (a half-done test) or an unsent one in the outbox */
+const get=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(ST+k)||'null');return v==null?d:v}catch(e){return d}};
+const run=get('run:'+S.uid+':'+id,null),ob=get('ob:'+S.uid,[]);
+if((run&&run.A&&run.end&&(run.end>Date.now()||Object.keys(run.A).some(k=>String(run.A[k]).trim())))||(Array.isArray(ob)&&ob.some(a=>a&&a.aid&&a.test===id&&a.via!=='t'))){location.replace('test.html#'+id);return}
+const me=await fetch(CLOUD_URL+'?'+new URLSearchParams({action:'imy',id:S.uid,t:S.t})).then(r=>r.json()).catch(()=>null);
+if(!me){say('Internet yo‘q','Ulanishni tekshirib, sahifani yangilang.','javascript:location.reload()','Qayta urinish');return}
+if(!me.ok||!me.ik){say('Qayta kiring','Kirish muddati tugagan. Telegram orqali qayta kiring.','./#/login','Telegram orqali kirish');return}
+let tpl,js,T;
+try{
+  const [t,b,x]=await Promise.all([fetch('../tahlil-template.html',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('net');return r.text()}),fetchBin('ielts-'+id+'-an'),fetchBin('ielts-'+id)]);
+  const [jb,jx]=await Promise.all([decrypt(b,me.ik),decrypt(x,me.ik)]);
+  tpl=t;js=new TextDecoder().decode(jb);T=JSON.parse(new TextDecoder().decode(jx));
+  if(JSON.parse(js).id!==id||tpl.indexOf('/*DATA*/')<0||/<\/script/i.test(js)||!Array.isArray(T.parts)||!T.parts.length||!T.answers)throw new Error('bad');
+}catch(e){say('Yuklanmadi','Testni ochib bo‘lmadi. Sahifani yangilang.','javascript:location.reload()','Qayta urinish');return}
+/* every test in AN is named "December-January Prediction Test <its number>" in TESTS (build.py checks) */
+const title='December-January Prediction Test '+id.replace(/\D/g,'');
+/* name, tgu: the signed-in student, for the watermark (redesign Task 18, spec 8.2: EDN_NAME, EDN_WMARK) */
+const C={uid:S.uid,test:id,url:CLOUD_URL,st:ST,title,name:String((me.user&&me.user.name)||S.name||''),tgu:String((me.user&&me.user.tgu)||S.tgu||''),
+  doc:{minutes:+T.minutes||60,parts:T.parts.map(p=>({title:String(p.title||''),from:+p.from,to:+p.to})),answers:T.answers,groups:T.groups||[]},
+  res:(me.results||[]).filter(r=>r&&r.test===id).map(r=>({test:id,at:+r.at||0,raw:+r.raw||0,band:+r.band||0,mins:+r.mins||0,ans:r.ans&&typeof r.ans==='object'?r.ans:{}})),
+  /* redesign Task 19: every saved result's test, band and time, for EDN_CRYSTAL's newest band in each skill */
+  all:(me.results||[]).filter(r=>r&&r.test).map(r=>({test:String(r.test),band:r.band==null?null:+r.band,at:+r.at||0}))};
+/* "<" is escaped, so a typed answer can never close the script */
+const pre='<script>('+ednHook.toString()+')('+JSON.stringify(C).replace(/</g,'\\u003c')+');<\/script>';
+/* function replacements: the data holds "$" signs, which a string replacement would read as patterns ("$&", "$'") */
+const page=tpl.replace('/*TITLE*/',()=>'EDUNEST IELTS · Reading · '+title).replace('/*DATA*/',()=>js).replace('<head>',()=>'<head>'+pre);
+document.open();document.write(page);document.close();
+})();
+</script>
+</body>
+</html>

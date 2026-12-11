@@ -1,0 +1,348 @@
+@charset "UTF-8";
+/* ---- "Break the Ice" design tokens (redesign, 10.12.2026, plan Task 3): the one place for the redesign's colours, type and motion ----
+   Fonts: Unbounded (headlines, big numbers) and Inter (everything else), self-hosted variable WOFF2 from the npm packages
+   @fontsource-variable/unbounded and @fontsource-variable/inter 5.3.1 (OFL-1.1; latin + latin-ext only; vendor.json pins them).
+   The font addresses are written for css/*.css (one folder down from the site root), so ../fonts/ is the site's fonts/ folder.
+   Today's CSS stack (plat.css, ielts.css, the template) also sets --ink and --slate on :root, later in the file: on the pages that still
+   use it, its values win until that page's restyle (next/theme.css restates them, loaded last). --red is the same red in both. */
+@font-face{font-family:'Unbounded';font-style:normal;font-display:swap;font-weight:200 900;
+  src:url(../fonts/unbounded-latin-ext-wght-normal.woff2) format('woff2-variations'),url(../fonts/unbounded-latin-ext-wght-normal.woff2) format('woff2');
+  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Unbounded';font-style:normal;font-display:swap;font-weight:200 900;
+  src:url(../fonts/unbounded-latin-wght-normal.woff2) format('woff2-variations'),url(../fonts/unbounded-latin-wght-normal.woff2) format('woff2');
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Inter';font-style:normal;font-display:swap;font-weight:100 900;
+  src:url(../fonts/inter-latin-ext-wght-normal.woff2) format('woff2-variations'),url(../fonts/inter-latin-ext-wght-normal.woff2) format('woff2');
+  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Inter';font-style:normal;font-display:swap;font-weight:100 900;
+  src:url(../fonts/inter-latin-wght-normal.woff2) format('woff2-variations'),url(../fonts/inter-latin-wght-normal.woff2) format('woff2');
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+:root{
+  /* colours: red only for actions, scores, progress and focus rings (never a full red background, never a wrong answer: wrong = amber);
+     on --night, small red text uses --red-light */
+  --night:#0A0E14;--deep:#18202B;--slate:#5B6B7F;--frost:#D6E2EC;--snow:#F4F8FB;--ink:#0E141B;
+  --red:#E3101F;--red-light:#FF4D57;--correct:#2FBF71;--wrong:#F59E0B;
+  /* type */
+  --font-display:'Unbounded','Onest',system-ui,sans-serif;--font-text:'Inter',system-ui,sans-serif;
+  --fs-hero:clamp(56px,11vw,168px);--fw-hero:800;--lh-hero:.9;
+  --fs-h1:clamp(40px,6vw,96px);--fw-h1:700;
+  --fs-h2:clamp(28px,3.5vw,48px);--fw-h2:600;
+  --fs-body:17px;--lh-body:1.6;--fw-body:400;
+  --fs-label:13px;--fw-label:500;--ls-label:.02em;
+  --fs-passage:17px;--lh-passage:1.7;--mw-passage:70ch;
+  /* motion: CSS animates only transform and opacity; under reduced motion every animation is a fade of at most --fast */
+  --ease-out:cubic-bezier(0.16,1,0.3,1);--ease-in-out:cubic-bezier(0.65,0,0.35,1);
+  --fast:150ms;--normal:300ms;--slow:700ms;--hero:1200ms;
+}
+
+/* redesign Task 18 (10.12.2026): the calm player. The site's tokens (next/tokens.css, above: --ink --slate --red --snow --frost --night
+   --deep --correct --wrong, Unbounded and Inter, self-hosted) and the player's own names mapped onto them. Light: a --snow page, white
+   panes, --ink text. Right answers green (--correct), wrong ones amber (--wrong), never red: fills and borders take the tokens as they
+   are, text takes them deepened toward --ink (--okt, --badt; next/theme.css does the same). Red stays for actions, the score, progress
+   and focus. Calm: nothing moves (no transition, no animation but the loading spinner), no sound but Listening audio, no 3D. */
+:root{--mist:var(--snow);--line:var(--frost);--paper:#fff;--ok:var(--correct);--bad:var(--wrong);--okt:color-mix(in srgb,var(--correct) 60%,var(--ink));
+  --badt:color-mix(in srgb,var(--wrong) 60%,var(--ink));--okbg:rgba(47,191,113,.12);--badbg:rgba(245,158,11,.13);--field:color-mix(in srgb,var(--slate) 55%,#fff);--hl:#FFE58A;--fs:17px}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:var(--font-text);color:var(--ink);background:var(--mist);font-size:var(--fs);-webkit-text-size-adjust:100%}
+body.dark{--ink:var(--snow);--paper:var(--deep);--mist:var(--night);--line:rgba(214,226,236,.13);--slate:rgba(214,226,236,.68);--okt:var(--correct);--badt:var(--wrong);--okbg:rgba(47,191,113,.16);--badbg:rgba(245,158,11,.16);--field:rgba(214,226,236,.34);--hl:#6B5A10}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.hide{display:none!important}
+
+/* ----- screens ----- */
+.screen{min-height:100%;display:grid;place-items:center;padding:24px 16px}
+.card{width:100%;max-width:620px;background:var(--paper);border-radius:22px;padding:28px 24px;box-shadow:0 1px 0 rgba(20,27,45,.05)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;color:var(--red);text-decoration:none}
+.brand img{width:40px;height:40px;object-fit:contain}
+.brand small{display:block;color:var(--slate);font-family:var(--font-text);font-weight:600;font-size:13px}
+.card h1{margin:18px 0 6px;font-size:30px;line-height:1.1;letter-spacing:-.02em}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}
+.facts div{background:var(--mist);border-radius:14px;padding:12px}
+.facts b{display:block;font-size:22px}.facts small{color:var(--slate);font-weight:600;font-size:13px}
+.rules{margin:0 0 18px;padding-left:20px;line-height:1.6;color:var(--slate);font-size:15px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 22px;border:0;border-radius:14px;background:var(--red);color:#fff;font-weight:600;font-size:16px;cursor:pointer;text-decoration:none}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.line{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.btn.ink{background:var(--ink);color:var(--paper)}
+.btn.wide{width:100%}
+.prog{height:8px;border-radius:8px;background:var(--mist);overflow:hidden;margin:6px 0 14px}.prog i{display:block;height:100%;width:0;background:var(--red)}
+.muted{color:var(--slate)}
+.spin{width:36px;height:36px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--red);animation:sp 1s linear infinite;margin:0 auto 12px}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* ----- exam shell ----- */
+#exam{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--paper)}
+/* 05.12.2026: anything a browser or an extension puts into the exam screen (his Edge: an empty box above the bottom bar) stays out
+   of the layout, so the passage and the questions always reach the bottom bar */
+#exam>:not(.top):not(#rbar):not(#ban):not(.ptitle):not(.mtabs):not(.body):not(.nav){position:absolute!important;pointer-events:none}
+.top{display:flex;align-items:center;gap:12px;height:58px;padding:0 14px;border-bottom:1px solid var(--line);background:var(--paper)}
+.top .brand img{width:30px;height:30px}.top .brand span{font-size:15px}
+.who{font-size:13.5px;color:var(--slate);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:22vw}
+.timer{margin:0 auto;display:flex;align-items:center;gap:8px;height:38px;padding:0 14px;border-radius:10px;background:var(--mist);font-weight:600;font-variant-numeric:tabular-nums;font-size:17px}
+.x2-tm{margin:6px 0 0;text-align:center;font-size:14px;color:var(--slate)}
+.timer.warn{background:rgba(227,16,31,.1);color:var(--red)}body.dark .timer.warn{background:rgba(255,77,87,.14);color:var(--red-light)}
+.tools{display:flex;gap:6px;align-items:center}
+.ib{width:40px;height:40px;border-radius:10px;border:1.5px solid var(--line);background:var(--paper);display:grid;place-items:center;cursor:pointer}
+.ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.vol{display:flex;align-items:center;gap:6px}.vol input{width:90px;accent-color:var(--red)}
+.banner{background:var(--ink);color:var(--paper);padding:9px 16px;font-size:14px;font-weight:600;text-align:center}
+.banner.red{background:var(--red);color:#fff}
+.ptitle{padding:12px 18px;border-bottom:1px solid var(--line);background:var(--mist)}
+.ptitle b{font-size:17px}.ptitle span{color:var(--slate);font-size:14px;margin-left:8px}
+.body{flex:1;min-height:0;display:flex}
+.pane{flex:1;min-width:0;overflow:auto;padding:22px 26px 60px;line-height:1.7}
+.pane.passage{background:var(--paper)}
+.pane.qs{background:var(--paper)}
+.split .pane.passage{flex:0 0 var(--left,50%)}
+.divider{flex:0 0 10px;cursor:col-resize;background:var(--mist);display:grid;place-items:center;touch-action:none}
+.divider::after{content:"";width:3px;height:44px;border-radius:3px;background:var(--line)}
+.mtabs{display:none}
+
+/* passage + question typography */
+.passage h3{font-size:1.35em;margin:.3em 0 .4em;line-height:1.25}
+.passage p{margin:.2em 0 1em;text-align:left}
+.passage strong:first-child{font-weight:600}
+.qs table{width:100%;border-collapse:collapse;margin:12px 0;font-size:.95em}
+.qs th,.qs td{border:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:middle}
+.qs th{background:var(--mist);font-weight:600}
+.qs td input[type=radio]{display:block;margin:0 auto}
+[data-k=group]{margin:0 0 26px}
+[data-k=gtitle]{font-weight:600;font-size:1.05em;margin-bottom:6px}
+[data-k=q]{padding:12px 0;border-bottom:1px dashed var(--line)}
+[data-k=qtext]{font-weight:600;margin-bottom:8px}
+[data-k=opts]{display:grid;gap:6px}
+[data-k=opts] label{display:flex;align-items:flex-start;gap:10px;padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;cursor:pointer;line-height:1.45}
+[data-k=opts] label:has(input:checked){border-color:var(--ink);background:var(--mist)}
+input[type=radio]{width:19px;height:19px;accent-color:var(--red);flex:none;margin-top:2px}
+[data-k=row]{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:7px 0}
+input.gap{min-width:120px;width:11em;max-width:100%;height:36px;padding:0 10px;border:1.5px solid var(--field);border-radius:8px;background:var(--paper);font-size:.95em;font-weight:600;vertical-align:middle;margin:2px 3px}
+input.gap:focus{border-color:var(--ink);outline:none;box-shadow:0 0 0 3px rgba(227,16,31,.16)}
+input.gap::placeholder,input.gap.ph{color:var(--slate);font-weight:600}
+select[data-k=pick]{height:38px;border:1.5px solid var(--field);border-radius:8px;padding:0 10px;background:var(--paper);font-weight:600;margin-left:8px}
+[data-k=match]{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:10px}
+[data-k=match]>div>div{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0}
+[data-k=mtitle]{font-weight:600;margin-bottom:6px}
+ul[data-k=list]{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+ul[data-k=list] li{padding:8px 12px;border-radius:10px;background:var(--mist);font-size:.95em}
+input[type=checkbox]{width:19px;height:19px;accent-color:var(--red);flex:none;margin-top:2px}
+[data-k=flow]{border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:var(--paper)}
+[data-k=arrow]{text-align:center;font-weight:600;color:var(--slate);line-height:1.6}
+[data-k=match1]{display:grid;gap:4px;margin:12px 0 4px}
+.qs img,.passage img{display:block;max-width:100%;height:auto;margin:12px 0;border-radius:10px;border:1px solid var(--line);background:#fff}
+.qs img{width:auto;max-height:min(60vh,540px)}
+small.tip{color:var(--slate);font-weight:600;font-size:max(13px,.85em)}
+b.qb{display:inline-grid;place-items:center;min-width:28px;height:24px;padding:0 6px;margin-right:6px;border-radius:7px;background:var(--ink);color:var(--paper);font-size:max(13px,.8em);font-weight:600;vertical-align:middle}
+.qnum{display:inline-grid;place-items:center;min-width:26px;height:24px;padding:0 6px;border-radius:7px;background:var(--ink);color:var(--paper);font-size:13px;font-weight:600;margin-right:4px}
+.cur{background:rgba(91,107,127,.09);border-radius:8px}
+
+/* ----- bottom navigator ----- */
+.nav{display:flex;align-items:center;gap:10px;padding:8px 10px;border-top:1px solid var(--line);background:var(--paper)}
+.parts{flex:1;display:flex;gap:8px;overflow-x:auto;scrollbar-width:thin}
+.part{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:12px;flex:none}
+.part>button{border:0;background:transparent;font-weight:600;font-size:14px;padding:6px 6px;cursor:pointer;white-space:nowrap}
+.part .cnt{font-size:13px;color:var(--slate);font-weight:600}
+.part.on{background:var(--mist)}
+.nums{display:none;gap:4px}
+.part.on .nums{display:flex}.part.on .cnt{display:none}
+.num{width:30px;height:30px;border-radius:8px;border:1.5px solid var(--line);background:var(--paper);font-size:13px;font-weight:600;cursor:pointer;padding:0}
+.num.ans{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.num.now{box-shadow:0 0 0 2px var(--red)}
+.num.right{background:var(--ok);border-color:var(--ok);color:var(--night)}.num.wrong{background:var(--bad);border-color:var(--bad);color:var(--night)}
+.arrows{display:flex;gap:6px}
+.submit{height:42px;padding:0 16px;border:0;border-radius:10px;background:var(--red);color:#fff;font-weight:600;cursor:pointer;white-space:nowrap}
+
+/* ----- review marks ----- */
+.ok-in{border-color:var(--ok)!important;background:var(--okbg)!important}
+.bad-in{border-color:var(--bad)!important;background:var(--badbg)!important}
+.key{display:inline-block;margin:0 4px;padding:2px 8px;border-radius:7px;background:var(--ok);color:var(--night);font-size:max(13px,.8em);font-weight:600;vertical-align:middle}
+label.key-opt{border-color:var(--ok)!important;background:var(--okbg)!important}
+label.bad-opt{border-color:var(--bad)!important;background:var(--badbg)!important}
+td.key-cell{background:var(--okbg)}td.bad-cell{background:var(--badbg)}
+
+/* ----- modal ----- */
+.modal{position:fixed;inset:0;z-index:80;background:rgba(10,13,20,.55);display:grid;place-items:center;padding:16px}
+.modal .card{max-width:440px;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain}   /* V2 09.12: a tall card scrolls (360-wide phones) */
+.modal h2{margin:0 0 6px;font-size:22px}
+.row2{display:flex;gap:10px;margin-top:18px}.row2 .btn{flex:1}
+.modal .card.cert{max-width:680px}
+.certimg{display:block;width:100%;height:auto;margin-top:14px;border-radius:10px;border:1px solid var(--line)}
+.confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:90}
+#toast{position:fixed;left:50%;bottom:84px;transform:translate(-50%,20px);z-index:95;max-width:calc(100% - 32px);padding:11px 16px;border-radius:12px;background:var(--ink);color:var(--paper);font-weight:600;font-size:14.5px;opacity:0;pointer-events:none}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+.btn.certb{margin-top:10px}
+
+/* ----- results ----- */
+.res{max-width:760px}
+.band{display:flex;align-items:center;gap:20px;margin:18px 0}
+.band .b{width:116px;height:116px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;text-align:center;flex:none}
+.band .b b{font-size:40px;line-height:1}.band .b small{display:block;font-size:12px;opacity:.75;font-weight:600}
+.band p{margin:0;line-height:1.5}
+.pscores{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.pscores div{background:var(--mist);border-radius:14px;padding:12px}.pscores b{font-size:20px;display:block}.pscores small{color:var(--slate);font-weight:600}
+.saved{font-size:13.5px;color:var(--slate);margin-top:12px}.saved.bad{color:var(--badt);font-weight:600}
+.reviewbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:8px 14px;background:var(--okbg);border-bottom:1px solid var(--line);font-size:14px;font-weight:600}
+.reviewbar .rvn{flex-basis:100%;order:9;font-size:13px;color:var(--slate)}
+.reviewbar audio{height:36px;flex:1;max-width:520px}
+.reviewbar .btn{min-height:38px;padding:0 14px;font-size:14px}
+
+/* ----- options popover ----- */
+.opts{position:fixed;top:64px;right:12px;z-index:70;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px;width:250px;box-shadow:0 16px 40px rgba(0,0,0,.18)}
+.opts h4{margin:0 0 8px;font-size:13px;color:var(--slate)}
+.seg{display:flex;gap:6px;margin-bottom:12px}.seg button{flex:1;height:38px;border-radius:10px;border:1.5px solid var(--line);background:var(--paper);font-weight:600;cursor:pointer}
+.seg button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+
+/* ----- 02.12.2026 (IELTS 2.0, from the Multi-Level mock of 30.11.2026): the yellow highlighter (hl.js) instead of the browser's own
+   selection, ⚑ flags, the "Savollar" grid, the new result screen, review of a saved attempt and "redo only the mistakes" ----- */
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text}
+body.dark mark.uh{color:var(--night)}
+.num{position:relative}
+.num.fl{border:2px solid var(--wrong)}
+.num.fl::after{content:"⚑";position:absolute;top:-8px;right:-6px;padding:0 1px;border-radius:4px;background:var(--paper);color:var(--badt);font-size:11px;line-height:1.1}
+.tb{flex:none;display:inline-flex;align-items:center;gap:6px;height:42px;padding:0 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
+.tb .fi{font-size:17px;line-height:1}
+.tb.on{background:var(--wrong);border-color:var(--wrong);color:var(--night)}
+.tb b{font-weight:600;font-size:13px;color:var(--slate)}.tb.on b{color:var(--night)}.tb[hidden]{display:none}
+.ov{position:fixed;inset:0;z-index:85;background:rgba(10,13,20,.55);display:grid;place-items:center;padding:16px}
+.ov .md{width:100%;max-width:560px;max-height:86vh;overflow:auto;background:var(--paper);color:var(--ink);border-radius:20px;padding:18px 18px 20px}
+.qm-h{display:flex;align-items:center;justify-content:space-between;gap:10px}.qm-h h3{margin:0;font-size:19px}
+.qm-x{width:42px;height:42px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);font-size:17px;cursor:pointer}
+.qm-s{margin:4px 0 10px;font-weight:600}
+.qm-l{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 12px;font-size:13px;color:var(--slate);font-weight:600}
+.qm-l span{display:inline-flex;align-items:center;gap:6px}.qm-l .qc{width:20px;height:20px;border-radius:6px;padding:0;pointer-events:none}.qm-l .qc.fl::after{font-size:9px;top:-1px;right:1px}
+.qm-p{margin:0 0 14px}.qm-p>b{display:flex;align-items:baseline;gap:8px;margin:0 0 7px;font-size:15px}.qm-p>b em{margin-left:auto;font-style:normal;font-size:13px;color:var(--slate)}
+.qm-p.on>b{color:var(--red)}
+.qm-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px}
+.qc{position:relative;display:inline-grid;place-items:center;height:44px;border-radius:11px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);font-weight:600;font-size:14.5px;cursor:pointer;font-variant-numeric:tabular-nums}
+.qc.an{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.qc.fl{box-shadow:inset 0 0 0 2.5px var(--wrong)}.qc.fl::after{content:"⚑";position:absolute;top:1px;right:4px;font-size:11px;color:var(--badt)}
+.qc.now{outline:2.5px solid var(--red);outline-offset:2px}
+.qc.ok{background:var(--okbg);border-color:var(--ok);color:var(--okt)}.qc.bad{background:var(--badbg);border-color:var(--bad);color:var(--badt)}
+.qm-tip{margin:4px 0 0;font-size:13px;color:var(--slate)}
+@media(max-width:600px){.ov.qm{place-items:end center;padding:0}.ov.qm .md{max-width:none;border-radius:22px 22px 0 0;max-height:88vh;padding-bottom:calc(20px + env(safe-area-inset-bottom))}}
+.xflash{outline:3px solid var(--red);outline-offset:3px;border-radius:6px}   /* redesign Task 18: the question opened from the grid, marked for 1.9 s, without motion */
+.x2-hero{display:flex;align-items:center;gap:18px;margin:16px 0 12px;padding:16px;border-radius:20px;background:#141B2D;color:#fff}
+.x2-ring{flex:none;width:118px;height:118px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#FFD34D calc(var(--p)*1%),rgba(255,255,255,.16) 0)}
+.x2-ring>div{width:96px;height:96px;border-radius:50%;background:#141B2D;display:grid;place-items:center;align-content:center;text-align:center;line-height:1}
+.x2-ring b{display:block;font-size:34px}.x2-ring small{display:block;font-size:11.5px;opacity:.8;margin-top:4px;font-weight:600}
+.x2-lv{min-width:0}.x2-lv>b{display:block;font-size:22px}.x2-lv>small{display:block;opacity:.8;font-weight:600}
+.x2-lv .pv{display:inline-block;margin-top:8px;font-size:13px;font-weight:600;padding:3px 9px;border-radius:8px;background:rgba(255,255,255,.12)}.x2-lv .pv.up{color:#7CE3A9}.x2-lv .pv.dn{color:#FFB4B4}
+.x2-nx{margin:0 0 6px;font-weight:600;font-size:15px}
+.x2-msg{margin:0 0 14px;color:var(--slate);line-height:1.5;font-size:15px}
+.x2-box{border:1.5px solid var(--line);border-radius:18px;padding:14px 14px 10px;margin:0 0 12px}
+.x2-box h3{margin:0 0 6px;font-size:16px}
+.x2-pr{display:grid;grid-template-columns:minmax(0,1fr) 92px 58px;align-items:center;gap:10px;width:100%;padding:9px 4px;border:0;border-bottom:1px solid var(--mist);background:none;color:var(--ink);text-align:left;font:inherit;cursor:pointer;border-radius:10px}
+.x2-pr:last-of-type{border-bottom:0}
+@media(hover:hover){.x2-pr:hover{background:var(--mist)}}
+.x2-pr b{display:block;font-size:14.5px}.x2-pr small{display:block;color:var(--slate);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.x2-pb{height:9px;border-radius:999px;background:var(--mist);overflow:hidden}.x2-pb i{display:block;height:100%;border-radius:999px}
+.x2-pr em{font-style:normal;font-weight:600;text-align:right;font-size:14px}.x2-pr em small{text-align:right}
+.x2-km{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--mist);font-size:14.5px;font-weight:600;line-height:1.45}.x2-km b{color:var(--red)}
+.res .row2+.btn,.res>.btn+.btn{margin-top:10px}
+@media(max-width:520px){.x2-hero{gap:12px;padding:14px}.x2-ring{width:100px;height:100px}.x2-ring>div{width:82px;height:82px}.x2-ring b{font-size:29px}.x2-ring small{font-size:10.5px;margin-top:3px}.x2-pr{grid-template-columns:minmax(0,1fr) 70px 52px}}
+@media(max-width:420px){.tb span:not(.fi){display:none}.tb{padding:0 10px}}
+
+@media(max-width:860px){
+  .top{gap:8px;padding:0 8px}.who,.top .brand span{display:none}.vol input{width:64px}
+  .split{flex-direction:column}.split .pane.passage{flex:1}.divider{display:none}
+  .mtabs{display:flex;border-bottom:1px solid var(--line)}
+  .mtabs button{flex:1;height:44px;border:0;background:var(--paper);font-weight:600;border-bottom:3px solid transparent;cursor:pointer}
+  .mtabs button.on{border-bottom-color:var(--red)}
+  .split.show-q .pane.passage,.split:not(.show-q) .pane.qs{display:none}
+  .pane{padding:16px 14px 70px}
+  .nav{flex-wrap:wrap}.parts{order:2;flex-basis:100%}
+  .facts{grid-template-columns:1fr 1fr 1fr}.pscores{grid-template-columns:repeat(2,1fr)}
+  [data-k=match]{grid-template-columns:1fr}
+}
+@media print{body{display:none}}
+/* ===== HL · text highlighter (v2 27.11.2026 evening, like the computer IELTS test): yellow highlights, the blue selection, the small menu ===== */
+mark.uh{background:#FFEB3B;color:inherit;border-radius:2px;padding:.06em 0;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+mark.uh.sel{background:#B4D5FE}
+.script mark.uh{background:#FFEB3B;margin:0;padding:.06em 0;border-radius:2px;box-shadow:none}
+.script mark.uh.sel{background:#B4D5FE}
+[data-hu]{overflow-anchor:none}   /* the browser's scroll anchoring must not pick a text that is being re-drawn (the page drifted) */
+@media(hover:hover) and (pointer:fine){[data-hu]{cursor:text}mark.uh[data-g]{cursor:pointer}}
+body.uh-on,body.uh-on *{cursor:text!important}
+.uhm{position:fixed;z-index:55;min-width:150px;display:flex;flex-direction:column;padding:5px;border-radius:12px;background:#fff;border:1px solid #D5DBE6;box-shadow:0 12px 30px rgba(20,27,45,.24)}
+.uhm.hid{visibility:hidden}
+.uhm button{display:flex;align-items:center;gap:10px;height:42px;padding:0 14px;border:0;border-radius:8px;background:transparent;color:#141B2D;font:inherit;font-size:15px;font-weight:700;text-align:left;white-space:nowrap;cursor:pointer}
+.uhm button:hover,.uhm button:focus-visible{background:#EEF2F8;outline:none}
+.uhm .uhsw{flex:none;width:16px;height:16px;border-radius:4px;background:#FFEB3B;box-shadow:inset 0 0 0 1px rgba(20,27,45,.2)}
+
+/* ===== V2 (local, not live; 06.12.2026) ===== */
+/* receipt: what happened to the result (IEL-01) — words, not colour alone */
+.rcpt{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:12px 0;padding:11px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--paper);font-size:14.5px;font-weight:600;line-height:1.4}
+.rcpt i{font-style:normal;flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--mist);font-size:14px}
+.rcpt span{flex:1;min-width:180px}.rcpt small{display:block;font-weight:600;color:var(--slate);font-size:13px}
+.rcpt.ok{border-color:var(--ok);background:var(--okbg)}.rcpt.ok i{background:var(--ok);color:var(--night)}
+.rcpt.fail,.rcpt.nostore{border-color:var(--bad);background:var(--badbg)}.rcpt.fail i,.rcpt.nostore i{background:var(--bad);color:var(--night)}
+.rcpt .btn{min-height:40px;padding:0 16px;font-size:14px}
+/* result layers (I2-03): summary, sections, what to repair */
+.v2-lab{display:inline-block;margin:0 0 4px;padding:3px 10px;border-radius:999px;background:var(--mist);color:var(--ink);font-size:13px;font-weight:600;letter-spacing:.01em}
+.v2-lab.px{background:#FFF1D6;color:#7A4A00}body.dark .v2-lab.px{background:#3A2A08;color:#FFD38A}
+.v2-raw{display:block;font-size:40px;line-height:1;font-weight:600}.v2-raw small{font-size:18px;opacity:.75}
+.v2-est{margin:2px 0 0;font-size:13px;color:var(--slate);line-height:1.45}
+.v2-hero{margin:14px 0 10px;padding:16px;border-radius:20px;background:#141B2D;color:#fff;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.v2-hero .v2-est{color:#C9D1E0}.v2-hero .v2-lab{background:rgba(255,255,255,.14);color:#fff}.v2-hero .v2-lab.px{background:#FFD38A;color:#3A2A08}
+.v2-bd{flex:none;min-width:96px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.1);text-align:center}.v2-bd b{display:block;font-size:30px;line-height:1}.v2-bd small{display:block;font-size:11.5px;font-weight:600;opacity:.85;margin-top:4px}
+.v2-main{flex:1;min-width:180px}
+.v2-fix{border:1.5px solid var(--line);border-radius:18px;padding:14px;margin:0 0 12px;background:var(--paper)}
+.v2-fix h3{margin:0 0 4px;font-size:16px}.v2-fix p{margin:0 0 10px;color:var(--slate);font-size:14.5px;line-height:1.5}
+.v2-fix .tag{display:inline-block;font-size:12px;font-weight:600;color:var(--slate);margin-bottom:6px}
+.v2-pmeta{display:block;color:var(--slate);font-size:13px}
+/* evidence review (I2-03 / IEL-05) */
+mark.ev{background:#C9F0DA;color:#0B3B22;border-radius:3px;padding:0 2px;box-shadow:0 0 0 2px #7ED3A4}body.dark mark.ev{background:#1F5A3B;color:#E8FFF1;box-shadow:0 0 0 2px #2F8A5B}
+.evbox{margin:8px 0 4px;padding:11px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--mist);font-size:14px;line-height:1.5;color:var(--ink)}
+.evbox b{display:block;font-size:13px;letter-spacing:.02em;color:var(--slate);margin-top:6px}.evbox b:first-child{margin-top:0}
+.evbox q{font-style:italic}.evbox .draft{display:inline-block;margin-top:8px;font-size:13px;font-weight:600;color:var(--slate)}
+.evbox .btn{margin-top:10px;min-height:40px;font-size:14px}
+/* the sound check and the audio rules (IEL-02) */
+.schk{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 14px;padding:12px 14px;border-radius:14px;background:var(--mist);font-size:14.5px}
+.schk .btn{min-height:42px;font-size:14.5px}.schk span{flex:1;min-width:180px;color:var(--slate);font-weight:600}
+.aerr{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--badbg);color:var(--badt);font-weight:600;font-size:14.5px}
+.banner button{margin-left:8px;min-height:34px;padding:0 12px;border-radius:9px;border:0;background:#fff;color:var(--night);font-weight:600;cursor:pointer}
+.v2-main .pv{display:inline-block;margin-top:8px;font-size:13px;font-weight:600;padding:3px 9px;border-radius:8px;background:rgba(255,255,255,.12)}.v2-main .pv.up{color:#7CE3A9}.v2-main .pv.dn{color:#FFB4B4}
+.v2-main>small{display:block;opacity:.85;font-weight:600;margin-top:4px}
+/* the demo's next step: choose a skill */
+.v2-pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 0}
+.v2-pick a{display:block;padding:14px;border-radius:14px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);text-decoration:none;font-weight:600}
+.v2-pick a small{display:block;font-weight:600;color:var(--slate);font-size:13px;margin-top:3px}
+.v2-pick a:focus-visible,.rcpt .btn:focus-visible,.evbox .btn:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media(max-width:420px){.v2-pick{grid-template-columns:1fr}.v2-raw{font-size:34px}}
+/* ===== redesign Task 18 (10.12.2026): the calm player's type. Inter for the text, never heavier than 600 (every 700 and 800 above
+   became 600); Unbounded, the display face, for headlines and big numbers: the only text heavier than 600. ===== */
+b,strong,th,h3,h4,h5,h6{font-weight:600}
+h1,h2,.brand,.facts b,.band .b b,.x2-ring b,.v2-raw,.v2-bd b,.pscores b,.x2-lv>b{font-family:var(--font-display);font-weight:700;letter-spacing:-.01em}
+.top .brand span{font-size:14px}
+.uhm button{font-weight:600}
+/* ===== redesign Task 19 (10.12.2026): the result reveal. body.rnight = the result screen: dark (--night) with the colours of Dark
+   (body.dark). The band crystal (#rCry) at its top: a frost outline holds its place while the save goes out (at most 1.5 s), then the
+   SVG crystal grows from its feet (1.6 s; reduced motion: a 0.6 s fade) and, without Lite, the 3D crystal takes its place (.gl-on: the SVG
+   fades out as the canvas fades in). The Listening review's transcript (#trp) sits under the review bar and scrolls by itself; the
+   current question's place in it is outlined in red (focus). ===== */
+body.rnight{--ink:var(--snow);--paper:var(--deep);--mist:var(--night);--line:rgba(214,226,236,.13);--slate:rgba(214,226,236,.68);--okt:var(--correct);--badt:var(--wrong);--okbg:rgba(47,191,113,.16);--badbg:rgba(245,158,11,.16);--field:rgba(214,226,236,.34);--hl:#6B5A10}
+body.rnight .v2-lab.px{background:#3A2A08;color:#FFD38A}
+body.rnight .v2-hero{background:var(--night);box-shadow:inset 0 0 0 1px var(--line)}
+.rcry{margin:12px auto 4px;width:min(240px,64vw);text-align:center}
+.rcry-v{position:relative;width:100%;aspect-ratio:240/300;border-radius:18px}
+.rcry.frost .rcry-v{box-shadow:inset 0 0 0 1.5px rgba(214,226,236,.4)}
+.rcry-v svg.cry{display:block;width:100%;height:100%;transition:opacity .6s var(--ease-out),visibility 0s linear 0s}
+.rcry-v canvas.cry-gl{position:absolute;inset:0;display:block;width:100%;height:100%;opacity:0;transition:opacity .6s var(--ease-out)}
+.rcry-v canvas.cry-gl.on{opacity:1}
+.rcry.gl-on svg.cry{opacity:0;visibility:hidden;transition:opacity .6s var(--ease-out),visibility 0s linear .6s}
+.cry .cs{transform-box:fill-box;transform-origin:50% 100%}
+.cry.grow .cs{animation:cryUp 1.4s var(--ease-out) both}
+.cry.grow .cs.stub{animation-duration:.8s}
+.cry.grow .cc{animation:cryIn .6s var(--ease-out) 1s both}
+.cry.fade{animation:cryIn .6s var(--ease-out) both}
+@keyframes cryUp{from{transform:scaleY(.02);opacity:0}to{transform:none;opacity:1}}
+@keyframes cryIn{from{opacity:0}to{opacity:1}}
+.rov{margin:8px 0 0;font-size:14px;font-weight:600;color:var(--slate)}.rov b{font-family:var(--font-display);font-weight:700;color:var(--ink);font-size:20px;margin-left:4px}
+.rcry .btn{margin-top:10px;min-height:44px}
+.trp{max-height:min(34vh,280px);overflow:auto;overscroll-behavior:contain;padding:10px 16px 12px;background:var(--paper);border-bottom:1px solid var(--line);font-size:max(13px,calc(var(--fs) - 1px));line-height:1.6}
+.trp-h{margin:0 0 4px;font-size:13px;font-weight:600;color:var(--slate)}
+.trp p{margin:0 0 8px}
+.trp mark{background:var(--hl);color:inherit;border-radius:4px;padding:0 2px}
+.trp mark.on{outline:2px solid var(--red);outline-offset:1px}
