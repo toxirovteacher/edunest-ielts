@@ -739,16 +739,22 @@ const ICE='<svg class="ice" aria-hidden="true" focusable="false"><path d="M43 45
 /* the band crystal: the IELTS site's EDN_CRYSTAL (as on its test player's result screen), at the right of the score, above Tahlil
    olami and never in its way. One time per attempt (S.ca), so the same crystal each time this result is shown: an attempt finished
    here takes the time the server saved it (EDN_SAVE's answer); with no answer 1.5 s after the result appeared, or one that is not
-   'ok', the time it was finished. An attempt the site gave the page (EDN_ANSWERS): its saved time, the newest of EDN_TRIES. Not for
-   the teacher's sample; only when the loader gives EDN_CRYSTAL. A frost outline holds the place until the crystal is drawn. */
+   'ok', the time it was finished. An attempt finished on the page before the new look (its S.sv keeps neither the server's time
+   nor its own finish time): its entry in the site's list as the page opened (EDN_TRIES), the first saved after the attempt began,
+   with its saved time and band, so it is the same crystal as in Kristallar xazinasi; not in the list: the time it was finished
+   (t0 + secs). An attempt the site gave the page (EDN_ANSWERS): its saved time, the newest of EDN_TRIES. Not for the teacher's
+   sample; only when the loader gives EDN_CRYSTAL. A frost outline holds the place until the crystal is drawn. */
 const lastTry=()=>tries().filter(t=>+t.at>0).sort((a,b)=>+a.at-+b.at).pop()||null;
+// (10 s: the server's clock and the device's may differ a little; the attempt before was saved long before this one began)
+const savedOf=v=>TR0&&+v.t0>0?TR0.filter(t=>+t.at>=+v.t0-1e4).sort((a,b)=>+a.at-+b.at)[0]||null:null;
 const cryOn=()=>typeof window.EDN_CRYSTAL==='function'&&!S.sample&&!!(S.ca||S.sv||(S.srv&&lastTry()));
 const CRY={t:0,tm:0};
 function cryArgs(){if(S.ca)return S.ca;const v=S.sv;
  if(v){const b=+srvFig(score().raw).b;
-  if(v.st==='ok')return S.ca={band:b,at:+v.at>0?+v.at:+v.fin||Date.now()};
-  if(v.st!=='sending'||Date.now()-CRY.t>=1500)return S.ca={band:b,at:+v.fin||Date.now()};
-  return null}
+  if(v.st==='sending'&&Date.now()-CRY.t<1500)return null;
+  if(v.st==='ok'&&+v.at>0)return S.ca={band:b,at:+v.at};
+  const o=+v.fin>0?null:savedOf(v);if(o)return S.ca={band:+o.band,at:+o.at};
+  return S.ca={band:b,at:+v.fin||(+v.t0>0?+v.t0+1e3*(+v.secs||0):0)||Date.now()}}
  const l=S.srv?lastTry():null;return l?(S.ca={band:+l.band,at:+l.at}):null}
 function cry(){const el=$('#rcry');if(!el||el.dataset.on)return;if(!CRY.t)CRY.t=Date.now();
  const a=cryArgs();
