@@ -485,7 +485,7 @@ if(!me){say('Internet yo‘q','Ulanishni tekshirib, sahifani yangilang.','javasc
 if(!me.ok||!me.ik){say('Qayta kiring','Kirish muddati tugagan. Telegram orqali qayta kiring.','./#/login','Telegram orqali kirish');return}
 let tpl,js,T;
 try{
-  const [t,b,x]=await Promise.all([fetch('../tahlil-template.html',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('net');return r.text()}),fetchBin('ielts-'+id+'-an'),fetchBin('ielts-'+id)]);
+  const [t,b,x]=await Promise.all([fetch('tahlil-template.html',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('net');return r.text()}),fetchBin('ielts-'+id+'-an'),fetchBin('ielts-'+id)]);
   const [jb,jx]=await Promise.all([decrypt(b,me.ik),decrypt(x,me.ik)]);
   tpl=t;js=new TextDecoder().decode(jb);T=JSON.parse(new TextDecoder().decode(jx));
   if(JSON.parse(js).id!==id||tpl.indexOf('/*DATA*/')<0||/<\/script/i.test(js)||!Array.isArray(T.parts)||!T.parts.length||!T.answers)throw new Error('bad');

@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>/*TITLE*/</title>
+<style>
+/* ===== Tahlil olami in the IELTS redesign ("Break the Ice", for the site's switch day). IELTS materials, 11.12.2026.
+   The tokens are the site's own (src-next/ielts/next/tokens.css, 10.12.2026); the two fonts are the site's files in fonts/ (this page
+   is written into reading-tahlil.html at the site root, so fonts/ is the root's). Light (--snow): the start, the exam. Dark (--night):
+   the result reveal and the analysis. Wrong answers amber, never red; right answers green; red only for actions, scores, progress
+   and focus rings (on night, small red text is --red-light). CSS animates only transform and opacity; with reduced motion the
+   animations go and what appears fades in. ===== */
+@font-face{font-family:'Unbounded';font-style:normal;font-display:swap;font-weight:200 900;
+  src:url(fonts/unbounded-latin-ext-wght-normal.woff2) format('woff2-variations'),url(fonts/unbounded-latin-ext-wght-normal.woff2) format('woff2');
+  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Unbounded';font-style:normal;font-display:swap;font-weight:200 900;
+  src:url(fonts/unbounded-latin-wght-normal.woff2) format('woff2-variations'),url(fonts/unbounded-latin-wght-normal.woff2) format('woff2');
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Inter';font-style:normal;font-display:swap;font-weight:100 900;
+  src:url(fonts/inter-latin-ext-wght-normal.woff2) format('woff2-variations'),url(fonts/inter-latin-ext-wght-normal.woff2) format('woff2');
+  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Inter';font-style:normal;font-display:swap;font-weight:100 900;
+  src:url(fonts/inter-latin-wght-normal.woff2) format('woff2-variations'),url(fonts/inter-latin-wght-normal.woff2) format('woff2');
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+:root{
+  /* the site's tokens */
+  --night:#0A0E14;--deep:#18202B;--slate:#5B6B7F;--frost:#D6E2EC;--snow:#F4F8FB;--ink:#0E141B;
+  --red:#E3101F;--red-light:#FF4D57;--correct:#2FBF71;--wrong:#F59E0B;
+  --font-display:'Unbounded',system-ui,sans-serif;--font-text:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+  --fs-label:13px;--fw-label:500;--ls-label:.02em;--fs-passage:17px;--lh-passage:1.7;--mw-passage:70ch;
+  --ease-out:cubic-bezier(0.16,1,0.3,1);--ease-in-out:cubic-bezier(0.65,0,0.35,1);--fast:150ms;--normal:300ms;--slow:700ms;
+  /* this page's: answer colours on snow (the site theme's 60 % mix of --correct / --wrong with --ink: AA on snow), the light tint and
+     line, and on night the muted text, the hairline and the well (passages, inputs) under the --deep cards */
+  --green-ink:#227B4F;--amber-ink:#996711;--mist:#E9F0F6;--line:#D6E2EC;
+  --mu:rgba(214,226,236,.68);--ln:rgba(214,226,236,.14);--well:#0F141B}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--font-text);font-size:16px;line-height:1.5;color:var(--ink);background:var(--snow);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+body.in-exam{overflow:hidden}
+body.in-u,body.in-res{background:var(--night);color:var(--snow)}
+button{font:inherit;color:inherit;cursor:pointer}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.brand{font-family:var(--font-display);font-weight:700;letter-spacing:-.01em;font-size:14px;white-space:nowrap}
+.brand b{color:var(--red);font-weight:700}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:14px;padding:12px 18px;font-weight:600;background:var(--ink);color:#fff;transition:transform var(--fast) var(--ease-out),opacity var(--normal)}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.4;cursor:default;transform:none}
+.btn.red{background:var(--red);color:#fff}
+.btn.line{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.big{padding:15px 20px;font-size:16.5px;width:100%}
+.btn.sm{padding:8px 14px;font-size:14px;border-radius:12px}
+.btn svg{width:20px;height:20px;flex:none}
+.small{font-size:13px;color:var(--slate)}
+.kick{font-size:var(--fs-label);font-weight:var(--fw-label);letter-spacing:var(--ls-label);color:var(--slate)}
+/* on night (the result and the analysis; the modal and the toast sit outside both) */
+.res .brand,.u .brand{color:var(--snow)}
+.res .kick,.u .kick{color:var(--mu)}
+.res .btn,.u .btn{background:var(--snow);color:var(--night)}
+.res .btn.red,.u .btn.red,.u .btn.gold{background:var(--red);color:#fff}
+.res .btn.line,.u .btn.line{background:transparent;border:1.5px solid var(--ln);color:var(--snow)}
+.u .btn.ghost{background:rgba(214,226,236,.06);color:var(--snow);border:1px solid var(--ln)}
+.res .home{background:transparent;color:var(--snow);border-color:var(--ln)}
+
+/* start */
+.st{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px 16px;background:var(--snow)}
+.st-card{width:100%;max-width:520px;background:#fff;border:1px solid var(--line);border-radius:28px;padding:28px 24px;box-shadow:0 30px 60px -34px rgba(14,20,27,.28)}
+.st h1{font-family:var(--font-display);font-weight:700;font-size:clamp(34px,8vw,46px);line-height:1;letter-spacing:-.025em;margin:12px 0 18px}
+.meta{display:flex;gap:8px;flex-wrap:wrap;list-style:none;padding:0;margin:0 0 16px}
+.meta li{background:var(--mist);border-radius:999px;padding:6px 12px;font-weight:500;font-size:14px;font-variant-numeric:tabular-nums}
+.st p{color:var(--slate);line-height:1.6;margin:0 0 16px}
+.teach{margin-top:22px;padding-top:16px;border-top:1px dashed var(--line)}
+.teach p{margin:8px 0 0}
+.site .teach{display:none}
+.st-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.home{flex:none;font-size:13.5px;font-weight:600;color:var(--ink);text-decoration:none;border:1.5px solid var(--line);border-radius:999px;padding:6px 12px;background:#fff}
+.st .retry{background:var(--mist);border:1px solid var(--line);border-radius:14px;padding:11px 13px;color:var(--ink);font-size:14.5px}
+.st .aerr{color:var(--amber-ink);font-weight:600}
+/* Tahlil olami, still under the ice (start screen) and unlocked (result screen) */
+.lockt{margin-top:18px;border-radius:20px;padding:16px;color:var(--snow);background:radial-gradient(130% 90% at 100% 0%,rgba(214,226,236,.16),transparent 62%),var(--night);border:1px solid rgba(214,226,236,.22);box-shadow:inset 0 1px 0 rgba(244,248,251,.1)}
+.lockt-h{display:flex;align-items:center;gap:12px}
+.lockt-h b{display:block;font-family:var(--font-display);font-size:16px;font-weight:600;letter-spacing:-.01em}
+.lockt-h small{color:var(--mu);font-weight:500;font-size:13px}
+.st .lockt p{color:var(--mu);font-size:14px;margin:12px 0 0}
+.lk{position:relative;flex:none;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;color:var(--frost);background:rgba(214,226,236,.08);border:1px solid rgba(214,226,236,.3)}
+.lk svg{width:22px;height:22px;overflow:visible}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.chips span{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:500;color:var(--mu);background:rgba(244,248,251,.04);border:1px solid var(--ln);border-radius:999px;padding:5px 10px}
+.chips i{width:7px;height:7px;border-radius:50%;background:rgba(214,226,236,.25)}
+.chips .lit,.chips .dn,.pw .chips span{color:var(--snow);border-color:rgba(214,226,236,.42)}
+.chips .lit i,.pw .chips span:not(.dn) i{background:var(--red-light)}
+.chips .dn i{background:var(--frost)}
+
+/* exam */
+.ex{display:flex;flex-direction:column;height:100vh;height:100dvh;background:var(--snow)}
+.ex-top{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);background:#fff}
+.ex-title{font-weight:500;color:var(--slate);font-size:14px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.timer{font-variant-numeric:tabular-nums;font-weight:600;background:var(--mist);border-radius:999px;padding:6px 12px}
+.timer.free{background:#fff;color:var(--slate);box-shadow:inset 0 0 0 1.5px var(--line)}
+.timer.low{background:#fff;color:var(--red);box-shadow:inset 0 0 0 1.5px var(--red)}
+.timer .tl{font-weight:500}
+@media (max-width:520px){.timer .tl{display:none}}
+.ib{flex:none;width:36px;height:36px;border-radius:10px;border:1.5px solid var(--line);background:#fff;color:var(--ink);display:grid;place-items:center;padding:0}
+.ib svg{width:18px;height:18px}
+.ex-tabs{display:none}
+.ex-body{flex:1;display:grid;grid-template-columns:1fr 1fr;min-height:0}
+.pane{overflow:auto;padding:22px 28px 48px;-webkit-overflow-scrolling:touch}
+.pane.pass{border-right:1px solid var(--line);font-size:var(--fs-passage);line-height:var(--lh-passage);color:var(--ink);background:#fff}
+.pane.pass>section{max-width:var(--mw-passage)}
+.pane.pass h3{font-family:var(--font-display);font-size:21px;font-weight:600;line-height:1.25;letter-spacing:-.015em;margin:0 0 14px;color:var(--ink)}
+.pane.pass p{margin:0 0 14px}
+.pane.qs{font-size:15.5px;line-height:1.55;background:var(--snow)}
+.ptitle{font-family:var(--font-display);font-weight:600;font-size:15px;letter-spacing:-.01em;color:var(--ink);margin:0 0 14px}
+.ptitle span{font-family:var(--font-text);color:var(--slate);font-weight:500;letter-spacing:0;margin-left:8px}
+.ex-nav{display:flex;gap:8px;align-items:center;padding:8px 12px;border-top:1px solid var(--line);overflow-x:auto;background:#fff}
+.part-b{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:6px 10px;font-weight:600;white-space:nowrap;font-size:14px}
+.part-b small{color:var(--slate);font-weight:500;margin-left:4px;font-variant-numeric:tabular-nums}
+.part-b.on{border-color:var(--ink);background:var(--ink);color:#fff}
+.part-b.on small{color:var(--frost)}
+.nums{display:flex;gap:4px}
+.num{width:30px;height:30px;flex:none;border-radius:8px;border:1.5px solid var(--line);background:#fff;font-weight:600;font-size:12px;padding:0;font-variant-numeric:tabular-nums}
+.num.done{background:var(--ink);color:#fff;border-color:var(--ink)}
+.qs [data-k=group]{margin:0 0 32px}
+.qs [data-k=gtitle]{font-family:var(--font-display);font-weight:600;font-size:16px;letter-spacing:-.01em;margin:0 0 8px}
+.qs p{margin:6px 0}
+.qs [data-k=q]{margin:16px 0}
+.qs [data-k=qtext]{font-weight:600;margin-bottom:6px}
+.qs [data-k=opts] label{display:flex;gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;margin:6px 0;cursor:pointer;background:#fff}
+.qs [data-k=opts] label:has(input:checked){border-color:var(--ink);background:var(--mist)}
+.qs table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14.5px;background:#fff}
+.qs th,.qs td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:middle}
+.qs td:first-child{min-width:140px}
+.qs td label{display:flex;align-items:center;justify-content:center;gap:4px;cursor:pointer;min-height:28px}
+.qs [data-k=match]{display:grid;grid-template-columns:1fr 240px;gap:16px;align-items:start}
+.qs [data-k=row]{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:8px 0;border-bottom:1px dashed var(--line);flex-wrap:wrap}
+.qs [data-k=row] span{flex:1 1 220px}
+.qs [data-k=list]{list-style:none;padding:12px 14px;margin:0;background:#fff;border:1px solid var(--line);border-radius:12px}
+.qs [data-k=list] li{padding:4px 0}
+.qs [data-k=mtitle]{font-weight:600;margin-bottom:6px}
+.qs input.gap{width:150px;max-width:100%;font:inherit;font-size:16px;border:1.5px solid var(--line);border-radius:8px;padding:5px 8px;margin:0 4px;background:#fff}
+.qs input.gap:focus{outline:2px solid var(--red);outline-offset:1px}
+.qs select[data-k=pick]{font:inherit;font-size:16px;padding:6px 8px;border-radius:8px;border:1.5px solid var(--line);background:#fff}
+.qs input[type=radio],.qs input[type=checkbox]{accent-color:var(--ink)}
+/* the question a number button jumped to: lit for a moment (the script takes the class away) */
+.qs .flash{background:#E1ECF5}
+.qs .flash:not(tr){box-shadow:0 0 0 6px #E1ECF5;border-radius:6px}
+@media (max-width:820px){
+ .ex-tabs{display:flex;border-bottom:1px solid var(--line);background:#fff}
+ .ex-tabs button{flex:1;padding:10px;border:0;background:#fff;font-weight:600;color:var(--slate);border-bottom:3px solid transparent}
+ .ex-tabs button.on{color:var(--ink);border-bottom-color:var(--red)}
+ .ex-body{grid-template-columns:1fr}
+ .ex-body[data-tab=pass] .pane.qs{display:none}
+ .ex-body[data-tab=qs] .pane.pass{display:none}
+ .pane{padding:16px 16px 40px}
+ .pane.pass{border-right:0;font-size:16.5px}
+ .qs [data-k=match]{grid-template-columns:1fr}
+ .ex-top .brand{display:none}
+}
+
+/* modal */
+.modal{position:fixed;inset:0;z-index:60;background:rgba(10,14,20,.55);display:grid;place-items:center;padding:16px;animation:fade var(--fast) var(--ease-out)}
+.mbox{background:#fff;color:var(--ink);border-radius:20px;padding:22px;max-width:380px;width:100%;box-shadow:0 30px 80px -24px rgba(10,14,20,.55)}
+.mbox h3{margin:0 0 6px;font-family:var(--font-display);font-size:19px;font-weight:600;letter-spacing:-.01em}
+.mbox p{color:var(--slate);line-height:1.5;margin:0}
+.mbtns{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+@keyframes fade{from{opacity:0}}
+
+/* result: the reveal, on night */
+.res{max-width:560px;margin:0 auto;padding:22px 16px 50px}
+.res-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}
+.res-card{background:var(--deep);color:var(--snow);border:1px solid var(--ln);border-radius:26px;padding:22px 20px;margin-bottom:14px}
+.res-head{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.res-head>div:first-child{flex:1;min-width:0}
+.res-score{display:flex;align-items:baseline;gap:4px;margin:12px 0 4px}
+.res-score b{font-family:var(--font-display);font-size:68px;font-weight:800;line-height:.95;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.res-score span{font-family:var(--font-display);font-size:22px;color:var(--mu);font-weight:600}
+.res-band{font-family:var(--font-display);font-weight:700;font-size:24px;letter-spacing:-.01em;color:var(--red-light)}
+.res-band small{font-family:var(--font-text);font-size:13px;color:var(--mu);font-weight:500;letter-spacing:0;margin-left:8px}
+/* the band crystal (the site's EDN_CRYSTAL draws it here): a frost outline holds its place until it comes */
+.rcry{flex:none;width:clamp(104px,28vw,140px);aspect-ratio:240/300;border-radius:16px}
+.rcry.frost{box-shadow:inset 0 0 0 1.5px rgba(214,226,236,.35)}
+.rp{display:grid;grid-template-columns:86px 1fr auto;gap:10px;align-items:center;margin:9px 0;font-size:14px;font-weight:500}
+.rp b{font-weight:600;font-variant-numeric:tabular-nums}
+.bar{height:8px;background:rgba(214,226,236,.12);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--red);border-radius:99px}
+.res-note{color:var(--mu)!important;margin:12px 0 0}
+/* what happened to the attempt (the site's test player's receipt) */
+.rcpt{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;border:1px solid var(--ln);background:var(--deep);color:var(--snow);border-radius:16px;padding:12px 14px;margin:0 0 12px}
+.rcpt i{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;background:rgba(214,226,236,.1)}
+.rcpt span{flex:1 1 170px;min-width:0;font-weight:600;font-size:14.5px}
+.rcpt small{display:block;font-weight:400;color:var(--mu);font-size:13px;line-height:1.45;margin-top:2px}
+.rcpt.ok{border-color:rgba(47,191,113,.45);background:rgba(47,191,113,.08)}
+.rcpt.ok i{background:var(--correct);color:var(--night)}
+.rcpt.fail{border-color:rgba(245,158,11,.5);background:rgba(245,158,11,.08)}
+.rcpt.fail i{background:var(--wrong);color:var(--night)}
+.rcpt[data-st=sending] i{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.rcpt .btn{flex:none;text-decoration:none}
+/* a narrow screen: the receipt's button goes under its words, in line with them, rather than squeezing them */
+@media (max-width:480px){.rcpt .btn{margin-left:42px}}
+.tline{font-size:14px;color:var(--mu);margin:0 0 12px;line-height:1.5}
+.tline b{color:var(--snow);font-weight:600}
+.certl{margin:0 0 14px}
+.certl .btn{width:100%;text-decoration:none}
+
+/* the call to action */
+.cta{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;border:0;border-radius:18px;padding:17px 18px;background:var(--red);color:#fff;box-shadow:0 16px 34px -14px rgba(227,16,31,.7);overflow:hidden;text-align:center;transition:transform var(--fast) var(--ease-out)}
+.cta:active{transform:scale(.985)}
+.cta b{font-family:var(--font-display);font-size:16px;font-weight:700;letter-spacing:-.01em}
+.cta small{opacity:.9;font-weight:500;font-size:13.5px}
+.cta::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.26) 50%,transparent 70%);transform:translateX(-100%);animation:shine 2.8s var(--ease-in-out) 1.2s 3;pointer-events:none}
+@keyframes shine{60%,100%{transform:translateX(100%)}}
+.cta.sm{padding:13px 16px;margin-top:16px}
+.cta.sm b{font-size:15px}
+/* the unlock moment: the ice over Tahlil olami cracks, the lock opens, a frost ring bursts, the four stages light up */
+.unl{position:relative;overflow:hidden;border-radius:24px;padding:20px 18px 18px;margin:0 0 4px;color:var(--snow);background:radial-gradient(130% 80% at 100% 0%,rgba(214,226,236,.13),transparent 60%),var(--deep);border:1px solid rgba(214,226,236,.22)}
+.unl>*{position:relative}
+.unl>.ice{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.14}
+.ice path{fill:none;stroke:rgba(244,248,251,.75);stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.unl::before{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 2px rgba(244,248,251,.55),inset 0 0 48px rgba(214,226,236,.18);opacity:0;pointer-events:none}
+.unl-h{display:flex;align-items:center;gap:14px}
+.unl .lk{width:50px;height:50px;border-radius:15px}
+.unl .lk svg{width:26px;height:26px}
+.unl h2{margin:3px 0 0;font-family:var(--font-display);font-size:23px;line-height:1.12;font-weight:700;letter-spacing:-.015em;color:var(--snow)}
+.unl p{color:var(--mu);font-size:14.5px;line-height:1.55;margin:12px 0 0}
+.unl .cta{margin-top:16px}
+.unl .sc{opacity:0}
+.unl .so{transform:translateY(-1.5px)}
+.unl.anim::before{animation:uglow 1.8s .45s var(--ease-out) both}
+.unl.anim>.ice{animation:crack 1.6s .5s var(--ease-out) both}
+.unl.anim .sc{animation:scl .45s .25s both}
+.unl.anim .so{animation:sop .45s .6s both}
+.unl.anim .lk::after{content:"";position:absolute;inset:-1px;border-radius:inherit;border:2px solid var(--frost);pointer-events:none;animation:burst .9s .7s var(--ease-out) both}
+.unl.anim h2,.unl.anim .kick{animation:pin .5s .8s both}
+.unl.anim .chips span{animation:pin .4s both}
+.unl.anim .chips span:nth-child(1){animation-delay:1s}
+.unl.anim .chips span:nth-child(2){animation-delay:1.1s}
+.unl.anim .chips span:nth-child(3){animation-delay:1.2s}
+.unl.anim .chips span:nth-child(4){animation-delay:1.3s}
+@keyframes scl{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-4px)}}
+@keyframes sop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(-1.5px)}}
+@keyframes burst{from{transform:scale(.85);opacity:1}to{transform:scale(2.6);opacity:0}}
+@keyframes uglow{25%{opacity:1}100%{opacity:0}}
+@keyframes crack{0%{opacity:0;transform:scale(.985)}16%{opacity:.95;transform:none}100%{opacity:.14}}
+@keyframes pin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* the way into Tahlil olami: the ice opens from the button (a frost ring at its edge), shards rush past, the name assembles, the
+   four stages light up, then the ice slides away under a frost line and the analysis is there */
+.portal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;text-align:center;padding:20px;cursor:pointer;overflow:hidden;background:radial-gradient(circle at 50% 46%,#1D2A3A,var(--night) 64%);clip-path:circle(0 at var(--x) var(--y))}
+.portal.full{clip-path:none;transition:none}
+.portal.full.wipe{transform:translateY(100%);transition:transform .62s cubic-bezier(.6,0,.3,1)}
+.portal canvas{position:absolute;inset:0;width:100%;height:100%}
+.pring{position:fixed;z-index:51;border-radius:50%;pointer-events:none;border:2px solid rgba(244,248,251,.92);box-shadow:0 0 30px 6px rgba(214,226,236,.38),inset 0 0 30px 6px rgba(214,226,236,.24);transform:scale(0)}
+.scanl{position:fixed;left:0;right:0;top:0;height:2px;z-index:52;pointer-events:none;background:linear-gradient(90deg,transparent,var(--frost) 18%,#fff 50%,var(--frost) 82%,transparent);box-shadow:0 0 22px 5px rgba(214,226,236,.5);transition:transform .62s cubic-bezier(.6,0,.3,1)}
+.pw{position:relative;z-index:1;color:var(--snow)}
+.pw small{display:block;color:var(--mu);font-size:14px;font-weight:500;letter-spacing:.02em;margin-bottom:14px;animation:pin .5s .3s both}
+.portal.quick .pw small{animation-delay:.08s}
+.pw h2{margin:0;font-family:var(--font-display);font-size:clamp(34px,10vw,84px);font-weight:800;letter-spacing:-.02em;line-height:.98;color:var(--snow);text-shadow:0 0 34px rgba(214,226,236,.45)}
+.pw .wd{display:inline-block;white-space:nowrap}
+.pw .wd span{display:inline-block;animation:lt .55s var(--ease-out) both}
+.pw .chips{justify-content:center;margin-top:26px}
+.pw .chips span:not(.dn){animation:pin .4s both;animation-delay:var(--d)}
+@keyframes lt{from{opacity:0;transform:translateY(22px) scale(.5)}to{opacity:1;transform:none}}
+
+/* the analysis, on night */
+.u{min-height:100vh;color:var(--snow);background:radial-gradient(900px 500px at 85% -5%,rgba(214,226,236,.07),transparent 60%),var(--night)}
+.u-top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:10px 16px;background:rgba(10,14,20,.86);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--ln)}
+.rail{flex:1;display:flex;justify-content:center;gap:4px;min-width:0}
+.rail span{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mu);padding:5px 9px;border-radius:999px;white-space:nowrap}
+.rail b{font-weight:500}
+.rail i{width:8px;height:8px;border-radius:50%;background:rgba(214,226,236,.22);flex:none}
+.rail .done i{background:var(--frost)}
+.rail .on{background:var(--deep);color:var(--snow)}
+.rail .on i{background:var(--red)}
+.pts{display:flex;align-items:baseline;gap:2px;background:var(--deep);border:1px solid var(--ln);border-radius:999px;padding:5px 12px}
+.pts b{font-family:var(--font-display);font-size:16px;font-weight:700;color:var(--red-light);font-variant-numeric:tabular-nums}
+.pts small{color:var(--mu);font-weight:500}
+.pts.bump{animation:bump .7s var(--ease-out)}
+@keyframes bump{30%{transform:scale(1.18)}}
+.ux{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--ln);background:var(--deep);color:var(--mu);display:grid;place-items:center;padding:0}
+.ux svg{width:16px;height:16px}
+.ux:hover{color:var(--snow)}
+@media (max-width:600px){.rail span:not(.on) b{display:none}.rail span{padding:5px 6px}.u-top .brand{display:none}.u-top{padding:10px 12px}}
+.u-main{max-width:760px;margin:0 auto;padding:18px 14px 80px}
+.card{background:var(--deep);border:1px solid var(--ln);border-radius:22px;padding:18px;margin:0 0 14px}
+.h3{font-family:var(--font-display);font-weight:600;font-size:15px;letter-spacing:-.01em;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+.h3 svg{width:19px;height:19px;color:var(--frost)}
+.mu{color:var(--mu)}
+.sm{font-size:14px}
+.u p{line-height:1.6}
+
+/* 1. scan */
+.hero{display:flex;align-items:center;gap:18px}
+.ring{position:relative;width:132px;height:132px;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:10}
+.ring .rb{stroke:rgba(214,226,236,.12)}
+.ring .rf{stroke:var(--red);stroke-linecap:round;animation:fade .9s var(--ease-out) .15s both}
+.rv{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.rv b{font-family:var(--font-display);font-size:38px;font-weight:800;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.rv small{color:var(--mu);font-weight:500}
+.hb{font-family:var(--font-display);font-size:44px;font-weight:800;line-height:1.05;letter-spacing:-.025em;margin:4px 0 8px;color:var(--red-light)}
+.hb small{font-family:var(--font-text);font-size:14px;color:var(--mu);font-weight:500;letter-spacing:0;margin-left:8px}
+.hero .mu{font-size:14.5px;margin:0}
+.prow{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0}
+.prow+.prow{border-top:1px solid var(--ln)}
+.pn{font-weight:600;font-size:14.5px;min-width:0}
+.pn small{display:block;color:var(--mu);font-weight:400;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pbar{height:10px;background:rgba(214,226,236,.12);border-radius:99px;overflow:hidden}
+.pbar i{display:block;height:100%;width:100%;background:var(--red);transform:scaleX(0);transform-origin:0 50%;transition:transform 1.1s var(--ease-out)}
+.pc{text-align:right}
+.pc b{display:block;font-weight:600;font-variant-numeric:tabular-nums}
+.pc small{color:var(--mu);font-size:12px;white-space:nowrap}
+.tip{margin:10px 0 0;font-size:13.5px;color:var(--mu)}
+.trow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:9px 0}
+.trow+.trow{border-top:1px solid var(--ln)}
+.tn{font-weight:500;font-size:14px}
+.dots{display:flex;flex-wrap:wrap;gap:4px;max-width:220px;justify-content:flex-end}
+@media (max-width:520px){.hero{gap:14px}.ring{width:108px;height:108px}.rv b{font-size:30px}.hb{font-size:38px}.hb small{display:block;margin:4px 0 0}
+ .trow{grid-template-columns:minmax(0,1fr) auto;row-gap:7px}.trow .dots{grid-column:1/-1;grid-row:2;max-width:none;justify-content:flex-start}
+ .res-score b{font-size:58px}}
+.dots i{width:11px;height:11px;border-radius:3px}
+.dots .g{background:var(--correct)}
+.dots .r{background:var(--wrong)}
+.tc{font-weight:600;min-width:40px;text-align:right;font-variant-numeric:tabular-nums}
+.duo2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.pill{border-radius:14px;padding:10px 12px;border:1px solid var(--ln)}
+.pill small{display:block;font-size:12.5px;color:var(--mu);font-weight:500}
+.pill b{font-size:14px;font-weight:600}
+.pill.g{background:rgba(47,191,113,.08);border-color:rgba(47,191,113,.4)}
+.pill.r{background:rgba(245,158,11,.08);border-color:rgba(245,158,11,.42)}
+
+/* 2. fixing the mistakes */
+.fx-prog{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-weight:500;color:var(--mu);font-size:13px;font-variant-numeric:tabular-nums}
+.fx-bar{flex:1;height:6px;background:rgba(214,226,236,.12);border-radius:99px;overflow:hidden}
+.fx-bar i{display:block;height:100%;background:var(--red);border-radius:99px}
+.chip{display:inline-block;font-size:12.5px;font-weight:500;color:var(--frost);background:rgba(214,226,236,.07);border:1px solid rgba(214,226,236,.22);border-radius:999px;padding:4px 10px}
+.ctx{margin:12px 0 0;font-size:13px;font-weight:500;color:var(--mu);letter-spacing:.02em}
+.qline{display:flex;gap:12px;align-items:flex-start;margin:10px 0 8px}
+.qn{flex:none;display:grid;place-items:center;min-width:34px;height:34px;padding:0 6px;border-radius:10px;background:var(--snow);color:var(--night);font-family:var(--font-display);font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
+.qt{font-size:17.5px;font-weight:500;line-height:1.5}
+.blank{display:inline-block;min-width:84px;border-bottom:2px dashed var(--frost);margin:0 4px;height:1.05em;vertical-align:baseline}
+.blank.f{min-width:0;border-bottom:2px solid var(--correct);color:var(--correct);height:auto;padding:0 4px;font-weight:600}
+.mine{font-size:14px;color:var(--mu);margin:4px 0 0}
+.mine b{margin-left:4px;color:var(--wrong);font-weight:600}
+.mine b.x{text-decoration:none}
+.step{border-top:1px dashed var(--ln);padding-top:14px;margin-top:14px;animation:rise var(--normal) var(--ease-out) both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+.sh{display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:600;font-size:15px;letter-spacing:-.01em;margin-bottom:6px}
+.sh i{font-style:normal;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--snow);color:var(--night);font-size:12.5px;font-weight:700;flex:none}
+.step>.mu{margin:0 0 10px}
+.pbox{position:relative;background:var(--well);border:1px solid var(--ln);border-radius:16px;padding:6px 14px;font-size:16.5px;line-height:1.72;color:#DFE7EF}
+.pbox.all{max-height:56vh;overflow:auto;overscroll-behavior:contain}
+.pp{padding:9px 0;transition:opacity var(--normal)}
+.pp+.pp{border-top:1px solid rgba(214,226,236,.07)}
+.pp.intro{font-style:italic;color:var(--mu)}
+.pp.dim{opacity:.25}
+.pp.dim .sn{pointer-events:none}
+.plab{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 5px;border-radius:7px;background:var(--deep);border:1px solid var(--ln);color:var(--frost);font:600 12.5px var(--font-display);margin-right:6px;vertical-align:2px}
+.sn{cursor:pointer;border-radius:5px;padding:1px 2px;transition:opacity var(--normal);-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.sn:hover{background:rgba(214,226,236,.1)}
+.sn:focus-visible{outline:2px solid var(--red);outline-offset:1px}
+.sn.dim{opacity:.22;pointer-events:none}
+/* a sentence that is not the evidence: amber for a moment (the script takes the class away) */
+.sn.no{background:rgba(245,158,11,.34)}
+.sn.ev{background:rgba(214,226,236,.14);color:#fff;box-shadow:0 0 0 1px rgba(214,226,236,.45);cursor:default}
+.pbox.done .sn:not(.ev){cursor:default}
+.pbox.done .sn:not(.ev):hover{background:none}
+/* the pairs: the question's words and the passage's, one colour a pair (never green, amber or red: those say right and wrong) */
+mark{border-radius:4px;padding:0 2px;color:inherit}
+mark.c0{background:rgba(120,178,255,.36)}
+mark.c1{background:rgba(184,150,255,.36)}
+mark.c2{background:rgba(94,214,232,.3)}
+mark.c3{background:rgba(255,140,200,.32)}
+.hrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+.hmsg{font-size:14px;color:var(--mu);flex:1 1 200px}
+.okc{color:var(--correct)}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{flex:1 1 auto;min-width:64px;border:1.5px solid var(--ln);background:rgba(214,226,236,.04);color:var(--snow);border-radius:14px;padding:12px 14px;font-weight:500;text-align:left}
+.opt:hover:not(:disabled){border-color:rgba(214,226,236,.55)}
+.opt:disabled{cursor:default}
+.opt.okb{background:rgba(47,191,113,.16);border-color:var(--correct);color:#fff}
+.opt.badb{background:rgba(245,158,11,.12);border-color:var(--wrong)}
+.opt.done{opacity:.5;border-style:dashed}
+.opt.done small{display:block;margin-top:3px;font-size:11.5px;font-weight:600;color:var(--correct)}
+.gopts{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.gopts li{font-size:14px;line-height:1.5;color:var(--snow);background:rgba(214,226,236,.04);border:1px solid var(--ln);border-radius:10px;padding:7px 11px}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:70;max-width:calc(100vw - 32px);background:var(--ink);color:#fff;font-weight:500;font-size:14px;padding:10px 16px;border-radius:12px;box-shadow:0 14px 34px -10px rgba(0,0,0,.45);animation:fade var(--fast)}
+.gapl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.gin{flex:1;min-width:150px;font:inherit;font-size:17px;padding:12px 14px;border-radius:14px;border:1.5px solid var(--ln);background:var(--well);color:#fff;outline:none}
+.gin:focus{border-color:var(--red)}
+.gin.okb{border-color:var(--correct)}
+.gin.badb{border-color:var(--wrong);text-decoration:line-through;text-decoration-color:var(--wrong)}
+.kfix{font-weight:600;color:var(--correct);font-size:16px}
+.lim{margin:8px 0 0;font-size:13.5px}
+.verdict{border-radius:14px;padding:12px 14px;margin:14px 0 0;font-size:15px}
+.verdict.ok{background:rgba(47,191,113,.12);border:1px solid rgba(47,191,113,.42)}
+.verdict.ok b{color:var(--correct)}
+.verdict.no{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.4)}
+.verdict.no b:first-child{color:var(--wrong)}
+.pairs{display:grid;gap:8px;margin:8px 0 10px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;background:var(--well);border:1px solid var(--ln);border-radius:14px;padding:10px 12px}
+.pair .a,.pair .b{font-weight:500;font-size:14.5px}
+.pair .eq{font-family:var(--font-display);color:var(--frost);font-weight:700}
+.pair .eq.ne{color:var(--wrong);font-size:18px}
+.pair small{grid-column:1/-1;color:var(--mu);font-size:13px}
+.pair .tag{display:block;font:500 12px var(--font-text);letter-spacing:.02em;color:var(--mu);margin-bottom:2px}
+.why{font-size:15.5px;margin:8px 0 12px}
+.trap{background:rgba(245,158,11,.06);border:1px solid rgba(245,158,11,.3);border-radius:16px;padding:12px 14px}
+.trap-h{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mu);flex-wrap:wrap}
+.trap-h b{color:#fff;font-weight:600}
+.trap-h svg{width:18px;height:18px;color:var(--wrong);flex:none}
+.trap p{margin:8px 0;font-size:14.5px}
+.trap .me{color:#fff}
+.shield{display:flex;gap:8px;align-items:flex-start;background:rgba(214,226,236,.07);border:1px solid rgba(214,226,236,.26);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:500;color:var(--snow);margin-top:8px}
+.shield svg{flex:none;width:18px;height:18px;margin-top:1px;color:var(--frost)}
+
+/* 3. synonym hunt */
+.syn h2{margin:6px 0 6px;font-family:var(--font-display);font-size:20px;font-weight:700;letter-spacing:-.015em;line-height:1.25}
+.sy-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.sy-col{display:grid;gap:8px;align-content:start}
+.sy-col>small{font-size:13px;font-weight:500;letter-spacing:.02em;color:var(--mu)}
+.sy{border:1.5px solid var(--ln);background:rgba(214,226,236,.04);color:var(--snow);border-radius:14px;padding:11px 12px;font-weight:500;font-size:14.5px;text-align:left;min-height:50px;transition:opacity var(--normal)}
+.sy[data-side=R]{background:var(--well);font-weight:400}
+.sy.sel{border-color:var(--red);box-shadow:0 0 0 3px rgba(227,16,31,.28)}
+.sy.m{border-color:var(--correct);background:rgba(47,191,113,.12);opacity:.55;cursor:default}
+.sy.no,.sy.nudge{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.sy-gl{display:grid;gap:6px;margin-top:12px}
+.gl{font-size:14px;background:var(--well);border-radius:12px;padding:8px 12px;border:1px solid var(--ln);animation:rise var(--normal) var(--ease-out)}
+.gl small{display:block;color:var(--mu)}
+.sy-end{margin-top:6px}
+
+/* 4. the end */
+.fin{text-align:center;padding:26px 18px;background:radial-gradient(600px 300px at 50% 0,rgba(214,226,236,.1),transparent 70%),var(--deep)}
+.fin-h{font-family:var(--font-display);font-size:clamp(28px,6.5vw,40px);font-weight:800;line-height:1.05;letter-spacing:-.025em;margin:8px 0 18px}
+.duo{display:flex;align-items:stretch;justify-content:center;gap:12px;margin:0 0 12px}
+.duo>div{flex:1;max-width:230px;border-radius:18px;padding:14px 8px;border:1px solid var(--ln);background:var(--well)}
+.duo small{display:block;color:var(--mu);font-weight:500;font-size:13px}
+.duo b{display:block;font-family:var(--font-display);font-size:40px;font-weight:800;line-height:1.1;letter-spacing:-.02em;margin:4px 0;font-variant-numeric:tabular-nums}
+.duo b span{font-size:16px;color:var(--mu);font-weight:600}
+.duo em{font-style:normal;font-family:var(--font-display);font-weight:700;font-size:18px}
+.duo .sc1{border-color:rgba(255,77,87,.55);box-shadow:0 0 34px -8px rgba(227,16,31,.45)}
+.duo .sc1 b,.duo .sc1 em{color:var(--red-light)}
+.duo .arr{flex:none;max-width:none;border:0;background:none;padding:0;color:var(--frost);display:grid;place-items:center}
+.duo .arr svg{width:26px;height:26px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.stats div{background:var(--well);border:1px solid var(--ln);border-radius:14px;padding:10px 6px}
+.stats b{display:block;font-family:var(--font-display);font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.stats small{color:var(--mu);font-size:12px;line-height:1.3;display:block}
+.rule{display:flex;gap:12px;padding:10px 0;text-align:left}
+.rule+.rule{border-top:1px solid var(--ln)}
+.rn{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--snow);color:var(--night);font-family:var(--font-display);font-weight:700;font-size:13px}
+.rule small{color:var(--mu);font-weight:500;margin-left:6px}
+.rule p{margin:4px 0 0;font-size:14.5px}
+.fbtns{display:grid;gap:10px}
+.aq-h{font-family:var(--font-display);font-weight:600;margin:18px 0 6px;color:var(--frost);font-size:14px;letter-spacing:-.01em}
+.aq{background:rgba(214,226,236,.04);border:1px solid var(--ln);border-radius:12px;margin:6px 0;overflow:hidden}
+.aq summary{display:flex;gap:10px;align-items:center;padding:9px 12px;cursor:pointer;list-style:none}
+.aq summary::-webkit-details-marker{display:none}
+.aq .qn{min-width:30px;height:28px;font-size:12.5px}
+.aq.g .qn{background:var(--correct);color:var(--night)}
+.aq.r .qn{background:var(--wrong);color:var(--night)}
+.aqk{font-weight:600;flex:1;min-width:0}
+.aqa{color:var(--mu);font-size:13px;text-align:right}
+.aqb{padding:0 12px 12px;font-size:14.5px}
+.aqb blockquote{margin:8px 0;padding:8px 12px;border-left:3px solid var(--frost);background:var(--well);border-radius:0 10px 10px 0;line-height:1.6}
+#fxc{position:fixed;inset:0;pointer-events:none;z-index:70}
+/* reduced motion: no movement; what appears fades in (the band crystal keeps the site's own fade) */
+@media (prefers-reduced-motion:reduce){
+ *:not(.edn-cry *),*:not(.edn-cry *)::before,*:not(.edn-cry *)::after{animation:none!important;transition:none!important}
+ .modal,.toast,.step,.gl{animation:fade var(--fast) var(--ease-out) both!important}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<canvas id="fxc" width="1" height="1"></canvas>
+<script id="data" type="text/plain">/*DATA*/</script>
+<script>
+(()=>{
+'use strict';
+const D=JSON.parse(document.getElementById('data').textContent);
+// on the IELTS site (its loader sets the EDN_ values, see the end of this script) the progress is kept per student
+const UID=window.EDN_UID?String(window.EDN_UID):'',KEY0='edunest-reading-analysis-'+D.id+'-v1',KEY=KEY0+(UID?'-'+UID:'');
+const app=document.getElementById('app');
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SITE=!!window.EDN_SITE,HOOK=typeof window.EDN_SAVE==='function';
+const HOME=SITE?'<a class="home" href="./#/me">Bosh sahifa</a>':'';
+// the certificate is the IELTS site's (test.html#<id>/cert draws it from the newest saved attempt of this test)
+const CERT=SITE&&HOOK?'test.html#'+encodeURIComponent(D.id)+'/cert':'';
+// the IELTS site's watermark (EDN_WMARK, from the redesign: the student's name, faint and repeated, behind a passage's text) on each
+// passage shown: the exam's and each fix card's
+const wm=el=>{if(el&&typeof window.EDN_WMARK==='function')try{window.EDN_WMARK(el)}catch(e){}};
+// the exam keeps the screen awake where the browser can (as the site's test player does), so a phone's own screen lock is not a
+// leave; the browser lets go of it whenever the page is hidden, so it is asked for again on the way back; let go off the exam
+let WAKE=null,WAKING=false;
+function wakeOn(){if(S.st!=='exam'||WAKING||(WAKE&&!WAKE.released))return;const w=navigator.wakeLock;if(!w||typeof w.request!=='function')return;
+ WAKING=true;let r;try{r=w.request('screen')}catch(e){WAKING=false;return}
+ Promise.resolve(r).then(s=>{WAKING=false;if(S.st!=='exam'){Promise.resolve().then(()=>s.release()).catch(()=>{});return}WAKE=s},()=>{WAKING=false})}
+function wakeOff(){const s=WAKE;WAKE=null;if(s&&!s.released)Promise.resolve().then(()=>s.release()).catch(()=>{})}
+
+// scoring: the same rules as the IELTS site (shared/score.js)
+const BANDS=[[39,9],[37,8.5],[35,8],[33,7.5],[30,7],[27,6.5],[23,6],[19,5.5],[15,5],[13,4.5],[10,4],[8,3.5],[6,3],[4,2.5],[1,1],[0,0]];
+const band=raw=>{const r=D.N!==40?Math.round(raw*40/D.N):raw;return BANDS.find(([m])=>r>=m)[1]};
+const B=raw=>band(raw).toFixed(1);
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/(\d)\s*[.:]\s*(?=\d)/g,'$1d').replace(/[^a-z0-9]/g,'');
+const words=s=>String(s||'').trim().split(/\s+/).filter(Boolean).length;
+const QN=Object.keys(D.q).map(Number).sort((a,b)=>a-b);
+const isOk=(q,a)=>String(a||'').trim()!==''&&(D.key[q]||[]).some(k=>norm(k)===norm(a));
+function score(A){A=A||S.ans;const ok={};let raw=0;
+ for(const q of QN)ok[q]=isOk(q,A[q]);
+ // a "choose TWO" set keeps its letters in its first number (as on the IELTS site); the total is the site's, and each
+ // number counts as right when its own letter was chosen, so a fix card can explain exactly the letter that was missed
+ (D.groups||[]).forEach(g=>{const ch=String(A[g.q[0]]||'').toUpperCase().replace(/[^A-Z]/g,'').split('').slice(0,g.q.length);g.q.forEach(q=>ok[q]=(D.key[q]||[]).some(k=>ch.includes(k)))});
+ for(const q of QN)if(ok[q])raw++;
+ return{ok,raw,parts:D.parts.map(p=>{let c=0;for(let q=p.from;q<=p.to;q++)if(ok[q])c++;return c})}}
+const wrongs=()=>{const sc=score();return QN.filter(q=>!sc.ok[q])};
+const fixedN=()=>QN.filter(q=>S.fx[q]&&S.fx[q].ok).length;
+D.parts.forEach(p=>{p.plain=p.paras.map(pa=>pa.s.join(' ')).join(' ')});
+
+// trap types: name and the rule the student keeps ("shield")
+const TT={
+ para:{n:'Sinonim tuzog‘i',r:'Matnda savoldagi so‘z bo‘lmasligi mumkin — uning sinonimini qidiring.'},
+ echo:{n:'So‘z aks-sadosi',r:'Savoldagi so‘z matnda ko‘rindi — bu hali javob emas. Gapning to‘liq ma’nosini solishtiring.'},
+ ngf:{n:'FALSE yoki NOT GIVEN',r:'FALSE — matn teskarisini aytadi. NOT GIVEN — matn bu haqda umuman gapirmaydi.'},
+ near:{n:'Qo‘shni so‘z',r:'To‘g‘ri gapni topish yetmaydi: bo‘shliqqa ma’no jihatdan aynan qaysi so‘z mos kelishini tekshiring.'},
+ form:{n:'Grammatika tuzog‘i',r:'Bo‘shliq atrofini o‘qing: ot kerakmi yoki sifat, birlikmi yoki ko‘plik?'},
+ limit:{n:'So‘z chegarasi',r:'Ko‘rsatmadagi so‘z chegarasini kuzating (masalan, ONE WORD ONLY). Oshsa, to‘g‘ri bo‘lsa ham 0 ball.'},
+ place:{n:'Joy tuzog‘i',r:'Bir mavzu bir necha paragrafda bo‘lishi mumkin: savolning aniq fikri qaysi gapda ekanini toping.'},
+ scope:{n:'«Both / neither» tuzog‘i',r:'a few, only, both, neither kabi kichik so‘zlar javobni butunlay o‘zgartiradi.'},
+ blank:{n:'Bo‘sh javob',r:'Hech qachon bo‘sh qoldirmang: noto‘g‘ri javob uchun ball ayirilmaydi.'},
+ spell:{n:'Imlo xatosi',r:'So‘zni matndan harfma-harf ko‘chiring: bitta harf xato ham 0 ball.'}};
+const ICON={
+ shield:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>',
+ trap:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>',
+ arrow:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+ x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+ dl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>',
+ lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/><circle cx="12" cy="16" r="1.3" fill="currentColor" stroke="none"/></svg>',
+ unlock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path class="sc" d="M8 11V7.5a4 4 0 0 1 8 0V11"/><path class="so" d="M8 11V7.5a4 4 0 0 1 7.7-1.5"/><circle cx="12" cy="16" r="1.3" fill="currentColor" stroke="none"/></svg>',
+ fs:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>'};
+
+// state, kept in this browser
+const fresh=()=>({v:1,st:'start',ans:{},tp:D.parts.map(()=>0),part:0,tab:'pass',sample:false,fx:{},i:0,syn:null,t0:0,dl:0,free:false,secs:0,auto:false,sv:null,unl:0,lv:0,ca:null});
+// a new attempt keeps which saved attempt the page last showed (S.from), so a reload while it runs does not replace it
+const renew=()=>{const n=fresh();if(S&&S.from)n.from=S.from;return n};
+// answers as one string, keys in number order: is the site's newest attempt the one this page already shows?
+const canon=o=>JSON.stringify(Object.keys(o||{}).sort((a,b)=>a-b).reduce((r,k)=>(r[k]=String(o[k]),r),{}));
+let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+// kept before EDN_UID, without the student's id: taken over only when it shows this student's newest attempt
+if(!S&&UID&&window.EDN_ANSWERS&&typeof window.EDN_ANSWERS==='object'){try{const o=JSON.parse(localStorage.getItem(KEY0));if(o&&o.v===1&&o.from===canon(window.EDN_ANSWERS))S=o}catch(e){}}
+if(!S||S.v!==1)S=fresh();
+// an exam kept by the older page, whose clock ran only while it was open: its time left becomes a deadline
+if(S.st==='exam'&&!S.t0){const l=Math.max(0,+S.left||0);S.t0=Date.now()-(D.minutes*60-l)*1000;S.dl=Date.now()+l*1000}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let timer=null,tk=0;
+// attempts: on the site EDN_TRIES = the student's saved attempts of this test, oldest first (with those still waiting on this
+// device). None: the first attempt, timed. Any: a re-take, untimed (as in the site's test player; km only for the first).
+// TRS = attempts finished on this page since it opened (MINE) that the site kept: the next try is then a re-take too.
+const TR0=Array.isArray(window.EDN_TRIES)?window.EDN_TRIES.filter(t=>t&&typeof t==='object'):null,TRS=[],CNT=new Set(),MINE=new Set();
+const tries=()=>TR0?TR0.concat(TRS):[];
+const retake=()=>tries().length>0;
+const firstMins=()=>{const f=[...tries()].sort((a,b)=>(+a.at||0)-(+b.at||0))[0];return f&&+f.mins>0?Math.round(+f.mins):0};
+function go(st){S.st=st;if(['scan','fix','syn','fin'].includes(st))S.an=st;save();render();window.scrollTo(0,0)}
+function render(){clearInterval(timer);timer=null;wakeOff();document.body.className='';({start,exam,res,scan,fix,syn,fin}[S.st]||start)()}
+
+/* ---------- start: the test first; Tahlil olami stays locked until it is finished ---------- */
+function start(){
+ const sw=QN.length-score(D.sample).raw,re=retake(),fm=firstMins();
+ app.innerHTML=`<div class="st"><div class="st-card">
+ <div class="st-top"><div class="brand">EDUNEST <b>IELTS</b></div>${HOME}</div>
+ <div class="kick" style="margin-top:18px">Dec-Jan Prediction${re?` · ${tries().length+1}-urinish`:''}</div>
+ <h1>Reading<br>Test ${D.num}</h1>
+ <ul class="meta"><li>${D.parts.length} passage</li><li>${D.N} savol</li><li>${re?'vaqt cheklanmagan':D.minutes+' daqiqa'}</li></ul>
+ ${re?`<p class="retry"><b>Qayta urinish: vaqt cheklanmagan</b> — shoshilmang. Sarflagan vaqtingiz yozib boriladi va natijada ko‘rsatiladi${fm?` (1-urinish: ${fm} daqiqa)`:''}. Km faqat birinchi urinishda beriladi.</p>`
+  :`<p>Testni haqiqiy imtihondagidek ishlang. Vaqt ${D.minutes} daqiqa. Vaqt tugasa, test avtomatik topshiriladi. Sahifani yopsangiz ham vaqt davom etadi (imtihondagidek).</p>`}
+ <button class="btn red big" data-a="begin">Testni boshlash</button>
+ <div class="lockt"><div class="lockt-h"><span class="lk">${ICON.lock}</span><div><b>Tahlil olami</b><small>Test tugagach ochiladi</small></div></div>
+  <div class="chips">${STEPS.map(t=>`<span><i></i>${t}</span>`).join('')}</div>
+  <p>Xatolaringizni topasiz, tuzatasiz va ballga aylantirasiz.</p></div>
+ <div class="teach"><button class="btn line big" data-a="sample">Ustoz uchun sinov: tayyor javoblar bilan</button>
+ <p class="small">Testni ishlamasdan, namunaviy javoblar bilan (${D.N-sw} ta to‘g‘ri, ${sw} ta xato) natija va tahlilni ochadi.</p></div>
+ </div></div>`}
+
+/* ---------- the exam ---------- */
+function exam(){
+ // the time ran out while the page was closed: the answers are kept and offered for submitting (as in the site's test player)
+ if(!S.free&&Date.now()>=S.dl){if(Object.values(S.ans).some(v=>String(v).trim())){expired();return}S=renew();save();start();return}
+ document.body.className='in-exam';
+ app.innerHTML=`<div class="ex">
+ <header class="ex-top"><div class="brand">EDUNEST <b>IELTS</b></div><div class="ex-title">${esc(D.name)}</div>
+  <div class="timer${S.free?' free':''}" id="tm">--:--</div>${document.documentElement.requestFullscreen?`<button class="ib" data-a="fs" title="To‘liq ekran" aria-label="To‘liq ekran">${ICON.fs}</button>`:''}<button class="btn red sm" data-a="finish">Yakunlash</button></header>
+ <div class="ex-tabs"><button data-tab="pass">Matn</button><button data-tab="qs">Savollar</button></div>
+ <div class="ex-body" id="exb">
+  <div class="pane pass" id="pp">${D.parts.map((p,i)=>`<section data-part="${i}">${p.passage}</section>`).join('')}</div>
+  <div class="pane qs" id="qq">${D.parts.map((p,i)=>`<section data-part="${i}"><div class="ptitle">${esc(p.title)}<span>Questions ${p.from}–${p.to}</span></div>${p.questions}</section>`).join('')}</div>
+ </div>
+ <nav class="ex-nav">${D.parts.map((p,i)=>`<button class="part-b" data-part-b="${i}">${esc(p.title)}<small data-cnt="${i}"></small></button>`).join('')}<div class="nums" id="nums"></div></nav>
+ </div>`;
+ for(const [q,v] of Object.entries(S.ans)){
+  const r=$$(`#qq input[type=radio][name="q${q}"]`).find(x=>x.value===v);if(r){r.checked=true;continue}
+  const g=$(`#qq input.gap[data-q="${q}"]`);if(g){g.value=v;continue}
+  const s=$(`#qq select[data-q="${q}"]`);if(s)s.value=v}
+ $$('#qq [data-grp]').forEach(box=>{const v=String(S.ans[grpRange(box)[0]]||'');$$('input[type=checkbox]',box).forEach(c=>c.checked=v.includes(c.value))});
+ $('#qq').addEventListener('input',onAns);$('#qq').addEventListener('change',onAns);
+ showPart(S.part,false);setTab(S.tab);showTime();timer=setInterval(tick,1000);wm($('#pp'));wakeOn()}
+function expired(){const n=Object.values(S.ans).filter(v=>String(v).trim()).length;
+ app.innerHTML=`<div class="st"><div class="st-card">
+ <div class="st-top"><div class="brand">EDUNEST <b>IELTS</b></div>${HOME}</div>
+ <div class="kick" style="margin-top:18px">Dec-Jan Prediction</div>
+ <h1>Reading<br>Test ${D.num}</h1>
+ <p class="aerr" role="alert">Vaqt tugagan: sahifa yopiq turganda testning vaqti tugadi.</p>
+ <p>Javoblaringiz shu qurilmada saqlangan (${n} ta javob). Ularni hozir topshirishingiz mumkin — natija vaqt tugagan paytdagi javoblar bo‘yicha hisoblanadi.</p>
+ <button class="btn red big" data-a="xsub">Javoblarni topshirish</button>
+ <button class="btn line big" data-a="restart" style="margin-top:10px">Boshidan boshlash</button>
+ </div></div>`}
+const grpRange=box=>box.dataset.grp.split('-').map(Number);
+function onAns(e){const t=e&&e.target;
+ // a "choose TWO" set takes no more letters than it has numbers (as on the IELTS site)
+ if(t&&t.type==='checkbox'&&t.checked){const box=t.closest('[data-grp]'),[a,b]=grpRange(box);
+  if($$('input:checked',box).length>b-a+1){t.checked=false;toast(`${b-a+1} tadan ortiq tanlab bo‘lmaydi`)}}
+ S.ans=readAns();save();marks()}
+function readAns(){const A={};
+ $$('#qq input[type=radio]:checked').forEach(r=>{const m=/^q(\d+)$/.exec(r.name);if(m)A[m[1]]=r.value});
+ $$('#qq input.gap').forEach(i=>{if(i.value.trim())A[i.dataset.q]=i.value.trim()});
+ $$('#qq select[data-q]').forEach(s=>{if(s.value)A[s.dataset.q]=s.value});
+ $$('#qq [data-grp]').forEach(box=>{const [a,b]=grpRange(box),v=$$('input[type=checkbox]:checked',box).map(c=>c.value).sort().join('');
+  for(let q=a;q<=b;q++)if(v.length>=q-a+1)A[q]=v});
+ return A}
+function toast(msg,ms=2200){const o=document.createElement('div');o.className='toast';o.textContent=msg;document.body.appendChild(o);setTimeout(()=>o.remove(),ms)}
+function showPart(i,top=true){S.part=i;save();
+ $$('#pp>section,#qq>section').forEach(s=>s.hidden=+s.dataset.part!==i);
+ $$('.part-b').forEach(b=>b.classList.toggle('on',+b.dataset.partB===i));
+ const p=D.parts[i];let h='';for(let n=p.from;n<=p.to;n++)h+=`<button class="num" data-num="${n}">${n}</button>`;
+ $('#nums').innerHTML=h;marks();if(top){$('#pp').scrollTop=0;$('#qq').scrollTop=0}}
+function marks(){const A=S.ans;$$('#nums .num').forEach(b=>b.classList.toggle('done',!!A[b.dataset.num]));
+ D.parts.forEach((p,i)=>{let c=0;for(let n=p.from;n<=p.to;n++)if(A[n])c++;const e=$(`[data-cnt="${i}"]`);if(e)e.textContent=` ${c}/${p.to-p.from+1}`})}
+function setTab(t){S.tab=t;$('#exb').dataset.tab=t;$$('.ex-tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t))}
+// the clock runs on the wall clock, also while the page is closed (as in the site's test player): a timed attempt has a
+// deadline (S.dl), a re-take counts up from its start (S.t0)
+const mmss=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+const leftS=()=>Math.max(0,Math.round((S.dl-Date.now())/1000));
+function showTime(){const e=$('#tm');if(!e)return;
+ if(S.free){e.innerHTML='⏱ '+mmss(Math.max(0,Math.round((Date.now()-S.t0)/1000)))+'<span class="tl"> · cheklanmagan</span>';e.title='Vaqt cheklanmagan';return}
+ const l=leftS();e.textContent=mmss(l);e.classList.toggle('low',l<300)}
+const WARN={};
+function tick(){if(S.st!=='exam'||!$('#qq'))return;
+ if(!S.free&&Date.now()>=S.dl){finish(true,true);return}
+ S.tp[S.part]=(S.tp[S.part]||0)+1;showTime();if(++tk%5===0)save();
+ // quiet reminders at 10, 5 and 1 minute left (as in the site's test player)
+ if(!S.free){const l=leftS();[[600,'10 daqiqa'],[300,'5 daqiqa'],[60,'1 daqiqa']].forEach(([s,tx])=>{if(l<=s&&l>s-30&&!WARN[s]){WARN[s]=1;
+  const bl=D.N-Object.keys(S.ans).length;toast(`${tx} qoldi.`+(bl?` ${bl} ta savol bo‘sh.`:''),6000)}})}}
+function jump(n){const p=D.parts.findIndex(p=>n>=p.from&&n<=p.to);if(p!==S.part)showPart(p);
+ if(innerWidth<=820)setTab('qs');
+ const el=$(`#qq [data-n="${n}"]`)||$(`#qq input.gap[data-q="${n}"]`)||$(`#qq select[data-q="${n}"]`)||$(`#qq input[name="q${n}"]`)
+  ||$$('#qq [data-grp]').find(b=>{const [a,c]=grpRange(b);return n>=a&&n<=c});
+ if(!el)return;const box=el.closest('[data-k=q],tr,[data-k=row],p')||el;
+ box.scrollIntoView({block:'center',behavior:RM?'auto':'smooth'});box.classList.add('flash');clearTimeout(box._fl);box._fl=setTimeout(()=>box.classList.remove('flash'),1200);
+ if(el.matches('input.gap,select'))el.focus({preventScroll:true})}
+function finish(now,auto){
+ if(!now){const miss=D.N-Object.keys(readAns()).length;
+  modal(`<h3>Testni yakunlaysizmi?</h3><p>${miss?`<b>${miss} ta</b> savol javobsiz qoldi.`:'Hamma savollarga javob berdingiz.'}</p>`,[['Davom etish','line',null],['Yakunlash','red',()=>finish(true)]]);return}
+ if(S.st!=='exam')return;   // already finished (the time ran out while the "Yakunlash" question was open)
+ $$('.modal').forEach(m=>m.remove());
+ if($('#qq'))S.ans=readAns();
+ // the time spent: a timed attempt counts only up to its deadline (also when it is submitted later, from expired())
+ const end=S.free?Date.now():Math.min(Date.now(),S.dl||Date.now());
+ S.secs=S.t0?Math.max(0,Math.round((end-S.t0)/1000)):0;S.auto=!!auto;S.from=canon(S.ans);S.unl=0;
+ S.sv=HOOK?{t0:S.t0,secs:S.secs,free:!!S.free,auto:!!auto,lv:S.lv||0,fin:Date.now(),st:'sending'}:null;clearTimeout(CRY.tm);CRY.t=0;CRY.tm=0;if(HOOK)MINE.add(S.t0);
+ go('res');send()}
+/* the IELTS site saves the attempt: EDN_SAVE(ans,{secs,t0,free,auto,lv}) → {st,raw,band,at}; the same t0 is the same attempt, never
+   saved twice. The receipt says what happened, in the words of the site's test player ("Ustozga yuborildi" only after the server's ok).
+   lv = the times the student left the running exam. Once the attempt is saved, raw, band and at are the server's own (it marks the
+   attempt again): the result card shows that figure (srvFig), as the site's test player does; the analysis marks each question with
+   this page's key. */
+const RC={sending:['↻','Yuborilmoqda…',''],
+ local:['💾','Qurilmada saqlandi','Internet bo‘lishi bilan ustozga avtomatik yuboriladi. Sahifani yopsangiz ham natija yo‘qolmaydi.'],
+ ok:['✓','Ustozga yuborildi','Natija profilingizga saqlandi.'],
+ fail:['!','Yuborilmadi','Natija shu qurilmada saqlangan. Internetni tekshirib, qayta yuboring.'],
+ auth:['!','Yuborilmadi: kirish muddati tugagan','Natija shu qurilmada saqlangan. Qayta kiring — kirgach, u avtomatik yuboriladi.'],
+ nostore:['!','Qurilmaga saqlab bo‘lmadi','Brauzer xotirasi yopiq (masalan, maxfiy rejim). Natija yuborilmaguncha sahifani yopmang.']};
+function rcHTML(){const v=S.sv,c=RC[v.st]||RC.sending,bad=/fail|auth|nostore/.test(v.st);
+ return `<div class="rcpt${v.st==='ok'?' ok':bad?' fail':''}" role="status" aria-live="polite" data-st="${esc(v.st)}"><i aria-hidden="true">${c[0]}</i><span>${c[1]}${c[2]?`<small>${c[2]}</small>`:''}</span>${v.st==='fail'||v.st==='nostore'?'<button class="btn sm" data-a="resend">Qayta yuborish</button>':v.st==='auth'?'<a class="btn sm" href="./#/login">Qayta kirish</a>':v.st==='ok'&&CERT?`<a class="btn sm" href="${CERT}">Sertifikatni olish</a>`:''}</div>`}
+function paint(){const e=$('#rc');if(e&&S.sv)e.innerHTML=rcHTML();
+ const f=srvFig(score().raw),b=$('#rsc'),d=$('#rbd');if(b)b.textContent=f.raw;if(d&&d.firstChild)d.firstChild.nodeValue='~'+f.b;cry()}
+// the server's own figure of a saved attempt (EDN_SAVE's answer, or the 'edn-saved' event's), kept with the attempt
+function keepFig(v,r){if(!r)return;if(r.raw!=null&&r.raw!==''&&isFinite(+r.raw))v.raw=+r.raw;if(r.band!=null&&r.band!==''&&isFinite(+r.band))v.band=+r.band;if(+r.at>0)v.at=+r.at}
+// the result card's figure: the server's once it has saved the attempt, else this page's own mark
+function srvFig(raw){const v=S.sv;if(v&&v.st==='ok'&&typeof v.raw==='number')return {raw:v.raw,b:(typeof v.band==='number'?v.band:band(v.raw)).toFixed(1)};return {raw,b:B(raw)}}
+const SENDING=new Set();
+async function send(){const v=S.sv;if(!HOOK||!v||SENDING.has(v.t0)||v.st==='ok')return;SENDING.add(v.t0);v.st='sending';save();paint();
+ const sc=score(),A=Object.assign({},S.ans);let r=null;
+ try{r=await window.EDN_SAVE(A,{secs:v.secs,t0:v.t0,free:v.free,auto:!!v.auto,lv:+v.lv||0})}catch(e){}
+ SENDING.delete(v.t0);const st=r&&r.st!=='sending'&&RC[r.st]?r.st:'fail';
+ // kept by the site (sent, or waiting on this device): the next try on this page is a re-take
+ if(st!=='nostore'&&MINE.has(v.t0)&&!CNT.has(v.t0)){CNT.add(v.t0);TRS.push({at:Date.now(),raw:sc.raw,band:band(sc.raw),mins:Math.round(v.secs/60)})}
+ v.st=st;if(st==='ok')keepFig(v,r);if(S.sv===v){save();paint()}}
+// an attempt that waited on this device (or, in private mode, only in this open page) went out later
+function onSaved(e){const d=(e&&e.detail)||{},v=S.sv;
+ if(!v||!['local','fail','auth','sending','nostore'].includes(v.st)||!RC[d.st]||d.st==='sending'||(d.t0!=null&&+d.t0!==+v.t0))return;v.st=d.st;if(d.st==='ok')keepFig(v,d);save();paint()}
+function modal(html,btns){const m=document.createElement('div');m.className='modal';
+ m.innerHTML=`<div class="mbox">${html}<div class="mbtns">${btns.map((b,i)=>`<button class="btn ${b[1]}" data-m="${i}">${esc(b[0])}</button>`).join('')}</div></div>`;
+ m.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b&&e.target!==m)return;m.remove();if(b){const f=btns[+b.dataset.m][2];if(f)f()}});
+ document.body.appendChild(m)}
+
+/* ---------- the result ---------- */
+function res(){
+ const sc=score(),w=QN.length-sc.raw,anim=!S.unl&&!RM,fm=firstMins(),an=['scan','fix','syn','fin'].indexOf(S.an),f=srvFig(sc.raw),cr=cryOn();
+ if(!S.unl){S.unl=1;save()}
+ document.body.className='in-res dark';
+ app.innerHTML=`<div class="res"><div class="res-top"><div class="brand">EDUNEST <b>IELTS</b></div>${HOME}</div>
+ <div class="res-card">
+  <div class="res-head"><div>
+  <div class="kick">${esc(D.name)}${S.sample?' · namunaviy javoblar':''}${S.auto?' · vaqt tugadi':''}</div>
+  <div class="res-score"><b id="rsc">${f.raw}</b><span>/${D.N}</span></div>
+  <div class="res-band" id="rbd">~${f.b}<small>mashq bahosi</small></div>
+  </div>${cr?'<div class="rcry frost" id="rcry"></div>':''}</div>
+  ${D.parts.map((p,i)=>{const n=p.to-p.from+1;return `<div class="rp"><span>${esc(p.title)}</span><div class="bar"><i style="width:${100*sc.parts[i]/n}%"></i></div><b>${sc.parts[i]}/${n}</b></div>`}).join('')}
+  ${D.N!==40?`<p class="small res-note">Testda ${D.N} ta savol bor: baho 40 ballik shkalaga moslab hisoblangan.</p>`:''}
+ </div>
+ ${S.sv?`<div id="rc">${rcHTML()}</div>`:S.srv&&CERT&&!S.sample?`<p class="certl"><a class="btn line" href="${CERT}">Sertifikatni olish</a></p>`:''}
+ ${S.t0?`<p class="tline">⏱ Sarflangan vaqt: <b>${Math.floor(S.secs/60)} daqiqa ${S.secs%60} soniya</b>${S.free?' · vaqt cheklanmagan urinish':''}${S.free&&fm?` · 1-urinish: ${fm} daqiqa`:''}</p>`:''}
+ <section class="unl${anim?' anim':''}" aria-label="Tahlil olami">${ICE}
+  <div class="unl-h"><span class="lk">${ICON.unlock}</span><div><div class="kick">${an>=0?'To‘xtagan joyingizdan davom etasiz':'Test tugadi'}</div><h2>${an>=0?'Tahlil olami':'Tahlil olami ochildi!'}</h2></div></div>
+  <div class="chips">${STEPS.map((t,i)=>`<span class="${i<an?'dn':'lit'}"><i></i>${t}</span>`).join('')}</div>
+  <p>${w?'Har bir xatoni topasiz, tuzatasiz va ballga aylantirasiz.':'Xatosiz! Tahlil olamida natijangiz rentgenini ko‘ring.'}</p>
+  <button class="cta" data-a="analyse"><b>${an>=0?'Tahlilni davom ettirish →':'Tahlil olamiga kirish →'}</b>${w?`<small>${w} ta xato — ${w} ta imkoniyat · 5–10 daqiqa</small>`:''}</button>
+ </section>
+ <button class="btn line big" data-a="restart" style="margin-top:12px">Testni qaytadan ishlash</button>
+ </div>`;
+ if(cr)cry()}
+// the cracks in the ice over Tahlil olami, from its lock (drawn in the card's own pixels, so they start at the lock on any width)
+const ICE='<svg class="ice" aria-hidden="true" focusable="false"><path d="M43 45L104 22L168 31L231 6L300-4M43 45L96 88L172 102L236 150L338 162L420 206L520 214L640 262M43 45L18 112L52 178L30 250L44 330M104 22L131 64L96 88M236 150L256 214L312 280M168 31L226 74L322 63L430 86L560 70L700 96M172 102L150 160L180 250M338 162L352 110L430 86M520 214L548 150L640 130"/></svg>';
+/* the band crystal: the IELTS site's EDN_CRYSTAL (as on its test player's result screen), at the right of the score, above Tahlil
+   olami and never in its way. One time per attempt (S.ca), so the same crystal each time this result is shown: an attempt finished
+   here takes the time the server saved it (EDN_SAVE's answer); with no answer 1.5 s after the result appeared, or one that is not
+   'ok', the time it was finished. An attempt the site gave the page (EDN_ANSWERS): its saved time, the newest of EDN_TRIES. Not for
+   the teacher's sample; only when the loader gives EDN_CRYSTAL. A frost outline holds the place until the crystal is drawn. */
+const lastTry=()=>tries().filter(t=>+t.at>0).sort((a,b)=>+a.at-+b.at).pop()||null;
+const cryOn=()=>typeof window.EDN_CRYSTAL==='function'&&!S.sample&&!!(S.ca||S.sv||(S.srv&&lastTry()));
+const CRY={t:0,tm:0};
+function cryArgs(){if(S.ca)return S.ca;const v=S.sv;
+ if(v){const b=+srvFig(score().raw).b;
+  if(v.st==='ok')return S.ca={band:b,at:+v.at>0?+v.at:+v.fin||Date.now()};
+  if(v.st!=='sending'||Date.now()-CRY.t>=1500)return S.ca={band:b,at:+v.fin||Date.now()};
+  return null}
+ const l=S.srv?lastTry():null;return l?(S.ca={band:+l.band,at:+l.at}):null}
+function cry(){const el=$('#rcry');if(!el||el.dataset.on)return;if(!CRY.t)CRY.t=Date.now();
+ const a=cryArgs();
+ if(!a){if(!CRY.tm)CRY.tm=setTimeout(()=>{CRY.tm=0;cry()},Math.max(0,1500-(Date.now()-CRY.t)));return}
+ save();el.dataset.on='1';
+ if(typeof MutationObserver==='function'){const mo=new MutationObserver(()=>{if(el.querySelector('svg,canvas')){el.classList.remove('frost');mo.disconnect()}});mo.observe(el,{childList:true,subtree:true})}
+ try{window.EDN_CRYSTAL(el,{band:a.band,at:a.at})}catch(e){}}
+/* the way in ("break the ice"): the ice opens from the button with a frost edge, shards rush past, TAHLIL OLAMI assembles and its
+   four stages light up, then the ice slides away under a frost line and the analysis is there. Shorter when continuing; a tap skips it. */
+let ENT=false;
+function enterUniverse(e){const to=S.an||'scan';
+ if(RM){go(to);return}if(ENT)return;ENT=true;
+ const quick=!!S.an,an=['scan','fix','syn','fin'].indexOf(S.an);
+ const b=e&&e.target.closest('[data-a]'),r=b?b.getBoundingClientRect():{left:innerWidth/2,top:innerHeight/2,width:0,height:0};
+ const cx=r.left+r.width/2,cy=r.top+r.height/2;let k=0;
+ const L=w=>[...w].map(c=>`<span style="animation-delay:${((quick?.12:.38)+(k++)*(quick?.025:.055)).toFixed(3)}s">${c}</span>`).join('');
+ const o=document.createElement('div');o.className='portal'+(quick?' quick':'');o.style.setProperty('--x',cx+'px');o.style.setProperty('--y',cy+'px');
+ o.innerHTML=`<canvas></canvas><div class="pw"><small>${quick?'Tahlilni davom ettiramiz':'Reading tahlili'}</small><h2 aria-label="Tahlil olami"><span class="wd">${L('TAHLIL')}</span> <span class="wd">${L('OLAMI')}</span></h2>
+  <div class="chips">${STEPS.map((t,i)=>`<span class="${i<an?'dn':''}" style="--d:${((quick?.3:1.05)+i*(quick?.06:.13)).toFixed(2)}s"><i></i>${t}</span>`).join('')}</div></div>`;
+ // the frost edge: a ring as big as the portal's last circle (radius 150% of the screen's diagonal ÷ √2), growing with it.
+ // The script moves the circle and the ring together, frame by frame: as two CSS transitions they run on different threads
+ // and drift apart on a busy phone. The curve is the CSS cubic-bezier(.7,0,.2,1): slow start, fast middle, soft end.
+ const R=1.5*Math.hypot(innerWidth,innerHeight)/Math.SQRT2,ring=document.createElement('div');ring.className='pring';
+ ring.style.cssText=`left:${cx-R}px;top:${cy-R}px;width:${2*R}px;height:${2*R}px`;
+ o.style.clipPath=`circle(0px at ${cx}px ${cy}px)`;
+ document.body.append(o,ring);
+ const stop=warp(o.firstChild,quick?900:1650);
+ const ez=t=>{let a=0,b=1,u=t;for(let i=0;i<16;i++){u=(a+b)/2;if(3*(1-u)*(1-u)*u*.7+3*(1-u)*u*u*.2+u*u*u<t)a=u;else b=u}return 3*(1-u)*u*u+u*u*u};
+ const ms=quick?500:750,T0=performance.now();let oraf=0;
+ const open=t=>{const k=Math.max(0,Math.min(1,(t-T0)/ms)),e=k<1?ez(k):1;
+  o.style.clipPath=`circle(${(e*R).toFixed(1)}px at ${cx}px ${cy}px)`;ring.style.transform=`scale(${e.toFixed(4)})`;ring.style.opacity=k<.55?'1':String(Math.max(0,(1-k)/.45).toFixed(3));
+  if(k<1)oraf=requestAnimationFrame(open)};
+ oraf=requestAnimationFrame(open);
+ let done=false,t1=0;
+ const reveal=()=>{if(done)return;done=true;clearTimeout(t1);cancelAnimationFrame(oraf);stop();ring.remove();go(to);
+  o.style.clipPath='';o.classList.add('full');void o.offsetWidth;
+  const ln=document.createElement('div');ln.className='scanl';document.body.appendChild(ln);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{o.classList.add('wipe');ln.style.transform=`translateY(${innerHeight}px)`}));
+  setTimeout(()=>{o.remove();ln.remove();ENT=false},720)};
+ t1=setTimeout(reveal,quick?950:1700);
+ o.addEventListener('click',reveal)}
+// ice shards rushing past the centre, faster and faster, on the portal's own canvas
+function warp(cv,ms){const dp=Math.min(2,devicePixelRatio||1),W=cv.width=innerWidth*dp,H=cv.height=innerHeight*dp,x=cv.getContext('2d'),X=W/2,Y=H*.46,M=Math.hypot(W,H)/2,P=[];
+ for(let i=0;i<150;i++)P.push({a:Math.random()*Math.PI*2,r:14*dp+Math.random()*M*.6,v:.5+Math.random()*1.1,c:i%3?'#D6E2EC':'#F4F8FB'});
+ const t0=performance.now();let raf=0;
+ const f=t=>{const k=Math.min(1,(t-t0)/ms),sp=dp*(1.2+k*k*24);x.clearRect(0,0,W,H);x.globalAlpha=Math.max(0,Math.min(1,k*5,(1-k)*3));x.lineCap='round';
+  for(const p of P){const r0=p.r;p.r+=p.v*sp;if(p.r>M*1.2){p.r=14*dp+Math.random()*M*.25;continue}
+   x.strokeStyle=p.c;x.lineWidth=dp*(.6+p.v*.9);x.beginPath();x.moveTo(X+Math.cos(p.a)*r0,Y+Math.sin(p.a)*r0);x.lineTo(X+Math.cos(p.a)*p.r,Y+Math.sin(p.a)*p.r);x.stroke()}
+  if(k<1)raf=requestAnimationFrame(f)};
+ raf=requestAnimationFrame(f);return()=>{cancelAnimationFrame(raf);x.clearRect(0,0,W,H)}}
+
+/* ---------- the universe: frame ---------- */
+const STEPS=['Skaner','Tuzatish','Sinonimlar','Yakun'];
+function shell(step,inner){document.body.className='in-u dark';const sc=score();
+ return `<div class="u"><header class="u-top"><div class="brand">EDUNEST <b>IELTS</b></div>
+ <div class="rail">${STEPS.map((t,i)=>`<span class="${i<step?'done':i===step?'on':''}"><i></i><b>${t}</b></span>`).join('')}</div>
+ <div class="pts" id="pts" title="Ball"><b>${sc.raw+fixedN()}</b><small>/${D.N}</small></div><button class="ux" data-a="to-res" title="Natijaga qaytish" aria-label="Natijaga qaytish">${ICON.x}</button></header>
+ <main class="u-main">${inner}</main></div>`}
+function countUp(el,to,ms=1000){if(RM||!to){el.textContent=to;return}const t0=performance.now();
+ const f=t=>{const k=Math.min(1,(t-t0)/ms);el.textContent=Math.round(to*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+
+/* ---------- 1. scan ---------- */
+function scan(){
+ const sc=score(),wr=wrongs(),T=[],ix={};
+ for(const q of QN){const k=D.q[q].skill;if(!(k in ix)){ix[k]=T.length;T.push({k,qs:[]})}T[ix[k]].qs.push(q)}
+ T.forEach(t=>{t.c=t.qs.filter(q=>sc.ok[q]).length;t.r=t.c/t.qs.length});
+ const best=[...T].sort((a,b)=>b.r-a.r||b.qs.length-a.qs.length)[0];
+ const worst=[...T].sort((a,b)=>a.r-b.r||(b.qs.length-b.c)-(a.qs.length-a.c))[0];
+ const mins=S.tp.map(s=>Math.round(s/60)),tot=mins.reduce((a,b)=>a+b,0),mx=mins.indexOf(Math.max(...mins));
+ app.innerHTML=shell(0,`
+ <section class="card hero">
+  <div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="rb"/><circle cx="60" cy="60" r="52" class="rf" id="rf"/></svg><div class="rv"><b id="cnt">0</b><small>/${D.N}</small></div></div>
+  <div><div class="kick">Natijangiz rentgeni</div><div class="hb">~${B(sc.raw)}<small>mashq bahosi</small></div>
+  <p class="mu">${D.N} ta savoldan ${sc.raw} tasi to‘g‘ri. ${wr.length?`<b style="color:#fff">${wr.length} ta xato</b> — har biri qaytarib olinadigan bitta ball.`:'Birorta ham xato yo‘q!'}</p></div>
+ </section>
+ <section class="card"><div class="h3">Passage’lar va vaqt</div>
+  ${D.parts.map((p,i)=>{const n=p.to-p.from+1,c=sc.parts[i];return `<div class="prow"><div class="pn">${esc(p.title)}<small>${esc(p.sub)}</small></div><div class="pbar"><i data-w="${100*c/n}"></i></div><div class="pc"><b>${c}/${n}</b><small>${tot?mins[i]+' daq':''}</small></div></div>`}).join('')}
+  ${tot?`<p class="tip">Jami ${tot} daqiqa. Eng ko‘p vaqt: ${esc(D.parts[mx].title)} (${mins[mx]} daq). Mo‘ljal: har bir passage’ga ~20 daqiqa.</p>`:''}
+ </section>
+ <section class="card"><div class="h3">Savol turlari</div>
+  ${T.map(t=>`<div class="trow"><div class="tn">${esc(t.k)}</div><div class="dots">${t.qs.map(q=>`<i class="${sc.ok[q]?'g':'r'}" title="${q}"></i>`).join('')}</div><div class="tc">${t.c}/${t.qs.length}</div></div>`).join('')}
+  ${T.length>1?`<div class="duo2"><div class="pill g"><small>Eng kuchli</small><b>${esc(best.k)}</b></div><div class="pill r"><small>Eng ko‘p ball yo‘qotilgan</small><b>${esc(worst.k)}</b></div></div>`:''}
+ </section>
+ <button class="cta" data-a="to-fix"><b>${wr.length?`${wr.length} ta xatoni tuzatishni boshlash →`:'Davom etish →'}</b><small>${wr.length?'Har biri ~30 soniya · har tuzatish +1 ball':''}</small></button>`);
+ countUp($('#cnt'),sc.raw);
+ const rf=$('#rf'),L=2*Math.PI*52;rf.style.strokeDasharray=L;rf.style.strokeDashoffset=L;
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{rf.style.strokeDashoffset=L*(1-sc.raw/D.N);$$('.pbar i').forEach(i=>i.style.transform='scaleX('+(+i.dataset.w/100)+')')}))}
+
+/* ---------- 2. fixing the mistakes ---------- */
+const curQ=()=>wrongs()[S.i];
+const optLabel=(q,v)=>{const o=(D.q[q].opts||[]).find(o=>o[0]===v);return o?o[1]:v};
+// "choose TWO" sets: a card of the set explains one right letter the student missed. Which one is decided by the
+// evidence the student taps (any missed letter not yet taken by an earlier card), so card number and letter may differ.
+const grpOf=q=>(D.groups||[]).find(g=>g.q.includes(+q));
+const tgt=q=>{const F=S.fx[q];return F&&F.t?F.t:q};
+const NQ=q=>D.q[tgt(q)];
+function cands(q){const g=grpOf(q);if(!g)return[q];const ok=score().ok;
+ const took=new Set(g.q.filter(x=>x!==q&&S.fx[x]&&S.fx[x].s>0).map(tgt));
+ return g.q.filter(m=>!ok[m]&&!took.has(m))}
+function grpDone(q){const g=grpOf(q),d=new Set();if(!g)return d;const ok=score().ok;
+ g.q.forEach(m=>{if(ok[m])d.add(D.key[m][0]);if(m!==q&&S.fx[m]&&S.fx[m].ok)d.add(D.key[tgt(m)][0])});return d}
+const ansOf=q=>{const a=String(S.ans[q]||'').trim(),g=grpOf(q);if(g)return String(S.ans[g.q[0]]||'');return D.q[q].typed?a.toUpperCase():a};
+const mineLabel=q=>{const a=ansOf(q);if(!a)return'';return grpOf(q)?a.split('').join(', '):optLabel(q,a)};
+const limWord=n=>n===1?'bitta so‘z (ONE WORD)':n===2?'ikki so‘zgacha (NO MORE THAN TWO WORDS)':n===3?'uch so‘zgacha (NO MORE THAN THREE WORDS)':n+' so‘zgacha';
+function markHTML(t,ph,cls){const lo=t.toLowerCase(),R=[];
+ (ph||[]).forEach((p,i)=>{if(!p)return;const k=lo.indexOf(p.toLowerCase());if(k<0)return;const e=k+p.length;if(R.some(r=>k<r[1]&&e>r[0]))return;R.push([k,e,i])});
+ R.sort((a,b)=>a[0]-b[0]);let o='',x=0;
+ for(const [s,e,i] of R){o+=esc(t.slice(x,s))+`<mark class="${cls} c${i%4}">${esc(t.slice(s,e))}</mark>`;x=e}
+ return o+esc(t.slice(x))}
+function qHTML(q,mk,filled){const Q=NQ(q),K=D.key[tgt(q)],t=D.q[q].text;let h=mk?markHTML(t,Q.pairs.map(p=>p[0]),'qm'):esc(t);
+ if(Q.kind==='gap')h=h.replace(/_{3,}/g,filled?`<span class="blank f">${esc(K[0])}</span>`:'<span class="blank"></span>');
+ else if(Q.pick)h=h.replace(/_{3,}/g,filled?`<span class="blank f">${esc(optLabel(q,K[0]).replace(/^[A-Z]\s+/,''))}</span>`:'<span class="blank"></span>');
+ return h}
+// questions with worded options (multiple choice, "choose TWO", people, headings) show them while the student looks for the evidence
+const showOpts=q=>{const Q=NQ(q);return Q.kind==='choice'&&!Q.pick&&Q.opts.some(([v,l])=>l&&l.trim()!==v)};
+function goptsHTML(q,mk){const Q=NQ(q),ph=Q.pairs.map(p=>p[0]);return Q.opts.map(([v,l])=>`<li>${mk?markHTML(l,ph,'qm'):esc(l)}</li>`).join('')}
+function paraLab(pa){return pa.intro?'':(pa.lab||String(pa.no))}
+function ppOf(q){const Q=NQ(q);if(!grpOf(q))return Q.pp;
+ return [...new Set(cands(q).concat([tgt(q)]).flatMap(m=>D.q[m].pp))].sort((a,b)=>a-b)}
+function pboxHTML(q){const Q=NQ(q),P=D.parts[Q.p];
+ return ppOf(q).map(pi=>{const pa=P.paras[pi],lab=paraLab(pa);
+  return `<div class="pp${pa.intro?' intro':''}" data-pi="${pi}">${lab?`<span class="plab">${esc(lab)}</span>`:''}${pa.s.map((s,si)=>`<span class="sn" data-pi="${pi}" data-si="${si}" tabindex="0" role="button">${esc(s)}</span>`).join(' ')}</div>`}).join('')}
+function lev(a,b){if(Math.abs(a.length-b.length)>2)return 9;let prev=Array.from({length:b.length+1},(_,j)=>j);
+ for(let i=1;i<=a.length;i++){const cur=[i];for(let j=1;j<=b.length;j++)cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=cur}return prev[b.length]}
+function inPassage(a,p){const t=' '+D.parts[p].plain.toLowerCase().replace(/[^a-z0-9]+/g,' ')+' ';
+ return String(a).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).every(w=>t.includes(' '+w+' '))}
+// what went wrong for this student: a trap type, a personal line, and whether the note's common trap applies
+function diag(q){const Q=NQ(q),a=ansOf(q),K=D.key[tgt(q)],g=grpOf(q);
+ if(g){const L=a.toUpperCase().replace(/[^A-Z]/g,'').split(''),bad=L.filter(c=>!g.ans.includes(c));
+  if(!L.length)return{tt:'blank',line:'Bu savollarga javob belgilanmagan edi.',trap:true};
+  const ok=score().ok,i=Math.max(0,g.q.filter(m=>!ok[m]).indexOf(q)),order=bad.slice(i).concat(bad.slice(0,i));
+  for(const c of order)for(const m of g.q){const al=D.q[m].alt;if(al&&al[c])return{tt:al[c][0],line:`Siz <b>${esc(c)}</b> ni tanladingiz. ${esc(al[c][1])}`,trap:false}}
+  if(bad.length)return{tt:Q.tt,line:`Siz <b>${esc(bad.join(', '))}</b> ni tanladingiz — matn buni tasdiqlamaydi.`,trap:true};
+  return{tt:'blank',line:`Siz faqat ${L.length} ta harf belgiladingiz, ${g.q.length} ta kerak edi.`,trap:false}}
+ if(!a)return{tt:'blank',line:'Bu savolga javob yozilmagan edi.',trap:true};
+ if(Q.kind==='gap'){const na=norm(a),w=words(a),inKey=K.some(k=>na.includes(norm(k)));
+  if(Q.lim&&w>Q.lim&&inKey)return{tt:'limit',line:`Siz <b>${w} ta so‘z</b> yozdingiz: «${esc(a)}». Bu yerda chegara — ${limWord(Q.lim)}. To‘g‘ri so‘z bor edi, lekin chegara oshgani uchun 0 ball.`,trap:Q.tt==='limit'};
+  if(na.length>=3&&K.some(k=>norm(k).includes(na)&&na!==norm(k)))return{tt:'near',line:`«${esc(a)}» — javobning faqat bir qismi. To‘liq javob: «${esc(K[0])}».`,trap:false};
+  if(K.some(k=>{const n=norm(k);return na===n+'s'||na===n+'es'||na+'s'===n||na+'es'===n}))return{tt:'form',line:`Birlik va ko‘plik: siz «${esc(a)}» yozdingiz, matnda «${esc(K[0])}».`,trap:false};
+  if(K.some(k=>norm(k).length>=4&&lev(na,norm(k))<=2))return{tt:'spell',line:`«${esc(a)}» — deyarli to‘g‘ri, lekin imlo xato. Matnda: «${esc(K[0])}».`,trap:false};
+  if(Q.lim&&w>Q.lim)return{tt:'limit',line:`${w} ta so‘z — chegaradan oshgan (${limWord(Q.lim)}).`,trap:Q.tt==='limit'};
+  if(!inPassage(a,Q.p))return{tt:Q.tt,line:`«${esc(a)}» so‘zi matnda yo‘q. Bu savollarda javob faqat matndan olinadi.`,trap:true};
+  return{tt:Q.tt,line:'',trap:true}}
+ if(Q.alt&&Q.alt[a])return{tt:Q.alt[a][0],line:esc(Q.alt[a][1]),trap:false};
+ if(Q.skill==='Matching information'){const pa=D.parts[Q.p].paras.find(p=>p.lab===a);
+  return{tt:Q.tt,line:pa&&pa.g?`Siz <b>${esc(a)}</b> ni tanladingiz. ${esc(a)} paragraf: ${esc(pa.g)}`:'',trap:a===Q.cmp||!(pa&&pa.g)}}
+ if(Q.wh&&Q.wh[a]){const L=Q.wh[a];
+  return{tt:Q.tt,line:`Siz <b>${esc(optLabel(q,a))}</b> ni tanladingiz — u ${L.join(' va ')} ${L.length>1?'paragraflarda':'paragrafda'} uchraydi, lekin savoldagi fikr unga tegishli emas.`,trap:true}}
+ return{tt:Q.tt,line:'',trap:true}}
+function fix(){
+ const wr=wrongs();if(!wr.length||S.i>=wr.length){go('syn');return}
+ const q=wr[S.i],P=D.parts[D.q[q].p],g=grpOf(q),a=mineLabel(q);
+ const F=S.fx[q]||(S.fx[q]={s:0,h:0,w:0,f:false,r:null,ok:false});
+ if(g&&!F.t){const c=cands(q);F.t=c.includes(q)?q:(c[0]||q);save()}
+ const Q=NQ(q),pp=ppOf(q);
+ app.innerHTML=shell(1,`
+ <div class="fx-prog"><div class="fx-bar"><i style="width:${100*S.i/wr.length}%"></i></div><span>Xato ${S.i+1} / ${wr.length}</span></div>
+ <article class="card" id="fx">
+  <span class="chip">${esc(P.title)} · ${esc(Q.skill)}</span>
+  ${Q.ctx?`<div class="ctx">${esc(Q.ctx)}</div>`:''}
+  <div class="qline"><span class="qn">${q}</span><span class="qt" id="qt">${qHTML(q,F.h>=1)}</span></div>
+  ${showOpts(q)?`<ul class="gopts" id="gopts">${goptsHTML(q,F.h>=1)}</ul>`:''}
+  <div class="mine">Imtihondagi javobingiz:${a?`<b class="x">${esc(a)}</b>`:'<b>bo‘sh</b>'}</div>
+  <div class="step" id="s1"><div class="sh"><i>1</i>Dalilni toping</div>
+   <p class="mu sm">${g?`Bu savolda ${g.q.length} ta to‘g‘ri harf bor. Siz topmagan to‘g‘ri variantni isbotlaydigan gapni bosing.`:Q.sc==='all'?'Matndan savolga javob beradigan gapni toping va ustiga bosing.':`Javob shu ${pp.length>1?'paragraflarda':'paragrafda'}. Uni isbotlaydigan gapni bosing.`}</p>
+   <div class="pbox ${Q.sc}" id="pbox">${pboxHTML(q)}</div>
+   <div class="hrow"><button class="btn ghost sm" data-a="hint">Maslahat</button><button class="btn ghost sm" data-a="show">Ko‘rsatish</button><span class="hmsg" id="hmsg"></span></div>
+  </div>
+  <div class="step" id="s2" hidden></div>
+  <div class="step" id="s3" hidden></div>
+ </article>`);
+ wm($('#pbox'));applyHints(q);
+ if(F.s>=1)found(q,true);
+ if(F.s>=2)answered(q,true)}
+function applyHints(q){const F=S.fx[q];
+ if(F.h>=1){$('#qt').innerHTML=qHTML(q,true);const go=$('#gopts');if(go)go.innerHTML=goptsHTML(q,true);if(F.s===0)$('#hmsg').textContent='Savoldagi kalit so‘zlar belgilandi — matndan ularning sinonimini qidiring.'}
+ if(F.h>=2)narrow(q);
+ const hb=$('[data-a=hint]');if(hb)hb.disabled=F.h>=2||F.s>0}
+function narrow(q){const Q=NQ(q),F=S.fx[q];
+ if(Q.sc==='all'){const tp=Q.tg[0][0],keep=new Set([tp,decoy(q)]);
+  $$('#pbox .pp').forEach(p=>p.classList.toggle('dim',!keep.has(+p.dataset.pi)));
+  if(F.s===0)$('#hmsg').textContent='Dalil yorqin qolgan ikki paragrafdan birida.'}
+ else{const tg=new Set(Q.tg.map(([a,b])=>a+':'+b)),keep=new Set(tg),[a,b]=Q.tg[0],n=D.parts[Q.p].paras[a].s.length,sn=$$('#pbox .sn'),k=s=>s.dataset.pi+':'+s.dataset.si;
+  const nb=b+1<n?b+1:b-1,nk=a+':'+nb;if(nb>=0)keep.add(nk);
+  // a short paragraph: the neighbour would leave nothing dimmed, so only the evidence stays bright
+  if(!tg.has(nk)&&sn.every(s=>keep.has(k(s))))keep.delete(nk);
+  sn.forEach(s=>s.classList.toggle('dim',!keep.has(k(s))));
+  const lit=sn.filter(s=>!s.classList.contains('dim')).length;
+  if(F.s===0)$('#hmsg').textContent=lit===sn.length?'Dalil shu paragrafning o‘zida — savoldagi kalit so‘zlarning sinonimini toping.':lit===1?'Dalil yorqin qolgan gapda.':'Dalil yorqin qolgan gaplardan birida.'}}
+function decoy(q){const Q=NQ(q),P=D.parts[Q.p],a=ansOf(q),tp=Q.tg[0][0],byLab=l=>P.paras.findIndex(p=>p.lab===l||(!p.lab&&String(p.no)===String(l)));
+ let c=-1;
+ if(a&&Q.skill==='Matching information')c=byLab(a);
+ else if(a&&Q.wh&&Q.wh[a])c=byLab(Q.wh[a][0]);
+ if((c<0||c===tp)&&Q.cmp)c=byLab(Q.cmp);
+ if(c<0||c===tp)c=tp+1<P.paras.length?tp+1:tp-1;
+ return c}
+function tapSent(el){if(S.st!=='fix')return;const q=curQ(),F=S.fx[q];if(!F||F.s!==0||el.classList.contains('dim'))return;
+ const pi=+el.dataset.pi,si=+el.dataset.si,hit=m=>D.q[m].tg.some(([a,b])=>a===pi&&b===si);
+ // in a "choose TWO" set the evidence of any letter still missing counts, and the card then explains that letter
+ const m=grpOf(q)?[tgt(q)].concat(cands(q)).find(hit):(hit(q)?q:null);
+ if(m!=null){if(grpOf(q))F.t=m;F.f=true;F.s=1;save();found(q);return}
+ F.w++;save();el.classList.add('no');clearTimeout(el._no);el._no=setTimeout(()=>el.classList.remove('no'),700);
+ $('#hmsg').textContent=F.w===1?'Bu gap emas. Savoldagi asosiy fikrni qidiring.':F.w===2?'Yana urinib ko‘ring — «Maslahat» yordam beradi.':'Bu ham emas. «Maslahat» yoki «Ko‘rsatish»ni bosing.';
+ if(F.w>=2&&F.h<1){F.h=1;save();applyHints(q);$('#hmsg').textContent='Bu ham emas. Kalit so‘zlar belgilandi — ularning sinonimini qidiring.'}}
+function hint(){const q=curQ(),F=S.fx[q];if(!F||F.s>0||F.h>=2)return;F.h++;save();applyHints(q)}
+function show(){const q=curQ(),F=S.fx[q];if(!F||F.s>0)return;F.f=false;F.s=1;save();found(q)}
+function found(q,restore){const Q=NQ(q),F=S.fx[q],pb=$('#pbox'),done=grpDone(q);
+ $$('#pbox .dim').forEach(x=>x.classList.remove('dim'));pb.classList.add('done');
+ Q.tg.forEach(([a,b])=>{const s=$(`#pbox .sn[data-pi="${a}"][data-si="${b}"]`);if(s){s.classList.add('ev');s.innerHTML=markHTML(s.textContent,Q.pairs.map(p=>p[1]),'pm')}});
+ $('#qt').innerHTML=qHTML(q,true);
+ // step 2 shows the same options as buttons, so the list above goes away
+ const go=$('#gopts');if(go)go.hidden=true;
+ $$('[data-a=hint],[data-a=show]').forEach(b=>b.disabled=true);
+ $('#hmsg').innerHTML=F.f?'<b class="okc">Topdingiz!</b> Aynan shu gap savolga javob beradi.':'Dalil shu yerda — rangli so‘zlarni savoldagi so‘zlar bilan solishtiring.';
+ const ev=$('#pbox .sn.ev');if(ev&&pb.classList.contains('all'))pb.scrollTop=Math.max(0,ev.offsetTop-pb.clientHeight/3);
+ const s2=$('#s2');s2.hidden=false;
+ s2.innerHTML=`<div class="sh"><i>2</i>Endi javob bering</div>${Q.kind==='gap'
+  ?`<div class="gapl"><input id="gin" class="gin" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="Javobni yozing"><button class="btn" data-a="check">Tekshirish</button></div>${Q.lim?`<p class="lim mu">Chegara: ${limWord(Q.lim)}</p>`:''}`
+  :`<div class="opts">${Q.opts.map(([v,l])=>done.has(v)?`<button class="opt done" data-v="${esc(v)}" disabled>${esc(l)}<small>✓ topilgan</small></button>`:`<button class="opt" data-v="${esc(v)}">${esc(l)}</button>`).join('')}</div>`}`;
+ if(!restore)setTimeout(()=>s2.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'}),120)}
+function answer(v){const q=curQ(),F=S.fx[q];if(!F||F.s!==1)return;v=String(v||'').trim();
+ if(!v){const g=$('#gin');if(g)g.focus();return}
+ F.r=v;F.ok=isOk(tgt(q),v);F.s=2;save();answered(q);
+ const p=$('#pts');p.querySelector('b').textContent=score().raw+fixedN();if(F.ok){p.classList.remove('bump');void p.offsetWidth;p.classList.add('bump')}}
+function answered(q,restore){const Q=NQ(q),F=S.fx[q],K=D.key[tgt(q)];
+ if(Q.kind==='gap'){const g=$('#gin');g.value=F.r;g.disabled=true;g.classList.add(F.ok?'okb':'badb');$('[data-a=check]').disabled=true;
+  if(!F.ok)g.insertAdjacentHTML('afterend',`<span class="kfix">→ ${esc(K.join(' / '))}</span>`)}
+ else $$('#s2 .opt').forEach(b=>{b.disabled=true;if(K.includes(b.dataset.v))b.classList.add('okb');else if(b.dataset.v===F.r)b.classList.add('badb')});
+ $('#s2').insertAdjacentHTML('beforeend',F.ok?'<div class="verdict ok"><b>To‘g‘ri! +1 ball qaytdi.</b></div>':`<div class="verdict no"><b>Hali emas.</b> To‘g‘ri javob: <b>${esc(optLabel(q,K[0]))}</b></div>`);
+ $('#qt').innerHTML=qHTML(q,true,true);
+ const s3=$('#s3');s3.hidden=false;s3.innerHTML=whyHTML(q);
+ if(!restore)setTimeout(()=>s3.scrollIntoView({block:'start',behavior:RM?'auto':'smooth'}),300)}
+function whyHTML(q){const Q=NQ(q),d=diag(q),T=TT[d.tt]||TT[Q.tt],k=optLabel(q,D.key[tgt(q)][0]),last=S.i+1>=wrongs().length;
+ const pairs=Q.pairs.length?`<div class="pairs">${Q.pairs.map((p,i)=>`<div class="pair"><span class="a"><span class="tag">Savolda</span><mark class="c${i%4}">${esc(p[0])}</mark></span><span class="eq${p[3]==='x'?' ne':''}">${p[3]==='x'?'≠':'='}</span><span class="b"><span class="tag">Matnda</span><mark class="c${i%4}">${esc(p[1])}</mark></span><small>${esc(p[2])}</small></div>`).join('')}</div>`:'';
+ return `<div class="sh"><i>3</i>Nega «${esc(k)}»?</div>${pairs}<p class="why">${esc(Q.why)}</p>
+ <div class="trap"><div class="trap-h">${ICON.trap}<span>Sizning tuzog‘ingiz:</span><b>${esc(T.n)}</b></div>${d.line?`<p class="me">${d.line}</p>`:''}${d.trap?`<p>${esc(Q.trap)}</p>`:''}<div class="shield">${ICON.shield}<span>${esc(T===TT.limit&&Q.lim?`Ko‘rsatmadagi so‘z chegarasini kuzating: bu savolda — ${limWord(Q.lim)}. Oshsa, to‘g‘ri bo‘lsa ham 0 ball.`:T.r)}</span></div></div>
+ <button class="cta sm" data-a="next"><b>${last?'Davom etish →':'Keyingi xato →'}</b></button>`}
+
+/* ---------- 3. synonym hunt ---------- */
+function rnd(seed){let s=seed;return()=>(s=(s*9301+49297)%233280)/233280}
+function shuffle(a,seed){const r=rnd(seed);for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function mkSyn(){const wr=wrongs(),L=new Set(),R=new Set(),P=[];
+ const add=p=>{if(!p||p[3]||P.length>=6)return;const a=p[0].toLowerCase(),b=p[1].toLowerCase();
+  if(p[0].length>34||p[1].length>42||L.has(a)||R.has(b)||a===b)return;L.add(a);R.add(b);P.push(p)};
+ for(let r=0;r<3;r++)wr.forEach(q=>add(D.q[q].pairs[r]));
+ const rest=shuffle(QN.filter(q=>!wr.includes(q)),7);
+ for(let r=0;r<3;r++)rest.forEach(q=>add(D.q[q].pairs[r]));
+ const ix=P.map((_,i)=>i),Lo=shuffle(ix.slice(),3);let Ro=shuffle(ix.slice(),11);
+ if(Ro.every((v,i)=>v===Lo[i]))Ro.push(Ro.shift());
+ return{p:P,L:Lo,R:Ro,done:[],miss:0}}
+let sel=null;
+function syn(){if(!S.syn){S.syn=mkSyn();save()}const Y=S.syn;sel=null;
+ if(Y.p.length<3){go('fin');return}
+ app.innerHTML=shell(2,`<section class="card syn">
+ <div class="kick">Sinonim ovi</div><h2>Savoldagi so‘z = matndagi so‘z</h2>
+ <p class="mu sm">IELTS savollari matndagi fikrni boshqa so‘zlar bilan aytadi. Chapdan bittasini, keyin o‘ngdan uning juftini bosing.</p>
+ <div class="sy-grid"><div class="sy-col"><small>Savolda</small>${Y.L.map(i=>`<button class="sy" data-side="L" data-i="${i}">${esc(Y.p[i][0])}</button>`).join('')}</div>
+ <div class="sy-col"><small>Matnda</small>${Y.R.map(i=>`<button class="sy" data-side="R" data-i="${i}">${esc(Y.p[i][1])}</button>`).join('')}</div></div>
+ <div class="sy-gl" id="sygl"></div><div class="sy-end" id="syend" hidden></div></section>`);
+ Y.done.forEach(i=>markSy(i));if(Y.done.length===Y.p.length)synEnd(true)}
+function tapSy(b){const Y=S.syn,i=+b.dataset.i;if(b.disabled)return;
+ if(b.dataset.side==='L'){$$('.sy[data-side=L]').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');sel=i;return}
+ if(sel==null){b.classList.remove('nudge');void b.offsetWidth;b.classList.add('nudge');return}
+ if(i===sel){Y.done.push(i);save();markSy(i);sel=null;if(Y.done.length===Y.p.length)setTimeout(()=>synEnd(false),350);return}
+ Y.miss++;save();const l=$(`.sy[data-side=L][data-i="${sel}"]`);[b,l].forEach(x=>{if(!x)return;x.classList.remove('no');void x.offsetWidth;x.classList.add('no')})}
+function markSy(i){const Y=S.syn;$$(`.sy[data-i="${i}"]`).forEach(x=>{x.classList.remove('sel');x.classList.add('m');x.disabled=true});
+ $('#sygl').insertAdjacentHTML('beforeend',`<div class="gl"><b>${esc(Y.p[i][0])}</b> = <b>${esc(Y.p[i][1])}</b><small>${esc(Y.p[i][2])}</small></div>`)}
+function synEnd(restore){const Y=S.syn,e=$('#syend');e.hidden=false;
+ e.innerHTML=`<div class="verdict ok"><b>${Y.p.length}/${Y.p.length} juftlik topildi!</b> ${Y.miss?`${Y.miss} ta xato bilan.`:'Birorta ham xatosiz!'}</div><button class="cta sm" data-a="to-fin"><b>Yakuniy natija →</b></button>`;
+ if(!restore)e.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'})}
+
+/* ---------- 4. the end ---------- */
+function topTraps(){const c={};wrongs().forEach(q=>{const t=diag(q).tt;c[t]=(c[t]||0)+1});return Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,3)}
+function fin(){
+ const sc=score(),wr=wrongs(),fx=fixedN(),self=wr.filter(q=>S.fx[q]&&S.fx[q].f).length,pot=sc.raw+fx,Y=S.syn,top=topTraps();
+ app.innerHTML=shell(3,`<section class="card fin">
+  <div class="kick">Bu test behuda ketmadi</div>
+  <h1 class="fin-h">${!wr.length?'Mukammal natija!':fx*2>=wr.length?'Siz uni yengdingiz!':'Har bir xato — dars bo‘ldi!'}</h1>
+  <div class="duo"><div><small>Imtihonda</small><b>${sc.raw}<span>/${D.N}</span></b><em>~${B(sc.raw)}</em></div>
+   <div class="arr">${ICON.arrow}</div>
+   <div class="sc1"><small>Tahlildan keyin</small><b>${pot}<span>/${D.N}</span></b><em>~${B(pot)}</em></div></div>
+  <p class="mu sm">«Tahlildan keyin» — xatolaringizni o‘zingiz tuzatib isbotlagan balingiz: shu testdagi haqiqiy imkoniyatingiz.</p>
+  <div class="stats"><div><b>${fx}/${wr.length}</b><small>xato tuzatildi</small></div><div><b>${self}</b><small>dalilni o‘zingiz topdingiz</small></div><div><b>${Y?Y.done.length+'/'+Y.p.length:'—'}</b><small>sinonim juftligi</small></div></div>
+ </section>
+ ${top.length?`<section class="card"><div class="h3">${ICON.shield}Sizning qalqonlaringiz</div><p class="mu sm" style="margin:0 0 4px">Keyingi testda shu qoidalarni qo‘llang:</p>
+  ${top.map(([t,n],i)=>`<div class="rule"><span class="rn">${i+1}</span><div><b>${esc(TT[t].n)}</b><small>${n} ta xato</small><p>${esc(TT[t].r)}</p></div></div>`).join('')}</section>`:''}
+ <div class="fbtns"><button class="btn gold big" data-a="png">${ICON.dl}Natija kartasini saqlash</button>
+ <button class="btn line big" data-a="allq">Barcha savollar va dalillar</button><div id="allq" hidden></div>
+ <button class="btn line big" data-a="restart">Testni qaytadan ishlash</button></div>`);
+ setTimeout(confetti,250)}
+function allq(){const box=$('#allq');if(!box.hidden){box.hidden=true;return}box.hidden=false;const sc=score();
+ box.innerHTML=D.parts.map((p,pi)=>`<div class="aq-h">${esc(p.title)} · ${esc(p.sub)}</div>`+QN.filter(q=>D.q[q].p===pi).map(q=>{const Q=D.q[q],a=grpOf(q)?mineLabel(q):(S.ans[q]||'');
+  return `<details class="aq ${sc.ok[q]?'g':'r'}"><summary><span class="qn">${q}</span><span class="aqk">${esc(optLabel(q,D.key[q][0]))}</span><span class="aqa">${sc.ok[q]?'to‘g‘ri':(a?'sizda: '+esc(a):'bo‘sh')}</span></summary>
+  <div class="aqb"><p>${qHTML(q,false,true)}</p>${Q.ev.map(e=>`<blockquote>${esc(e)}</blockquote>`).join('')}<p class="mu">${esc(Q.why)}</p></div></details>`}).join('')).join('')}
+function confetti(){if(RM)return;const c=$('#fxc'),x=c.getContext('2d'),dp=devicePixelRatio||1,W=c.width=innerWidth*dp,H=c.height=innerHeight*dp;
+ const col=['#E3101F','#F4F8FB','#D6E2EC','#FF4D57','#2FBF71'],P=[];
+ for(let i=0;i<170;i++)P.push({x:W/2+(Math.random()-.5)*W*.3,y:H*.32,vx:(Math.random()-.5)*W*.02,vy:-Math.random()*H*.022-H*.006,s:(6+Math.random()*8)*dp,r:Math.random()*6,vr:(Math.random()-.5)*.3,c:col[i%5]});
+ const t0=performance.now();
+ (function f(t){const k=(t-t0)/2600;x.clearRect(0,0,W,H);
+  for(const p of P){p.vy+=H*.0007;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.globalAlpha=Math.max(0,1-k);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore()}
+  if(k<1&&S.st==='fin')requestAnimationFrame(f);else x.clearRect(0,0,W,H)})(t0)}
+function wrapText(x,t,w){const W=t.split(' '),L=[];let s='';for(const k of W){const n=s?s+' '+k:k;if(x.measureText(n).width>w&&s){L.push(s);s=k}else s=n}if(s)L.push(s);return L}
+async function png(){
+ const sc=score(),wr=wrongs(),fx=fixedN(),pot=sc.raw+fx,self=wr.filter(q=>S.fx[q]&&S.fx[q].f).length,top=topTraps();
+ // the site's two fonts, loaded before drawing (a canvas does not wait for them)
+ try{await Promise.all(['800 88px Unbounded','700 40px Unbounded','500 30px Inter','600 30px Inter'].map(f=>document.fonts.load(f)));await document.fonts.ready}catch(e){}
+ const c=document.createElement('canvas');c.width=1080;c.height=1350;const x=c.getContext('2d'),U='Unbounded,"Segoe UI",system-ui,sans-serif',F='Inter,"Segoe UI",system-ui,sans-serif',MU='rgba(214,226,236,.68)';
+ let g=x.createLinearGradient(0,0,1080,1350);g.addColorStop(0,'#0A0E14');g.addColorStop(1,'#18202B');x.fillStyle=g;x.fillRect(0,0,1080,1350);
+ g=x.createRadialGradient(940,120,10,940,120,640);g.addColorStop(0,'rgba(214,226,236,.16)');g.addColorStop(1,'rgba(214,226,236,0)');x.fillStyle=g;x.fillRect(0,0,1080,1350);
+ const box=(X,Y,w,h,fill,line)=>{x.beginPath();x.roundRect?x.roundRect(X,Y,w,h,30):x.rect(X,Y,w,h);x.fillStyle=fill;x.fill();x.lineWidth=3;x.strokeStyle=line;x.stroke()};
+ // a line in the largest size up to px that fits the width
+ const fit=(t,wt,px,fam,max)=>{let s=px;x.font=`${wt} ${s}px ${fam}`;while(s>18&&x.measureText(t).width>max){s-=2;x.font=`${wt} ${s}px ${fam}`}};
+ x.font=`700 40px ${U}`;x.fillStyle='#F4F8FB';x.fillText('EDUNEST',80,130);const bw=x.measureText('EDUNEST ').width;x.fillStyle='#E3101F';x.fillText('IELTS',80+bw,130);
+ fit(D.name,500,32,F,920);x.fillStyle=MU;x.fillText(D.name,80,190);
+ x.font=`600 30px ${F}`;x.fillStyle='#D6E2EC';x.fillText('Bu test behuda ketmadi',80,300);
+ const hd=!wr.length?'Mukammal natija!':fx*2>=wr.length?'Men uni yengdim!':'Har bir xato — dars!';fit(hd,800,72,U,920);x.fillStyle='#F4F8FB';x.fillText(hd,80,392);
+ box(80,450,430,250,'rgba(244,248,251,.04)','rgba(214,226,236,.2)');box(570,450,430,250,'rgba(227,16,31,.1)','#FF4D57');
+ x.font=`500 28px ${F}`;x.fillStyle=MU;x.fillText('Imtihonda',112,505);x.fillText('Tahlildan keyin',602,505);
+ const big=(v,X,col)=>{x.font=`800 88px ${U}`;x.fillStyle=col;x.fillText(String(v),X,612);const w=x.measureText(String(v)).width;x.font=`600 32px ${U}`;x.fillStyle=MU;x.fillText('/'+D.N,X+w+8,612)};
+ big(sc.raw,112,'#F4F8FB');big(pot,602,'#FF4D57');
+ x.font=`700 36px ${U}`;x.fillStyle='#F4F8FB';x.fillText('~'+B(sc.raw),112,672);x.fillStyle='#FF4D57';x.fillText('~'+B(pot),602,672);
+ x.font=`500 30px ${F}`;x.fillStyle='#F4F8FB';x.fillText(`Tuzatilgan xatolar: ${fx}/${wr.length}   ·   Dalilni o‘zim topdim: ${self}`,80,775);
+ if(top.length){x.font=`700 30px ${U}`;x.fillStyle='#D6E2EC';x.fillText('Mening qoidalarim',80,865);
+  let y=922;top.forEach(([t],i)=>{x.font=`700 28px ${U}`;x.fillStyle='#D6E2EC';x.fillText((i+1)+'.',80,y);x.font=`500 29px ${F}`;x.fillStyle='#F4F8FB';
+   wrapText(x,TT[t].r,870).slice(0,2).forEach(l=>{x.fillText(l,125,y);y+=42});y+=22})}
+ x.font=`500 26px ${F}`;x.fillStyle='#5B6B7F';x.fillText('EDUNEST IELTS · Reading tahlili',80,1290);
+ c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`EDUNEST-IELTS-Reading-Test${D.num}-natija.png`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)},'image/png')}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+ const sn=e.target.closest('.sn');if(sn){tapSent(sn);return}
+ const op=e.target.closest('.opt');if(op&&!op.disabled){answer(op.dataset.v);return}
+ const sy=e.target.closest('.sy');if(sy&&S.st==='syn'){tapSy(sy);return}
+ const pb=e.target.closest('[data-part-b]');if(pb){showPart(+pb.dataset.partB);return}
+ const nb=e.target.closest('[data-num]');if(nb){jump(+nb.dataset.num);return}
+ const tb=e.target.closest('button[data-tab]');if(tb){setTab(tb.dataset.tab);return}
+ const a=e.target.closest('[data-a]');if(!a||a.disabled)return;
+ const A={
+  // a site loader older than EDN_SAVE could not save an attempt made here: the student takes the test in the site's player
+  begin:()=>{if(SITE&&!HOOK){location.href='test.html#'+encodeURIComponent(D.id);return}
+   const re=retake();S=renew();S.free=re;S.t0=Date.now();S.dl=re?0:S.t0+D.minutes*60000;S.st='exam';save();render()},
+  sample:()=>{S=renew();S.ans=Object.assign({},D.sample);S.tp=D.sampleT.map(m=>m*60);S.sample=true;go('res')},
+  finish:()=>finish(false),
+  xsub:()=>finish(true,true),
+  resend:()=>send(),
+  fs:()=>{try{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();if(p&&p.catch)p.catch(()=>{})}catch(err){}},
+  analyse:()=>enterUniverse(e),
+  'to-fix':()=>go('fix'),
+  hint,show,
+  check:()=>answer(($('#gin')||{}).value),
+  next:()=>{S.i++;save();go('fix')},
+  'to-fin':()=>go('fin'),
+  'to-res':()=>go('res'),
+  png,allq,
+  restart:()=>{const again=()=>{S=renew();save();render();scrollTo(0,0)};
+   if(S.st==='exam'){const n=Object.values(S.ans).filter(v=>String(v).trim()).length;
+    modal(`<h3>Boshidan boshlaysizmi?</h3><p>Hozirgi javoblaringiz (${n} ta) o‘chadi. «Bekor qilish»ni bossangiz, ular saqlanib qoladi.</p>`,[['Bekor qilish','line',null],['Ha, boshidan','red',again]]);return}
+   modal(HOOK&&!S.sample?`<h3>Qaytadan ishlaysizmi?</h3><p>Yangi urinish boshlanadi. Oldingi natijangiz profilingizda qoladi, tahlil esa yangi natija bilan boshidan boshlanadi.${S.sv&&S.sv.st==='nostore'?' <b>Diqqat: oxirgi natija hali yuborilmagan — u yo‘qoladi.</b>':''}</p>`
+    :'<h3>Qaytadan boshlaysizmi?</h3><p>Javoblaringiz va tahlil o‘chiriladi.</p>',[['Yo‘q','line',null],['Ha, qaytadan','red',again]])}};
+ const f=A[a.dataset.a];if(f){e.preventDefault();f()}});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Enter'&&e.target.id==='gin'){e.preventDefault();answer(e.target.value)}
+ else if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('sn')){e.preventDefault();tapSent(e.target)}});
+// leaving the running exam (another tab or app, the home screen, the tab closed or reloaded) is one leave: counted in S.lv and sent
+// with the result (lv), as on the site's test player. Never a lock: the clock runs on.
+document.addEventListener('visibilitychange',()=>{const ex=S.st==='exam'&&!!$('#qq');
+ if(document.hidden){if(ex)S.lv=(S.lv||0)+1;save();return}
+ if(ex){wakeOn();if(!S.free&&Date.now()>=S.dl)finish(true,true);else showTime()}});
+// the exam rules of the site's test player: leaving a running test asks first (and leaving before an unsaved result is kept);
+// no context menu outside a text box; no copying, except from the student's own typed answer
+addEventListener('beforeunload',e=>{if((S.st==='exam'&&$('#qq'))||(S.sv&&S.sv.st==='nostore')){save();e.preventDefault();e.returnValue=''}});
+document.addEventListener('contextmenu',e=>{if(!(e.target&&e.target.closest&&e.target.closest('input')))e.preventDefault()});
+['copy','cut'].forEach(ev=>document.addEventListener(ev,e=>{const a=document.activeElement;if(!(a&&a.matches&&a.matches('input')))e.preventDefault()}));
+[window,document].forEach(t=>t.addEventListener('edn-saved',onSaved));
+/* opened by the IELTS site (its loader writes this page and sets these before this script runs):
+   EDN_SITE = site mode (no teacher sample button; EDN_TEACHER keeps it; a "Bosh sahifa" link), EDN_UID = the signed-in student
+   (progress kept per student), EDN_ANSWERS = the student's newest FINISHED attempt of this test {"1":"TRUE","21":"AC","22":"AC",…}
+   (a choose-TWO set: its letters on every question of the set), EDN_TRIES = the student's saved attempts [{at,raw,band,mins}],
+   oldest first, EDN_SAVE(ans,{secs,t0,free,auto,lv}) = saves an attempt finished here (auto: the time ran out; lv: the times the
+   student left the running exam) → {st,raw,band,at}, EDN_TP = seconds per passage (optional). From the site's redesign: EDN_WMARK(el)
+   = the student's name, faint, behind a passage, EDN_CRYSTAL(el,{band,at}) = the band crystal on the result screen; each is used
+   only when the loader gives it.
+   No finished attempt: the start screen, Tahlil olami locked until the test is finished. The same answers again = carry on where
+   the student stopped; other answers = that attempt's result screen and a fresh analysis. A new attempt keeps S.from, so a
+   reload while it runs does not replace it with the saved one. */
+if(window.EDN_ANSWERS&&typeof window.EDN_ANSWERS==='object'){const from=canon(window.EDN_ANSWERS);
+ if(S.from!==from){S=fresh();S.srv=1;S.ans=Object.assign({},window.EDN_ANSWERS);if(Array.isArray(window.EDN_TP))S.tp=D.parts.map((p,i)=>Math.max(0,+window.EDN_TP[i]||0));S.from=from;S.st='res';save()}}
+if(SITE&&!window.EDN_TEACHER)document.documentElement.classList.add('site');
+render();
+if(S.sv&&S.sv.st!=='ok')send();   // not confirmed yet (closed while sending, offline): asked again with the same t0
+})();
+</script>
+</body>
+</html>
