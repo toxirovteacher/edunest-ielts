@@ -995,14 +995,15 @@ function mark(){
       if(g.ans.includes(c.value))l.classList.add('key-opt');else if(c.checked)l.classList.add('bad-opt')})});
   for(let n=DOC.parts[ui.part].from;n<=DOC.parts[ui.part].to;n++){
     if(grpOf(n))continue;
-    const ok=RESULT.ok[n],key=DOC.answers[n][0];
+    /* every key counts, as the score counts it (IELTS materials' Reading 12 Q10 = ["A","B"]); a gap's or a dropdown's chip shows the first */
+    const ok=RESULT.ok[n],keys=DOC.answers[n]||[],key=keys.length?keys[0]:'';
     const g=$(`#pq input.gap[data-q="${n}"], #pq select[data-k=pick][data-q="${n}"]`);
     // a dropdown shows its key the way the option is written (Reading 2 keys are "VI", its options "vi")
     const kt=g&&g.tagName==='SELECT'?(([...g.options].find(o=>o.value&&norm(o.value)===norm(key))||{}).value||key):key;
     if(g){g.classList.add(ok?'ok-in':'bad-in');if(!ok&&!g.nextElementSibling?.classList?.contains('key'))g.insertAdjacentHTML('afterend',`<span class="key">${esc(kt)}</span>`);continue}
     const radios=$$(`#pq input[name="q${n}"]`);
     radios.forEach(r=>{const cell=r.closest('label')||r.closest('td');if(!cell)return;
-      if(norm(r.value)===norm(key))cell.classList.add(cell.tagName==='TD'?'key-cell':'key-opt');
+      if(keys.some(k=>norm(r.value)===norm(k)))cell.classList.add(cell.tagName==='TD'?'key-cell':'key-opt');
       else if(r.checked)cell.classList.add(cell.tagName==='TD'?'bad-cell':'bad-opt')});
   }
 }
@@ -1012,7 +1013,7 @@ function evidence(){if(ui.mode!=='review'&&ui.mode!=='checked')return;const p=DO
   for(let n=p.from;n<=p.to;n++){const e=evOf(n);if(!e)continue;const el=elFor(n);if(!el||el.querySelector('.evbox'))continue;
     if(pp)e.ev.forEach(t=>evMark(pp,t,n));
     const fr=e.fresh&&e.fresh!==n&&!DEMO?`<button class="btn line" type="button" data-evq="${e.fresh}">Shu ko‘nikmadagi boshqa savol: ${e.fresh}-savol</button>`:'';
-    el.insertAdjacentHTML('beforeend',`<div class="evbox" data-ev="${n}"><b>Dalil (matndan)</b>${e.ev.map(t=>`<q>${esc(t)}</q>`).join(' … ')}<b>Nega «${esc((DOC.answers[n]||[''])[0])}»</b>${esc(e.why)}<b>Chalg‘ituvchi javob</b>${esc(e.trap)}<br><span class="draft">Izoh qoralama — ustoz hali tekshirmagan.</span><br>${pp?`<button class="btn line" type="button" data-evgo="${n}">Matnda ko‘rsatish</button> `:''}${fr}</div>`)}
+    el.insertAdjacentHTML('beforeend',`<div class="evbox" data-ev="${n}"><b>Dalil (matndan)</b>${e.ev.map(t=>`<q>${esc(t)}</q>`).join(' … ')}<b>Nega «${esc((DOC.answers[n]||['']).join(' / '))}»</b>${esc(e.why)}<b>Chalg‘ituvchi javob</b>${esc(e.trap)}<br><span class="draft">Izoh qoralama — ustoz hali tekshirmagan.</span><br>${pp?`<button class="btn line" type="button" data-evgo="${n}">Matnda ko‘rsatish</button> `:''}${fr}</div>`)}
   $$('#pq [data-evgo]').forEach(b=>b.onclick=()=>{const m=pp&&pp.querySelector(`mark.ev[data-ev="${b.dataset.evgo}"]`);if(!m)return;
     const tb=$('#mtabs button[data-v="p"]');if(tb&&getComputedStyle($('#mtabs')).display!=='none')tb.click();m.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});
   $$('#pq [data-evq]').forEach(b=>b.onclick=()=>goQ(+b.dataset.evq,true))}
