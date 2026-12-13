@@ -5,7 +5,20 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>EDUNEST IELTS · Test</title>
-<link rel="stylesheet" href="css/test.css?v=7fab724331">
+<script>function bootRetry(W){
+  const D=W.document,fail=[];let tm=0;
+  const ours=s=>{try{return !!s&&s.tagName==='SCRIPT'&&!!s.src&&(!s.type||/javascript/i.test(s.type))&&new W.URL(s.src,D.baseURI).origin===W.location.origin}catch(e){return false}};
+  const again=()=>{W.clearTimeout(tm);tm=0;
+    fail.splice(0).sort((a,b)=>a.compareDocumentPosition(b)&4?-1:1).forEach(s=>{
+      const n=(s._r||0)+1,s0=s._s0||s.src,ns=D.createElement('script');
+      ns._r=n;ns._s0=s0;ns.async=false;ns.src=s0+(s0.includes('?')?'&':'?')+'r='+n;
+      (s.parentNode||D.head).insertBefore(ns,s.nextSibling)})};
+  const plan=()=>{if(tm||!fail.length)return;const k=Math.min(3,Math.max(...fail.map(s=>s._r||0)));
+    tm=W.setTimeout(()=>{tm=0;if(W.navigator&&W.navigator.onLine===false)plan();else again()},1500*2**k)};
+  W.addEventListener('error',e=>{const s=e&&e.target;if(!ours(s)||(s._r||0)>=6||fail.includes(s))return;fail.push(s);plan()},true);
+  W.addEventListener('online',()=>{if(fail.length)again()});
+}
+try{bootRetry(window)}catch(e){}</script><link rel="stylesheet" href="css/test.css?v=3853b601c5">
 </head>
 <body>
 <div id="screen" class="screen"><div class="card"><div class="spin"></div><p class="muted" style="text-align:center">Test yuklanmoqda…</p></div></div>
@@ -13,6 +26,6 @@
 <div id="modal" class="modal hide"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/test.js?v=c4192a629f"></script>
+<script src="js/test.js?v=4c5831664e"></script>
 </body>
 </html>

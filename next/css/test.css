@@ -240,6 +240,8 @@ body.dark mark.uh{color:var(--night)}
 .x2-pb{height:9px;border-radius:999px;background:var(--mist);overflow:hidden}.x2-pb i{display:block;height:100%;border-radius:999px}
 .x2-pr em{font-style:normal;font-weight:600;text-align:right;font-size:14px}.x2-pr em small{text-align:right}
 .x2-km{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--mist);font-size:14.5px;font-weight:600;line-height:1.45}.x2-km b{color:var(--red)}
+/* upgrade U8: on the dark result screen the brand word white, as the landing's bar (red on deep was 3.41:1), and "+N km" in --red-light (5.9:1) */
+body.rnight .brand{color:var(--snow)}body.rnight .x2-km b{color:var(--red-light)}
 .res .row2+.btn,.res>.btn+.btn{margin-top:10px}
 @media(max-width:520px){.x2-hero{gap:12px;padding:14px}.x2-ring{width:100px;height:100px}.x2-ring>div{width:82px;height:82px}.x2-ring b{font-size:29px}.x2-ring small{font-size:10.5px;margin-top:3px}.x2-pr{grid-template-columns:minmax(0,1fr) 70px 52px}}
 @media(max-width:420px){.tb span:not(.fi){display:none}.tb{padding:0 10px}}
@@ -267,7 +269,7 @@ mark.uh.sel{background:#B4D5FE}
 body.uh-on,body.uh-on *{cursor:text!important}
 .uhm{position:fixed;z-index:55;min-width:150px;display:flex;flex-direction:column;padding:5px;border-radius:12px;background:#fff;border:1px solid #D5DBE6;box-shadow:0 12px 30px rgba(20,27,45,.24)}
 .uhm.hid{visibility:hidden}
-.uhm button{display:flex;align-items:center;gap:10px;height:42px;padding:0 14px;border:0;border-radius:8px;background:transparent;color:#141B2D;font:inherit;font-size:15px;font-weight:700;text-align:left;white-space:nowrap;cursor:pointer}
+.uhm button{display:flex;align-items:center;gap:10px;height:44px;padding:0 14px;border:0;border-radius:8px;background:transparent;color:#141B2D;font:inherit;font-size:15px;font-weight:700;text-align:left;white-space:nowrap;cursor:pointer}
 .uhm button:hover,.uhm button:focus-visible{background:#EEF2F8;outline:none}
 .uhm .uhsw{flex:none;width:16px;height:16px;border-radius:4px;background:#FFEB3B;box-shadow:inset 0 0 0 1px rgba(20,27,45,.2)}
 
@@ -346,3 +348,48 @@ body.rnight .v2-hero{background:var(--night);box-shadow:inset 0 0 0 1px var(--li
 .trp p{margin:0 0 8px}
 .trp mark{background:var(--hl);color:inherit;border-radius:4px;padding:0 2px}
 .trp mark.on{outline:2px solid var(--red);outline-offset:1px}
+/* upgrade U6 (13.12.2026): the teacher's voice card on the result screen (app/voice.js voicePickRes), right after the first mistake's card:
+   the same card as next/theme.css's .vc (the landing and Asosiy; keep the two in step), with this screen's colours: on the dark result
+   screen (body.rnight) deep with a hairline and a 1.5 px edge, as the cards around it. The wave: see theme.css (black bars on a light
+   card, white on a dark one, the strip over them through lighten / darken) */
+.vc{--vc-bg:var(--paper);--vc-bd:var(--line);--vc-t:var(--ink);--vc-m:var(--slate);--vc-k:var(--red);--vc-on:var(--red);--vc-off:#C9D5E0;--vc-bar:#000;
+  --vc-mix:lighten;--vc-e:#B5470B;display:flex;flex-wrap:wrap;align-items:center;column-gap:12px;margin:0 0 12px;padding:12px 14px;
+  border:1.5px solid var(--vc-bd);border-radius:18px;background:var(--vc-bg);color:var(--vc-t);text-align:left}
+body.rnight .vc{--vc-k:var(--red-light);--vc-on:var(--red-light);--vc-off:#6E7782;--vc-bar:#fff;--vc-mix:darken;--vc-e:var(--wrong)}
+.vc .vc-p{flex:none;display:grid;place-items:center;width:50px;height:50px;margin:0;padding:0;border:0;border-radius:50%;background:var(--red);color:#fff;
+  box-shadow:0 8px 22px rgba(227,16,31,.35);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform var(--fast) var(--ease-out)}
+.vc .vc-p:active{transform:scale(.94)}
+.vc .vc-i{display:block;width:20px;height:20px;fill:currentColor}
+.vc .vc-pl{transform:translateX(1px)}
+.vc .vc-pa,.vc.is-playing .vc-pl{display:none}
+.vc.is-playing .vc-pa{display:inline}
+.vc .vc-b{display:block;flex:1;min-width:0}
+.vc .vc-k{display:block;font-size:13px;font-weight:700;line-height:1.3;letter-spacing:.1em;text-transform:uppercase;color:var(--vc-k)}
+.vc .vc-t{display:block;margin-top:2px;font-size:14.5px;font-weight:600;line-height:1.35;color:var(--vc-t)}
+.vc .vc-w{position:relative;isolation:isolate;display:block;width:112px;height:24px;margin-top:6px;background:var(--vc-bg)}
+.vc .vc-w svg{display:block;width:112px;height:24px;fill:var(--vc-bar)}
+.vc .vc-w::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--vc-on) calc(var(--vp,0)*100%),var(--vc-off) 0);
+  mix-blend-mode:var(--vc-mix);pointer-events:none}
+.vc .vc-d{flex:none;font-size:13px;line-height:1.3;color:var(--vc-m);font-variant-numeric:tabular-nums}
+.vc .vc-e{display:block;flex-basis:100%;padding-left:62px;font-size:14px;font-weight:600;line-height:1.4;color:var(--vc-e)}
+.vc .vc-e:not(:empty){margin-top:10px}
+@media (max-width:359px){.vc .vc-d{flex:0 0 calc(100% - 62px);margin:4px 0 0 62px}}   /* the smallest phones: the length under the wave, where the words start (the title keeps the width) */
+@media (prefers-reduced-motion:reduce){.vc .vc-p{transition:none}}
+/* upgrade U8 (13.12.2026, the sweep): the player's own controls take a tap of at least 44 px (they were 30-42): the logo link, the volume,
+   Options / Full screen / Previous / Next, Belgilash, Savollar, Submit, the sound check, Natija in the review. The question numbers (30 px),
+   the gap fields (36 px high) and the radios of r2's table keep the exam's own look (proposed as accepted: WCAG AA's 24 px holds) */
+.brand{min-height:44px}
+.ib{width:44px;height:44px}
+.tb{height:44px;min-width:44px;justify-content:center}
+.submit{height:44px}
+.reviewbar .btn,.schk .btn{min-height:44px}
+.vol input{height:44px;margin:0}
+@media(max-width:860px){.top .brand{min-width:44px;justify-content:center;margin:0 -7px}}   /* the logo alone: centred in its 44 px, where it was */
+/* the sweep's second look (13.12): the part names ("Part 1", 29 px high; the part's pill is now 44, as the arrows beside it) and the
+   options' buttons (A-, A, A+, A++, Light, Dark: 38) */
+.part{padding:0 6px}.part>button{min-height:44px}
+.seg button{height:44px}
+/* a keyboard on the review's audio (IELTS work's keyboard.mjs, 13.12): the same red ring as every other control. Tab stops on the
+   audio itself, then on its own buttons (play, time, volume, menu) inside the browser's controls, where Chrome marks the audio only
+   :focus-within (not :focus or :focus-visible); so the ring also shows after a click on those buttons, until the focus moves on */
+audio:focus-within{outline:3px solid var(--red);outline-offset:2px}

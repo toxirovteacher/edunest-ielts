@@ -74,31 +74,255 @@ function loaderRun(files,o){
 /* app/landing.js calls this when the landing is on screen (until then the loader does not leave, at most until its time is up) */
 let lplReady=()=>{};
 
+/* upgrade U8 (13.12.2026, IELTS - WORK - JS): a signed-out visitor bound for the landing. The head boot marks <html data-lp> with it
+   before the body is parsed, so IELTS - DESIGN - CSS's first.css shows #landing without waiting for js/app.js; body.html's show() removes
+   the mark when it routes. The hashes that never show the landing are body.html route()'s (guide, c1, teacher, login, me, ustoz); a
+   signed-in visitor, a return from Telegram (?tgn) or blocked storage: no mark, app.js routes as today */
+function lpFirst(st,loc){try{if(st.getItem('edunest_ielts:session'))return false;if(/[?&]tgn=/.test(loc.search||''))return false;
+  const h=String(loc.hash||'').replace(/^#\/?/,'').split('/')[0];return !['guide','c1','teacher','login','me','ustoz'].includes(h)}catch(e){return false}}
+
+/* the app flag (13.12.2026, IELTS - WORK - JS, from IELTS - SITE & SERVER's sweep: on a slow line a signed-in student saw a blank page
+   until css/app.css and js/app.js came): a signed-in student bound for student mode. The head boot marks <html data-app> with it before
+   the first paint, so IELTS - DESIGN - CSS's first.css draws the student frame without waiting for js/app.js; body.html's show() removes
+   the mark when it routes (for Asosiy in the same step in which stShow() puts body.st-mode on). It reads the session as body.html does
+   (its S: the stored JSON, when it parses to something) and takes the hashes that route() shows in student mode to a signed-in visitor:
+   none, #/me and its tabs, and #/login (which goes on to #/me). Elsewhere (ustoz, guide, c1, teacher, the landing's), on a return from
+   Telegram (?tgn) or with blocked storage: no mark */
+function appFirst(st,loc){try{if(!JSON.parse(st.getItem('edunest_ielts:session')||'null'))return false;if(/[?&]tgn=/.test(loc.search||''))return false;
+  const h=String(loc.hash||'').replace(/^#\/?/,'').split('/')[0];return ['','me','login'].includes(h)}catch(e){return false}}
+
+/* a script of ours that the network dropped (13.12.2026, IELTS - WORK - JS, from IELTS - SITE & SERVER's Task 22 Step 5 run): Wi-Fi
+   off and on while the page loads; on Slow 4G js/app.js still downloads seconds after the first paint. Chrome never fetches a failed
+   classic script again, so the page would stay dead until a reload. Each one is added again, in page order (async=false keeps it), at a
+   new address (Chrome hands a failed preload's error to the next request for the same address), when the network is back ('online')
+   or after 1.5 s, 3 s, 6 s, then every 12 s, at most 6 tries each. Ours only: a classic script element with a src on this site's origin. W is the
+   window (the unit test gives a fake one) */
+function bootRetry(W){
+  const D=W.document,fail=[];let tm=0;
+  const ours=s=>{try{return !!s&&s.tagName==='SCRIPT'&&!!s.src&&(!s.type||/javascript/i.test(s.type))&&new W.URL(s.src,D.baseURI).origin===W.location.origin}catch(e){return false}};
+  const again=()=>{W.clearTimeout(tm);tm=0;
+    fail.splice(0).sort((a,b)=>a.compareDocumentPosition(b)&4?-1:1).forEach(s=>{
+      const n=(s._r||0)+1,s0=s._s0||s.src,ns=D.createElement('script');
+      ns._r=n;ns._s0=s0;ns.async=false;ns.src=s0+(s0.includes('?')?'&':'?')+'r='+n;
+      (s.parentNode||D.head).insertBefore(ns,s.nextSibling)})};
+  const plan=()=>{if(tm||!fail.length)return;const k=Math.min(3,Math.max(...fail.map(s=>s._r||0)));
+    tm=W.setTimeout(()=>{tm=0;if(W.navigator&&W.navigator.onLine===false)plan();else again()},1500*2**k)};
+  W.addEventListener('error',e=>{const s=e&&e.target;if(!ours(s)||(s._r||0)>=6||fail.includes(s))return;fail.push(s);plan()},true);
+  W.addEventListener('online',()=>{if(fail.length)again()});
+}
 (function(){
   const D=typeof document!=='undefined'?document:null;
   if(!D||!D.currentScript)return;   // only in the page (the unit test loads the functions alone)
+  try{bootRetry(window)}catch(e){}   /* a script of ours that the network dropped is added again: see bootRetry */
   const H=D.documentElement,ST='edunest_ielts:',MAX=2500,OUT=450;
   const FILES=['teacher.jpg','fonts/unbounded-latin-wght-normal.woff2','fonts/inter-latin-wght-normal.woff2'],SIZES=[244828,50904,48256];
+  try{if(lpFirst(localStorage,location))H.dataset.lp='1'}catch(e){}   /* upgrade U8: see lpFirst */
+  try{if(appFirst(localStorage,location))H.dataset.app='1'}catch(e){}   /* the app flag: see appFirst */
   let show=false;
   try{show=!localStorage.getItem(ST+'seen')&&!localStorage.getItem(ST+'session')&&location.hash.replace(/^#\/?/,'')===''&&
     !new URLSearchParams(location.search).has('tgn')}catch(e){}
+  window.EDN_BOOT={lp:H.dataset.lp==='1',loader:show};   /* the headline blink (13.12.2026): kinetic.js reads it, see ktShown */
   if(!show)return;
   H.classList.add('lpl-on');
   const calm=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
   const pause=ms=>new Promise(r=>setTimeout(r,ms));
-  const app=new Promise(r=>{lplReady=()=>r()});
+  const app=new Promise(r=>{lplReady=()=>r()});let appIn=false;app.then(()=>{appIn=true});
   const cap=pause(Math.max(0,MAX-OUT-performance.now()));
   const moved=new Promise(r=>addEventListener('hashchange',()=>r(),{once:true}));
   const ready=loaderRun(FILES,{max:MAX-OUT,sizes:SIZES}).then(all=>all?Promise.all([app,pause(calm?400:900)]):null);
   let gone=false;
   Promise.race([cap,moved,ready]).then(()=>{
     if(gone)return;gone=true;
+    if(!appIn)window.EDN_BOOT.loader=false;   /* it left before js/app.js came: the landing shows from now (kinetic.js ktShown) */
     try{localStorage.setItem(ST+'seen','1')}catch(e){}
     H.classList.add('lpl-out');dispatchEvent(new Event('lpl:out'));
     setTimeout(()=>{H.classList.remove('lpl-on','lpl-out');const L=D.getElementById('lpLoader');if(L)L.hidden=true},calm?150:OUT);
   });
 })();
-</script><link rel="stylesheet" href="css/app.css?v=d08ccabe1c"><link rel="prefetch" href="test.html"><link rel="prefetch" href="css/test.css?v=7fab724331"><link rel="prefetch" href="js/test.js?v=c4192a629f"><script defer src="vendor/gsap-3.15.1/gsap.min.js"></script><script defer src="vendor/gsap-3.15.1/ScrollTrigger.min.js"></script><script defer src="vendor/gsap-3.15.1/SplitText.min.js"></script><script defer src="vendor/lenis-1.3.30/lenis.min.js"></script>
+</script><style id="first">/* next/first.css (U8, 13.12.2026, IELTS - DESIGN - CSS), inline in <head> (build.py): what a slow line paints before css/app.css (its
+   onload sets html[data-css]). Rule-for-rule copies of tokens.css, the base css and landing.css: change both (firstcss.mjs compares).
+   ASCII only, at most 16 KB (build.py); font urls as in css/. */
+@font-face{font-family:'Unbounded';font-style:normal;font-display:swap;font-weight:200 900;
+  src:url(fonts/unbounded-latin-wght-normal.woff2) format('woff2-variations'),url(fonts/unbounded-latin-wght-normal.woff2) format('woff2');
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Inter';font-style:normal;font-display:swap;font-weight:100 900;
+  src:url(fonts/inter-latin-wght-normal.woff2) format('woff2-variations'),url(fonts/inter-latin-wght-normal.woff2) format('woff2');
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+:root{--night:#0A0E14;--deep:#18202B;--slate:#5B6B7F;--frost:#D6E2EC;--snow:#F4F8FB;--ink:#0E141B;--red:#E3101F;--red-light:#FF4D57;
+  --font-display:'Unbounded','Onest',system-ui,sans-serif;--font-text:'Inter',system-ui,sans-serif;--fs-hero:clamp(56px,11vw,168px);
+  --fw-hero:800;--lh-hero:.9;--fs-body:17px;--lh-body:1.6;--fw-body:400;--fs-label:13px;--ease-out:cubic-bezier(0.16,1,0.3,1);--fast:150ms;
+  --paper:var(--snow);--card:#fff;--body:var(--font-text)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+.hide{display:none!important}
+html[data-lp] #landing.hide{display:block!important}
+html:not([data-css]) :is(#app,#ustoz,#guide,#toast,.lpx-gl),html:not([data-css]) #landing .lpx>:not(.lpx-bar,.lpx-hero){display:none!important}
+/* no picture until js/app.js: a faint square, the photo frame's colour */
+.lpx-brand img:not([src]){background:rgba(214,226,236,.1)}
+#tPhoto:not([src]){visibility:hidden}
+
+.lpx{--ink:#0E141B;--slate:#5B6B7F;--fog:#A3B3C2;--edge:rgba(214,226,236,.12)}
+body.lpx-dark{background:var(--night)}
+.lpx{min-height:100vh;background:var(--night);color:var(--snow);font-family:var(--font-text);font-size:var(--fs-body);
+  line-height:var(--lh-body);font-weight:var(--fw-body);-webkit-font-smoothing:antialiased}
+.lpx h1{text-wrap:balance}
+.lpx a{color:inherit}
+.lpx :focus-visible{outline:3px solid var(--red);outline-offset:3px}
+.lpx-kick{margin:0 0 16px;font:600 var(--fs-label)/1.3 var(--font-text);letter-spacing:.14em;text-transform:uppercase;color:var(--red-light)}
+.lpx-note{margin:18px 0 0;font-size:16px;color:var(--fog)}
+.lpx-gl{position:absolute;inset:0}
+.lpx-bar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;padding:14px clamp(20px,5vw,56px);
+  background:rgba(10,14,20,.88);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid var(--edge)}
+.lpx-brand{display:flex;align-items:center;gap:12px;min-height:44px;text-decoration:none;border-radius:12px}
+.lpx-brand img{width:40px;height:40px;border-radius:10px}
+.lpx-brand b{display:block;font:800 17px/1.1 var(--font-display);letter-spacing:.02em;color:var(--snow)}
+.lpx-brand small{display:block;margin-top:2px;font-size:13px;font-weight:500;color:var(--fog)}
+.lpx-nav{display:flex;gap:2px;margin-left:auto}
+.lpx-nav a{padding:10px 14px;border-radius:10px;font-weight:600;font-size:15px;color:var(--frost);text-decoration:none}
+.lpx-nav a:hover{background-color:rgba(214,226,236,.08);color:var(--snow)}
+@media (hover:hover) and (pointer:fine){
+  .lpx-nav a{background-image:linear-gradient(var(--red),var(--red));background-repeat:no-repeat;background-origin:content-box;
+    background-position:0 calc(100% + 4px);background-size:0 2px;transition:background-size .25s var(--ease-out)}
+  .lpx-nav a:hover{background-size:100% 2px}
+}
+.lpx-bar>.lpx-btn{margin-left:8px}
+.lpx-snd{display:grid;place-content:center;width:44px;height:44px;flex:none;margin-left:8px;padding:0;border:1px solid var(--edge);border-radius:12px;
+  background:rgba(214,226,236,.06);color:var(--snow);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.lpx-snd-row,.lpx-menu{display:none}
+.lpx-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:0 28px;border:0;border-radius:14px;
+  background:var(--red);color:#fff;font:600 17px/1.2 var(--font-text);text-decoration:none;cursor:pointer;
+  box-shadow:0 14px 30px -14px rgba(227,16,31,.8)}
+.lpx-btn-line{background:transparent;color:var(--snow);box-shadow:inset 0 0 0 2px rgba(214,226,236,.42)}
+.lpx-btn-sm{min-height:44px;padding:0 18px;font-size:15px}
+.lpx-link{position:relative;display:inline-flex;align-items:center;gap:10px;margin-top:26px;font-weight:600;color:var(--snow);
+  text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:2px;text-underline-offset:7px}
+.lpx-link::after{content:"\2192";text-decoration:none}
+.lpx-link::before{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
+
+.lpx-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,min(36vw,460px));grid-template-rows:1fr auto auto 1fr;
+  grid-template-areas:"copy ." "copy ph" "copy vc" "copy .";align-items:center;
+  column-gap:clamp(32px,5vw,80px);max-width:1280px;margin:0 auto;padding:clamp(28px,5vw,64px) clamp(20px,5vw,56px) clamp(48px,7vw,96px)}
+.lpx-copy{grid-area:copy;min-width:0;container-type:inline-size}
+.lpx-h1{margin:0;font-family:var(--font-display);font-size:var(--fs-hero);font-size:min(var(--fs-hero),15.5cqi);font-weight:var(--fw-hero);
+  line-height:var(--lh-hero);letter-spacing:-.02em;text-transform:uppercase;color:var(--snow)}
+.lpx-sub{max-width:34em;margin:clamp(14px,2vw,24px) 0 0;color:var(--frost)}
+.lpx-portrait{grid-area:ph;min-width:0;margin:0}
+.lpx-ph{position:relative;overflow:hidden;aspect-ratio:1086/1448;border-radius:28px;background:var(--deep);box-shadow:0 40px 80px -40px #000}
+.lpx-ph img{display:block;width:100%;height:100%;object-fit:cover}
+.lpx-plate{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;margin-top:16px;font-size:15px}
+.lpx-plate b{flex-basis:100%;font:700 18px/1.3 var(--font-display);color:var(--snow)}
+.lpx-plate a{position:relative;font-weight:600;color:var(--frost);text-decoration:underline;text-decoration-color:rgba(214,226,236,.4);text-underline-offset:4px;border-radius:4px}
+.lpx-plate a::before{content:"";position:absolute;left:-4px;right:-4px;top:50%;height:44px;transform:translateY(-50%)}
+#lpVoice{grid-area:vc;min-width:0;margin-top:20px}
+
+.lpx-try{container:lpxtry/inline-size;max-width:640px;margin-top:clamp(20px,2.6vw,32px);overflow:hidden;border-radius:18px;background:#fff;
+  color:var(--ink);font-size:15px;line-height:1.5;box-shadow:0 22px 60px rgba(0,0,0,.5),0 0 0 1px rgba(214,226,236,.22)}
+.lpx-try-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:38px;padding:6px 14px;background:#1C2632;
+  color:#E8EEF4;font-size:12.5px;font-weight:600;line-height:1.3}
+.lpx-try-bar span:last-child{color:#9FB1C3;font-weight:500;text-align:right}
+.lpx-try-pass{padding:12px 16px 14px;background:#FBFDFF;border-bottom:1px solid #E3EAF1;font-size:14.5px;line-height:1.62;color:#1B2430}
+.lpx-try-pass h3{margin:0 0 6px;font:700 15px/1.35 var(--font-text);color:var(--ink)}
+.lpx-try-pass mark{padding:0 2px;border-radius:3px;background:#FFE07A;color:inherit;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.lpx-try-q{display:flex;gap:10px;padding:14px 16px 8px}
+.lpx-try-n{display:grid;place-items:center;flex:none;width:26px;height:26px;border:1.5px solid #9DB0C2;border-radius:7px;font-size:13px;font-weight:700;line-height:1}
+.lpx-try-q p{flex:1;min-width:0;margin:0;font-weight:600;font-size:15px;line-height:1.45}
+.lpx-try-opts{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:8px;padding:10px 16px}
+.lpx-opt,.lpx-opt-sk{min-height:46px;border:1.5px solid #CFD9E3;border-radius:11px;background:#fff}
+.lpx-opt-sk{display:block}
+.lpx-opt{position:relative;display:grid;place-items:center;margin:0;padding:0 6px;color:var(--ink);font:700 13px/1.2 var(--font-text);
+  letter-spacing:.03em;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.lpx-try-hint{margin:0;padding:2px 16px 14px;font-size:12.5px;line-height:1.45;color:var(--slate)}
+.lpx-try-pass:empty::before,#lpTryQ:empty::before{content:"";display:block;
+  background:repeating-linear-gradient(transparent 0 6px,#E6EDF3 6px 17px,transparent 17px 23.5px)}
+.lpx-try-pass:empty::before{height:144px}
+#lpTryQ:empty::before{height:43.5px;background:repeating-linear-gradient(transparent 0 5px,#E6EDF3 5px 16px,transparent 16px 21.75px)}
+@container lpxtry (min-width:632px){.lpx-try-pass:empty::before{height:120px}}
+@container lpxtry (min-width:620px){#lpTryQ:empty::before{height:22px}}
+@container lpxtry (max-width:509px){.lpx-try-pass:empty::before{height:167px}}
+@container lpxtry (max-width:459px){.lpx-try-pass:empty::before{height:190px}}
+@container lpxtry (max-width:399px){.lpx-try-pass:empty::before{height:214px}}
+@container lpxtry (max-width:339px){.lpx-try-pass:empty::before{height:238px}}
+@container lpxtry (max-width:329px){.lpx-try-opts{grid-template-columns:minmax(0,1fr);gap:14px}.lpx-try-pass:empty::before{height:261px}
+  #lpTryQ:empty::before{height:65px}}
+@container lpxtry (max-width:299px){.lpx-try-pass:empty::before{height:285px}}
+#lpTry.is-ready .lpx-opt-sk{display:none}
+#lpTry.is-fail :is(.lpx-try-pass,.lpx-try-q,.lpx-try-opts,.lpx-try-hint){display:none}
+.lpx-try-tg{min-height:44px;margin-top:14px}
+#lpTry.is-done~.lpx-try-tg,#lpTry.is-fail~.lpx-try-tg{display:none}
+
+@media (max-width:899px){
+  .lpx-hero{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:"copy" "ph" "vc";row-gap:0}
+  .lpx-portrait{width:100%;max-width:440px;margin:44px auto 0}
+  #lpVoice{width:100%;max-width:440px;margin:20px auto 0}
+  .lpx-nav,.lpx-bar>.lpx-snd{display:none}
+  .lpx-bar>.lpx-btn{margin-left:auto}
+  .lpx-menu{display:grid;place-content:center;gap:5px;width:44px;height:44px;flex:none;padding:0;border:1px solid var(--edge);border-radius:12px;
+    background:rgba(214,226,236,.06);cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .lpx-menu i{display:block;width:20px;height:2px;border-radius:2px;background:var(--snow)}
+}
+@media (max-width:359px){.lpx-bar,.lpx-brand{gap:8px}.lpx-brand img{width:34px;height:34px}.lpx-brand b{font-size:15px}.lpx-bar .lpx-btn-sm{padding:0 14px}}
+@media (max-width:699px){.lpx-brand small{display:none}}
+@media (prefers-reduced-motion:reduce){#landing *,#landing *::before,#landing *::after{animation:none!important;transition:none!important}}
+
+/* a first visit's loader: app/boot.js sets html.lpl-on, then lpl-out; js/app.js (lite.js) sets data-lite */
+#lpLoader{display:none}
+html.lpl-on{overflow:hidden}
+html.lpl-on #lpLoader{--fog:#A3B3C2;--edge:rgba(214,226,236,.14);position:fixed;inset:0;z-index:1000;display:grid;place-content:center;
+  justify-items:center;gap:clamp(14px,2.6vh,28px);padding:24px;background:var(--night);color:var(--snow);text-align:center}
+#lpLoader[hidden]{display:none!important}
+.lpl-x{display:block;width:clamp(76px,13vh,120px);height:auto;overflow:visible}
+.lpl-n{display:flex;align-items:flex-start;justify-content:center;margin:0;font:var(--fw-hero) clamp(72px,21vw,176px)/.9 var(--font-display);
+  font-variant-numeric:tabular-nums;letter-spacing:-.03em;color:var(--snow)}
+.lpl-n b{font:inherit;color:inherit}
+.lpl-n small{margin:.14em 0 0 .06em;font-size:.26em;font-weight:600;letter-spacing:0;color:var(--fog)}
+.lpl-bar{display:block;width:min(260px,62vw);height:3px;border-radius:2px;background:var(--edge);overflow:hidden}
+.lpl-bar i{display:block;height:100%;background:var(--red);transform-origin:0 50%;transform:scaleX(0);transition:transform 200ms linear}
+.lpl-sh,.lpl-ol{display:none}
+html[data-lite="off"] .lpl-sh{display:inline}
+html[data-lite]:not([data-lite="off"]) .lpl-ol{display:inline}
+.lpl-s{transform-box:fill-box;transform-origin:50% 50%;opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(.4);
+  stroke:var(--night);stroke-width:.8;stroke-linejoin:round}
+.lpl-s.on{opacity:var(--a);transform:none}
+.lpl-e{transform-box:fill-box;transform-origin:0 50%;transform:scaleX(0);fill:var(--frost)}
+.lpl-e.on{transform:none}
+@keyframes lplIn{from{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(.4)}to{opacity:var(--a);transform:none}}
+@keyframes lplOut{from{opacity:var(--a);transform:none}to{opacity:0;transform:translate(var(--ox),var(--oy)) rotate(calc(var(--r) * -2)) scale(.7)}}
+@keyframes lplDraw{from{transform:scaleX(0)}to{transform:none}}
+html[data-lite="off"] .lpl-s.on{animation:lplIn 600ms var(--ease-out) calc(var(--i)*40ms) both}
+html[data-lite]:not([data-lite="off"]) .lpl-e.on{animation:lplDraw 300ms var(--ease-out) calc(var(--i)*30ms) both}
+html.lpl-out #lpLoader{opacity:0;pointer-events:none;transition:opacity 150ms linear 300ms}
+html.lpl-out[data-lite="off"] .lpl-s.on{animation:lplOut 300ms cubic-bezier(.4,0,1,1) both}
+html.lpl-out .lpl-n,html.lpl-out .lpl-bar,html.lpl-out[data-lite]:not([data-lite="off"]) .lpl-ol{opacity:0;transition:opacity 300ms linear}
+@media (prefers-reduced-motion:reduce){
+  #lpLoader *{transition:none!important;animation:none!important}
+  .lpl-e{transform:none}
+  html.lpl-out #lpLoader{transition:opacity 150ms linear!important}
+}
+/* the app's frame (13.12.2026): a student bound for the app (html[data-app], app/boot.js) sees the student bar and the app's own
+   loading line until css/app.css and js/app.js are both in, whichever first; a page js/app.js drew waits hidden (firstcss.mjs) */
+:is([data-app],:not([data-css])>.st-mode) :is(#app,#appWait){display:block!important}
+:is([data-app],:not([data-css])>.st-mode) :is(#appBar,#appFoot,#view>*){display:none!important}
+:is([data-app],:not([data-css])>.st-mode) #app>.lp{--ink:inherit;--line:inherit;background:var(--snow);line-height:1.55}
+[data-app] .ie-main{background:none;min-height:0}
+:is([data-app],:not([data-css])>.st-mode) #stBar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:8px;min-height:68px;padding:10px clamp(14px,3vw,28px);background:rgba(255,255,255,.86);backdrop-filter:blur(14px) saturate(1.2);border-bottom:1px solid var(--frost)}
+:is([data-app],:not([data-css])>.st-mode) #stBar .lg{height:38px;aspect-ratio:66/85}
+:is([data-app],:not([data-css])>.st-mode) #stBar .iconbtn{display:flex;align-items:center;justify-content:center;gap:6px;width:44px;min-width:44px;height:44px;border:1px solid var(--frost);border-radius:14px;background:var(--card);color:var(--ink);font-size:0}
+html:not([data-css]) #stBar .brand{display:flex;align-items:center;gap:10px;min-width:0}
+html:not([data-css]) #stBar .bt{font:800 18px/1 var(--font-display);letter-spacing:.02em}
+html:not([data-css]) #stBar .bs{font-size:13px;font-weight:500;letter-spacing:.02em;color:#5B6B7F;margin-top:3px;white-space:nowrap}
+html:not([data-css]) #stBar .sp{flex:1}
+html:not([data-css]) #stBar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+html:not([data-css]) #appWait{max-width:1080px;margin:0 auto;padding:22px clamp(14px,3vw,28px) 120px}
+html:not([data-css]) #appWait .loading{display:flex;align-items:center;justify-content:center;gap:10px;padding:14px;font-weight:700;color:#5B6B7F}
+html:not([data-css]) #appWait .spin{width:22px;height:22px;border:3px solid var(--frost);border-top-color:var(--red);border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (max-width:600px){
+  :is([data-app],:not([data-css])>.st-mode) #stBar{gap:6px;padding:8px 10px}
+  :is([data-app],:not([data-css])>.st-mode) #stBar .lg{height:30px}
+  html:not([data-css]) #stBar :is(.bt,.bs){display:none}
+}</style><link rel="preload" href="css/app.css?v=8b04260022" as="style" onload="this.onload=null;this.rel='stylesheet';document.documentElement.dataset.css=1" onerror="var l=this,r=function(){l.rel='stylesheet';l.href+='&r=1'};l.onerror=null;navigator.onLine?setTimeout(r,1500):window.addEventListener('online',r,{once:true})"><noscript><link rel="stylesheet" href="css/app.css?v=8b04260022"></noscript><link rel="prefetch" href="test.html"><link rel="prefetch" href="css/test.css?v=3853b601c5"><link rel="prefetch" href="js/test.js?v=4c5831664e"><script defer src="vendor/gsap-3.15.1/gsap.min.js"></script><script defer src="vendor/gsap-3.15.1/ScrollTrigger.min.js"></script><script defer src="vendor/gsap-3.15.1/SplitText.min.js"></script><script defer src="vendor/lenis-1.3.30/lenis.min.js"></script>
+<link rel="preload" href="../demo.json" as="fetch" crossorigin fetchpriority="low">
 </head>
 <body class="ie">
 <!-- ================= LOADER (redesign "Break the Ice", 10.12.2026, plan Task 9) =================
@@ -114,6 +338,29 @@ let lplReady=()=>{};
  <p class="lpl-n"><b id="lplN">0</b><small>%</small></p>
  <span class="lpl-bar"><i id="lplBar"></i></span>
 </div>
+<!-- ================= APP (login, student app, teacher) =================
+     The sign-in and teacher pages use the landing-style bar; the student pages (body.st-mode, since 02.12.2026) the Multi-Level top bar
+     and bottom tabs. Before the landing (13.12.2026): on a slow line a returning student's top bar comes with the first 34 KB of the
+     page, not after the landing, the guide and the teacher's page (64 KB, sharing the line with css/app.css by then). -->
+<section id="app" class="hide">
+ <div class="lp">
+  <header class="lp-bar" id="appBar">
+    <a class="lp-brand" href="#/" aria-label="EDUNEST IELTS"><img class="lg" alt=""><span><b>EDUNEST</b><small id="appSub">IELTS platformasi</small></span></a>
+  </header>
+  <header class="topbar" id="stBar">
+    <button class="backbtn hide" id="backBtn" type="button" aria-label="Orqaga"><span class="ar">←</span>Orqaga</button>
+    <div class="brand" id="brandHome" style="cursor:pointer"><img class="lg" alt=""><div><div class="bt">EDUNEST</div><div class="bs">IELTS platformasi</div></div></div>
+    <div class="sp"></div>
+    <button class="iconbtn" id="sndSw" type="button" data-snd title="Ovoz" aria-label="Ovoz" aria-pressed="false"></button>
+    <button class="iconbtn" id="themeToggle" type="button" title="Yorug‘ / qorong‘i rejim" aria-label="Qorong‘i rejim" aria-pressed="false">🌙</button>
+    <button class="iconbtn" id="logoutBtn" type="button" title="Chiqish" aria-label="Chiqish">🚪</button>
+  </header>
+  <main class="ie-main" id="view"></main>
+  <!-- the app's frame (13.12.2026): the app's own loading line (app/shell.js), shown only by next/first.css until css/app.css and js/app.js are in -->
+  <div class="wrap" id="appWait" hidden><div class="loading" style="margin-top:60px"><div class="spin"></div>Yuklanmoqda…</div></div>
+  <footer class="lp-foot" id="appFoot"><div class="lp-in"><span>© EDUNEST Academy · IELTS</span><span>A'zamjon Toxirov, C1 o‘qituvchi</span></div></footer>
+ </div>
+</section>
 <!-- ================= LANDING (redesign "Break the Ice", 10.12.2026, plan Task 8) =================
      Dark and calm first (Lite): next/landing.css gives the whole page with no 3D and no motion; app/landing.js adds Lenis and the
      kinetic type when Lite is off. Empty 3D slots for later tasks: #lpHeroGL (Task 10: the frost is computed from his photo itself),
@@ -131,19 +378,36 @@ let lplReady=()=>{};
 
   <div class="lpx-hero" id="lpHero">
     <div class="lpx-copy">
-      <p class="lpx-kick">IELTS Academic</p>
+      <p class="lpx-kick">IELTS Academic · bepul</p>
       <h1 class="lpx-h1" id="lpHeadline" data-kt>Break the ice.</h1>
-      <p class="lpx-sub" id="lpSub">Inglizcha ibora: «muzni yorish» — tortinchoqlikni yengib, birinchi qadamni qo‘yish. Har bir test ingliz tilingizdagi muzni biroz ko‘proq yoradi.</p>
-      <div class="lpx-actions">
-        <a class="lpx-btn ie-tgbtn" href="#/login"><svg class="tgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.7.8l-4.8-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2L6.4 13.2l-4.7-1.5c-1-.3-1-1 .2-1.5L20.5 3c.9-.3 1.6.2 1.4 1.3z"/></svg>Telegram orqali boshlash</a>
-        <a class="lpx-btn lpx-btn-line" href="test.html#demo" id="demoBtn">3 savollik demo <small>· kirishsiz</small></a>
+      <p class="lpx-sub" id="lpSub">Hoziroq bitta haqiqiy IELTS savoliga javob bering. Kirish shart emas.</p>
+      <!-- upgrade U1: the try-it card. Its frame is in the first paint; app/tryit.js fills it from demo.json (no test text in this page)
+           and sets #lpTry's states (.is-ready, .is-done, .is-fail); the blocks below show when it takes their [hidden] away -->
+      <section class="lpx-try" id="lpTry" aria-labelledby="lpTryBar">
+        <div class="lpx-try-bar" id="lpTryBar"><span>Reading · Passage 1</span><span>Kompyuterdagi IELTS ko‘rinishi</span></div>
+        <div class="lpx-try-pass" id="lpTryPass"></div>
+        <div class="lpx-try-q"><span class="lpx-try-n" aria-hidden="true">1</span><p id="lpTryQ"></p></div>
+        <div class="lpx-try-opts" id="lpTryOpts" role="group" aria-labelledby="lpTryQ"><span class="lpx-opt-sk" aria-hidden="true"></span><span class="lpx-opt-sk" aria-hidden="true"></span><span class="lpx-opt-sk" aria-hidden="true"></span></div>
+        <p class="lpx-try-hint">Tanlang: javob va izoh shu yerning o‘zida chiqadi.</p>
+        <div class="lpx-try-fail" id="lpTryFail" hidden>
+          <a class="lpx-btn ie-tgbtn" href="#/login"><svg class="tgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.7.8l-4.8-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2L6.4 13.2l-4.7-1.5c-1-.3-1-1 .2-1.5L20.5 3c.9-.3 1.6.2 1.4 1.3z"/></svg>Telegram orqali boshlash</a>
+          <a class="lpx-btn lpx-btn-line" href="test.html#demo">3 savollik demo <small>· kirishsiz</small></a>
+        </div>
+      </section>
+      <div class="lpx-try-why" id="lpTryWhy" tabindex="-1" hidden><h3 class="lpx-why-h"></h3><p class="lpx-why-t"></p><p class="lpx-why-k">Tuzoq</p><p class="lpx-why-trap"></p></div>
+      <div class="lpx-try-after" id="lpTryAfter" hidden>
+        <a class="lpx-btn ie-tgbtn" href="#/login"><svg class="tgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.7.8l-4.8-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2L6.4 13.2l-4.7-1.5c-1-.3-1-1 .2-1.5L20.5 3c.9-.3 1.6.2 1.4 1.3z"/></svg>Testni boshlash — Telegram orqali</a>
+        <a class="lpx-btn lpx-btn-line" href="test.html#demo">Yana 2 ta savol →</a>
+        <p class="lpx-try-more">Shunday izoh 30 ta Reading testida bor: Tahlil olami.</p>
       </div>
+      <a class="lpx-link lpx-try-tg" id="lpTryTg" href="#/login">Telegram orqali boshlash</a>
       <p class="lpx-note">39 ta Listening va 39 ta Reading testi — bepul. Ro‘yxatdan o‘tish 10 soniya, parol kerak emas.</p>
     </div>
     <figure class="lpx-portrait" id="lpPortrait">
       <div class="lpx-ph"><img class="tph" id="tPhoto" alt="A'zamjon Toxirov" width="1086" height="1448"><div class="lpx-gl" id="lpHeroGL" aria-hidden="true"></div></div>
       <figcaption class="lpx-plate"><b>A'zamjon Toxirov</b><a class="ml hx-cred" href="#/ustoz">IELTS 7.5 · Multi-Level C1</a><a href="https://t.me/teachertx" target="_blank" rel="noopener">@teachertx</a></figcaption>
     </figure>
+    <div id="lpVoice" hidden></div>
   </div>
 
   <div class="lpx-marq"><div class="lpx-mrow"><p class="lpx-mq" id="lpMarquee">39 ta Listening testi <b>·</b> 39 ta Reading testi <b>·</b> 30 ta Tahlil olami <b>·</b> AI Speaking <b>·</b> Band ball darhol <b>·</b> Sertifikat</p></div></div>
@@ -153,6 +417,7 @@ let lplReady=()=>{};
    <div class="lpx-in">
     <p class="lpx-kick">Platformada nima bor</p>
     <h2 class="lpx-h2" id="lpStoryH" data-kt>Kompyuterdagi IELTS — xuddi imtihondagidek</h2>
+    <p class="lpx-idiom">Inglizcha ibora: «muzni yorish» — tortinchoqlikni yengib, birinchi qadamni qo‘yish. Har bir test ingliz tilingizdagi muzni biroz ko‘proq yoradi.</p>
     <p class="lpx-lead">To‘liq Listening va Reading testlari, vaqt hisoblagich va darhol band ball. Xatolaringizni javoblar bilan birga tahlil qiling.</p>
     <div class="lpx-blocks">
      <article class="lp-block" data-k="listening" style="--i:0">
@@ -337,28 +602,8 @@ let lplReady=()=>{};
  </div>
 </section>
 
-<!-- ================= APP (login, student app, teacher) =================
-     The sign-in and teacher pages use the landing-style bar; the student pages (body.st-mode, since 02.12.2026) the Multi-Level top bar
-     and bottom tabs. -->
-<section id="app" class="hide">
- <div class="lp">
-  <header class="lp-bar" id="appBar">
-    <a class="lp-brand" href="#/" aria-label="EDUNEST IELTS"><img class="lg" alt=""><span><b>EDUNEST</b><small id="appSub">IELTS platformasi</small></span></a>
-  </header>
-  <header class="topbar" id="stBar">
-    <button class="backbtn hide" id="backBtn" type="button" aria-label="Orqaga"><span class="ar">←</span>Orqaga</button>
-    <div class="brand" id="brandHome" style="cursor:pointer"><img class="lg" alt=""><div><div class="bt">EDUNEST</div><div class="bs">IELTS platformasi</div></div></div>
-    <div class="sp"></div>
-    <button class="iconbtn" id="sndSw" type="button" data-snd title="Ovoz" aria-label="Ovoz" aria-pressed="false"></button>
-    <button class="iconbtn" id="themeToggle" type="button" title="Yorug‘ / qorong‘i rejim" aria-label="Qorong‘i rejim" aria-pressed="false">🌙</button>
-    <button class="iconbtn" id="logoutBtn" type="button" title="Chiqish" aria-label="Chiqish">🚪</button>
-  </header>
-  <main class="ie-main" id="view"></main>
-  <footer class="lp-foot" id="appFoot"><div class="lp-in"><span>© EDUNEST Academy · IELTS</span><span>A'zamjon Toxirov, C1 o‘qituvchi</span></div></footer>
- </div>
-</section>
 <div class="ie-toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/app.js?v=8f5f49fc01"></script>
+<script src="js/app.js?v=9feef81eda"></script>
 </body>
 </html>

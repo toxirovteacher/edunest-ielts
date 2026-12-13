@@ -377,7 +377,7 @@ let S=null;try{S=JSON.parse(ls.get('session')||'null')}catch(e){}
 /* a page change: the student app's look (st-mode, dark, st-night: Task 20's vault) is put back on by stShow() in src/ielts/app/shell.js. Redesign (Task 8): the
    landing and #/ustoz are dark (body.lpx-dark), the sign-in screen adds body.lpx-signin itself (login, tgBack); leaving the landing stops its
    motion (landingStop, app/landing.js) */
-function show(id){['#landing','#ustoz','#guide','#app'].forEach(x=>$(x).classList.toggle('hide',x!==id));document.body.classList.remove('st-mode','dark','lpx-signin','st-night');
+function show(id){['#landing','#ustoz','#guide','#app'].forEach(x=>$(x).classList.toggle('hide',x!==id));delete document.documentElement.dataset.lp;delete document.documentElement.dataset.app;/* the head boot's marks end here: upgrade U8's data-lp (app/boot.js lpFirst) and the app flag's data-app (appFirst; for Asosiy stShow() puts body.st-mode on right after, in the same step) */document.body.classList.remove('st-mode','dark','lpx-signin','st-night');
   document.body.classList.toggle('lpx-dark',id==='#landing'||id==='#ustoz');if(id!=='#landing')landingStop();scrollTo(0,0)}
 function out(){if(S){store(ST+'p:'+S.uid,null);store(ST+'xato:s:'+S.uid,null)}ls.set('session',null);ss.set('tk',null);S=null;P=null;location.hash='#/'}
 
@@ -599,14 +599,17 @@ const anOpen=(id,res)=>(res||[]).some(r=>r.test===id&&ansIn(r.ans))||!!(S&&OB.li
 function tRun(id){if(!S||!inTahlil(id))return null;
   try{const s=JSON.parse(localStorage.getItem('edunest-reading-analysis-'+id+'-v1-'+S.uid)||'null');
     return s&&s.v===1&&s.st==='exam'&&+s.t0>0?{start:+s.t0,end:s.free?Infinity:+s.dl||0}:null}catch(e){return null}}
-/* what to do next: an unfinished test, else the first new test of the skill with less progress, else the weakest test */
+/* the first test of skill k not done yet (done: a Set of test ids): the 40-question exam-format tests first, in TESTS order, then the
+   long extra sets (his answer 13.12.2026, "40-question first"; the want branch below and test.html's result screen already did so) */
+const newTest=(k,done)=>TESTS.find(t=>t.k===k&&!done.has(t.id)&&QN(t.id)===40)||TESTS.find(t=>t.k===k&&!done.has(t.id));
+/* what to do next: an unfinished test, else the first new test (newTest) of the skill with less progress, else the weakest test */
 function nextTest(res){
   const run=running();if(run)return {x:run,why:'Tugallanmagan test — qolgan joyidan davom ettiring.',go:'Davom ettirish'};
   const done=new Set((res||[]).map(r=>r.test)),L=TESTS.filter(x=>x.k==='listening'),R=TESTS.filter(x=>x.k==='reading');
   /* V2 (IEL-04): the skill chosen before signing in (#/login/listening | reading): its first 40-question test not done yet */
   const w=ss.get('want');if(SK[w]){const x=TESTS.find(t=>t.k===w&&!done.has(t.id)&&QN(t.id)===40)||TESTS.find(t=>t.k===w&&!done.has(t.id));if(x)return {x,want:1,why:`Siz ${SK[w]}’ni tanladingiz — mana shu bo‘limdagi navbatdagi test.`,go:'Boshlash'}}
   const pl=L.filter(x=>done.has(x.id)).length/L.length,pr=R.filter(x=>done.has(x.id)).length/R.length;
-  for(const g of (pl<=pr?[L,R]:[R,L])){const x=g.find(t=>!done.has(t.id));if(x)return {x,why:done.size?'Hali ishlanmagan test. Listening va Reading’ni navbatma-navbat ishlash eng foydali.':'Birinchi testdan boshlang: natija va sertifikat darhol chiqadi.',go:'Boshlash'}}
+  for(const k of (pl<=pr?['listening','reading']:['reading','listening'])){const x=newTest(k,done);if(x)return {x,why:done.size?'Hali ishlanmagan test. Listening va Reading’ni navbatma-navbat ishlash eng foydali.':'Birinchi testdan boshlang: natija va sertifikat darhol chiqadi.',go:'Boshlash'}}
   const x=TESTS.slice().sort((a,b)=>+bestOf(res,a.id).band-+bestOf(res,b.id).band)[0];
   return {x,why:'Barcha testlarni ishladingiz! Eng past natijangizni qayta ishlab, yaxshilang.',go:'Qayta ishlash'};
 }
@@ -651,6 +654,65 @@ async function load(){
     v2:!!(a&&a.ok),at:Date.now()};
   const nm=P.user.name||S.name,tg=P.user.tgu||'';if(nm!==S.name||tg!==(S.tgu||'')){S.name=nm;S.tgu=tg;ls.set('session',JSON.stringify(S))}
   pSave();goalFlush();return P;
+}
+/* app/navigator.js: the band navigator's numbers (upgrade U3, 13.12.2026, IELTS - WORK - JS). From the student's own results and goal:
+   how many more right answers reach the goal (navGap), the part scores a result keeps (navParts), the weakest part over the newest
+   results (navWeak) and the next test with its reason (navNext). Where the navigator has nothing to add (a test running, a skill chosen
+   before sign-in, no goal, a skill with no result, the goal reached) it gives today's nextTest (data.js) unchanged. Asosiy shows them
+   (U4). Uses band (shared/score.js) and TESTS, pszOf, QN, skOf, newTest, nextTest, running (data.js). */
+const NAV_K=['listening','reading'];
+/* the right answers still missing for the goal: the smallest r ≥ raw whose band reaches it, minus raw (a set of n questions counts
+   as n of 40, as band() does); 0 when already there; null with no goal or when even n of n does not reach it */
+function navGap(k,raw,n,goal){
+  if(goal==null||!isFinite(goal)||!(n>0))return null;raw=Math.max(0,Math.floor(+raw||0));
+  for(let r=raw;r<=n;r++)if(band(k,r,n)>=goal)return r-raw;
+  return null;
+}
+/* the newest result of skill k */
+const navLatest=(res,k)=>(res||[]).filter(r=>r&&skOf(r.test)===k).reduce((a,b)=>!a||(+b.at||0)>(+a.at||0)?b:a,null);
+/* a result's right answers per part (its parts, a list or its JSON text), or null when missing or not this test's parts */
+function navParts(r){
+  let p=r&&r.parts;if(typeof p==='string'){try{p=JSON.parse(p)}catch(e){return null}}
+  const z=r&&pszOf(r.test);if(!Array.isArray(p)||!z||p.length!==z.length)return null;
+  return p.every((v,i)=>Number.isInteger(v)&&v>=0&&v<=z[i])?p.slice():null;
+}
+const navPartName=(k,i)=>(k==='reading'?'Passage ':'Part ')+(i+1);
+/* the weakest part: per skill the 3 newest results with parts (a skill with fewer than 2 is left out); the part with the lowest share
+   of right answers wins, Listening Part 1–4 then Reading Passage 1–3 (a tie: the first). {k, i, n, size (one size for every part of
+   the counted results, else null), avg (mean right in the part), oth (mean right per other part), pct, opct (the two shares in %)} */
+function navWeak(res){
+  let best=null;
+  for(const k of NAV_K){
+    const rs=(res||[]).filter(r=>r&&skOf(r.test)===k).sort((a,b)=>(+b.at||0)-(+a.at||0)).map(r=>({r,p:navParts(r)})).filter(o=>o.p).slice(0,3);
+    if(rs.length<2)continue;
+    const m=rs[0].p.length,right=Array(m).fill(0),size=Array(m).fill(0),sizes=new Set();
+    rs.forEach(o=>{const z=pszOf(o.r.test);o.p.forEach((v,i)=>{right[i]+=v;size[i]+=z[i];sizes.add(z[i])})});
+    const R=right.reduce((a,b)=>a+b,0),Z=size.reduce((a,b)=>a+b,0);
+    for(let i=0;i<m;i++){const sh=right[i]/size[i];if(best&&sh>=best.sh)continue;
+      best={k,i,n:rs.length,size:sizes.size===1?[...sizes][0]:null,avg:right[i]/rs.length,oth:(R-right[i])/(rs.length*(m-1)),
+        pct:Math.round(sh*100),opct:Math.round((R-right[i])/(Z-size[i])*100),sh}}
+  }
+  if(!best)return null;delete best.sh;return best;
+}
+/* the next test: the skill with the larger gap to the goal (a tie: the one whose latest result is older), its first test not done
+   (newTest: the 40-question tests first; none left: the other skill's); the reason names the gap and, when it is in that skill, the
+   weakest part */
+function navNext(res,goal){
+  const base=nextTest(res);
+  if(base.want||running()||goal==null)return base;
+  const g={};
+  for(const k of NAV_K){const r=navLatest(res,k);if(!r||!isFinite(+r.raw))return base;g[k]={at:+r.at||0,gap:navGap(k,+r.raw,QN(r.test),goal)}}
+  if(!(g.listening.gap>0)&&!(g.reading.gap>0))return base;
+  const gl=g.listening.gap||0,gr=g.reading.gap||0;
+  const first=gl!==gr?(gl>gr?'listening':'reading'):(g.listening.at<=g.reading.at?'listening':'reading');
+  const done=new Set((res||[]).map(r=>r&&r.test));
+  for(const k of [first,NAV_K.find(s=>s!==first)]){
+    if(!(g[k].gap>0))continue;
+    const x=newTest(k,done);if(!x)continue;
+    const w=navWeak(res);
+    return {x,why:`Maqsadgacha yana ${g[k].gap} ta to‘g‘ri javob`+(w&&w.k===k?` · ${navPartName(k,w.i)} ni shu testda mashq qiling`:''),go:'Boshlash'};
+  }
+  return base;
 }
 /* ---- Lite mode (redesign "Break the Ice", 10.12.2026, plan Task 3) ----
    Every 3D effect has a calm, still version. Lite is on by itself when the device can't or shouldn't run 3D, and the student can turn it on
@@ -811,16 +873,25 @@ addEventListener('click',e=>{
    a second rollUp on the same element takes over from the value shown; a value that is not a number leaves the text as it is (never NaN);
    Lite and reduced motion show the value at once. */
 function ktCalm(){return LITE.why==='motion'||!!(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches)}
+/* the headline blink (13.12.2026, IELTS - DESIGN - CSS's report): first.css paints the landing before js/app.js arrives (EDN_BOOT from
+   app/boot.js: lp set). When no loader is in front of it as this runs (a returning visit, or a first visit whose loader left before a
+   late or dropped js/app.js came: boot.js then sets loader false), a [data-kt] of the landing already on screen keeps its words where
+   they are: no rise, no Lite dim. The first visit (it rises as the loader leaves), the headlines further down and the pages route()
+   shows (#/ustoz) are unchanged */
+function ktShown(e){
+  const B=globalThis.EDN_BOOT;if(!B||!B.lp||B.loader||typeof e.getBoundingClientRect!=='function'||!(e.closest&&e.closest('#landing')))return false;
+  const r=e.getBoundingClientRect();return r.height>0&&r.bottom>0&&r.top<(globalThis.innerHeight||0)}
 function kineticInit(root){
   if(!root||!root.querySelectorAll)return;
   const els=[...root.querySelectorAll('[data-kt]')].filter(e=>!e.dataset.ktOn);
   if(!els.length)return;
   els.forEach(e=>{e.dataset.ktOn='1'});
   if(ktCalm())return;
+  const go=els.filter(e=>!ktShown(e));if(!go.length)return;   // the headline blink: see ktShown
   const G=globalThis.gsap,ST=globalThis.ScrollTrigger,SP=globalThis.SplitText;
-  if(LITE.on||!G||!ST||!SP){ktFade(els);return}
+  if(LITE.on||!G||!ST||!SP){ktFade(go);return}
   G.registerPlugin(ST,SP);
-  els.forEach(e=>SP.create(e,{type:'lines',mask:'lines',linesClass:'kt-l',autoSplit:true,
+  go.forEach(e=>SP.create(e,{type:'lines',mask:'lines',linesClass:'kt-l',autoSplit:true,
     onSplit:s=>G.from(s.lines,{yPercent:110,duration:.9,ease:'expo.out',stagger:.08,scrollTrigger:{trigger:e,start:'top 88%',once:true}})}));
 }
 function ktFade(els){
@@ -908,6 +979,68 @@ function crystalSVG(sc,seed,o){
     `<polygon class="cb" points="30,266 62,251 178,251 210,266 178,281 62,281" style="fill:${G?'#E8B54A':'var(--frost,#D6E2EC)'}" fill-opacity="${G?.18:.1}" stroke="${G?'#E8B54A':'#D6E2EC'}" stroke-opacity=".28"/>`+
     sp+ch+'</svg>';
 }
+/* app/voice.js: the teacher's voice cards (upgrade U6, 13.12.2026, IELTS - WORK - JS). Short notes he recorded (audio/ustoz/NN.aac, made
+   by tools/voice/convert.mjs); a card shows only for a note that exists: VOICE = {N: {s: seconds}}, filled by build.py from voice.json
+   (no notes: {} and no card anywhere). Which note where: the landing = note 1; Asosiy = voicePickHome (11 back after a week, 10 the goal
+   reached, 2 the first result) and the weak card's part (voiceWeak); the result screen = voicePickRes (10 the goal reached, 2 the first
+   result, else the attempt's weakest part). One <audio> for every card, no request before a tap; tap = play / pause; a second tap within
+   0.4 s is the same tap. In js/app.js (body.html) and js/test.js (test.html). The card's look: IELTS - DESIGN - CSS (night plan §5 U6). */
+const VOICE={};
+const VOICE_T=[,'Bu platforma nima uchun bepul va qanday ishlaydi','Birinchi natijangiz: endi nima qilamiz',
+  'Listening Part 1: eng ko‘p uchraydigan xato','Listening Part 2: eng ko‘p uchraydigan xato','Listening Part 3: eng ko‘p uchraydigan xato','Listening Part 4: eng ko‘p uchraydigan xato',
+  'Reading Passage 1: eng ko‘p uchraydigan xato','Reading Passage 2: eng ko‘p uchraydigan xato','Reading Passage 3: eng ko‘p uchraydigan xato',
+  'Maqsadga yetdingiz: endi nima qilamiz','Qaytganingizdan xursandman','Imtihon kuni: kompyuterdagi IELTS'];
+const voiceHas=n=>!!(n&&VOICE[n]);
+const voiceDur=s=>{const t=Math.max(0,Math.round(+s||0));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+/* a drawn waveform: 28 bars, the same for the same note */
+function voiceWave(n){let h=2166136261^n,o='';for(let i=0;i<28;i++){h=Math.imul(h^i,16777619)>>>0;const v=4+(h%17);o+=`<rect x="${i*4}" y="${(24-v)/2}" width="2" height="${v}" rx="1"/>`}
+  return `<svg viewBox="0 0 112 24" width="112" height="24" focusable="false">${o}</svg>`}
+/* the card ('' without the note), as mockups b and c: the round play button (its icon: .vc-pl play, .vc-pa pause, the look shows one),
+   then kicker "Ustozdan", the title and the waveform (.vc-b), the length (.vc-d), the error line (.vc-e). While it plays: .is-playing,
+   aria-pressed="true" and --vp (0–1, how far it is); a file that does not open: .is-err and the text in .vc-e */
+function voiceHTML(n,o){if(!voiceHas(n))return '';const t=VOICE_T[n]||'';
+  return `<div class="vc${o&&o.dark?' vc-dark':''}" data-n="${n}"><button class="vc-p" type="button" aria-pressed="false" aria-label="Ustozning ovozli xabarini tinglash: ${t}">`
+    +`<svg class="vc-i" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path class="vc-pl" d="M6 4l14 8-14 8z"/><path class="vc-pa" d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg></button>`
+    +`<span class="vc-b"><span class="vc-k">Ustozdan</span><span class="vc-t">${t}</span><span class="vc-w" aria-hidden="true">${voiceWave(n)}</span></span>`
+    +`<span class="vc-d">${voiceDur(VOICE[n].s)}</span><span class="vc-e" role="status"></span></div>`}
+/* which note: the result screen (o = {first, reached, k, parts, sizes}); Asosiy (p = the app's data); the weak card (navWeak's answer) */
+function voicePickRes(o){o=o||{};if(o.reached&&voiceHas(10))return 10;if(o.first&&voiceHas(2))return 2;
+  const p=o.parts,z=o.sizes;if(!Array.isArray(p)||!Array.isArray(z)||!p.length||p.length!==z.length)return null;
+  let i=0;for(let j=1;j<p.length;j++)if(p[j]/z[j]<p[i]/z[i])i=j;
+  const n=(o.k==='reading'?7:3)+i;return voiceHas(n)?n:null}
+function voicePickHome(p){const res=(p&&p.res)||[];if(!res.length)return null;
+  if(Date.now()-Math.max(...res.map(r=>+r.at||0))>=7*864e5&&voiceHas(11))return 11;
+  const g=goalNow(p);
+  if(g!=null&&voiceHas(10)){const sc=scoresAt(res),ks=['L','R'].filter(k=>typeof sc[k]==='number');if(ks.length&&ks.every(k=>sc[k]>=g))return 10}
+  return res.length===1&&voiceHas(2)?2:null}
+const voiceWeak=w=>{if(!w)return null;const n=(w.k==='reading'?7:3)+w.i;return voiceHas(n)?n:null};
+/* playing: one <audio> in the page for every card; a note stops when its card is gone or hidden (another view), and follows its card
+   when the view is drawn again (voiceBind) */
+const VC={a:null,card:null,t:0};
+const voiceOn=c=>!!c&&c.isConnected&&c.getClientRects().length>0;
+function voiceAudio(){if(VC.a)return VC.a;const a=document.createElement('audio');a.preload='none';a.hidden=true;a.id='vcAudio';document.body.append(a);
+  a.addEventListener('playing',()=>voiceState('play'));a.addEventListener('pause',()=>voiceState('stop'));a.addEventListener('error',()=>voiceState('err'));
+  a.addEventListener('timeupdate',()=>{const c=VC.card;if(!voiceOn(c)){if(!a.paused)a.pause();return}
+    if(a.duration)c.style.setProperty('--vp',(a.currentTime/a.duration).toFixed(3))});
+  return VC.a=a}
+function voicePressed(c,on){c.classList.toggle('is-playing',on);const b=c.querySelector('.vc-p');if(b)b.setAttribute('aria-pressed',on?'true':'false')}
+function voiceState(s){const c=VC.card;if(!c)return;const e=c.querySelector('.vc-e');voicePressed(c,s==='play');
+  if(s==='err'){c.classList.add('is-err');if(e)e.textContent='Ovoz ochilmadi — qayta bosing'}
+  else if(s==='play'){c.classList.remove('is-err');if(e)e.textContent=''}}
+function voiceTap(card){const now=Date.now();if(VC.card===card&&now-VC.t<400)return;VC.t=now;   /* a second tap within 0.4 s is the same tap */
+  const a=voiceAudio();
+  if(VC.card===card&&!a.paused){a.pause();return}
+  if(VC.card!==card||card.classList.contains('is-err')){
+    if(VC.card&&VC.card!==card){a.pause();voicePressed(VC.card,false);VC.card.style.removeProperty('--vp')}
+    VC.card=card;a.src='audio/ustoz/'+String(+card.dataset.n).padStart(2,'0')+'.aac'}
+  card.classList.remove('is-err');const e=card.querySelector('.vc-e');if(e)e.textContent='';
+  const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{if(VC.card===card&&a.error)voiceState('err')})}
+/* the cards in root get their button (safe to call again); a note still playing moves to its card drawn again */
+function voiceBind(root){root=root||document;
+  root.querySelectorAll('.vc').forEach(c=>{const b=c.querySelector('.vc-p');if(b)b.onclick=()=>voiceTap(c)});
+  const o=VC.card;if(o&&!o.isConnected){const c=root.querySelector('.vc[data-n="'+o.dataset.n+'"]');if(c){VC.card=c;voicePressed(c,!!VC.a&&!VC.a.paused)}}}
+/* stops the note playing (only when its card is inside sel, if given) */
+function voiceStop(sel){const c=VC.card;if(VC.a&&!VC.a.paused&&(!sel||(c&&c.closest(sel))))VC.a.pause()}
 /* ---- The share card (redesign "Break the Ice", 10.12.2026, plan Task 17) ----
    shareCard(o) draws, in the browser, when the student taps share (nothing is stored on a server), a 1080 × 1920 PNG: the night, the
    crystal (o.img: the 3D crystal's own picture, from mountCrystal's png(); else crystalSVG drawn), the band in Unbounded, the test's name,
@@ -1054,6 +1187,10 @@ const LP={lenis:null,on:false,tick:null,hero:false,heroP:null,story:false,cry:fa
 function lpWhenReady(f){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',f,{once:true});else f()}
 function landingStart(){
   LP.on=true;
+  if(typeof tryStart==='function')tryStart();   /* upgrade U1 (13.12.2026): the try-it card fills now (demo.json is preloaded), once per page load */
+  /* upgrade U6 (13.12.2026): his welcome note (note 1) in IELTS - DESIGN - CSS's slot under his name (never on or beside his photo),
+     shown only when the note is recorded (app/voice.js) */
+  {const lv=$('#lpVoice');if(lv&&!lv.firstElementChild&&typeof voiceHTML==='function'){const h=voiceHTML(1,{dark:true});lv.innerHTML=h;lv.hidden=!h;voiceBind(lv)}}
   lpWhenReady(()=>{
     if(!LP.on)return;
     lpMarquee();lpBlocks();lpLiteSw();lpCrystal();
@@ -1253,6 +1390,7 @@ function lpBand9(e){
 function lplAfter(f){const H=document.documentElement;if(H.classList.contains('lpl-on')&&!H.classList.contains('lpl-out'))addEventListener('lpl:out',f,{once:true});else f()}
 function landingStop(){
   LP.on=false;
+  if(typeof voiceStop==='function')voiceStop('#lpVoice');   /* upgrade U6: his welcome note stops with the landing */
   if(LP.lenis){if(LP.tick&&globalThis.gsap)gsap.ticker.remove(LP.tick);LP.tick=null;LP.lenis.destroy();LP.lenis=null}
 }
 function ustozStart(){lpWhenReady(()=>kineticInit($('#ustoz')))}
@@ -1296,6 +1434,65 @@ function lpLiteSw(){
     if(new URLSearchParams(location.search).has('lite')){try{localStorage.setItem(ST+'lite',v)}catch(e){}location.replace(location.pathname+location.hash);return}
     litePref(v);
   };
+}
+/* app/tryit.js: the landing's try-it card (upgrade U1, 13.12.2026, IELTS - WORK - JS). One real IELTS question in the hero, with no
+   sign-in: question 1 of the public demo (demo.json: its passage, answer, proof, reason and trap; index.html's <head> preloads it, so
+   this fetch is its one request). Tap an answer: the right one and the student's are marked, the proof is highlighted in the paragraph,
+   the reason and the trap open (focus moves there), then the two ways on: Telegram, or the 3-question demo, which starts with this
+   answer (sessionStorage demoq1, read by test.html: U2). One answer per page load; nothing is sent or saved but that hand-over.
+   demo.json not read after fetchRetry's tries, or not the expected question: the card's fail block. The markup is IELTS - DESIGN -
+   CSS's (body.html #lpTry, night plan §5); this file only fills it and switches its states (.is-ready, .is-done, .is-fail). */
+const TRY_URL='../demo.json';
+const TRYC={p:null,busy:false,done:false};
+const TRY_TF=['TRUE','FALSE','NOT GIVEN'];
+/* text of an HTML piece (tags out, the common entities read) */
+const tryText=h=>String(h).replace(/<[^>]*>/g,'').replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi,(m,c)=>{c=c.toLowerCase();
+  return c[0]==='#'?String.fromCodePoint(c[1]==='x'?parseInt(c.slice(2),16):+c.slice(1)):{amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' '}[c]}).replace(/\s+/g,' ').trim();
+const tryEsc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+/* the card's question from the demo: {title, para (the inside of the passage's first <p> that holds the proof), q, opts, ans, ev, why,
+   trap}, or null when anything is missing or question 1 is not TRUE / FALSE / NOT GIVEN */
+function tryPick(doc){
+  try{
+    const part=doc.parts[0],e=doc.evid['1'],ev=e.ev[0],ans=doc.answers['1'][0];
+    if(typeof ev!=='string'||!ev.trim())return null;
+    const title=tryText((part.passage.match(/<h3[^>]*>([\s\S]*?)<\/h3>/i)||[])[1]||'');
+    const para=(part.passage.match(/<p[\s>][\s\S]*?<\/p>/gi)||[]).map(x=>x.replace(/^<p[^>]*>/i,'').replace(/<\/p>$/i,'')).find(x=>x.includes(ev)||x.includes(tryEsc(ev)));
+    const q1=(part.questions.match(/data-n="1"[^>]*>[\s\S]*?(?=data-n="2"|$)/)||[''])[0];
+    const q=tryText((q1.match(/data-k="qtext"[^>]*>([\s\S]*?)<\/div>/)||[])[1]||'').replace(/^1\s+/,'');
+    const vals=(q1.match(/<input[^>]*>/gi)||[]).filter(x=>/name="q1"/.test(x)).map(x=>(x.match(/value="([^"]*)"/)||[])[1]);
+    if(vals.length!==3||!TRY_TF.every(v=>vals.includes(v))||!TRY_TF.includes(ans))return null;
+    if(!title||!para||!q||typeof e.why!=='string'||!e.why||typeof e.trap!=='string'||!e.trap)return null;
+    return {title,para,q,opts:TRY_TF.slice(),ans,ev,why:e.why,trap:e.trap};
+  }catch(x){return null}
+}
+/* the landing shows (landingStart, on every visit of it): fill the card once per page load */
+function tryStart(){
+  const box=$('#lpTry');if(!box||TRYC.busy||TRYC.p||box.classList.contains('is-fail'))return;
+  TRYC.busy=true;
+  fetchRetry(TRY_URL).then(r=>r.json()).then(d=>{const p=tryPick(d);if(!p)throw new Error('demo.json: no question');TRYC.p=p;tryFill(p)})
+    .catch(()=>tryFail()).finally(()=>{TRYC.busy=false});
+}
+/* p.para is HTML from demo.json, the site's own file (the test player shows the same passage the same way) */
+function tryFill(p){
+  const h=document.createElement('h3'),para=document.createElement('p');h.textContent=p.title;para.innerHTML=p.para;
+  $('#lpTryPass').replaceChildren(h,para);
+  $('#lpTryQ').textContent=p.q;
+  $('#lpTryOpts').replaceChildren(...p.opts.map(v=>{const b=document.createElement('button');b.type='button';b.className='lpx-opt';b.dataset.v=v;b.textContent=v;b.onclick=()=>tryAnswer(v);return b}));
+  $('#lpTry').classList.add('is-ready');
+}
+function tryFail(){const box=$('#lpTry');if(!box)return;box.classList.add('is-fail');const f=$('#lpTryFail');if(f)f.hidden=false}
+/* the one answer: both options marked, the proof highlighted, the reason and the trap shown, focus on them; the choice is handed to
+   the 3-question demo */
+function tryAnswer(choice){
+  const p=TRYC.p,box=$('#lpTry');if(!p||TRYC.done||!box||!p.opts.includes(choice))return;
+  TRYC.done=true;try{ss.set('demoq1',choice)}catch(e){}
+  box.querySelectorAll('#lpTryOpts .lpx-opt').forEach(b=>{const v=b.dataset.v;b.disabled=true;if(v!==p.ans&&v!==choice)return;
+    b.classList.add(v===p.ans?'ok':'bad');const t=document.createElement('span');t.className='lpx-opt-tag';t.textContent=v===p.ans?'To‘g‘ri javob':'Sizning javobingiz';b.append(t)});
+  const para=$('#lpTryPass p');if(para){const e=[p.ev,tryEsc(p.ev)].find(x=>p.para.includes(x));if(e)para.innerHTML=p.para.replace(e,()=>'<mark>'+e+'</mark>')}
+  const w=$('#lpTryWhy');
+  w.querySelector('.lpx-why-h').textContent=choice===p.ans?'To‘g‘ri!':'Nega '+p.ans+'?';
+  w.querySelector('.lpx-why-t').textContent=p.why;w.querySelector('.lpx-why-trap').textContent=p.trap;
+  w.hidden=false;$('#lpTryAfter').hidden=false;box.classList.add('is-done');w.focus();
 }
 
 /* ================= IELTS 2.0: the student app shell (Multi-Level's, 02.12.2026) =================
@@ -1407,6 +1604,7 @@ function drawMe(){
 
 /* ================= KNOWLEDGE GLOBE (Multi-Level, 25.11.2026; on IELTS since 02.12.2026 with two places: Listening, Reading) =================
    Copied from the Multi-Level page by src/ielts/tools/port_globe.py; only the places, the panel and the student id differ.
+   13.12.2026: the panel's place (after .glb-layout) and its groups were changed here, not in port_globe.py (its template is older).
    Feedback: the long list of sections made students forget what was at the top. Now every kind of task is a place on
    a small planet: tap its pin (or its chip under the planet) and the planet turns, zooms in and that kind's tasks open
    below. The real continents (Natural Earth map) on one 2D canvas, no library. "Ro‘yxat" brings the old list back (remembered per student, on this device only). */
@@ -1436,12 +1634,14 @@ function globeHTML(p){
       <button class="glbback" id="glbBack">↺ Butun sayyora</button>
       <div class="glbz"><button data-gz="1" aria-label="Yaqinlashtirish">+</button><button data-gz="-1" aria-label="Uzoqlashtirish">−</button></div>
       <span class="glbhint" aria-hidden="true">👆 Har tomonga aylantiring, belgini bosing</span></div>
-    <div id="glbPanel"></div></div><nav class="glb-nav" aria-labelledby="glbNavTitle"><h3 id="glbNavTitle">Bo‘limlar</h3><div class="glbchips">${R.map((r,i)=>`<button class="glbchip" data-gi="${i}" style="--gc:${r.c}" aria-pressed="false"><i aria-hidden="true">${r.e}</i>${esc(r.l)}<small>${r.d}/${r.n}</small></button>`).join('')}</div>
-  </nav></div></section>`}   /* 06.12.2026: Knowledge Planet 2.0 layout (ML dda1099): the panel opens under the globe, the places in a side list */
+    </div><nav class="glb-nav" aria-labelledby="glbNavTitle"><h3 id="glbNavTitle">Bo‘limlar</h3><div class="glbchips">${R.map((r,i)=>`<button class="glbchip" data-gi="${i}" style="--gc:${r.c}" aria-pressed="false"><i aria-hidden="true">${r.e}</i>${esc(r.l)}<small>${r.d}/${r.n}</small></button>`).join('')}</div>
+  </nav></div><div id="glbPanel"></div></section>`}   /* 06.12.2026: Knowledge Planet 2.0 layout (ML dda1099): the panel opens under the globe, the places in a side list.
+   13.12.2026 (the globe's bigger tiles, his «Start today»): the panel opens under both, the full width (#glbPanel after .glb-layout) */
+/* the place's panel: its tests in «Ro‘yxat»'s groups (xona.js libHTML, 13.12.2026) */
 function gpanelHTML(r){
   return `<div class="glbp" style="--gc:${r.c}"><div class="glbp-h"><span class="glbp-e" aria-hidden="true">${r.e}</span><div><h2>${esc(r.l)}</h2>
     <small>${r.ts.length} ta test · ${r.d}/${r.n} ishlangan</small></div><button class="glbp-x" data-gx aria-label="Yopish">×</button></div>
-    <div class="ie-lib">${r.ts.map(x=>tileHTML(x,P.res)).join('')}</div></div>`}
+    ${libHTML(r.ts,P.res)}</div>`}
 /* ===== Earth globe (26.11.2026): a green hologram of the real continents (Natural Earth 1:110m land): the land as a fine grid
    of light, glowing coasts, light orbits round it. One 2D canvas, no WebGL, no library.
    Spins freely in every direction (trackball + inertia), pinch / ctrl+wheel / +− zoom. A tapped section flies to the front
@@ -1735,21 +1935,31 @@ const firstName=p=>(String((p.user&&p.user.name)||(S&&S.name)||'').trim().split(
    from the saved results, Speaking from IELTS AI's newest entry, with its part), the target band (Maqsad, data.js goalSet) and the gap to
    it; km this week and all time with the race place (Reyting); test days in a row; the AI Speaking card. The numbers count up once per
    page load (rollUp; Lite and reduced motion: at once). Writing has no page on IELTS yet, so it has no tile and there is no overall band. */
-const AS_SK=[['L','Listening','#/me/tahlil/listening'],['R','Reading','#/me/tahlil/reading'],['S','Speaking','../speaking.html']];
+const AS_SK=[['L','Listening','#/me/tahlil/listening'],['R','Reading','#/me/tahlil/reading'],['S','Speaking','speaking.html']];
 const AS_TAG={'1':'Part 1','2':'Part 2','3':'Part 3',full:'To‘liq imtihon'};
+const AS_KK={L:'listening',R:'reading'};
 const ruN=(v,dec,a)=>`<b data-ru="${+v}" data-dec="${dec}"${a||''}>${(+v).toFixed(dec)}</b>`;
 const asPct=v=>Math.max(0,Math.min(100,Math.round(v/9*1000)/10));
 function asHiHTML(p){const u=p.user||{},h=new Date().getHours(),hi=h<11?'Xayrli tong':h<17?'Salom':'Xayrli kech';
   return `<header class="as-hi"><a class="sthav" href="#/me/profil" aria-label="Profil">${avHTML(u.name||S.name,'md')}</a><div><small>${hi},</small><h1>${esc(firstName(p))}</h1>${u.tgu?`<span class="as-meta">${esc(u.tgu)}</span>`:''}</div></header>`}
-function asNextHTML(p){const n=nextTest(p.res),x=n.x;
+/* upgrade U4 (13.12.2026): Keyingi qadam is the band navigator's pick (navigator.js navNext: today's nextTest when it has nothing to add) */
+function asNextHTML(p){const n=navNext(p.res,goalNow(p)),x=n.x;
   return `<a class="as-next" href="${testHref(x.id)}"><span class="as-nt">Keyingi qadam: <b>${esc(TN(x.id))}</b></span><small>${esc(n.why)}</small><i aria-hidden="true">→</i></a>`}
 function asBandsHTML(p){
   const sc=scoresAt(p.res,undefined,p.ai||[]),g=goalNow(p),ai=(p.ai||[]).slice().sort((a,b)=>(+b.at||0)-(+a.at||0))[0];
-  const tile=([k,nm,href])=>{const b=sc[k],has=typeof b==='number';
-    const gap=!has?'Hali natija yo‘q':g==null?'oxirgi natija':g-b>0?`Maqsadgacha ${(g-b).toFixed(1)}`:'Maqsadga yetdingiz ✓';
+  /* upgrade U4: Listening and Reading count right answers: the gap to the goal from the latest test (navGap) and that test's score;
+     the bar = raw ÷ (raw + gap) (the goal reached: full; no goal: the band bar). Speaking keeps its band, → the goal, no count */
+  const tile=([k,nm,href])=>{const b=sc[k],has=typeof b==='number';let line,bar=has?asPct(b)/100:0;
+    if(!has)line='Hali natija yo‘q';
+    else if(k==='S')line=(g!=null?`→ ${g.toFixed(1)} · `:'')+'AI Speaking bahosi';
+    else if(g==null)line='Maqsadni tanlang: nechta to‘g‘ri javob kerakligini ko‘rasiz';
+    else{const sk=AS_KK[k],r=navLatest(p.res,sk),raw=r?+r.raw:NaN,n=r?QN(r.test):0,gap=isFinite(raw)?navGap(sk,raw,n,g):null;
+      if(gap==null)line=isFinite(raw)?`oxirgi test: ${raw} / ${n}`:'oxirgi natija';
+      else if(gap>0){line=`Maqsadgacha yana <b>${gap} ta to‘g‘ri javob</b> · oxirgi test: <span class="as-sc">${raw} / ${n}</span>`;bar=raw/(raw+gap)}
+      else{line=`Maqsadga yetdingiz ✓ · oxirgi test: <span class="as-sc">${raw} / ${n}</span>`;bar=1}}
     return `<a class="as-t${has?'':' none'}" data-k="${k}" href="${href}"><span class="as-n">${nm}</span>${has?ruN(b,1):'<b>—</b>'}
-      <span class="as-tr" aria-hidden="true"><i style="--p:${has?(asPct(b)/100).toFixed(3):0}"></i>${g!=null?`<em style="left:${asPct(g)}%"></em>`:''}</span>
-      <small class="as-gap">${gap}</small>${k==='S'&&has&&ai&&AS_TAG[ai.tag]?`<small class="as-tag">AI Speaking · ${AS_TAG[ai.tag]}</small>`:''}</a>`};
+      <span class="as-bar" aria-hidden="true"><i style="--p:${bar.toFixed(3)}"></i></span>
+      <small class="as-gapl">${line}</small>${k==='S'&&has&&ai&&AS_TAG[ai.tag]?`<small class="as-tag">AI Speaking · ${AS_TAG[ai.tag]}</small>`:''}</a>`};
   return `<section class="card as-bands" aria-labelledby="asBH">
     <div class="as-bh"><h2 id="asBH">Oxirgi natijalar</h2><label class="as-goal"><span>Maqsad</span><select id="asGoal">
       <option value=""${g==null?' selected':''}>Tanlanmagan</option>${GOALS.map(v=>`<option value="${v}"${g===v?' selected':''}>${v.toFixed(1)}</option>`).join('')}</select></label></div>
@@ -1802,7 +2012,7 @@ function skTileHTML(p,k){const R=p.res.filter(r=>skOf(r.test)===k).sort((a,b)=>(
 const skillsHTML=p=>`<section class="dsk" aria-label="Ko‘nikmalarim"><div class="dsk-h"><h2>Ko‘nikmalarim</h2></div><div class="dsk-g">${skTileHTML(p,'listening')}${skTileHTML(p,'reading')}</div></section>`;
 
 /* 06.12.2026: Speaking AI (session 8's page speaking.html; his "Yes, connect it" typed in session 5) */
-const speakHTML=()=>`<a class="card dxato iesp" id="spCard" href="../speaking.html"><span class="dx-ic" aria-hidden="true">🎙️</span><span class="dx-t"><b>Speaking AI</b><small>Gapiring — AI IELTS ekzaminatori kabi baholaydi</small></span><span class="dx-go"><em class="iesp-b">Part 1 · 2 · 3</em><i aria-hidden="true">→</i></span></a>`;
+const speakHTML=()=>`<a class="card dxato iesp" id="spCard" href="speaking.html"><span class="dx-ic" aria-hidden="true">🎙️</span><span class="dx-t"><b>Speaking AI</b><small>Gapiring — AI IELTS ekzaminatori kabi baholaydi</small></span><span class="dx-go"><em class="iesp-b">Part 1 · 2 · 3</em><i aria-hidden="true">→</i></span></a>`;
 
 /* the free guide and the teacher (as on the home before 02.12.2026) */
 const extrasHTML=()=>`<div class="ie-duo">
@@ -1820,9 +2030,28 @@ async function flushOB(){if(!S||!OB.can)return;const uid=S.uid,res=(P&&P.res)||[
   if(!S||S.uid!==uid)return;if(sent){toast(sent+' ta natija ustozga yuborildi ✓');lastFetch=0;route()}else{ui.meHtml=null;drawMe()}}
 /* Asosiy; after it, until Dars xonasi comes (Task 14), the guide card, with the teacher card (kept: the student's way to write to or call
    the teacher). The test library is Imtihon xonasi's (app/xona.js, Task 15). */
-function homeHTML(p){return `<section class="asosiy" aria-label="Asosiy">${asHiHTML(p)}${asNextHTML(p)}${obHTML()}${asBandsHTML(p)}<div class="as-duo">${asKmHTML(p)}${asStreakHTML(p)}</div>${speakHTML()}</section>`
+/* upgrade U4 (13.12.2026): the goal crystal (with at least one result): his crystal now (the result crystal's drawing, shared/bands.js
+   scoresAt + crystal-svg.js, seeded by his newest result) and, with a goal, the same seed's crystal at the goal over it as an outline
+   (the dashes: IELTS - DESIGN - CSS's theme.css on svg.as-cry-goal) */
+function asCryHTML(p){const res=p.res||[];if(!res.length)return '';
+  const nw=res.reduce((a,b)=>(+b.at||0)>(+a.at||0)?b:a),g=goalNow(p),seed=seedOf((p.user&&p.user.uid)||(S&&S.uid)||'',+nw.at||0);
+  const now=crystalSVG(scoresAt(res,undefined,p.ai||[]),seed).replace('class="cry','class="as-cry-now cry');
+  const goal=g!=null?crystalSVG({L:g,R:g,S:g},seed).replace('<svg','<svg aria-hidden="true"').replace('class="cry','class="as-cry-goal cry'):'';
+  return `<section class="card as-cry" aria-labelledby="asCryH">${now}${goal}<h2 id="asCryH">Kristalingiz maqsad sari o‘smoqda</h2>
+    <p>Har test kristalni o‘stiradi. Shtrix chiziqqa yetsangiz — maqsadga yetdingiz.</p>
+    <p class="as-cry-leg">${g!=null?`- - - maqsad: ${g.toFixed(1)}`:'Maqsadni tanlang: kristalda maqsad chizig‘i chiqadi.'}</p></section>`}
+/* upgrade U4: the weak card (navigator.js navWeak: the part where most points go, over the 3 newest results with part scores); U6: .as-wk-v
+   holds the teacher's note on that part (app/voice.js voiceWeak), and is there only when that note is recorded */
+const asF=v=>{const s=(Math.round(v*10)/10).toFixed(1);return s.endsWith('.0')?s.slice(0,-2):s};
+function asWeakHTML(p){const w=navWeak(p.res);if(!w)return '';const v=voiceHTML(voiceWeak(w));
+  const t=w.size!=null?`Oxirgi ${w.n} ta testda o‘rtacha ${asF(w.avg)} / ${w.size}. Boshqa qismlarda o‘rtacha ${asF(w.oth)} / ${w.size}.`
+    :`Oxirgi ${w.n} ta testda o‘rtacha ${w.pct}%. Boshqa qismlarda o‘rtacha ${w.opct}%.`;
+  return `<section class="card as-wk" aria-labelledby="asWkH"><h2 id="asWkH">Ball eng ko‘p shu yerda ketyapti</h2><p class="as-wk-part">${SK[w.k]} · ${navPartName(w.k,w.i)}</p><p class="as-wk-txt">${t}</p>${v?`<div class="as-wk-v">${v}</div>`:''}</section>`}
+/* upgrade U6: the teacher's note right after Keyingi qadam (app/voice.js voicePickHome: 11 back after a week, 10 the goal reached, 2 the
+   first result), only when recorded */
+function homeHTML(p){return `<section class="asosiy" aria-label="Asosiy">${asHiHTML(p)}${asNextHTML(p)}${voiceHTML(voicePickHome(p))}${obHTML()}${asCryHTML(p)}${asBandsHTML(p)}${asWeakHTML(p)}<div class="as-duo">${asKmHTML(p)}${asStreakHTML(p)}</div>${speakHTML()}</section>`
   +extrasHTML()}
-function homeBind(){asRoll();
+function homeBind(){asRoll();voiceBind();   /* upgrade U6: the voice cards' buttons */
   /* Maqsad: saved at once; with no internet it is kept on this device and sent later (data.js goalSet) */
   const gs=$('#asGoal');if(gs)gs.onchange=async()=>{const v=gs.value===''?null:+gs.value;gs.disabled=true;sfx('tap');
     const ok=await goalSet(v),kept=!ok&&!!S&&goalPending(S.uid)!==undefined;
@@ -1841,15 +2070,20 @@ const tileState=id=>{if(!S)return '';if(OB.list(S.uid).some(a=>a.test===id))retu
   if(inTahlil(id)){const t=tRun(id);return t?(t.end>Date.now()?'Davom etmoqda':'Vaqt tugagan — topshiring'):''}try{const s=JSON.parse(ls.get('run:'+S.uid+':'+id)||'null');if(s&&s.A&&s.end)return s.end>Date.now()?'Davom etmoqda':'Vaqt tugagan — topshiring'}catch(e){}return ''};
 /* 09.12.2026 (one flow): a test with Tahlil olami opens it (testHref) and says whether its analysis is open yet.
    Redesign Task 15: a test never done says "Yangi"; a test started on this device and not finished says "Davom ettirish". */
-function tileHTML(x,res){const b=bestOf(res,x.id),q=QN(x.id),st=tileState(x.id),run=st==='Davom etmoqda'||st==='Vaqt tugagan — topshiring',an=AN.includes(x.id),ao=an&&anOpen(x.id,res);return `<a class="ie-tile ie-${x.k}${b?' done':''}" href="${testHref(x.id)}">
-  <span class="ie-tn${x.name?' ie-tlong':''}"><small>${SK[x.k]}${q>40?' · mashq':''}</small>${esc(NM(x.id))}</span><span class="ie-tm">${q} savol · ${x.k==='listening'?'~':''}${x.min} daqiqa${st?` · <b class="ie-tst">${st}</b>`:''}</span>
+/* 13.12.2026 (the globe's bigger tiles, his «Start today»): the title is "Test" + the number (NO: the 1–9 rule); a test with its own name
+   ("December-January Prediction Test 27") shows "Test 27" with the rest of its name under it → [the title, the line under it or ''] */
+const tileName=x=>{const m=x.name?/^(.*?)\s*(Test\s+\d+)$/.exec(x.name):null;return x.name?(m?[m[2],m[1]]:[x.name,'']):['Test '+NO(x.id),'']};
+function tileHTML(x,res){const b=bestOf(res,x.id),q=QN(x.id),st=tileState(x.id),run=st==='Davom etmoqda'||st==='Vaqt tugagan — topshiring',an=AN.includes(x.id),ao=an&&anOpen(x.id,res),[tt,tu]=tileName(x);return `<a class="ie-tile ie-${x.k}${b?' done':''}" href="${testHref(x.id)}">
+  <span class="ie-tn"><small>${SK[x.k]}${q>40?' · mashq':''}</small>${esc(tt)}</span>${tu?`<span class="ie-tname">${esc(tu)}</span>`:''}<span class="ie-tm">${q} savol · ${x.k==='listening'?'~':''}${x.min} daqiqa${st?` · <b class="ie-tst">${st}</b>`:''}</span>
   <span class="ie-tbest">${b?`Eng yaxshi: <b>${(+b.band).toFixed(1)}</b> · ${b.raw}/${QN(x.id)}`:'Yangi'}</span>${an?`<span class="ie-tan${ao?' on':''}">${ao?'🔓 Tahlil olami ochiq':'🔒 Tahlil olami · test tugagach ochiladi'}</span>`:''}<span class="ie-tgo">${run?'Davom ettirish':ao&&inTahlil(x.id)?'Tahlil olami':b?'Qayta ishlash':'Boshlash'} →</span></a>`}
+/* a skill's tiles g in groups (V2 I2-01): the 40-question exam-format mocks first, then the longer sets as extra practice. The list view
+   and, since 13.12.2026, the globe's panel (globe.js gpanelHTML) show the same groups */
+function libHTML(g,res){const ex=g.filter(x=>QN(x.id)===40),px=g.filter(x=>QN(x.id)!==40);
+  return `<h3 class="ie-mode">Imtihon formati · 40 savol · vaqt bilan</h3><div class="ie-lib">${ex.map(x=>tileHTML(x,res)).join('')}</div>${px.length?`<h3 class="ie-mode">Qo‘shimcha mashq · ${Math.min(...px.map(x=>QN(x.id)))}–${Math.max(...px.map(x=>QN(x.id)))} savol · band rasmiy jadvalga to‘g‘ri kelmaydi</h3><div class="ie-lib">${px.map(x=>tileHTML(x,res)).join('')}</div>`:''}`}
 /* the list view ("Ro‘yxat"): every test, by skill */
 function listHTML(p){const done=doneSet(p.res);
   return `<div class="vtogrow"><h2 class="sech">Barcha testlar</h2>${viewTog('list')}</div>`+['listening','reading'].map(k=>{const g=TESTS.filter(x=>x.k===k),d=g.filter(x=>done.has(x.id)).length;
-    /* V2 (I2-01): by mode — the 40-question exam-format mocks first, then the longer sets as extra practice */
-    const ex=g.filter(x=>QN(x.id)===40),px=g.filter(x=>QN(x.id)!==40);
-    return `<section class="ie-skill"><div class="ie-sh"><h2 class="ie-h2">${SK[k]}</h2><span>${d} / ${g.length} ishlangan</span></div><h3 class="ie-mode">Imtihon formati · 40 savol · vaqt bilan</h3><div class="ie-lib">${ex.map(x=>tileHTML(x,p.res)).join('')}</div>${px.length?`<h3 class="ie-mode">Qo‘shimcha mashq · ${Math.min(...px.map(x=>QN(x.id)))}–${Math.max(...px.map(x=>QN(x.id)))} savol · band rasmiy jadvalga to‘g‘ri kelmaydi</h3><div class="ie-lib">${px.map(x=>tileHTML(x,p.res)).join('')}</div>`:''}</section>`}).join('')}
+    return `<section class="ie-skill"><div class="ie-sh"><h2 class="ie-h2">${SK[k]}</h2><span>${d} / ${g.length} ishlangan</span></div>${libHTML(g,p.res)}</section>`}).join('')}
 
 function xonaHTML(p){return `<section class="xona" aria-labelledby="xnH"><header class="xn-h"><h1 class="pgh" id="xnH">Imtihon xonasi</h1>
   <p class="muted">Listening va Reading testlari: imtihon formatida va qo‘shimcha mashq. Natija test tugashi bilan chiqadi.</p></header>
@@ -1997,9 +2231,10 @@ function partsHTML(k,d,v2){if(!d)return '';const W=d.rows.filter(x=>x.weak);
     ${W.length?`<div class="tlw"><b>Eng zaif ${W.length>1?'qismlar':'qism'}: ${W.map(x=>PNM[k]+' '+x.i).join(', ')}</b><small>O‘rtacha ${W.map(x=>n1(x.avg)+' / '+x.z).join(', ')} to‘g‘ri javob (${Math.round(W[0].pc*100)}%). Keyingi testda shu ${W.length>1?'qismlarga':'qismga'} ko‘proq e’tibor bering.</small>${v2?'<a class="btn red" href="#/me/xato">Xatolarimni ko‘rish <span aria-hidden="true">→</span></a>':''}</div>`
       :'<p class="tlw ok"><span aria-hidden="true">✓</span> Barcha qismlarda o‘rtacha natija bir xil.</p>'}
     ${d.n===1?'<p class="muted tl-note">Bu bitta test natijasi. Aniqroq xulosa uchun yana testlar ishlang.</p>':''}`}
-/* the next test of this skill: an unfinished one, else the first new one, else the one with the lowest best band */
+/* the next test of this skill: an unfinished one, else the first new one (newTest: 40-question first), else the one with the lowest
+   best band */
 function tlNext(k,res){const run=running();if(run&&run.k===k)return {x:run,go:'Davom ettirish'};
-  const done=doneSet(res),L=TESTS.filter(x=>x.k===k),x=L.find(t=>!done.has(t.id));
+  const done=doneSet(res),L=TESTS.filter(x=>x.k===k),x=newTest(k,done);
   if(x)return {x,go:L.some(t=>done.has(t.id))?'Keyingi test':'Boshlash'};
   return {x:L.slice().sort((a,b)=>+bestOf(res,a.id).band-+bestOf(res,b.id).band)[0],go:'Qayta ishlash'}}
 const tlHead=(k,sub)=>`<div class="tls-h"><span class="dsi" aria-hidden="true">${SKI[k]}</span><div><h2>${SK[k]}</h2><small>${sub}</small></div></div>`;

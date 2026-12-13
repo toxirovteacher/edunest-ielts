@@ -444,6 +444,68 @@ function crystalSVG(sc,seed,o){
     `<polygon class="cb" points="30,266 62,251 178,251 210,266 178,281 62,281" style="fill:${G?'#E8B54A':'var(--frost,#D6E2EC)'}" fill-opacity="${G?.18:.1}" stroke="${G?'#E8B54A':'#D6E2EC'}" stroke-opacity=".28"/>`+
     sp+ch+'</svg>';
 }
+/* app/voice.js: the teacher's voice cards (upgrade U6, 13.12.2026, IELTS - WORK - JS). Short notes he recorded (audio/ustoz/NN.aac, made
+   by tools/voice/convert.mjs); a card shows only for a note that exists: VOICE = {N: {s: seconds}}, filled by build.py from voice.json
+   (no notes: {} and no card anywhere). Which note where: the landing = note 1; Asosiy = voicePickHome (11 back after a week, 10 the goal
+   reached, 2 the first result) and the weak card's part (voiceWeak); the result screen = voicePickRes (10 the goal reached, 2 the first
+   result, else the attempt's weakest part). One <audio> for every card, no request before a tap; tap = play / pause; a second tap within
+   0.4 s is the same tap. In js/app.js (body.html) and js/test.js (test.html). The card's look: IELTS - DESIGN - CSS (night plan §5 U6). */
+const VOICE={};
+const VOICE_T=[,'Bu platforma nima uchun bepul va qanday ishlaydi','Birinchi natijangiz: endi nima qilamiz',
+  'Listening Part 1: eng ko‘p uchraydigan xato','Listening Part 2: eng ko‘p uchraydigan xato','Listening Part 3: eng ko‘p uchraydigan xato','Listening Part 4: eng ko‘p uchraydigan xato',
+  'Reading Passage 1: eng ko‘p uchraydigan xato','Reading Passage 2: eng ko‘p uchraydigan xato','Reading Passage 3: eng ko‘p uchraydigan xato',
+  'Maqsadga yetdingiz: endi nima qilamiz','Qaytganingizdan xursandman','Imtihon kuni: kompyuterdagi IELTS'];
+const voiceHas=n=>!!(n&&VOICE[n]);
+const voiceDur=s=>{const t=Math.max(0,Math.round(+s||0));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+/* a drawn waveform: 28 bars, the same for the same note */
+function voiceWave(n){let h=2166136261^n,o='';for(let i=0;i<28;i++){h=Math.imul(h^i,16777619)>>>0;const v=4+(h%17);o+=`<rect x="${i*4}" y="${(24-v)/2}" width="2" height="${v}" rx="1"/>`}
+  return `<svg viewBox="0 0 112 24" width="112" height="24" focusable="false">${o}</svg>`}
+/* the card ('' without the note), as mockups b and c: the round play button (its icon: .vc-pl play, .vc-pa pause, the look shows one),
+   then kicker "Ustozdan", the title and the waveform (.vc-b), the length (.vc-d), the error line (.vc-e). While it plays: .is-playing,
+   aria-pressed="true" and --vp (0–1, how far it is); a file that does not open: .is-err and the text in .vc-e */
+function voiceHTML(n,o){if(!voiceHas(n))return '';const t=VOICE_T[n]||'';
+  return `<div class="vc${o&&o.dark?' vc-dark':''}" data-n="${n}"><button class="vc-p" type="button" aria-pressed="false" aria-label="Ustozning ovozli xabarini tinglash: ${t}">`
+    +`<svg class="vc-i" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path class="vc-pl" d="M6 4l14 8-14 8z"/><path class="vc-pa" d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg></button>`
+    +`<span class="vc-b"><span class="vc-k">Ustozdan</span><span class="vc-t">${t}</span><span class="vc-w" aria-hidden="true">${voiceWave(n)}</span></span>`
+    +`<span class="vc-d">${voiceDur(VOICE[n].s)}</span><span class="vc-e" role="status"></span></div>`}
+/* which note: the result screen (o = {first, reached, k, parts, sizes}); Asosiy (p = the app's data); the weak card (navWeak's answer) */
+function voicePickRes(o){o=o||{};if(o.reached&&voiceHas(10))return 10;if(o.first&&voiceHas(2))return 2;
+  const p=o.parts,z=o.sizes;if(!Array.isArray(p)||!Array.isArray(z)||!p.length||p.length!==z.length)return null;
+  let i=0;for(let j=1;j<p.length;j++)if(p[j]/z[j]<p[i]/z[i])i=j;
+  const n=(o.k==='reading'?7:3)+i;return voiceHas(n)?n:null}
+function voicePickHome(p){const res=(p&&p.res)||[];if(!res.length)return null;
+  if(Date.now()-Math.max(...res.map(r=>+r.at||0))>=7*864e5&&voiceHas(11))return 11;
+  const g=goalNow(p);
+  if(g!=null&&voiceHas(10)){const sc=scoresAt(res),ks=['L','R'].filter(k=>typeof sc[k]==='number');if(ks.length&&ks.every(k=>sc[k]>=g))return 10}
+  return res.length===1&&voiceHas(2)?2:null}
+const voiceWeak=w=>{if(!w)return null;const n=(w.k==='reading'?7:3)+w.i;return voiceHas(n)?n:null};
+/* playing: one <audio> in the page for every card; a note stops when its card is gone or hidden (another view), and follows its card
+   when the view is drawn again (voiceBind) */
+const VC={a:null,card:null,t:0};
+const voiceOn=c=>!!c&&c.isConnected&&c.getClientRects().length>0;
+function voiceAudio(){if(VC.a)return VC.a;const a=document.createElement('audio');a.preload='none';a.hidden=true;a.id='vcAudio';document.body.append(a);
+  a.addEventListener('playing',()=>voiceState('play'));a.addEventListener('pause',()=>voiceState('stop'));a.addEventListener('error',()=>voiceState('err'));
+  a.addEventListener('timeupdate',()=>{const c=VC.card;if(!voiceOn(c)){if(!a.paused)a.pause();return}
+    if(a.duration)c.style.setProperty('--vp',(a.currentTime/a.duration).toFixed(3))});
+  return VC.a=a}
+function voicePressed(c,on){c.classList.toggle('is-playing',on);const b=c.querySelector('.vc-p');if(b)b.setAttribute('aria-pressed',on?'true':'false')}
+function voiceState(s){const c=VC.card;if(!c)return;const e=c.querySelector('.vc-e');voicePressed(c,s==='play');
+  if(s==='err'){c.classList.add('is-err');if(e)e.textContent='Ovoz ochilmadi — qayta bosing'}
+  else if(s==='play'){c.classList.remove('is-err');if(e)e.textContent=''}}
+function voiceTap(card){const now=Date.now();if(VC.card===card&&now-VC.t<400)return;VC.t=now;   /* a second tap within 0.4 s is the same tap */
+  const a=voiceAudio();
+  if(VC.card===card&&!a.paused){a.pause();return}
+  if(VC.card!==card||card.classList.contains('is-err')){
+    if(VC.card&&VC.card!==card){a.pause();voicePressed(VC.card,false);VC.card.style.removeProperty('--vp')}
+    VC.card=card;a.src='audio/ustoz/'+String(+card.dataset.n).padStart(2,'0')+'.aac'}
+  card.classList.remove('is-err');const e=card.querySelector('.vc-e');if(e)e.textContent='';
+  const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{if(VC.card===card&&a.error)voiceState('err')})}
+/* the cards in root get their button (safe to call again); a note still playing moves to its card drawn again */
+function voiceBind(root){root=root||document;
+  root.querySelectorAll('.vc').forEach(c=>{const b=c.querySelector('.vc-p');if(b)b.onclick=()=>voiceTap(c)});
+  const o=VC.card;if(o&&!o.isConnected){const c=root.querySelector('.vc[data-n="'+o.dataset.n+'"]');if(c){VC.card=c;voicePressed(c,!!VC.a&&!VC.a.paused)}}}
+/* stops the note playing (only when its card is inside sel, if given) */
+function voiceStop(sel){const c=VC.card;if(VC.a&&!VC.a.paused&&(!sel||(c&&c.closest(sel))))VC.a.pause()}
 /* ---- The share card (redesign "Break the Ice", 10.12.2026, plan Task 17) ----
    shareCard(o) draws, in the browser, when the student taps share (nothing is stored on a server), a 1080 × 1920 PNG: the night, the
    crystal (o.img: the 3D crystal's own picture, from mountCrystal's png(); else crystalSVG drawn), the band in Unbounded, the test's name,
@@ -739,6 +801,10 @@ const HP=location.hash.replace('#','').split('/'),TID=HP[0],MODE=['review','redo
 /* V2: the public demo. 09.12.2026 his "Show it anyway": ON, knowing demo.json is a plain public file with 4 Reading 27 answers and their
    explanations (every other test's evidence stays inside its encrypted file) */
 const DEMO_ON=true;const DEMO=DEMO_ON&&TID==='demo'&&!MODE;const T=DEMO?{kind:'reading',min:0}:TESTS[TID];
+/* upgrade U2 (13.12.2026): the answer given to question 1 on the landing (app/tryit.js, sessionStorage ST+'demoq1') is read once and
+   removed when the demo opens; "Demoni boshlash" then starts with it and goes on at question 2. Only TRUE / FALSE / NOT GIVEN count */
+let DQ1=null;
+function demoQ1(){let v=null;try{v=sessionStorage.getItem(ST+'demoq1');sessionStorage.removeItem(ST+'demoq1')}catch(e){}return ['TRUE','FALSE','NOT GIVEN'].includes(v)?v:null}
 /* V2 (IEL-03): the sets with more than 40 questions are extra practice, not the exam format (build.py checks this list against the files) */
 const EXT=['lp1','lp2','lp3','lp4','lp5','lp6','lp7','lp8','lp9','lp10','rp1','rp2','rp3','rp4','rp5','rp7','rp8','rp9','rp14'];
 /* 09.12.2026: the tests with a Reading analysis ("Tahlil olami", reading-tahlil.html#<id>, made by IELTS materials). One flow (his words
@@ -774,7 +840,7 @@ function fail(h,p,link,lt){screen(`${brandHTML()}<h1>${esc(h)}</h1><p class="mut
 async function boot(){
   if(!T){fail('Test topilmadi','Havola noto‘g‘ri. Bosh sahifadan testni tanlang.','./#/me','Bosh sahifa');return}
   if(DEMO){USER={name:'Mehmon'};try{DOC=await fetch('../demo.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()})}catch(e){fail('Demo ochilmadi','Internetni tekshirib, sahifani yangilang.','javascript:location.reload()','Qayta urinish');return}
-    document.title='EDUNEST IELTS · 3 savollik demo';intro(null);return}
+    document.title='EDUNEST IELTS · 3 savollik demo';DQ1=demoQ1();intro(null);return}
   /* 09.12.2026 (one flow): a test with Tahlil olami opens there (#<id>, /review and /redo alike), unless this device holds an attempt
      of it for this player (half-done, or finished and not sent): that one is finished here first. /cert stays here (openCert) */
   if(AN.includes(TID)&&MODE!=='cert'&&!(S&&oldRun())){location.replace('reading-tahlil.html#'+TID);return}
@@ -895,9 +961,11 @@ function start(saved,o){
   ui.free=DEMO||(saved?!!saved.free:retry());
   if(saved){A=saved.A||{};ui.start=saved.start;ui.end=saved.end;(Array.isArray(saved.F)?saved.F:[]).forEach(n=>{if(n>=1&&n<=QT())FL[n]=1})}
   else{A={};HL.clear(hlPre());ui.start=Date.now()-(L&&audio?audio.currentTime*1000:0);ui.end=ui.start+(ui.free?30*864e5:(L?((audio&&isFinite(audio.duration)?audio.duration:1970)+DOC.review):DOC.minutes*60)*1000)}   /* a new attempt starts without highlights */
+  const q2=DEMO&&!saved&&!!DQ1;if(q2){A[1]=DQ1;DQ1=null}   /* upgrade U2: the landing's answer is question 1's */
   saveState();
   shell();showPart(saved&&saved.p>=0&&saved.p<DOC.parts.length?saved.p:0);
   if(saved&&saved.c>=1&&saved.c<=QT())goQ(saved.c);   /* V2: back to the question the student was on */
+  else if(q2)goQ(2);
   ui.tick=setInterval(tick,500);tick();wakeOn();   /* (Task 18: the screen stays awake while the exam runs) */
   if(L){watchAudio();if(o.ended)ui.audioEnded=true;banner()}
 }
@@ -1068,8 +1136,12 @@ function applyOpts(){document.documentElement.style.setProperty('--fs',fsNow()+'
 applyOpts();
 
 /* ---------- submit + scoring ---------- */
-function modal(html){const m=$('#modal');m.innerHTML=`<div class="card">${html}</div>`;m.classList.remove('hide');m.onclick=e=>{if(e.target===m)closeModal()}}
-function closeModal(){$('#modal').classList.add('hide')}
+/* Task 22 (13.12.2026, IELTS - WORK - JS): a keyboard user goes into the dialog (its first button takes the focus, not left behind it);
+   closing it gives the focus back to what had it */
+let MFOC=null;
+function modal(html){const m=$('#modal');MFOC=document.activeElement;m.innerHTML=`<div class="card">${html}</div>`;m.classList.remove('hide');m.onclick=e=>{if(e.target===m)closeModal()};
+  const b=m.querySelector('button,[href],input,select,textarea');if(b)b.focus()}
+function closeModal(){$('#modal').classList.add('hide');const f=MFOC;MFOC=null;if(f&&f.isConnected&&typeof f.focus==='function')f.focus()}
 function confirmSubmit(){let miss=0;for(let q=1;q<=QT();q++)if(!answered(q))miss++;
   modal(`<h2>Testni topshirasizmi?</h2><p class="muted">${miss?`<b>${miss} ta savol</b> javobsiz qoldi. Topshirgandan keyin javoblarni o‘zgartirib bo‘lmaydi.`:'Barcha savollarga javob berdingiz.'}</p>
     <div class="row2"><button class="btn line" id="mNo">Qaytish</button><button class="btn" id="mYes">Topshirish</button></div>`);
@@ -1137,6 +1209,15 @@ function nextBand(k,raw){const b=band(k,raw,QT());for(let r=raw+1;r<=QT();r++){c
    against the last result of the same skill, km (api-ielts v2 only), then review / Xatolarim / certificate / home */
 /* V2 (I2-03): three layers — the summary (raw x/N first; a band only where the 40-question tables apply, said to be an estimate of
    the skill, not Overall; the receipt), the parts (answered, right, flagged), then what to repair first and one next step (I2-04) */
+/* upgrade U6 (13.12.2026): the teacher's note on the result screen (app/voice.js voicePickRes), right after the "first mistake" card.
+   first = no earlier result at all (ALL); reached = this band at or above the goal (the one kept on this device, ST+'goal:'+uid, else
+   the server's USER.goal) while the skill's band before this attempt (scoresAt of the earlier results) was below it or missing */
+function resGoal(){const G=[5,5.5,6,6.5,7,7.5,8,8.5,9];
+  try{const v=S&&S.uid?localStorage.getItem(ST+'goal:'+S.uid):null;if(v!=null){const g=JSON.parse(v);if(g===null||G.includes(g))return g}}catch(e){}
+  const g=USER&&USER.goal!=null&&USER.goal!==''?+USER.goal:NaN;return G.includes(g)?g:null}
+function resVoice(){const r=RESULT,at=(r.a&&r.a.at)||Date.now(),ear=ALL.filter(x=>x&&!(r.aid&&x.aid===r.aid)&&(+x.at||0)<at),
+  g=resGoal(),pb=scoresAt(ear)[T.kind==='listening'?'L':'R'];
+  return {first:!ear.length,reached:g!=null&&r.band>=g&&!(pb>=g),k:T.kind,parts:r.parts,sizes:DOC.parts.map(p=>p.to-p.from+1)}}
 function results2(){
   const r=RESULT,L=T.kind==='listening',N=QT(),EX=N===40&&!DEMO,SKL=L?'Listening':'Reading',pc=Math.round(r.raw/N*100);
   const wrong=[];for(let n=1;n<=N;n++)if(!r.ok[n])wrong.push(n);
@@ -1169,7 +1250,7 @@ function results2(){
     <p class="x2-tm">⏱ Sarflangan vaqt: <b>${Math.floor(r.secs/60)} daqiqa ${r.secs%60} soniya</b>${r.free&&!DEMO?' · vaqt cheklanmagan urinish':''}${r.free&&!DEMO&&firstMins()?` · 1-urinish: ${firstMins()} daqiqa`:''}</p>
     ${EX?`<p class="x2-nx">${nb?`Band ${nb.b.toFixed(1)} uchun yana <b>${nb.n} ta</b> to‘g‘ri javob kerak.`:'Eng yuqori band: 9.0. Barakalla!'}</p>`:''}
     <p class="x2-msg">${msg}</p>
-    ${fix}${demoNext}${an}
+    ${fix}${DEMO?'':voiceHTML(voicePickRes(resVoice()))}${demoNext}${an}
     <div class="x2-box"><h3>Qismlar bo‘yicha</h3>${rows}</div>
     ${nx}
     ${km?`<p class="x2-km">${km}</p>`:''}
@@ -1177,6 +1258,7 @@ function results2(){
     <div class="row2"${DOC.shim?' hidden':''}><button class="btn ink" id="rv">Javoblarni ko‘rib chiqish</button>${V2&&!DEMO?'<a class="btn line" href="./#/me/xato">Xatolarim</a>':''}</div>
     ${DEMO?'<a class="btn line wide" href="./">Bosh sahifa</a>':`<button class="btn wide certb" id="cert">Sertifikatni olish</button><a class="btn line wide" href="./#/me">Bosh sahifa</a>`}`);
   $('#screen .card').classList.add('res');
+  voiceBind($('#screen'));   /* upgrade U6: the voice card's button */
   if(!DEMO)rvMount();
   $('#rv').onclick=()=>review(0);const c=$('#cert');if(c)c.onclick=certificate;
   const f=$('#fix1');if(f){if(DOC.shim)f.hidden=true;else f.onclick=()=>review(partOf(n0),n0)}

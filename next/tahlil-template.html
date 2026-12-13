@@ -57,6 +57,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .kick{font-size:var(--fs-label);font-weight:var(--fw-label);letter-spacing:var(--ls-label);color:var(--slate)}
 /* on night (the result and the analysis; the modal and the toast sit outside both) */
 .res .brand,.u .brand{color:var(--snow)}
+.res .brand b,.u .brand b{color:var(--red-light)}   /* on --night small red text uses --red-light (tokens.css): 5.9:1 */
 .res .kick,.u .kick{color:var(--mu)}
 .res .btn,.u .btn{background:var(--snow);color:var(--night)}
 .res .btn.red,.u .btn.red,.u .btn.gold{background:var(--red);color:#fff}
@@ -75,7 +76,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .teach p{margin:8px 0 0}
 .site .teach{display:none}
 .st-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.home{flex:none;font-size:13.5px;font-weight:600;color:var(--ink);text-decoration:none;border:1.5px solid var(--line);border-radius:999px;padding:6px 12px;background:#fff}
+.home{flex:none;font-size:13.5px;font-weight:600;color:var(--ink);text-decoration:none;border:1.5px solid var(--line);border-radius:999px;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;background:#fff}
 .st .retry{background:var(--mist);border:1px solid var(--line);border-radius:14px;padding:11px 13px;color:var(--ink);font-size:14.5px}
 .st .aerr{color:var(--amber-ink);font-weight:600}
 /* Tahlil olami, still under the ice (start screen) and unlocked (result screen) */
