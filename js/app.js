@@ -1321,8 +1321,10 @@ function profHTML(p){const u=p.user||{},nm=u.name||(S&&S.name)||'',R=p.res,days=
   <h2 class="sech">Barcha natijalar</h2>
   ${R.length?`<div class="card rlist">${rows}</div>`:'<div class="card sec"><p class="muted" style="margin:0">Hali natija yo‘q. Birinchi testni ishlang: natijangiz shu yerda chiqadi.</p></div>'}
   ${fxHTML()}
+  <button class="btn ghost big pfmaq" id="pfMaq" type="button">✨ Maqtanish</button>
   <button class="btn ghost big pfout" id="pfOut" type="button">Hisobdan chiqish</button>`}
-function bindProf(){bindFx();const b=$('#pfOut');if(b)b.onclick=()=>modal('<h3>Hisobdan chiqasizmi?</h3>',[{t:'Yo‘q'},{t:'Ha, chiqish',cls:'red',f:out}])}
+function bindProf(){bindFx();const m=$('#pfMaq');if(m)m.onclick=()=>{if(window.EdunestIntro)EdunestIntro.play({mode:'show'})};   // 15.12.2026: the opening scene for a friend
+  const b=$('#pfOut');if(b)b.onclick=()=>modal('<h3>Hisobdan chiqasizmi?</h3>',[{t:'Yo‘q'},{t:'Ha, chiqish',cls:'red',f:out}])}
 VIEWS.profil={html:profHTML,bind:bindProf};
 
 /* ================= IELTS 2.0: "Xatolarim" (Multi-Level's, 02.12.2026) =================

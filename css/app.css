@@ -2296,7 +2296,7 @@ body.dark .ie-tile:focus-visible{outline-color:#fff}
 span.pfav{cursor:default}
 .rtx .rlk{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
 .rtx .rlk a{display:inline-flex;align-items:center;min-height:34px;padding:6px 11px;border:1px solid var(--line);border-radius:10px;color:var(--red);font-size:13px;font-weight:700;text-decoration:none;background:var(--card)}
-.pfout{width:100%;margin:16px 0 8px}
+.pfout{width:100%;margin:16px 0 8px}.pfmaq{width:100%;margin:16px 0 0}
 .tlp-r em small.of{display:inline;font-size:12px;margin-left:1px}
 /* Xatolarim (02.12.2026): Multi-Level's look (its mashq.html rules) on the app's colours, light and dark */
 .xb{--slate:var(--mute);--mist:var(--paper);--bad:var(--red);--badbg:var(--red-l);--ok:var(--green);--okbg:var(--green-l);max-width:780px;margin:0 auto}
