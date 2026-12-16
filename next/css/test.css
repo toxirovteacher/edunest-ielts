@@ -393,3 +393,39 @@ body.rnight .vc{--vc-k:var(--red-light);--vc-on:var(--red-light);--vc-off:#6E778
    audio itself, then on its own buttons (play, time, volume, menu) inside the browser's controls, where Chrome marks the audio only
    :focus-within (not :focus or :focus-visible); so the ring also shows after a click on those buttons, until the focus moves on */
 audio:focus-within{outline:3px solid var(--red);outline-offset:2px}
+/* 16.12.2026 (his «Keep practising», «Yes, build it»; IELTS design): the demo's result screen (spec 2026-12-16-demo-result-design.md), on the dark
+   result look (body.rnight). Markup (results2()'s demo branch, IELTS work's), inside .card after the brand and h1: .dm > p.dm-score(role img) >
+   b[data-count] + span "/ 3"; .dm-dots > i.ok | i.miss (one per question); p.dm-lock; .dm-err > p.dm-n, p.dm-you > small + b(.none), p.dm-ok >
+   small + b, q.dm-ev, p.dm-why > b, span.draft | p.dm-all; p.dm-line; button.btn.dm-go#fresh; .dm-full > h3 + p + .v2-pick; p.dm-links > a |
+   button.dm-link. Right = green, wrong or empty = amber (a hollow ring, so it reads without colour too): never red here but the one button.
+   Checks: server/test/pages/wdemo.mjs. */
+.dm{text-align:left}
+.dm-score{display:flex;align-items:baseline;gap:.14em;margin:14px 0 0;font-family:var(--font-display);font-size:clamp(68px,22vw,104px);font-weight:700;line-height:1;letter-spacing:-.03em;color:var(--ink)}
+.dm-score b{font-weight:inherit;font-variant-numeric:tabular-nums}
+.dm-score span{font-size:.36em;font-weight:600;letter-spacing:0;color:var(--slate)}
+.dm-dots{display:flex;gap:10px;margin:14px 0 0}
+.dm-dots i{width:16px;height:16px;border-radius:50%;background:var(--correct)}
+.dm-dots i.miss{background:transparent;box-shadow:inset 0 0 0 3.5px var(--wrong)}
+.dm-lock{margin:12px 0 0;font-size:14px;font-weight:600;color:var(--slate)}
+.dm-err,.dm-all{margin:22px 0 0;padding:16px;border:1.5px solid var(--line);border-left:4px solid var(--wrong);border-radius:18px;background:var(--mist)}
+.dm-all{border-left-color:var(--correct);font-size:17px;font-weight:700;line-height:1.4;color:var(--correct)}
+.dm-n{margin:0 0 10px;font-family:var(--font-display);font-size:18px;font-weight:700}
+.dm-you,.dm-ok{margin:0 0 8px;font-size:15.5px;line-height:1.35}
+.dm-err small{display:block;margin-bottom:2px;font-size:12.5px;font-weight:600;color:var(--slate)}
+.dm-you b{color:var(--wrong);overflow-wrap:anywhere}.dm-you b.none{font-weight:600;color:var(--slate)}
+.dm-ok b{color:var(--correct);overflow-wrap:anywhere}
+.dm-ev{display:block;margin:12px 0 0;padding:10px 12px;border-left:3px solid var(--frost);border-radius:0 10px 10px 0;background:rgba(214,226,236,.07);font-size:15px;font-style:italic;line-height:1.55}
+.dm-why{margin:10px 0 0;font-size:15px;line-height:1.55}
+.dm-err .draft{display:inline-block;margin-top:10px;font-size:13px;font-weight:600;color:var(--slate)}
+.dm-line{margin:26px 0 8px;font-size:13px;text-wrap:balance;font-weight:600;letter-spacing:.02em;text-align:center;color:var(--slate)}
+.btn.dm-go{width:100%;min-height:58px;border-radius:16px;font-size:17.5px;font-weight:700;box-shadow:0 12px 30px -14px rgba(227,16,31,.75)}
+.btn.dm-go:hover{background:#C40D1A}
+.dm-full{margin:22px 0 0;padding:12px 14px;border:1.5px solid var(--line);border-radius:16px}
+.dm-full h3{margin:0 0 2px;font-size:14px;font-weight:700}
+.dm-full p{margin:0;font-size:13px;line-height:1.45;color:var(--slate)}
+.dm-full .v2-pick{grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.dm-full .v2-pick a{padding:10px 12px;border-radius:12px;background:transparent;font-size:14.5px}
+.dm-full .v2-pick a small{font-size:12px}
+.dm-links{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 22px;margin:18px 0 0}
+.dm-links :is(a,button){display:inline-flex;align-items:center;min-height:44px;padding:0 4px;border:0;background:none;color:var(--ink);font-size:14.5px;font-weight:600;
+  text-decoration:underline;text-decoration-color:rgba(214,226,236,.45);text-underline-offset:4px;cursor:pointer}

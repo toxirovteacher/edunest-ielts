@@ -1218,9 +1218,35 @@ function resGoal(){const G=[5,5.5,6,6.5,7,7.5,8,8.5,9];
 function resVoice(){const r=RESULT,at=(r.a&&r.a.at)||Date.now(),ear=ALL.filter(x=>x&&!(r.aid&&x.aid===r.aid)&&(+x.at||0)<at),
   g=resGoal(),pb=scoresAt(ear)[T.kind==='listening'?'L':'R'];
   return {first:!ear.length,reached:g!=null&&r.band>=g&&!(pb>=g),k:T.kind,parts:r.parts,sizes:DOC.parts.map(p=>p.to-p.from+1)}}
+/* 16.12.2026 the demo's result (spec 2026-12-16-demo-result-design.md; his «Keep practising», «Yes, build it»): dark like the real result
+   (body.rnight; no crystal, no band, nothing sent), the score counting up (b[data-count], ~0.8 s; at once under reduced motion) with one dot
+   per question (ok / miss), the locked band line, the first mistake on the card with its evidence (no button to open it), ONE red
+   "Yana bitta savol" (fresh()), the full test smaller, two small links. Markup: IELTS design's dm-* contract; its look is theirs. */
+function demoRes(r,wrong){
+  const N=QT(),n0=wrong[0],e=n0?evOf(n0):null;let dots='';for(let n=1;n<=N;n++)dots+=`<i class="${r.ok[n]?'ok':'miss'}"></i>`;
+  const err=!n0?'<p class="dm-all">Uchala savolga to‘g‘ri javob — barakalla!</p>'
+    :`<div class="dm-err"><p class="dm-n">${n0}-savol</p><p class="dm-you"><small>Sizning javobingiz</small>${isAnswered(A,n0)?`<b>${esc(String(A[n0]).trim())}</b>`:'<b class="none">Javob berilmagan</b>'}</p>`
+     +`<p class="dm-ok"><small>To‘g‘ri javob</small><b>${esc((DOC.answers[n0]||['']).join(' / '))}</b></p>`
+     +(e?`<q class="dm-ev">${esc(e.ev[0])}</q><p class="dm-why"><b>Nega:</b> ${esc(e.why)}</p><span class="draft">Izoh qoralama — ustoz hali tekshirmagan.</span>`:'')+'</div>';
+  screen(`${brandHTML()}<span class="v2-lab">Demo · 3 savol</span><h1>${esc(DOC.title)} — natija</h1>
+    <div class="dm"><p class="dm-score" role="img" aria-label="${N} tadan ${r.raw} tasi to‘g‘ri"><b data-count="${r.raw}">${r.raw}</b><span>/ ${N}</span></p>
+    <div class="dm-dots" aria-hidden="true">${dots}</div>
+    <p class="dm-lock">🔒 Band balingiz — to‘liq 40 savollik testdan keyin</p>
+    ${err}
+    <p class="dm-line">Xuddi shu ko‘nikma · TRUE / FALSE / NOT GIVEN</p>
+    <button class="btn dm-go" type="button" id="fresh">Yana bitta savol</button>
+    <div class="dm-full"><h3>To‘liq test</h3><p>Telegram orqali · 10 soniya · parol kerak emas</p><div class="v2-pick"><a href="./#/login/listening">Listening<small>40 savollik testlar · audio bilan</small></a><a href="./#/login/reading">Reading<small>40 savollik testlar · 60 daqiqa</small></a></div></div>
+    <p class="dm-links"><button class="dm-link" type="button" id="rv">Javoblarni ko‘rib chiqish</button><a href="./">Bosh sahifa</a></p></div>`);
+  $('#screen .card').classList.add('res');document.body.classList.add('rnight');   /* screen() took rnight away (rvOff); the next screen does again */
+  $('#rv').onclick=()=>review(0);$('#fresh').onclick=fresh;
+  const b=$('#screen .dm-score b[data-count]'),to=+b.dataset.count;
+  if(to>0&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const t0=performance.now();b.textContent='0';
+    const st=t=>{if(!b.isConnected)return;const k=Math.min(1,(t-t0)/800);b.textContent=String(Math.round(to*k));if(k<1)requestAnimationFrame(st)};requestAnimationFrame(st)}
+}
 function results2(){
   const r=RESULT,L=T.kind==='listening',N=QT(),EX=N===40&&!DEMO,SKL=L?'Listening':'Reading',pc=Math.round(r.raw/N*100);
   const wrong=[];for(let n=1;n<=N;n++)if(!r.ok[n])wrong.push(n);
+  if(DEMO)return demoRes(r,wrong);   /* 16.12.2026: the demo's own result screen (below) */
   const lab=DEMO?'<span class="v2-lab">Demo · 3 savol</span>':EX?'<span class="v2-lab">Imtihon formati · 40 savol</span>':`<span class="v2-lab px">Qo‘shimcha mashq · ${N} savol</span>`;
   const bd=DEMO?'':EX?`<div class="v2-bd"><b>${r.band.toFixed(1)}</b><small>${SKL} band<br>taxminiy</small></div>`:`<div class="v2-bd"><b>~${r.band.toFixed(1)}</b><small>mashq bahosi<br>rasmiy emas</small></div>`;
   const est=DEMO?'3 ta savol bilan band ball hisoblanmaydi — bu faqat pleer va tahlilni ko‘rsatish uchun.'
