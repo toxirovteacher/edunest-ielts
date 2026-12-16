@@ -3222,3 +3222,97 @@ html.vt-lite::view-transition-new(root){animation:frFade .2s ease both}
 /* Reyting's "Bu hafta" / "Umumiy" (40) */
 #app .lgseg button{min-height:44px}
 
+/* ---- Asosiy: Orbita (16.12.2026, his pick of the home mockups «B (orbit)»; a student's feedback 15.12: the planet big as the background,
+   a tidy menu over it, Speaking AI easy to see, name / place / km only in Profil). The home is a night page (VIEWS.home night:true).
+   Markup (IELTS work's home.js; the parts of today's home not named here keep their markup):
+   <section class="asosiy ob" aria-label="Asosiy">
+     <div class="ob-stage">                                  the first screen: the planet behind, everything below sits on it
+       <div class="ob-sky" aria-hidden="true">globe.js's planet: <div class="glbc"><canvas id="glbCv">…</canvas></div> only
+         (no Butun sayyora, no +/−, no hint, no chips, no panel); it turns slowly, as on Imtihon xonasi</div>
+       <header class="as-hi">today's (avatar link to #/me/profil, <small>greeting,</small><h1>first name</h1>; .as-meta is not shown)</header>
+       <a class="as-next">today's Keyingi qadam</a>
+       <nav class="ob-menu" aria-label="Bo‘limlar">              Speaking AI first, then the eight, in this order
+         <a class="ob-sp" href="speaking.html"><i class="ob-ic">svg</i><b>Speaking AI</b><small>Gapiring — AI IELTS ekzaminatori kabi baholaydi</small><em>Part 1 · 2 · 3</em></a>
+         <a class="ob-i" data-k="L" href="…"><i class="ob-ic">svg</i><b>Listening</b><em>done/all</em></a>   L R X T D K Y P:
+         Listening, Reading (with <em>), Xatolarim, Tahlil, Dars, Kristallar, Reyting, Profil (no <em>)
+       </nav>
+     </div>
+     …the rest of the home under it, in today's order, without Kilometrlar + Reyting (.as-duo's km card)
+   </section>
+   Wide screens: the greeting top left, Keyingi qadam top right, four satellites each side (L R X Y | T D K P) on a curve, Speaking AI at
+   the bottom centre. Phones: the avatar alone at the top (the greeting is read, not seen), the planet, Keyingi qadam, then a dark panel:
+   Speaking AI full width over two rows of four icons. The tab bar is not shown on the home: the menu is the tabs. */
+#app .asosiy.ob{gap:20px}
+#view:has(.asosiy.ob){overflow-x:clip}
+#app:has(.asosiy.ob) .stnav{display:none}
+#app .lp:has(.asosiy.ob),body:has(.asosiy.ob){background:var(--night)}
+#app .ob-stage{--ob-bar:68px;position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);
+  gap:18px 24px;min-height:calc(100vh - var(--ob-bar));min-height:calc(100svh - var(--ob-bar));margin:-22px calc(50% - 50vw) 0;
+  padding:22px max(32px,calc(50vw - 600px)) 32px;color:var(--snow);
+  background:radial-gradient(60% 60% at 50% 55%,#2A1B57 0%,#120B26 55%,var(--night) 100%)}
+#app .ob-sky{position:absolute;inset:0;z-index:-1;overflow:hidden}
+#app .ob-sky .glbc{position:absolute;inset:0;height:auto;margin:0;border:0;border-radius:0;background:none}
+#app .ob-sky :is(.glbback,.glbz,.glbhint){display:none}
+#app .ob .as-hi{grid-column:1;grid-row:1;align-self:start}
+#app .ob .as-hi small{color:rgba(214,226,236,.8)}
+#app .ob .as-hi h1{color:var(--snow);font-size:clamp(24px,2.4vw,30px)}
+#app .ob .as-meta{display:none}
+#app .ob .as-hi .avi{background:var(--snow);box-shadow:0 0 0 2px rgba(214,226,236,.25)}
+#app .ob .as-hi .avi:not(.em){color:#C40D1A}
+#app .ob .as-next{grid-column:2;grid-row:1;align-self:start;justify-self:end;max-width:440px;padding:12px 14px 12px 20px;border-radius:20px;gap:2px 14px}
+#app .ob .as-nt{font-size:16px}
+#app .ob .as-next small{font-size:var(--fs-label)}
+#app .ob .as-next i{width:38px;height:38px}
+#app .ob-menu{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:minmax(200px,260px) minmax(0,1fr) minmax(200px,260px);
+  grid-template-rows:minmax(0,1fr) repeat(4,auto) minmax(20px,1fr) auto;row-gap:22px;
+  grid-template-areas:". . ." "l1 . r1" "l2 . r2" "l3 . r3" "l4 . r4" ". . ." "sp sp sp";pointer-events:none}
+#app .ob-menu a{pointer-events:auto;color:var(--snow);text-decoration:none;transition:transform .2s ease,border-color .2s ease}
+#app .ob-i{display:flex;align-items:center;gap:12px;min-height:58px;padding:9px 14px 9px 10px;border-radius:16px;background:rgba(14,18,30,.76);
+  border:1px solid rgba(214,226,236,.16);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 10px 30px -18px rgba(0,0,0,.8)}
+#app .ob-i[data-k="L"]{grid-area:l1;--c:#B08CFF;translate:48px 0}
+#app .ob-i[data-k="R"]{grid-area:l2;--c:#3FD0D4}
+#app .ob-i[data-k="X"]{grid-area:l3;--c:#F59E0B}
+#app .ob-i[data-k="Y"]{grid-area:l4;--c:#FFB547;translate:48px 0}
+#app .ob-i[data-k="T"]{grid-area:r1;--c:#3FD0D4;translate:-48px 0}
+#app .ob-i[data-k="D"]{grid-area:r2;--c:#2FBF71}
+#app .ob-i[data-k="K"]{grid-area:r3;--c:#9DD8FF}
+#app .ob-i[data-k="P"]{grid-area:r4;--c:#D6E2EC;translate:-48px 0}
+#app .ob-ic{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;color:var(--c);background:rgba(214,226,236,.1);
+  background:color-mix(in srgb,var(--c) 22%,transparent)}
+#app .ob-ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#app .ob-menu b{font-size:16px;font-weight:700;line-height:1.2}
+#app .ob-menu em{flex:none;margin-left:auto;padding:3px 9px;border-radius:999px;background:rgba(214,226,236,.12);color:var(--frost);font-size:var(--fs-label);
+  font-style:normal;font-weight:700;white-space:nowrap}
+#app .ob-sp{grid-area:sp;justify-self:center;width:min(400px,100%);display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:12px;align-items:center;
+  padding:12px 14px 12px 12px;border-radius:18px;--c:#D9C2FF;border:1px solid rgba(181,123,255,.6);
+  background:linear-gradient(135deg,rgba(123,63,228,.6),rgba(20,16,40,.88)) #1E1535;
+  box-shadow:0 0 0 1px rgba(181,123,255,.22),0 14px 40px -16px rgba(123,63,228,.9)}
+#app .ob-sp .ob-ic{grid-row:1/3;width:44px;height:44px}
+#app .ob-sp b{grid-column:2;align-self:end;font-size:17px}
+#app .ob-sp small{grid-column:2;grid-row:2;align-self:start;margin-top:2px;color:rgba(232,238,245,.88);font-size:var(--fs-label);line-height:1.35}
+#app .ob-sp em{grid-column:3;grid-row:1/3}
+@media (hover:hover){#app .ob-menu a:hover{transform:translateY(-2px);border-color:rgba(214,226,236,.42)}#app .ob-menu .ob-sp:hover{border-color:rgba(214,194,255,.9)}}
+#app .ob-menu a:focus-visible,#app .ob .as-next:focus-visible,#app .ob .sthav:focus-visible{outline:3px solid var(--frost);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){#app .ob-menu a{transition:none}#app .ob-menu a:hover{transform:none}}
+@media (max-width:700px){
+  #app .ob-stage{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(110px,1fr) auto auto;gap:12px;padding:14px 14px 0}
+  #app .ob-sky{bottom:30%}
+  #app .ob .as-hi>div{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  #app .ob .as-next{grid-column:1;grid-row:3;justify-self:stretch;max-width:none;padding:11px 12px 11px 18px}
+  #app .ob-menu{grid-column:1;grid-row:4;margin:0 -14px;padding:14px 12px 16px;border-radius:24px 24px 0 0;background:rgba(10,14,20,.86);
+    border-top:1px solid rgba(214,226,236,.14);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+    grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:none;grid-template-areas:none;gap:8px 4px;pointer-events:auto}
+  #app .ob-menu .ob-i{grid-area:auto;translate:none;flex-direction:column;justify-content:center;gap:6px;min-height:0;padding:6px 0;
+    background:none;border:0;border-radius:14px;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;text-align:center}
+  #app .ob-i .ob-ic{width:52px;height:52px;border-radius:16px}
+  #app .ob-i b{font-size:var(--fs-label);font-weight:600;white-space:nowrap}
+  #app .ob-i em{display:none}
+  #app .ob-sp{grid-column:1/-1;grid-row:auto;width:auto;justify-self:stretch;margin-bottom:6px}
+}
+@media (max-width:700px) and (max-height:700px){
+  #app .ob-stage{grid-template-rows:auto minmax(80px,1fr) auto auto;gap:10px}
+  #app .ob-sp small{display:none}
+  #app .ob-sp{padding:8px 12px 8px 8px;margin-bottom:2px}
+  #app .ob-i .ob-ic{width:44px;height:44px;border-radius:14px}
+  #app .ob-menu{padding:10px 10px 12px;gap:4px}
+}

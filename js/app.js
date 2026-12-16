@@ -1684,10 +1684,12 @@ function geoDots(n){   /* an even grid of dots over the land (Fibonacci sphere),
   for(let i=0;i<n;i++){const y=1-2*(i+.5)/n,r=Math.sqrt(1-y*y),t=ga*i,x=Math.cos(t)*r,z=Math.sin(t)*r;
     if(G.land(Math.atan2(x,z)*dg,Math.asin(y)*dg))o.push(x,y,z)}
   return G.dc[n]=new Float32Array(o)}
+/* 16.12.2026 the home "Orbita" shows the planet alone (no .glb, chips, panel, Butun sayyora or +/−): there a tap on a place opens Imtihon xonasi at it */
+const globeOpen=k=>{ui.gsec=k;sfx('open');location.hash='#/me/xona'};
 function globeInit(){
   const cv=$('#glbCv'),R=ui.greg||[];if(!cv||!R.length)return;
-  const box=cv.parentNode,panel=$('#glbPanel'),back=$('#glbBack'),RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const chips=[...box.closest('.glb').querySelectorAll('.glbchip')];
+  const box=cv.parentNode,host=box.closest('.glb'),panel=$('#glbPanel'),back=$('#glbBack'),RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const chips=host?[...host.querySelectorAll('.glbchip')]:[];
   let closeRegion=()=>showRegion(-1);
   function showRegion(i){
     const region=R[i];
@@ -1696,6 +1698,7 @@ function globeInit(){
       chip.classList.toggle('on',index===i);
       chip.setAttribute('aria-pressed',index===i);
     });
+    if(!panel)return;
     panel.innerHTML=region?gpanelHTML(region):'';
     if(region){
       panel.querySelector('[data-gx]').onclick=()=>{sfx('tap');closeRegion();chips[i].focus()};
@@ -1891,7 +1894,7 @@ function globeInit(){
     if(!d.tap||e.type!=='pointerup')return;
     box.classList.add('used');const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;let best=null,bd=1e9;
     S.hit.forEach(h=>{const q=Math.hypot(h.x-x,h.y-y);if(q<h.r&&q<bd){bd=q;best=h}});
-    if(best)pick(best.i,true);else if(S.sel>=0)unpick()};
+    if(best){if(host)pick(best.i,true);else globeOpen(R[best.i].k)}else if(S.sel>=0)unpick()};
   cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);cv.addEventListener('lostpointercapture',end);
   cv.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')S.hover=true});
   cv.addEventListener('pointerleave',()=>{S.hover=false});
@@ -1916,10 +1919,10 @@ function globeInit(){
   });
   box.querySelectorAll('[data-gz]').forEach(b=>b.onclick=()=>{sfx('tap');zoom(b.dataset.gz==='1')});
   chips.forEach((chip,i)=>chip.onclick=()=>pick(i,true));
-  back.onclick=()=>{sfx('tap');resetView()};
+  if(back)back.onclick=()=>{sfx('tap');resetView()};
   box.dataset.q='q0';
   size();
-  const k0=R.findIndex(r=>r.k===ui.gsec);if(k0>=0)pick(k0,false);
+  const k0=R.findIndex(r=>r.k===ui.gsec);if(k0>=0&&host)pick(k0,false);
   setTimeout(()=>box.classList.add('hinted'),5000);   /* the hint fades by itself so it never covers a label for long */
   requestAnimationFrame(frame)}
 
@@ -1964,11 +1967,6 @@ function asBandsHTML(p){
     <div class="as-bh"><h2 id="asBH">Oxirgi natijalar</h2><label class="as-goal"><span>Maqsad</span><select id="asGoal">
       <option value=""${g==null?' selected':''}>Tanlanmagan</option>${GOALS.map(v=>`<option value="${v}"${g===v?' selected':''}>${v.toFixed(1)}</option>`).join('')}</select></label></div>
     <div class="as-sk">${AS_SK.map(tile).join('')}</div></section>`}
-function asKmHTML(p){const km=kmMe(p);
-  if(!km)return `<div class="card as-km"><h2>Kilometrlar</h2><div class="as-kn"><div><b data-km="w">–</b><span>km bu hafta</span></div><div><b data-km="T">–</b><span>km jami</span></div></div></div>`;
-  const cta=km.place===1?(km.T?'Siz poygada birinchisiz!':'Birinchi kilometrni hozir bosib o‘ting'):`Keyingi o‘ringa ${km.gap} km qoldi`;
-  return `<a class="card as-km" href="#/me/liga"><h2>Kilometrlar</h2><div class="as-kn"><div>${ruN(km.w,0,' data-km="w"')}<span>km bu hafta</span></div><div>${ruN(km.T,0,' data-km="T"')}<span>km jami</span></div></div>
-    <p class="as-kp">${km.place}-o‘rin · ${km.n} kishi ichida · ${cta}</p><span class="as-go">Reyting <i aria-hidden="true">→</i></span></a>`}
 function asStreakHTML(p){const st=streak(p.res);
   return `<div class="card as-st"><h2>Ketma-ket kunlar</h2><div class="as-sn">${ruN(st.cur,0)}<span>kun</span></div><small>Eng uzun seriya: ${st.best} kun</small></div>`}
 /* the numbers count up (and the bars grow) once per page load; a redraw (a new goal, fresh data) shows them at once */
@@ -2049,15 +2047,38 @@ function asWeakHTML(p){const w=navWeak(p.res);if(!w)return '';const v=voiceHTML(
   return `<section class="card as-wk" aria-labelledby="asWkH"><h2 id="asWkH">Ball eng ko‘p shu yerda ketyapti</h2><p class="as-wk-part">${SK[w.k]} · ${navPartName(w.k,w.i)}</p><p class="as-wk-txt">${t}</p>${v?`<div class="as-wk-v">${v}</div>`:''}</section>`}
 /* upgrade U6: the teacher's note right after Keyingi qadam (app/voice.js voicePickHome: 11 back after a week, 10 the goal reached, 2 the
    first result), only when recorded */
-function homeHTML(p){return `<section class="asosiy" aria-label="Asosiy">${asHiHTML(p)}${asNextHTML(p)}${voiceHTML(voicePickHome(p))}${obHTML()}${asCryHTML(p)}${asBandsHTML(p)}${asWeakHTML(p)}<div class="as-duo">${asKmHTML(p)}${asStreakHTML(p)}</div>${speakHTML()}</section>`
+/* 16.12.2026 the home "Orbita" (his pick of the mockups, B; IELTS design's contract: next/theme.css "Asosiy: Orbita"): a night page whose first
+   screen (.ob-stage) is Imtihon xonasi's planet behind (globe.js's canvas only), the greeting, Keyingi qadam, the unsent results and the menu:
+   Speaking AI, then the eight sections. No Kilometrlar card (a student's feedback 15.12: km and place only in Profil and Reyting).
+   The icons: IELTS design's (whome.mjs IC), as they are. */
+const OB_IC=Object.fromEntries([
+  ['S','<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'],
+  ['L','<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="5" height="7" rx="2"/><rect x="16" y="14" width="5" height="7" rx="2"/>'],
+  ['R','<path d="M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3z"/><path d="M21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z"/>'],
+  ['X','<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>'],
+  ['T','<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'],
+  ['D','<path d="M2 6s3-2 10 0 10 0 10 0v13s-3-2-10 0-10 0-10 0z"/><path d="M12 6v13"/>'],
+  ['K','<path d="M12 2 5 9l7 13 7-13z"/><path d="M5 9h14"/>'],
+  ['Y','<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 6h3a3 3 0 0 1-3 4M7 6H4a3 3 0 0 0 3 4"/>'],
+  ['P','<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>']
+].map(([k,d])=>[k,`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`]));
+function obMenuHTML(R){const I=(k,l,h,e)=>`<a class="ob-i" data-k="${k}" href="${h}"><i class="ob-ic">${OB_IC[k]}</i><b>${l}</b>${e?`<em>${e}</em>`:''}</a>`;
+  return `<nav class="ob-menu" aria-label="Bo‘limlar"><a class="ob-sp" href="speaking.html"><i class="ob-ic">${OB_IC.S}</i><b>Speaking AI</b><small>Gapiring — AI IELTS ekzaminatori kabi baholaydi</small><em>Part 1 · 2 · 3</em></a>`
+    +I('L','Listening','#/me/xona',R[0].d+'/'+R[0].n)+I('R','Reading','#/me/xona',R[1].d+'/'+R[1].n)+I('X','Xatolarim','#/me/xato')+I('T','Tahlil','#/me/tahlil')
+    +I('D','Dars','#/me/dars')+I('K','Kristallar','#/me/xazina')+I('Y','Reyting','#/me/liga')+I('P','Profil','#/me/profil')+'</nav>'}
+function homeHTML(p){const R=globeRegions(p);ui.greg=R;   /* the planet's places and the menu's counts: the same as Imtihon xonasi's */
+  return `<section class="asosiy ob" aria-label="Asosiy"><div class="ob-stage"><div class="ob-sky" aria-hidden="true"><div class="glbc"><canvas id="glbCv"></canvas></div></div>`
+    +`${asHiHTML(p)}${asNextHTML(p)}${obHTML()}${obMenuHTML(R)}</div>${voiceHTML(voicePickHome(p))}${asCryHTML(p)}${asBandsHTML(p)}${asWeakHTML(p)}<div class="as-duo">${asStreakHTML(p)}</div></section>`
   +extrasHTML()}
 function homeBind(){asRoll();voiceBind();   /* upgrade U6: the voice cards' buttons */
+  globeInit();   /* Orbita: the planet behind the menu; a tap on a place opens it on Imtihon xonasi (globe.js globeOpen) */
+  document.querySelectorAll('#view .ob-i[data-k="L"],#view .ob-i[data-k="R"]').forEach(a=>a.addEventListener('click',()=>{ui.gsec=a.dataset.k==='L'?'listening':'reading'}));   /* Imtihon xonasi opens on that skill */
   /* Maqsad: saved at once; with no internet it is kept on this device and sent later (data.js goalSet) */
   const gs=$('#asGoal');if(gs)gs.onchange=async()=>{const v=gs.value===''?null:+gs.value;gs.disabled=true;sfx('tap');
     const ok=await goalSet(v),kept=!ok&&!!S&&goalPending(S.uid)!==undefined;
     toast(ok?(v==null?'Maqsad olib tashlandi':'Maqsad saqlandi: '+v.toFixed(1)):kept?'Internet yo‘q: maqsad shu qurilmada saqlandi va internet bo‘lganda yuboriladi':'Maqsad saqlanmadi — qayta urinib ko‘ring');
     ui.meHtml=null;drawMe()}}
-VIEWS.home={html:homeHTML,bind:homeBind};
+VIEWS.home={html:homeHTML,bind:homeBind,night:true};   /* Orbita: always the night look */
 
 /* ================= Imtihon xonasi: every test (redesign "Break the Ice", 10.12.2026, plan Task 15) =================
    The test library moved here from the home page (Asosiy keeps the one next step): the globe ("Sayyora", globe.js) or the list

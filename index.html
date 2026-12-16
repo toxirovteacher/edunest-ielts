@@ -87,9 +87,11 @@ function lpFirst(st,loc){try{if(st.getItem('edunest_ielts:session'))return false
    the mark when it routes (for Asosiy in the same step in which stShow() puts body.st-mode on). It reads the session as body.html does
    (its S: the stored JSON, when it parses to something) and takes the hashes that route() shows in student mode to a signed-in visitor:
    none, #/me and its tabs, and #/login (which goes on to #/me). Elsewhere (ustoz, guide, c1, teacher, the landing's), on a return from
-   Telegram (?tgn) or with blocked storage: no mark */
+   Telegram (?tgn) or with blocked storage: no mark.
+   16.12.2026 (IELTS - DESIGN - CSS, the always-night Orbita home): the mark says where: 'night' for Asosiy (none, #/, #/me, #/me/ and
+   #/login, which goes on to #/me), so first.css paints the night bar first; '1' for the other student pages (#/me/<tab>) */
 function appFirst(st,loc){try{if(!JSON.parse(st.getItem('edunest_ielts:session')||'null'))return false;if(/[?&]tgn=/.test(loc.search||''))return false;
-  const h=String(loc.hash||'').replace(/^#\/?/,'').split('/')[0];return ['','me','login'].includes(h)}catch(e){return false}}
+  const p=String(loc.hash||'').replace(/^#\/?/,'').split('/'),h=p[0];if(!['','me','login'].includes(h))return false;return h==='me'&&p[1]?'1':'night'}catch(e){return false}}
 
 /* a script of ours that the network dropped (13.12.2026, IELTS - WORK - JS, from IELTS - SITE & SERVER's Task 22 Step 5 run): Wi-Fi
    off and on while the page loads; on Slow 4G js/app.js still downloads seconds after the first paint. Chrome never fetches a failed
@@ -117,7 +119,7 @@ function bootRetry(W){
   const H=D.documentElement,ST='edunest_ielts:',MAX=2500,OUT=450;
   const FILES=['teacher.jpg','fonts/unbounded-latin-wght-normal.woff2','fonts/inter-latin-wght-normal.woff2'],SIZES=[244828,50904,48256];
   try{if(lpFirst(localStorage,location))H.dataset.lp='1'}catch(e){}   /* upgrade U8: see lpFirst */
-  try{if(appFirst(localStorage,location))H.dataset.app='1'}catch(e){}   /* the app flag: see appFirst */
+  try{const a=appFirst(localStorage,location);if(a)H.dataset.app=a}catch(e){}   /* the app flag ('night' for Asosiy, else '1'): see appFirst */
   let show=false;
   try{show=!localStorage.getItem(ST+'seen')&&!localStorage.getItem(ST+'session')&&location.hash.replace(/^#\/?/,'')===''&&
     !new URLSearchParams(location.search).has('tgn')}catch(e){}
@@ -139,9 +141,7 @@ function bootRetry(W){
     setTimeout(()=>{H.classList.remove('lpl-on','lpl-out');const L=D.getElementById('lpLoader');if(L)L.hidden=true},calm?150:OUT);
   });
 })();
-</script><style id="first">/* next/first.css (U8, 13.12.2026, IELTS - DESIGN - CSS), inline in <head> (build.py): what a slow line paints before css/app.css (its
-   onload sets html[data-css]). Rule-for-rule copies of tokens.css, the base css and landing.css: change both (firstcss.mjs compares).
-   ASCII only, at most 16 KB (build.py); font urls as in css/. */
+</script><style id="first">/* next/first.css (U8, IELTS design): inline first paint, copies of css/app.css (firstcss.mjs). ASCII, max 16 KB */
 @font-face{font-family:'Unbounded';font-style:normal;font-display:swap;font-weight:200 900;
   src:url(fonts/unbounded-latin-wght-normal.woff2) format('woff2-variations'),url(fonts/unbounded-latin-wght-normal.woff2) format('woff2');
   unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
@@ -158,7 +158,7 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 .hide{display:none!important}
 html[data-lp] #landing.hide{display:block!important}
 html:not([data-css]) :is(#app,#ustoz,#guide,#toast,.lpx-gl),html:not([data-css]) #landing .lpx>:not(.lpx-bar,.lpx-hero){display:none!important}
-/* no picture until js/app.js: a faint square, the photo frame's colour */
+/* no picture yet: the frame's colour */
 .lpx-brand img:not([src]){background:rgba(214,226,236,.1)}
 #tPhoto:not([src]){visibility:hidden}
 
@@ -265,7 +265,7 @@ body.lpx-dark{background:var(--night)}
 @media (max-width:699px){.lpx-brand small{display:none}}
 @media (prefers-reduced-motion:reduce){#landing *,#landing *::before,#landing *::after{animation:none!important;transition:none!important}}
 
-/* a first visit's loader: app/boot.js sets html.lpl-on, then lpl-out; js/app.js (lite.js) sets data-lite */
+/* a first visit's loader (app/boot.js html.lpl-on, lpl-out) */
 #lpLoader{display:none}
 html.lpl-on{overflow:hidden}
 html.lpl-on #lpLoader{--fog:#A3B3C2;--edge:rgba(214,226,236,.14);position:fixed;inset:0;z-index:1000;display:grid;place-content:center;
@@ -299,8 +299,7 @@ html.lpl-out .lpl-n,html.lpl-out .lpl-bar,html.lpl-out[data-lite]:not([data-lite
   .lpl-e{transform:none}
   html.lpl-out #lpLoader{transition:opacity 150ms linear!important}
 }
-/* the app's frame (13.12.2026): a student bound for the app (html[data-app], app/boot.js) sees the student bar and the app's own
-   loading line until css/app.css and js/app.js are both in, whichever first; a page js/app.js drew waits hidden (firstcss.mjs) */
+/* the app's frame (html[data-app]): bar and loading line until css+js */
 :is([data-app],:not([data-css])>.st-mode) :is(#app,#appWait){display:block!important}
 :is([data-app],:not([data-css])>.st-mode) :is(#appBar,#appFoot,#view>*){display:none!important}
 :is([data-app],:not([data-css])>.st-mode) #app>.lp{--ink:inherit;--line:inherit;background:var(--snow);line-height:1.55}
@@ -317,11 +316,18 @@ html:not([data-css]) #appWait{max-width:1080px;margin:0 auto;padding:22px clamp(
 html:not([data-css]) #appWait .loading{display:flex;align-items:center;justify-content:center;gap:10px;padding:14px;font-weight:700;color:#5B6B7F}
 html:not([data-css]) #appWait .spin{width:22px;height:22px;border:3px solid var(--frost);border-top-color:var(--red);border-radius:50%;animation:sp .8s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
+/* night: html[data-app=night] or body.dark (Orbita) */
+:is(html[data-app=night],:not([data-css])>.dark){--ink:#F4F8FB;--card:#18202B;--paper:#0A0E14;--frost:rgba(214,226,236,.13);--line:var(--frost);--mute:rgba(214,226,236,.68)}
+:is(html[data-app=night],:not([data-css])>.dark) #stBar{background:rgba(10,14,20,.86)}
+:is(html[data-app=night],:not([data-css])>.dark) #app>.lp{background:#0A0E14}
+:is(html[data-app=night],:not([data-css])>.dark) :is(#stBar .bs,#appWait .loading){color:var(--mute)}
+:is(html[data-app=night],:not([data-css])>.dark) #stBar .lg{background:#fff;border-radius:8px;padding:2px;aspect-ratio:auto 66/85}
+:is(html[data-app=night],:not([data-css])>.st-night) #themeToggle{display:none!important}
 @media (max-width:600px){
   :is([data-app],:not([data-css])>.st-mode) #stBar{gap:6px;padding:8px 10px}
   :is([data-app],:not([data-css])>.st-mode) #stBar .lg{height:30px}
   html:not([data-css]) #stBar :is(.bt,.bs){display:none}
-}</style><link rel="preload" href="css/app.css?v=f97a8bd7d0" as="style" onload="this.onload=null;this.rel='stylesheet';document.documentElement.dataset.css=1" onerror="var l=this,r=function(){l.rel='stylesheet';l.href+='&r=1'};l.onerror=null;navigator.onLine?setTimeout(r,1500):window.addEventListener('online',r,{once:true})"><noscript><link rel="stylesheet" href="css/app.css?v=f97a8bd7d0"></noscript><link rel="prefetch" href="test.html"><link rel="prefetch" href="css/test.css?v=8317905eec"><link rel="prefetch" href="js/test.js?v=00aae9b639"><script defer src="vendor/gsap-3.15.1/gsap.min.js"></script><script defer src="vendor/gsap-3.15.1/ScrollTrigger.min.js"></script><script defer src="vendor/gsap-3.15.1/SplitText.min.js"></script><script defer src="vendor/lenis-1.3.30/lenis.min.js"></script>
+}</style><link rel="preload" href="css/app.css?v=3aed979016" as="style" onload="this.onload=null;this.rel='stylesheet';document.documentElement.dataset.css=1" onerror="var l=this,r=function(){l.rel='stylesheet';l.href+='&r=1'};l.onerror=null;navigator.onLine?setTimeout(r,1500):window.addEventListener('online',r,{once:true})"><noscript><link rel="stylesheet" href="css/app.css?v=3aed979016"></noscript><link rel="prefetch" href="test.html"><link rel="prefetch" href="css/test.css?v=8317905eec"><link rel="prefetch" href="js/test.js?v=00aae9b639"><script defer src="vendor/gsap-3.15.1/gsap.min.js"></script><script defer src="vendor/gsap-3.15.1/ScrollTrigger.min.js"></script><script defer src="vendor/gsap-3.15.1/SplitText.min.js"></script><script defer src="vendor/lenis-1.3.30/lenis.min.js"></script>
 <link rel="preload" href="demo.json" as="fetch" crossorigin fetchpriority="low">
 </head>
 <body class="ie">
@@ -604,7 +610,7 @@ html:not([data-css]) #appWait .spin{width:22px;height:22px;border:3px solid var(
 
 <div class="ie-toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/app.js?v=70846937f0"></script>
+<script src="js/app.js?v=f61ebe29f3"></script>
 <script src="intro/edunest-intro.js?v=1"></script>
 <script>EdunestIntro.init({platform:"ielts"});</script>
 </body>
