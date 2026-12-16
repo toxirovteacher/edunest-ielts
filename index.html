@@ -5,90 +5,455 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>EDUNEST IELTS · A'zamjon Toxirov</title><meta name="description" content="EDUNEST IELTS: to‘liq Listening va Reading testlari, darhol band ball, sertifikat va har bir savolning to‘g‘ri javobi. Ustoz A'zamjon Toxirov (IELTS 7.5, C1). Telegram orqali 10 soniyada kiring."><meta property="og:title" content="EDUNEST IELTS · A'zamjon Toxirov, IELTS 7.5"><meta property="og:description" content="IELTS’ga haqiqiy imtihon sharoitida tayyorlaning. Bepul Listening qo‘llanmasi ham bor."><meta property="og:site_name" content="EDUNEST Academy"><meta property="og:url" content="https://toxirovteacher.github.io/edunest-ielts/"><meta property="og:image" content="https://toxirovteacher.github.io/edunest-ielts/og-preview.jpg?v=1"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="2400"><meta property="og:image:height" content="1260"><meta property="og:image:alt" content="A'zamjon Toxirov · EDUNEST IELTS"><meta name="twitter:card" content="summary_large_image"><meta property="og:type" content="website">
 <link rel="icon" id="fav">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap"><link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="css/app.css?v=a1a3337579"><link rel="prefetch" href="test.html"><link rel="prefetch" href="css/test.css?v=87666c087a"><link rel="prefetch" href="js/test.js?v=77baa0dab5">
+<script>/* ---- The living loader (redesign "Break the Ice", 10.12.2026, plan Task 9) ----
+   NOT part of js/app.js: build.py puts this file in index.html's head, BEFORE the stylesheet, so it runs as soon as the page's first bytes
+   arrive. On a slow line css/app.css and js/app.js come after 2 s, too late for a loader that promises to be gone by 2.5 s.
+   fetchRetry and loaderRun are global and stay for app.js: Tasks 10, 11 and 17 fetch their 3D files with fetchRetry. app/landing.js
+   calls lplReady() when the landing is on screen.
+   The loader shows only on a first visit to the landing: nothing stored as 'seen', signed out, no route in the address (#/guide, #/login,
+   #/me..., #/ustoz never) and not on the way back from a Telegram sign-in (?tgn=). Before the first paint it adds html.lpl-on
+   (next/landing.css shows #lpLoader, the page under it does not scroll). loaderRun fetches the first-screen files (his photo and the two
+   latin fonts; their sizes are written in by build.py) and the counter shows the real share of their bytes. When all are in, the crystal
+   has 0.9 s to finish (0.4 s with reduced motion) and the landing must be on screen; at the latest 2.05 s after the page started (2.5 s
+   less the 0.45 s it takes to leave) it leaves: html.lpl-out (the shards fly apart, then the veil fades; with reduced motion one 150 ms
+   fade), the event 'lpl:out' (the hero's headline starts its reveal), 'seen' stored; then #lpLoader is hidden. A change of route ends it
+   at once. It never shows an error: a file that does not come is simply not waited for. */
+
+/* fetchRetry(url, {onBytes}) -> Promise<Response>: the first try, then up to three more after 0.5 s, 1.5 s and 3 s, when the line is lost
+   or the server fails (5xx, 408, 429); any other 4xx is final at once. With onBytes(n, size) the body is read here (n = the bytes of
+   this try so far, size = its Content-Length or 0) and given back whole in a new Response; without it the answer comes as it is. */
+function fetchRetry(url,o){
+  const gaps=[500,1500,3000],on=o&&o.onBytes;
+  return (async()=>{
+    let err=null;
+    for(let i=0;i<=gaps.length;i++){
+      if(i)await new Promise(r=>setTimeout(r,gaps[i-1]));
+      try{
+        const r=await fetch(url);
+        if(!r.ok){err=new Error(url+': '+r.status);if(r.status<500&&r.status!==408&&r.status!==429)break;continue}
+        if(!on||!r.body||!r.body.getReader)return r;
+        const size=+r.headers.get('content-length')||0,rd=r.body.getReader(),parts=[];let n=0;
+        on(0,size);
+        for(;;){const x=await rd.read();if(x.done)break;parts.push(x.value);n+=x.value.length;on(n,size)}
+        return new Response(new Blob(parts),{status:r.status,statusText:r.statusText,headers:r.headers});
+      }catch(e){err=e}
+    }
+    throw err;
+  })();
+}
+
+/* loaderRun(files, {max, sizes}) -> Promise<boolean>: fetches the files at once (fetchRetry) and shows the real share of their bytes on
+   #lplN: whole numbers that never go down, 99 at most until every file is in, then 100; the red bar #lplBar follows it, and each shard
+   (#lpLoader .lpl-s) and outline edge (.lpl-e) gets the class "on" when the share passes its place in line. sizes: the files' sizes from
+   the build (a file whose answer has not started yet still counts from its first byte); without them the answers' Content-Length.
+   Resolves true when every file is in; false when the page has been open max ms (performance.now(): from the page's start) or when a file
+   is lost for good. Never rejects. If the counter is not on the page yet, it waits for the next frame. */
+function loaderRun(files,o){
+  o=o||{};
+  const max=o.max||2500,sz=o.sizes||[],n=files.length,got=files.map(()=>0),len=files.map((f,i)=>sz[i]||0),fin=files.map(()=>false);
+  let shown=0,waiting=false;
+  const share=()=>{let a=0,b=0;for(let i=0;i<n;i++){const L=len[i]||got[i];b+=L;a+=Math.min(got[i],L)}return b?a/b:0};
+  const paint=()=>{
+    const N=document.getElementById('lplN');
+    if(!N){if(!waiting){waiting=true;requestAnimationFrame(()=>{waiting=false;paint()})}return}
+    const p=fin.every(Boolean)?100:Math.min(99,Math.floor(share()*100));
+    if(p<=shown)return;
+    shown=p;N.textContent=String(p);
+    const B=document.getElementById('lplBar');if(B)B.style.transform='scaleX('+p/100+')';
+    const L=document.getElementById('lpLoader');
+    if(L)['.lpl-s','.lpl-e'].forEach(s=>{const a=L.querySelectorAll(s);for(let j=0;j<a.length;j++)if(p>=(j+1)*100/(a.length+1))a[j].classList.add('on')});
+  };
+  return new Promise(res=>{
+    let over=false;const end=v=>{if(!over){over=true;res(v)}};
+    setTimeout(()=>end(false),Math.max(0,max-performance.now()));
+    files.forEach((f,i)=>fetchRetry(f,{onBytes:(k,s)=>{got[i]=k;if(!sz[i]&&s)len[i]=s;paint()}})
+      .then(()=>{fin[i]=true;if(!len[i])len[i]=got[i];paint();if(fin.every(Boolean))end(true)},()=>end(false)));
+  });
+}
+
+/* app/landing.js calls this when the landing is on screen (until then the loader does not leave, at most until its time is up) */
+let lplReady=()=>{};
+
+/* upgrade U8 (13.12.2026, IELTS - WORK - JS): a signed-out visitor bound for the landing. The head boot marks <html data-lp> with it
+   before the body is parsed, so IELTS - DESIGN - CSS's first.css shows #landing without waiting for js/app.js; body.html's show() removes
+   the mark when it routes. The hashes that never show the landing are body.html route()'s (guide, c1, teacher, login, me, ustoz); a
+   signed-in visitor, a return from Telegram (?tgn) or blocked storage: no mark, app.js routes as today */
+function lpFirst(st,loc){try{if(st.getItem('edunest_ielts:session'))return false;if(/[?&]tgn=/.test(loc.search||''))return false;
+  const h=String(loc.hash||'').replace(/^#\/?/,'').split('/')[0];return !['guide','c1','teacher','login','me','ustoz'].includes(h)}catch(e){return false}}
+
+/* the app flag (13.12.2026, IELTS - WORK - JS, from IELTS - SITE & SERVER's sweep: on a slow line a signed-in student saw a blank page
+   until css/app.css and js/app.js came): a signed-in student bound for student mode. The head boot marks <html data-app> with it before
+   the first paint, so IELTS - DESIGN - CSS's first.css draws the student frame without waiting for js/app.js; body.html's show() removes
+   the mark when it routes (for Asosiy in the same step in which stShow() puts body.st-mode on). It reads the session as body.html does
+   (its S: the stored JSON, when it parses to something) and takes the hashes that route() shows in student mode to a signed-in visitor:
+   none, #/me and its tabs, and #/login (which goes on to #/me). Elsewhere (ustoz, guide, c1, teacher, the landing's), on a return from
+   Telegram (?tgn) or with blocked storage: no mark */
+function appFirst(st,loc){try{if(!JSON.parse(st.getItem('edunest_ielts:session')||'null'))return false;if(/[?&]tgn=/.test(loc.search||''))return false;
+  const h=String(loc.hash||'').replace(/^#\/?/,'').split('/')[0];return ['','me','login'].includes(h)}catch(e){return false}}
+
+/* a script of ours that the network dropped (13.12.2026, IELTS - WORK - JS, from IELTS - SITE & SERVER's Task 22 Step 5 run): Wi-Fi
+   off and on while the page loads; on Slow 4G js/app.js still downloads seconds after the first paint. Chrome never fetches a failed
+   classic script again, so the page would stay dead until a reload. Each one is added again, in page order (async=false keeps it), at a
+   new address (Chrome hands a failed preload's error to the next request for the same address), when the network is back ('online')
+   or after 1.5 s, 3 s, 6 s, then every 12 s, at most 6 tries each. Ours only: a classic script element with a src on this site's origin. W is the
+   window (the unit test gives a fake one) */
+function bootRetry(W){
+  const D=W.document,fail=[];let tm=0;
+  const ours=s=>{try{return !!s&&s.tagName==='SCRIPT'&&!!s.src&&(!s.type||/javascript/i.test(s.type))&&new W.URL(s.src,D.baseURI).origin===W.location.origin}catch(e){return false}};
+  const again=()=>{W.clearTimeout(tm);tm=0;
+    fail.splice(0).sort((a,b)=>a.compareDocumentPosition(b)&4?-1:1).forEach(s=>{
+      const n=(s._r||0)+1,s0=s._s0||s.src,ns=D.createElement('script');
+      ns._r=n;ns._s0=s0;ns.async=false;ns.src=s0+(s0.includes('?')?'&':'?')+'r='+n;
+      (s.parentNode||D.head).insertBefore(ns,s.nextSibling)})};
+  const plan=()=>{if(tm||!fail.length)return;const k=Math.min(3,Math.max(...fail.map(s=>s._r||0)));
+    tm=W.setTimeout(()=>{tm=0;if(W.navigator&&W.navigator.onLine===false)plan();else again()},1500*2**k)};
+  W.addEventListener('error',e=>{const s=e&&e.target;if(!ours(s)||(s._r||0)>=6||fail.includes(s))return;fail.push(s);plan()},true);
+  W.addEventListener('online',()=>{if(fail.length)again()});
+}
+(function(){
+  const D=typeof document!=='undefined'?document:null;
+  if(!D||!D.currentScript)return;   // only in the page (the unit test loads the functions alone)
+  try{bootRetry(window)}catch(e){}   /* a script of ours that the network dropped is added again: see bootRetry */
+  const H=D.documentElement,ST='edunest_ielts:',MAX=2500,OUT=450;
+  const FILES=['teacher.jpg','fonts/unbounded-latin-wght-normal.woff2','fonts/inter-latin-wght-normal.woff2'],SIZES=[244828,50904,48256];
+  try{if(lpFirst(localStorage,location))H.dataset.lp='1'}catch(e){}   /* upgrade U8: see lpFirst */
+  try{if(appFirst(localStorage,location))H.dataset.app='1'}catch(e){}   /* the app flag: see appFirst */
+  let show=false;
+  try{show=!localStorage.getItem(ST+'seen')&&!localStorage.getItem(ST+'session')&&location.hash.replace(/^#\/?/,'')===''&&
+    !new URLSearchParams(location.search).has('tgn')}catch(e){}
+  window.EDN_BOOT={lp:H.dataset.lp==='1',loader:show};   /* the headline blink (13.12.2026): kinetic.js reads it, see ktShown */
+  if(!show)return;
+  H.classList.add('lpl-on');
+  const calm=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const pause=ms=>new Promise(r=>setTimeout(r,ms));
+  const app=new Promise(r=>{lplReady=()=>r()});let appIn=false;app.then(()=>{appIn=true});
+  const cap=pause(Math.max(0,MAX-OUT-performance.now()));
+  const moved=new Promise(r=>addEventListener('hashchange',()=>r(),{once:true}));
+  const ready=loaderRun(FILES,{max:MAX-OUT,sizes:SIZES}).then(all=>all?Promise.all([app,pause(calm?400:900)]):null);
+  let gone=false;
+  Promise.race([cap,moved,ready]).then(()=>{
+    if(gone)return;gone=true;
+    if(!appIn)window.EDN_BOOT.loader=false;   /* it left before js/app.js came: the landing shows from now (kinetic.js ktShown) */
+    try{localStorage.setItem(ST+'seen','1')}catch(e){}
+    H.classList.add('lpl-out');dispatchEvent(new Event('lpl:out'));
+    setTimeout(()=>{H.classList.remove('lpl-on','lpl-out');const L=D.getElementById('lpLoader');if(L)L.hidden=true},calm?150:OUT);
+  });
+})();
+</script><style id="first">/* next/first.css (U8, 13.12.2026, IELTS - DESIGN - CSS), inline in <head> (build.py): what a slow line paints before css/app.css (its
+   onload sets html[data-css]). Rule-for-rule copies of tokens.css, the base css and landing.css: change both (firstcss.mjs compares).
+   ASCII only, at most 16 KB (build.py); font urls as in css/. */
+@font-face{font-family:'Unbounded';font-style:normal;font-display:swap;font-weight:200 900;
+  src:url(fonts/unbounded-latin-wght-normal.woff2) format('woff2-variations'),url(fonts/unbounded-latin-wght-normal.woff2) format('woff2');
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Inter';font-style:normal;font-display:swap;font-weight:100 900;
+  src:url(fonts/inter-latin-wght-normal.woff2) format('woff2-variations'),url(fonts/inter-latin-wght-normal.woff2) format('woff2');
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+:root{--night:#0A0E14;--deep:#18202B;--slate:#5B6B7F;--frost:#D6E2EC;--snow:#F4F8FB;--ink:#0E141B;--red:#E3101F;--red-light:#FF4D57;
+  --font-display:'Unbounded','Onest',system-ui,sans-serif;--font-text:'Inter',system-ui,sans-serif;--fs-hero:clamp(56px,11vw,168px);
+  --fw-hero:800;--lh-hero:.9;--fs-body:17px;--lh-body:1.6;--fw-body:400;--fs-label:13px;--ease-out:cubic-bezier(0.16,1,0.3,1);--fast:150ms;
+  --paper:var(--snow);--card:#fff;--body:var(--font-text)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+.hide{display:none!important}
+html[data-lp] #landing.hide{display:block!important}
+html:not([data-css]) :is(#app,#ustoz,#guide,#toast,.lpx-gl),html:not([data-css]) #landing .lpx>:not(.lpx-bar,.lpx-hero){display:none!important}
+/* no picture until js/app.js: a faint square, the photo frame's colour */
+.lpx-brand img:not([src]){background:rgba(214,226,236,.1)}
+#tPhoto:not([src]){visibility:hidden}
+
+.lpx{--ink:#0E141B;--slate:#5B6B7F;--fog:#A3B3C2;--edge:rgba(214,226,236,.12)}
+body.lpx-dark{background:var(--night)}
+.lpx{min-height:100vh;background:var(--night);color:var(--snow);font-family:var(--font-text);font-size:var(--fs-body);
+  line-height:var(--lh-body);font-weight:var(--fw-body);-webkit-font-smoothing:antialiased}
+.lpx h1{text-wrap:balance}
+.lpx a{color:inherit}
+.lpx :focus-visible{outline:3px solid var(--red);outline-offset:3px}
+.lpx-kick{margin:0 0 16px;font:600 var(--fs-label)/1.3 var(--font-text);letter-spacing:.14em;text-transform:uppercase;color:var(--red-light)}
+.lpx-note{margin:18px 0 0;font-size:16px;color:var(--fog)}
+.lpx-gl{position:absolute;inset:0}
+.lpx-bar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;padding:14px clamp(20px,5vw,56px);
+  background:rgba(10,14,20,.88);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid var(--edge)}
+.lpx-brand{display:flex;align-items:center;gap:12px;min-height:44px;text-decoration:none;border-radius:12px}
+.lpx-brand img{width:40px;height:40px;border-radius:10px}
+.lpx-brand b{display:block;font:800 17px/1.1 var(--font-display);letter-spacing:.02em;color:var(--snow)}
+.lpx-brand small{display:block;margin-top:2px;font-size:13px;font-weight:500;color:var(--fog)}
+.lpx-nav{display:flex;gap:2px;margin-left:auto}
+.lpx-nav a{padding:10px 14px;border-radius:10px;font-weight:600;font-size:15px;color:var(--frost);text-decoration:none}
+.lpx-nav a:hover{background-color:rgba(214,226,236,.08);color:var(--snow)}
+@media (hover:hover) and (pointer:fine){
+  .lpx-nav a{background-image:linear-gradient(var(--red),var(--red));background-repeat:no-repeat;background-origin:content-box;
+    background-position:0 calc(100% + 4px);background-size:0 2px;transition:background-size .25s var(--ease-out)}
+  .lpx-nav a:hover{background-size:100% 2px}
+}
+.lpx-bar>.lpx-btn{margin-left:8px}
+.lpx-snd{display:grid;place-content:center;width:44px;height:44px;flex:none;margin-left:8px;padding:0;border:1px solid var(--edge);border-radius:12px;
+  background:rgba(214,226,236,.06);color:var(--snow);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.lpx-snd-row,.lpx-menu{display:none}
+.lpx-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:0 28px;border:0;border-radius:14px;
+  background:var(--red);color:#fff;font:600 17px/1.2 var(--font-text);text-decoration:none;cursor:pointer;
+  box-shadow:0 14px 30px -14px rgba(227,16,31,.8)}
+.lpx-btn-line{background:transparent;color:var(--snow);box-shadow:inset 0 0 0 2px rgba(214,226,236,.42)}
+.lpx-btn-sm{min-height:44px;padding:0 18px;font-size:15px}
+.lpx-link{position:relative;display:inline-flex;align-items:center;gap:10px;margin-top:26px;font-weight:600;color:var(--snow);
+  text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:2px;text-underline-offset:7px}
+.lpx-link::after{content:"\2192";text-decoration:none}
+.lpx-link::before{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
+
+.lpx-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,min(36vw,460px));grid-template-rows:1fr auto auto 1fr;
+  grid-template-areas:"copy ." "copy ph" "copy vc" "copy .";align-items:center;
+  column-gap:clamp(32px,5vw,80px);max-width:1280px;margin:0 auto;padding:clamp(28px,5vw,64px) clamp(20px,5vw,56px) clamp(48px,7vw,96px)}
+.lpx-copy{grid-area:copy;min-width:0;container-type:inline-size}
+.lpx-h1{margin:0;font-family:var(--font-display);font-size:var(--fs-hero);font-size:min(var(--fs-hero),15.5cqi);font-weight:var(--fw-hero);
+  line-height:var(--lh-hero);letter-spacing:-.02em;text-transform:uppercase;color:var(--snow)}
+.lpx-sub{max-width:34em;margin:clamp(14px,2vw,24px) 0 0;color:var(--frost)}
+.lpx-portrait{grid-area:ph;min-width:0;margin:0}
+.lpx-ph{position:relative;overflow:hidden;aspect-ratio:1086/1448;border-radius:28px;background:var(--deep);box-shadow:0 40px 80px -40px #000}
+.lpx-ph img{display:block;width:100%;height:100%;object-fit:cover}
+.lpx-plate{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;margin-top:16px;font-size:15px}
+.lpx-plate b{flex-basis:100%;font:700 18px/1.3 var(--font-display);color:var(--snow)}
+.lpx-plate a{position:relative;font-weight:600;color:var(--frost);text-decoration:underline;text-decoration-color:rgba(214,226,236,.4);text-underline-offset:4px;border-radius:4px}
+.lpx-plate a::before{content:"";position:absolute;left:-4px;right:-4px;top:50%;height:44px;transform:translateY(-50%)}
+#lpVoice{grid-area:vc;min-width:0;margin-top:20px}
+
+.lpx-try{container:lpxtry/inline-size;max-width:640px;margin-top:clamp(20px,2.6vw,32px);overflow:hidden;border-radius:18px;background:#fff;
+  color:var(--ink);font-size:15px;line-height:1.5;box-shadow:0 22px 60px rgba(0,0,0,.5),0 0 0 1px rgba(214,226,236,.22)}
+.lpx-try-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:38px;padding:6px 14px;background:#1C2632;
+  color:#E8EEF4;font-size:12.5px;font-weight:600;line-height:1.3}
+.lpx-try-bar span:last-child{color:#9FB1C3;font-weight:500;text-align:right}
+.lpx-try-pass{padding:12px 16px 14px;background:#FBFDFF;border-bottom:1px solid #E3EAF1;font-size:14.5px;line-height:1.62;color:#1B2430}
+.lpx-try-pass h3{margin:0 0 6px;font:700 15px/1.35 var(--font-text);color:var(--ink)}
+.lpx-try-pass mark{padding:0 2px;border-radius:3px;background:#FFE07A;color:inherit;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.lpx-try-q{display:flex;gap:10px;padding:14px 16px 8px}
+.lpx-try-n{display:grid;place-items:center;flex:none;width:26px;height:26px;border:1.5px solid #9DB0C2;border-radius:7px;font-size:13px;font-weight:700;line-height:1}
+.lpx-try-q p{flex:1;min-width:0;margin:0;font-weight:600;font-size:15px;line-height:1.45}
+.lpx-try-opts{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:8px;padding:10px 16px}
+.lpx-opt,.lpx-opt-sk{min-height:46px;border:1.5px solid #CFD9E3;border-radius:11px;background:#fff}
+.lpx-opt-sk{display:block}
+.lpx-opt{position:relative;display:grid;place-items:center;margin:0;padding:0 6px;color:var(--ink);font:700 13px/1.2 var(--font-text);
+  letter-spacing:.03em;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.lpx-try-hint{margin:0;padding:2px 16px 14px;font-size:12.5px;line-height:1.45;color:var(--slate)}
+.lpx-try-pass:empty::before,#lpTryQ:empty::before{content:"";display:block;
+  background:repeating-linear-gradient(transparent 0 6px,#E6EDF3 6px 17px,transparent 17px 23.5px)}
+.lpx-try-pass:empty::before{height:144px}
+#lpTryQ:empty::before{height:43.5px;background:repeating-linear-gradient(transparent 0 5px,#E6EDF3 5px 16px,transparent 16px 21.75px)}
+@container lpxtry (min-width:632px){.lpx-try-pass:empty::before{height:120px}}
+@container lpxtry (min-width:620px){#lpTryQ:empty::before{height:22px}}
+@container lpxtry (max-width:509px){.lpx-try-pass:empty::before{height:167px}}
+@container lpxtry (max-width:459px){.lpx-try-pass:empty::before{height:190px}}
+@container lpxtry (max-width:399px){.lpx-try-pass:empty::before{height:214px}}
+@container lpxtry (max-width:339px){.lpx-try-pass:empty::before{height:238px}}
+@container lpxtry (max-width:329px){.lpx-try-opts{grid-template-columns:minmax(0,1fr);gap:14px}.lpx-try-pass:empty::before{height:261px}
+  #lpTryQ:empty::before{height:65px}}
+@container lpxtry (max-width:299px){.lpx-try-pass:empty::before{height:285px}}
+#lpTry.is-ready .lpx-opt-sk{display:none}
+#lpTry.is-fail :is(.lpx-try-pass,.lpx-try-q,.lpx-try-opts,.lpx-try-hint){display:none}
+.lpx-try-tg{min-height:44px;margin-top:14px}
+#lpTry.is-done~.lpx-try-tg,#lpTry.is-fail~.lpx-try-tg{display:none}
+
+@media (max-width:899px){
+  .lpx-hero{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:"copy" "ph" "vc";row-gap:0}
+  .lpx-portrait{width:100%;max-width:440px;margin:44px auto 0}
+  #lpVoice{width:100%;max-width:440px;margin:20px auto 0}
+  .lpx-nav,.lpx-bar>.lpx-snd{display:none}
+  .lpx-bar>.lpx-btn{margin-left:auto}
+  .lpx-menu{display:grid;place-content:center;gap:5px;width:44px;height:44px;flex:none;padding:0;border:1px solid var(--edge);border-radius:12px;
+    background:rgba(214,226,236,.06);cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .lpx-menu i{display:block;width:20px;height:2px;border-radius:2px;background:var(--snow)}
+}
+@media (max-width:359px){.lpx-bar,.lpx-brand{gap:8px}.lpx-brand img{width:34px;height:34px}.lpx-brand b{font-size:15px}.lpx-bar .lpx-btn-sm{padding:0 14px}}
+@media (max-width:699px){.lpx-brand small{display:none}}
+@media (prefers-reduced-motion:reduce){#landing *,#landing *::before,#landing *::after{animation:none!important;transition:none!important}}
+
+/* a first visit's loader: app/boot.js sets html.lpl-on, then lpl-out; js/app.js (lite.js) sets data-lite */
+#lpLoader{display:none}
+html.lpl-on{overflow:hidden}
+html.lpl-on #lpLoader{--fog:#A3B3C2;--edge:rgba(214,226,236,.14);position:fixed;inset:0;z-index:1000;display:grid;place-content:center;
+  justify-items:center;gap:clamp(14px,2.6vh,28px);padding:24px;background:var(--night);color:var(--snow);text-align:center}
+#lpLoader[hidden]{display:none!important}
+.lpl-x{display:block;width:clamp(76px,13vh,120px);height:auto;overflow:visible}
+.lpl-n{display:flex;align-items:flex-start;justify-content:center;margin:0;font:var(--fw-hero) clamp(72px,21vw,176px)/.9 var(--font-display);
+  font-variant-numeric:tabular-nums;letter-spacing:-.03em;color:var(--snow)}
+.lpl-n b{font:inherit;color:inherit}
+.lpl-n small{margin:.14em 0 0 .06em;font-size:.26em;font-weight:600;letter-spacing:0;color:var(--fog)}
+.lpl-bar{display:block;width:min(260px,62vw);height:3px;border-radius:2px;background:var(--edge);overflow:hidden}
+.lpl-bar i{display:block;height:100%;background:var(--red);transform-origin:0 50%;transform:scaleX(0);transition:transform 200ms linear}
+.lpl-sh,.lpl-ol{display:none}
+html[data-lite="off"] .lpl-sh{display:inline}
+html[data-lite]:not([data-lite="off"]) .lpl-ol{display:inline}
+.lpl-s{transform-box:fill-box;transform-origin:50% 50%;opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(.4);
+  stroke:var(--night);stroke-width:.8;stroke-linejoin:round}
+.lpl-s.on{opacity:var(--a);transform:none}
+.lpl-e{transform-box:fill-box;transform-origin:0 50%;transform:scaleX(0);fill:var(--frost)}
+.lpl-e.on{transform:none}
+@keyframes lplIn{from{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(.4)}to{opacity:var(--a);transform:none}}
+@keyframes lplOut{from{opacity:var(--a);transform:none}to{opacity:0;transform:translate(var(--ox),var(--oy)) rotate(calc(var(--r) * -2)) scale(.7)}}
+@keyframes lplDraw{from{transform:scaleX(0)}to{transform:none}}
+html[data-lite="off"] .lpl-s.on{animation:lplIn 600ms var(--ease-out) calc(var(--i)*40ms) both}
+html[data-lite]:not([data-lite="off"]) .lpl-e.on{animation:lplDraw 300ms var(--ease-out) calc(var(--i)*30ms) both}
+html.lpl-out #lpLoader{opacity:0;pointer-events:none;transition:opacity 150ms linear 300ms}
+html.lpl-out[data-lite="off"] .lpl-s.on{animation:lplOut 300ms cubic-bezier(.4,0,1,1) both}
+html.lpl-out .lpl-n,html.lpl-out .lpl-bar,html.lpl-out[data-lite]:not([data-lite="off"]) .lpl-ol{opacity:0;transition:opacity 300ms linear}
+@media (prefers-reduced-motion:reduce){
+  #lpLoader *{transition:none!important;animation:none!important}
+  .lpl-e{transform:none}
+  html.lpl-out #lpLoader{transition:opacity 150ms linear!important}
+}
+/* the app's frame (13.12.2026): a student bound for the app (html[data-app], app/boot.js) sees the student bar and the app's own
+   loading line until css/app.css and js/app.js are both in, whichever first; a page js/app.js drew waits hidden (firstcss.mjs) */
+:is([data-app],:not([data-css])>.st-mode) :is(#app,#appWait){display:block!important}
+:is([data-app],:not([data-css])>.st-mode) :is(#appBar,#appFoot,#view>*){display:none!important}
+:is([data-app],:not([data-css])>.st-mode) #app>.lp{--ink:inherit;--line:inherit;background:var(--snow);line-height:1.55}
+[data-app] .ie-main{background:none;min-height:0}
+:is([data-app],:not([data-css])>.st-mode) #stBar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:8px;min-height:68px;padding:10px clamp(14px,3vw,28px);background:rgba(255,255,255,.86);backdrop-filter:blur(14px) saturate(1.2);border-bottom:1px solid var(--frost)}
+:is([data-app],:not([data-css])>.st-mode) #stBar .lg{height:38px;aspect-ratio:66/85}
+:is([data-app],:not([data-css])>.st-mode) #stBar .iconbtn{display:flex;align-items:center;justify-content:center;gap:6px;width:44px;min-width:44px;height:44px;border:1px solid var(--frost);border-radius:14px;background:var(--card);color:var(--ink);font-size:0}
+html:not([data-css]) #stBar .brand{display:flex;align-items:center;gap:10px;min-width:0}
+html:not([data-css]) #stBar .bt{font:800 18px/1 var(--font-display);letter-spacing:.02em}
+html:not([data-css]) #stBar .bs{font-size:13px;font-weight:500;letter-spacing:.02em;color:#5B6B7F;margin-top:3px;white-space:nowrap}
+html:not([data-css]) #stBar .sp{flex:1}
+html:not([data-css]) #stBar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+html:not([data-css]) #appWait{max-width:1080px;margin:0 auto;padding:22px clamp(14px,3vw,28px) 120px}
+html:not([data-css]) #appWait .loading{display:flex;align-items:center;justify-content:center;gap:10px;padding:14px;font-weight:700;color:#5B6B7F}
+html:not([data-css]) #appWait .spin{width:22px;height:22px;border:3px solid var(--frost);border-top-color:var(--red);border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (max-width:600px){
+  :is([data-app],:not([data-css])>.st-mode) #stBar{gap:6px;padding:8px 10px}
+  :is([data-app],:not([data-css])>.st-mode) #stBar .lg{height:30px}
+  html:not([data-css]) #stBar :is(.bt,.bs){display:none}
+}</style><link rel="preload" href="css/app.css?v=f97a8bd7d0" as="style" onload="this.onload=null;this.rel='stylesheet';document.documentElement.dataset.css=1" onerror="var l=this,r=function(){l.rel='stylesheet';l.href+='&r=1'};l.onerror=null;navigator.onLine?setTimeout(r,1500):window.addEventListener('online',r,{once:true})"><noscript><link rel="stylesheet" href="css/app.css?v=f97a8bd7d0"></noscript><link rel="prefetch" href="test.html"><link rel="prefetch" href="css/test.css?v=8317905eec"><link rel="prefetch" href="js/test.js?v=00aae9b639"><script defer src="vendor/gsap-3.15.1/gsap.min.js"></script><script defer src="vendor/gsap-3.15.1/ScrollTrigger.min.js"></script><script defer src="vendor/gsap-3.15.1/SplitText.min.js"></script><script defer src="vendor/lenis-1.3.30/lenis.min.js"></script>
+<link rel="preload" href="demo.json" as="fetch" crossorigin fetchpriority="low">
 </head>
 <body class="ie">
-<!-- ================= LANDING ================= -->
-<section id="landing" class="hide">
+<!-- ================= LOADER (redesign "Break the Ice", 10.12.2026, plan Task 9) =================
+     A first visit to the landing only: app/boot.js (in the head, before the stylesheet) adds html.lpl-on before the first paint. The
+     counter is the real share of bytes of the first-screen files (his photo and the two latin fonts); each shard of the crystal flies in
+     (in Lite each edge of its outline draws itself) as the share passes it; then the crystal shatters into the hero (html.lpl-out).
+     The crystal is drawn here in code (built by the Task 9 script): no picture file. -->
+<div id="lpLoader" aria-hidden="true">
+ <svg class="lpl-x" viewBox="0 0 120 160" focusable="false">
+  <g class="lpl-sh"><polygon class="lpl-s" style="--i:0;--dx:-9px;--dy:45px;--r:-30deg;--ox:-46px;--oy:225px;--a:.78;fill:var(--frost)" points="30,112 60,154 60,120"/><polygon class="lpl-s" style="--i:1;--dx:9px;--dy:45px;--r:24deg;--ox:46px;--oy:225px;--a:.82;fill:var(--fog)" points="60,120 60,154 90,112"/><polygon class="lpl-s" style="--i:2;--dx:-29px;--dy:36px;--r:-18deg;--ox:-143px;--oy:181px;--a:.60;fill:var(--snow)" points="30,78 30,112 60,120 60,86"/><polygon class="lpl-s" style="--i:3;--dx:29px;--dy:36px;--r:32deg;--ox:143px;--oy:181px;--a:.95;fill:var(--slate)" points="60,86 60,120 90,112 90,78"/><polygon class="lpl-s" style="--i:4;--dx:-33px;--dy:-33px;--r:-26deg;--ox:-163px;--oy:-163px;--a:.82;fill:var(--frost)" points="30,44 30,78 60,86 60,52"/><polygon class="lpl-s" style="--i:5;--dx:33px;--dy:-33px;--r:20deg;--ox:163px;--oy:-163px;--a:.72;fill:var(--fog)" points="60,52 60,86 90,78 90,44"/><polygon class="lpl-s" style="--i:6;--dx:-10px;--dy:-45px;--r:-34deg;--ox:-49px;--oy:-225px;--a:.96;fill:var(--snow)" points="60,6 30,44 60,52"/><polygon class="lpl-s" style="--i:7;--dx:10px;--dy:-45px;--r:28deg;--ox:49px;--oy:-225px;--a:.88;fill:var(--frost)" points="60,6 60,52 90,44"/></g>
+  <g class="lpl-ol"><g transform="translate(60 6) rotate(128.29)"><rect class="lpl-e" style="--i:0" width="48.41" height="1.8" y="-.9"/></g><g transform="translate(30 44) rotate(90)"><rect class="lpl-e" style="--i:1" width="68" height="1.8" y="-.9"/></g><g transform="translate(30 112) rotate(54.46)"><rect class="lpl-e" style="--i:2" width="51.61" height="1.8" y="-.9"/></g><g transform="translate(60 154) rotate(-54.46)"><rect class="lpl-e" style="--i:3" width="51.61" height="1.8" y="-.9"/></g><g transform="translate(90 112) rotate(-90)"><rect class="lpl-e" style="--i:4" width="68" height="1.8" y="-.9"/></g><g transform="translate(90 44) rotate(-128.29)"><rect class="lpl-e" style="--i:5" width="48.41" height="1.8" y="-.9"/></g><g transform="translate(60 6) rotate(90)"><rect class="lpl-e" style="--i:6;opacity:.55" width="46" height="1.2" y="-.6"/></g><g transform="translate(60 52) rotate(90)"><rect class="lpl-e" style="--i:7;opacity:.55" width="68" height="1.2" y="-.6"/></g><g transform="translate(60 120) rotate(90)"><rect class="lpl-e" style="--i:8;opacity:.55" width="34" height="1.2" y="-.6"/></g><g transform="translate(30 44) rotate(14.93)"><rect class="lpl-e" style="--i:9;opacity:.55" width="31.05" height="1.2" y="-.6"/></g><g transform="translate(60 52) rotate(-14.93)"><rect class="lpl-e" style="--i:10;opacity:.55" width="31.05" height="1.2" y="-.6"/></g><g transform="translate(30 112) rotate(14.93)"><rect class="lpl-e" style="--i:11;opacity:.55" width="31.05" height="1.2" y="-.6"/></g><g transform="translate(60 120) rotate(-14.93)"><rect class="lpl-e" style="--i:12;opacity:.55" width="31.05" height="1.2" y="-.6"/></g></g>
+ </svg>
+ <p class="lpl-n"><b id="lplN">0</b><small>%</small></p>
+ <span class="lpl-bar"><i id="lplBar"></i></span>
+</div>
+<!-- ================= APP (login, student app, teacher) =================
+     The sign-in and teacher pages use the landing-style bar; the student pages (body.st-mode, since 02.12.2026) the Multi-Level top bar
+     and bottom tabs. Before the landing (13.12.2026): on a slow line a returning student's top bar comes with the first 34 KB of the
+     page, not after the landing, the guide and the teacher's page (64 KB, sharing the line with css/app.css by then). -->
+<section id="app" class="hide">
  <div class="lp">
-  <header class="lp-bar">
-    <a class="lp-brand" href="#/" aria-label="EDUNEST IELTS"><img class="lg" alt=""><span><b>EDUNEST</b><small>IELTS platformasi</small></span></a>
-    <nav class="lp-nav" id="lpNav" aria-label="Bo‘limlar"><a href="#lp-skills" data-scroll="lp-skills">Imkoniyatlar</a><a href="#lp-results" data-scroll="lp-results">Natijalar</a><a href="#/guide">Qo‘llanma</a><a href="#lp-enroll" data-scroll="lp-enroll">Aloqa</a></nav>
-    <a class="lp-btn lp-btn-sm" href="#/login">Kirish</a>
-    <button class="lp-menu" id="lpMenu" type="button" aria-label="Menyu" aria-expanded="false" aria-controls="lpNav"><i></i><i></i><i></i></button>
+  <header class="lp-bar" id="appBar">
+    <a class="lp-brand" href="#/" aria-label="EDUNEST IELTS"><img class="lg" alt=""><span><b>EDUNEST</b><small id="appSub">IELTS platformasi</small></span></a>
+  </header>
+  <header class="topbar" id="stBar">
+    <button class="backbtn hide" id="backBtn" type="button" aria-label="Orqaga"><span class="ar">←</span>Orqaga</button>
+    <div class="brand" id="brandHome" style="cursor:pointer"><img class="lg" alt=""><div><div class="bt">EDUNEST</div><div class="bs">IELTS platformasi</div></div></div>
+    <div class="sp"></div>
+    <button class="iconbtn" id="sndSw" type="button" data-snd title="Ovoz" aria-label="Ovoz" aria-pressed="false"></button>
+    <button class="iconbtn" id="themeToggle" type="button" title="Yorug‘ / qorong‘i rejim" aria-label="Qorong‘i rejim" aria-pressed="false">🌙</button>
+    <button class="iconbtn" id="logoutBtn" type="button" title="Chiqish" aria-label="Chiqish">🚪</button>
+  </header>
+  <main class="ie-main" id="view"></main>
+  <!-- the app's frame (13.12.2026): the app's own loading line (app/shell.js), shown only by next/first.css until css/app.css and js/app.js are in -->
+  <div class="wrap" id="appWait" hidden><div class="loading" style="margin-top:60px"><div class="spin"></div>Yuklanmoqda…</div></div>
+  <footer class="lp-foot" id="appFoot"><div class="lp-in"><span>© EDUNEST Academy · IELTS</span><span>A'zamjon Toxirov, C1 o‘qituvchi</span></div></footer>
+ </div>
+</section>
+<!-- ================= LANDING (redesign "Break the Ice", 10.12.2026, plan Task 8) =================
+     Dark and calm first (Lite): next/landing.css gives the whole page with no 3D and no motion; app/landing.js adds Lenis and the
+     kinetic type when Lite is off. Empty 3D slots for later tasks: #lpHeroGL (Task 10: the frost is computed from his photo itself),
+     #lpStoryGL (Task 11); #lpCrystal (Task 17): the band crystal's made-up sample (app/landing.js draws it, SVG or 3D) with its caption.
+     The test counts are filled in by build.py from the site's own lists. -->
+<section id="landing" class="hide">
+ <div class="lpx">
+  <header class="lpx-bar" id="lpBar">
+    <a class="lpx-brand" href="#/" aria-label="EDUNEST IELTS"><img class="lg" alt=""><span><b>EDUNEST</b><small>IELTS platformasi</small></span></a>
+    <nav class="lpx-nav" id="lpNav" aria-label="Bo‘limlar"><a href="#lpStory" data-scroll="lpStory">Testlar</a><a href="#lp-results" data-scroll="lp-results">Natijalar</a><a href="#/ustoz">Ustoz</a><a href="#/guide">Qo‘llanma</a><button class="lpx-snd-row" id="lpSndM" type="button" data-snd aria-pressed="false"><span class="snd-ic" aria-hidden="true"></span><span>Ovoz</span><i class="snd-pill" aria-hidden="true"></i></button></nav>
+    <button class="lpx-snd" id="lpSnd" type="button" data-snd title="Ovoz" aria-label="Ovoz" aria-pressed="false"></button>
+    <a class="lpx-btn lpx-btn-sm lpx-btn-line" href="#/login">Kirish</a>
+    <button class="lpx-menu" id="lpMenu" type="button" aria-label="Menyu" aria-expanded="false" aria-controls="lpNav"><i></i><i></i><i></i></button>
   </header>
 
-  <div class="lp-hero">
-    <div class="lp-copy">
-      <h1 class="lp-h1"><span>IELTS’ga</span> <span>haqiqiy imtihon</span> <span>sharoitida</span> <span>tayyorlaning</span></h1>
-      <p class="lp-lead">To‘liq Listening va Reading testlari, vaqt hisoblagich va darhol band ball. Xatolaringizni javoblar bilan birga tahlil qiling.</p>
-      <div class="lp-actions">
-        <a class="lp-btn ie-tgbtn" href="#/login"><svg class="tgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.7.8l-4.8-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2L6.4 13.2l-4.7-1.5c-1-.3-1-1 .2-1.5L20.5 3c.9-.3 1.6.2 1.4 1.3z"/></svg>Telegram orqali boshlash</a>
-        <a class="lp-btn lp-btn-line" href="test.html#demo" id="demoBtn">3 savollik demo <small class="v2-k">· kirishsiz</small></a>
+  <div class="lpx-hero" id="lpHero">
+    <div class="lpx-copy">
+      <p class="lpx-kick">IELTS Academic · bepul</p>
+      <h1 class="lpx-h1" id="lpHeadline" data-kt>Break the ice.</h1>
+      <p class="lpx-sub" id="lpSub">Hoziroq bitta haqiqiy IELTS savoliga javob bering. Kirish shart emas.</p>
+      <!-- upgrade U1: the try-it card. Its frame is in the first paint; app/tryit.js fills it from demo.json (no test text in this page)
+           and sets #lpTry's states (.is-ready, .is-done, .is-fail); the blocks below show when it takes their [hidden] away -->
+      <section class="lpx-try" id="lpTry" aria-labelledby="lpTryBar">
+        <div class="lpx-try-bar" id="lpTryBar"><span>Reading · Passage 1</span><span>Kompyuterdagi IELTS ko‘rinishi</span></div>
+        <div class="lpx-try-pass" id="lpTryPass"></div>
+        <div class="lpx-try-q"><span class="lpx-try-n" aria-hidden="true">1</span><p id="lpTryQ"></p></div>
+        <div class="lpx-try-opts" id="lpTryOpts" role="group" aria-labelledby="lpTryQ"><span class="lpx-opt-sk" aria-hidden="true"></span><span class="lpx-opt-sk" aria-hidden="true"></span><span class="lpx-opt-sk" aria-hidden="true"></span></div>
+        <p class="lpx-try-hint">Tanlang: javob va izoh shu yerning o‘zida chiqadi.</p>
+        <div class="lpx-try-fail" id="lpTryFail" hidden>
+          <a class="lpx-btn ie-tgbtn" href="#/login"><svg class="tgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.7.8l-4.8-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2L6.4 13.2l-4.7-1.5c-1-.3-1-1 .2-1.5L20.5 3c.9-.3 1.6.2 1.4 1.3z"/></svg>Telegram orqali boshlash</a>
+          <a class="lpx-btn lpx-btn-line" href="test.html#demo">3 savollik demo <small>· kirishsiz</small></a>
+        </div>
+      </section>
+      <div class="lpx-try-why" id="lpTryWhy" tabindex="-1" hidden><h3 class="lpx-why-h"></h3><p class="lpx-why-t"></p><p class="lpx-why-k">Tuzoq</p><p class="lpx-why-trap"></p></div>
+      <div class="lpx-try-after" id="lpTryAfter" hidden>
+        <a class="lpx-btn ie-tgbtn" href="#/login"><svg class="tgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.7.8l-4.8-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2L6.4 13.2l-4.7-1.5c-1-.3-1-1 .2-1.5L20.5 3c.9-.3 1.6.2 1.4 1.3z"/></svg>Testni boshlash — Telegram orqali</a>
+        <a class="lpx-btn lpx-btn-line" href="test.html#demo">Yana 2 ta savol →</a>
+        <p class="lpx-try-more">Shunday izoh 30 ta Reading testida bor: Tahlil olami.</p>
       </div>
-      <p class="ie-note">39 ta Listening va 39 ta Reading testi — bepul. Ro‘yxatdan o‘tish 10 soniya, parol kerak emas.</p>
-      <figure class="lp-track ie-bands" aria-label="Band ball shkalasi: 5.5, 6.5, 7.5, 8.5. Maqsad 7.5">
-        <div class="lp-rail"><i class="lp-fill"></i>
-          <span style="--x:0%">5.5</span><span style="--x:33.33%">6.5</span><span class="goal" style="--x:66.66%">7.5</span><span style="--x:100%">8.5</span>
-          <b class="lp-dot"></b></div>
-        <figcaption>Maqsad: 7.5+</figcaption>
-      </figure>
+      <a class="lpx-link lpx-try-tg" id="lpTryTg" href="#/login">Telegram orqali boshlash</a>
+      <p class="lpx-note">39 ta Listening va 39 ta Reading testi — bepul. Ro‘yxatdan o‘tish 10 soniya, parol kerak emas.</p>
     </div>
-    <div class="lp-portrait">
-      <img class="tph" id="tPhoto" alt="A'zamjon Toxirov">
-      <div class="lp-plate">
-        <b>A'zamjon Toxirov</b>
-        <a class="ml hx-cred" href="#lp-cert" data-scroll="lp-cert">IELTS 7.5 · Multi-Level C1</a>
-        <a href="https://t.me/teachertx" target="_blank" rel="noopener">@teachertx</a>
-      </div>
-    </div>
+    <figure class="lpx-portrait" id="lpPortrait">
+      <div class="lpx-ph"><img class="tph" id="tPhoto" alt="A'zamjon Toxirov" width="1086" height="1448"><div class="lpx-gl" id="lpHeroGL" aria-hidden="true"></div></div>
+      <figcaption class="lpx-plate"><b>A'zamjon Toxirov</b><a class="ml hx-cred" href="#/ustoz">IELTS 7.5 · Multi-Level C1</a><a href="https://t.me/teachertx" target="_blank" rel="noopener">@teachertx</a></figcaption>
+    </figure>
+    <div id="lpVoice" hidden></div>
   </div>
 
-  <section class="lp-sec" id="lp-skills">
-    <div class="lp-in">
-      <p class="hx-kick">Platformada nima bor</p>
-      <h2 class="lp-h2">Kompyuterdagi IELTS — xuddi imtihondagidek</h2>
-      <p class="lp-sub">Har bir test real IELTS formatida: savollar soni, vaqt va band ball imtihondagidek.</p>
-      <div class="stk" id="lpStack">
-        <article class="stk-c sk-l" style="--i:0">
-          <div class="stk-t"><span class="stk-n">01 / 03</span>
-            <div class="stk-hd"><span class="sk-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg></span><h3>Listening</h3></div>
-            <p class="stk-big"><b>39</b> ta to‘liq Listening testi: 4 qism, 40–49 savol</p>
-            <ul class="stk-ul"><li>Audio bir marta eshittiriladi — xuddi imtihondagidek</li><li>Xarita, jadval va variantli savollar kompyuterdagi IELTS ko‘rinishida</li><li>Ko‘rib chiqishda audioni qayta tinglab, xatoni topasiz</li></ul>
-            <a class="stk-go" href="#/login/listening">Listening’ni boshlash <span aria-hidden="true">→</span></a></div>
-          <div class="stk-win"><div class="stk-bar" aria-hidden="true"><i></i><i></i><i></i><span>Listening · Test 3</span></div><img class="stk-img" src="shots/ie-listening.webp" width="1650" height="1032" loading="lazy" decoding="async" alt="Listening testi oynasi: taymer, savollar va qismlar paneli" onerror="this.parentNode.classList.add('nf')">
-            <div aria-hidden="true" class="stk-ui"><div class="pv-row"><span class="pv-pill">Part 2</span><span class="pv-pill pv-dark">⏱ 28:14</span></div>
-              <div class="pv-audio"><span class="pv-play"></span><span class="pv-track"><span style="width:38%"></span></span></div>
-              <div class="pv-q"><b>11</b><span class="pv-ln" style="width:72%"></span></div>
-              <div class="pv-opts"><span>A</span><span class="on">B</span><span>C</span></div>
-              <div class="pv-q"><b>12</b><span class="pv-ln" style="width:58%"></span></div>
-              <div class="pv-opts"><span>A</span><span>B</span><span>C</span></div></div></div>
-        </article>
-        <article class="stk-c sk-r" style="--i:1">
-          <div class="stk-t"><span class="stk-n">02 / 03</span>
-            <div class="stk-hd"><span class="sk-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 5.5C5.5 4 8.5 4 12 6c3.5-2 6.5-2 9-.5V19c-2.5-1.5-5.5-1.5-9 .5-3.5-2-6.5-2-9-.5z"/><path d="M12 6v13.5"/></svg></span><h3>Reading</h3></div>
-            <p class="stk-big"><b>39</b> ta Academic Reading testi, har biri 60 daqiqa</p>
-            <ul class="stk-ul"><li>Matn va savollar yonma-yon, highlight bilan</li><li>Sarlavhalar, True / False / Not Given, gap-fill va boshqalar</li><li>Vaqt tugasa, test avtomatik topshiriladi</li></ul>
-            <a class="stk-go" href="#/login/reading">Reading’ni boshlash <span aria-hidden="true">→</span></a></div>
-          <div class="stk-win"><div class="stk-bar" aria-hidden="true"><i></i><i></i><i></i><span>Academic Reading · Test 3</span></div><img class="stk-img" src="shots/ie-reading.webp" width="1650" height="1032" loading="lazy" decoding="async" alt="Reading testi oynasi: chapda matn, o‘ngda savollar" onerror="this.parentNode.classList.add('nf')">
-            <div aria-hidden="true" class="stk-ui pv-split"><div class="pv-text"><span style="width:92%"></span><span style="width:100%"></span><span style="width:84%"></span><span class="pv-mark" style="width:62%"></span><span style="width:96%"></span><span style="width:70%"></span></div>
-              <div class="pv-side"><div class="pv-q"><b>14</b><span class="pv-ln" style="width:60%"></span></div><div class="pv-gap">________</div>
-                <div class="pv-q"><b>15</b><span class="pv-ln" style="width:70%"></span></div><div class="pv-opts"><span>T</span><span class="on">F</span><span>NG</span></div></div></div></div>
-        </article>
-        <article class="stk-c sk-x" style="--i:2">
-          <div class="stk-t"><span class="stk-n">03 / 03</span>
-            <div class="stk-hd"><span class="sk-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="6"/><path d="m9 14-1.5 7L12 19l4.5 2L15 14"/></svg></span><h3>Band ball va sertifikat</h3></div>
-            <p class="stk-big">Har testdan keyin darhol <b>band</b> ball, IELTS shkalasida</p>
-            <ul class="stk-ul"><li>Har bir test uchun sertifikat</li><li>Qaysi savolda xato qilganingiz va to‘g‘ri javob</li><li>Natijangizni ustozingiz ham ko‘radi</li></ul>
-            <a class="stk-go" href="#/login">Platformaga kirish <span aria-hidden="true">→</span></a></div>
-          <div class="stk-win"><div class="stk-bar" aria-hidden="true"><i></i><i></i><i></i><span>Natija · namuna</span></div><img class="stk-img" src="shots/ie-result.webp" width="1650" height="1032" loading="lazy" decoding="async" alt="Test natijasi oynasi: band ball, to‘g‘ri javoblar va qismlar" onerror="this.parentNode.classList.add('nf')">
-            <div aria-hidden="true" class="stk-ui"><div class="pv-score"><b>7.0</b><span>/ 9</span><em>30 / 40</em></div>
-              <div class="pv-ok"><span>✓</span><span>✓</span><span class="x">✗</span><span>✓</span><span>✓</span><span>✓</span><span class="x">✗</span><span>✓</span></div>
-              <div class="pv-cert">Sertifikat <b>↓</b></div></div></div>
-        </article>
-      </div>
+  <div class="lpx-marq"><div class="lpx-mrow"><p class="lpx-mq" id="lpMarquee">39 ta Listening testi <b>·</b> 39 ta Reading testi <b>·</b> 30 ta Tahlil olami <b>·</b> AI Speaking <b>·</b> Band ball darhol <b>·</b> Sertifikat</p></div></div>
+
+  <section class="lpx-sec lpx-story" id="lpStory" aria-labelledby="lpStoryH">
+   <div class="lpx-gl" id="lpStoryGL" aria-hidden="true"></div>
+   <div class="lpx-in">
+    <p class="lpx-kick">Platformada nima bor</p>
+    <h2 class="lpx-h2" id="lpStoryH" data-kt>Kompyuterdagi IELTS — xuddi imtihondagidek</h2>
+    <p class="lpx-idiom">Inglizcha ibora: «muzni yorish» — tortinchoqlikni yengib, birinchi qadamni qo‘yish. Har bir test ingliz tilingizdagi muzni biroz ko‘proq yoradi.</p>
+    <p class="lpx-lead">To‘liq Listening va Reading testlari, vaqt hisoblagich va darhol band ball. Xatolaringizni javoblar bilan birga tahlil qiling.</p>
+    <div class="lpx-blocks">
+     <article class="lp-block" data-k="listening" style="--i:0">
+      <div class="lpx-ice" aria-hidden="true"><svg viewBox="0 0 240 240" focusable="false"><polygon class="i-top" points="120,28 212,76 120,124 28,76"/><polygon class="i-l" points="28,76 120,124 120,220 28,172"/><polygon class="i-r" points="212,76 120,124 120,220 212,172"/><path class="i-hl" d="M28 76 120 28 212 76M120 124v96"/><g class="i-ic" transform="translate(90 128) scale(2.5)"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></g><g class="i-ck"><path style="--d:0" d="M118 58 132 84"/><path style="--d:1" d="M132 84 121 108"/><path style="--d:1" d="M132 84 160 90"/><path style="--d:2" d="M121 108 138 134"/><path style="--d:2" d="M121 108 98 122"/><path style="--d:3" d="M138 134 129 160"/><path style="--d:3" d="M98 122 88 150"/><path style="--d:4" d="M129 160 147 188"/><path style="--d:4" d="M138 134 166 142"/></g></svg></div>
+      <div class="lp-card"><span class="lpx-n">01 / 03</span><h3>Listening</h3>
+       <p class="lpx-fact"><b>39</b> ta Listening testi · audio, taymer, darhol band ball</p>
+       <a class="lpx-btn" href="#/login/listening">Boshlash</a></div>
+     </article>
+     <article class="lp-block" data-k="reading" style="--i:1">
+      <div class="lpx-ice" aria-hidden="true"><svg viewBox="0 0 240 240" focusable="false"><polygon class="i-top" points="120,28 212,76 120,124 28,76"/><polygon class="i-l" points="28,76 120,124 120,220 28,172"/><polygon class="i-r" points="212,76 120,124 120,220 212,172"/><path class="i-hl" d="M28 76 120 28 212 76M120 124v96"/><g class="i-ic" transform="translate(90 128) scale(2.5)"><path d="M3 5.5C5.5 4 8.5 4 12 6c3.5-2 6.5-2 9-.5V19c-2.5-1.5-5.5-1.5-9 .5-3.5-2-6.5-2-9-.5z"/><path d="M12 6v13.5"/></g><g class="i-ck" transform="matrix(-1 0 0 1 240 0)"><path style="--d:0" d="M118 58 132 84"/><path style="--d:1" d="M132 84 121 108"/><path style="--d:1" d="M132 84 160 90"/><path style="--d:2" d="M121 108 138 134"/><path style="--d:2" d="M121 108 98 122"/><path style="--d:3" d="M138 134 129 160"/><path style="--d:3" d="M98 122 88 150"/><path style="--d:4" d="M129 160 147 188"/><path style="--d:4" d="M138 134 166 142"/></g></svg></div>
+      <div class="lp-card"><span class="lpx-n">02 / 03</span><h3>Reading</h3>
+       <p class="lpx-fact"><b>39</b> ta Academic Reading testi · <b>30</b> tasida Tahlil olami</p>
+       <a class="lpx-btn" href="#/login/reading">Boshlash</a></div>
+     </article>
+     <article class="lp-block" data-k="speaking" style="--i:2">
+      <div class="lpx-ice" aria-hidden="true"><svg viewBox="0 0 240 240" focusable="false"><polygon class="i-top" points="120,28 212,76 120,124 28,76"/><polygon class="i-l" points="28,76 120,124 120,220 28,172"/><polygon class="i-r" points="212,76 120,124 120,220 212,172"/><path class="i-hl" d="M28 76 120 28 212 76M120 124v96"/><g class="i-ic" transform="translate(90 128) scale(2.5)"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></g><g class="i-ck" transform="translate(-10 6)"><path style="--d:0" d="M118 58 132 84"/><path style="--d:1" d="M132 84 121 108"/><path style="--d:1" d="M132 84 160 90"/><path style="--d:2" d="M121 108 138 134"/><path style="--d:2" d="M121 108 98 122"/><path style="--d:3" d="M138 134 129 160"/><path style="--d:3" d="M98 122 88 150"/><path style="--d:4" d="M129 160 147 188"/><path style="--d:4" d="M138 134 166 142"/></g></svg></div>
+      <div class="lp-card"><span class="lpx-n">03 / 03</span><h3>Speaking</h3>
+       <p class="lpx-fact">AI Speaking · imtihonchi savollari, AI baho</p>
+       <a class="lpx-btn" href="#/login">Boshlash</a></div>
+     </article>
     </div>
+    <figure class="lpx-crystal" id="lpCrystal"><div class="lpx-cry-v"></div>
+     <figcaption class="lpx-cry-c">Har bir test — bitta kristall. Namuna: Listening 7.5, Reading 8.0.</figcaption></figure>
+   </div>
+  </section>
+
+  <section class="lpx-sec lpx-teach" id="lpTeacher" aria-labelledby="lpTeachH">
+   <div class="lpx-in lpx-split">
+    <div>
+     <p class="lpx-kick">Ustoz</p>
+     <h2 class="lpx-h2" id="lpTeachH" data-kt>A'zamjon Toxirov</h2>
+     <p class="lpx-lead">C1 o‘qituvchi, EDUNEST Academy. O‘rgatadigan imtihonlarimni o‘zim ham topshiraman.</p>
+     <a class="lpx-link" href="#/ustoz">Ustoz haqida batafsil</a>
+    </div>
+    <div class="lpx-stat"><small>Listening</small><b>5.0–5.5</b><span class="lpx-sr">dan</span><i aria-hidden="true">→</i><b class="hi">7.5–8.0</b><span class="lpx-sr">ga,</span><span>deyarli 1.5 oyda</span></div>
+   </div>
   </section>
 
   <section class="lp-sec nt-sec" id="lp-results" aria-labelledby="ntH">
@@ -99,55 +464,39 @@
     </div>
   </section>
 
-  <section class="lp-sec lp-mist ml cf-sec" id="lp-cert" aria-labelledby="cfH">
-    <div class="lp-in cf-grid">
-      <div class="cf-head"><p class="hx-kick">Ustozning sertifikatlari</p><h2 class="lp-h2" id="cfH">O‘rgatadigan imtihonlarimni o‘zim ham topshiraman</h2><p class="lp-sub">Eng so‘nggi rasmiy natijalarim: IELTS Academic va Milliy sertifikat (Multi-Level). Ikkalasida ham C1 daraja.</p></div>
-      <div class="cf-stage" id="cfStage" data-front="0"><div class="cf-mat" aria-hidden="true"></div><button type="button" class="cf-paper" data-doc="0" data-full="cert/ielts-2000.webp" data-title="IELTS Academic" data-sub="Overall 7.5 · C1 · imtihon 16.05.2026" data-alt="A&#x27;zamjon Toxirovning IELTS Academic natijasi: Listening 8.5, Reading 8.5, Writing 6.5, Speaking 6.5, Overall 7.5, CEFR C1. Shaxsiy raqamlar yashirilgan." aria-label="IELTS Academic: hujjatni to‘liq sifatda ochish"><span class="cf-tab" aria-hidden="true"><i></i>IELTS · 7.5</span><img src="cert/ielts-960.webp" width="960" height="1358" loading="lazy" decoding="async" alt=""><span class="cf-lens" aria-hidden="true"></span></button><button type="button" class="cf-paper" data-doc="1" data-full="cert/ml-2000.webp" data-title="Milliy sertifikat · Multi-Level" data-sub="65 ball · C1 · berilgan 02.10.2026, 01.10.2028 gacha amal qiladi" data-alt="A&#x27;zamjon Toxirovning Milliy sertifikati (Multi-Level, ingliz tili): Listening 75, Reading 75, Writing 53, Speaking 57, umumiy ball 65, daraja C1. Sertifikat raqami 26BBA1872639TA, pasport ma’lumotlari yashirilgan." data-no="26BBA1872639TA" data-verify="https://sertifikat.uzbmb.uz/site/cert?type=1" aria-label="Milliy sertifikat · Multi-Level: hujjatni to‘liq sifatda ochish"><span class="cf-tab" aria-hidden="true"><i></i>Multi-Level · C1</span><img src="cert/ml-960.webp" width="960" height="1358" loading="lazy" decoding="async" alt=""><span class="cf-lens" aria-hidden="true"></span></button><div class="cf-stamp" aria-hidden="true"><svg viewBox="0 0 120 120"><defs><path id="cfArc" d="M60 60m-45 0a45 45 0 1 1 90 0a45 45 0 1 1-90 0"/></defs><circle cx="60" cy="60" r="59" fill="#141B2D"/><circle cx="60" cy="60" r="34" fill="none" stroke="#F5B700" stroke-width="1.3" stroke-dasharray="2.2 3"/><text font-size="9.6" font-weight="800" fill="#fff"><textPath href="#cfArc" textLength="281" lengthAdjust="spacing">RASMIY NATIJALAR • 2026 • RASMIY NATIJALAR • 2026 • </textPath></text></svg><b>C1</b></div><p class="cf-hint" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="cf-h-fine">Lupa uchun kursorni hujjat ustiga olib boring, to‘liq ko‘rish uchun bosing</span><span class="cf-h-touch">To‘liq sifatda ko‘rish uchun hujjatni bosing</span></p></div>
-      <div class="cf-tiles"><button type="button" class="cf-tile on" data-doc="0"><span class="cf-ring" style="--cfv:0.833"><b>7.5</b><small>/ 9</small></span><span class="cf-tb"><span class="cf-tt"><b>IELTS</b><em>C1</em></span><small class="cf-td">Academic · imtihon 16.05.2026</small><span class="cf-sks"><span style="--c:#7B3FE4"><i></i>Listening <b>8.5</b></span><span style="--c:#178A8E"><i></i>Reading <b>8.5</b></span><span style="--c:#1E9A56"><i></i>Writing <b>6.5</b></span><span style="--c:#D8336A"><i></i>Speaking <b>6.5</b></span></span><span class="cf-go">Hujjatni ko‘rish <span aria-hidden="true">→</span></span></span></button><button type="button" class="cf-tile" data-doc="1"><span class="cf-ring" style="--cfv:0.867"><b>65</b><small>/ 75</small></span><span class="cf-tb"><span class="cf-tt"><b>Milliy sertifikat</b><em>C1</em></span><small class="cf-td">Multi-Level · berilgan 02.10.2026 · <span class="cf-nw">01.10.2028 gacha amal qiladi</span></small><span class="cf-sks"><span style="--c:#7B3FE4"><i></i>Listening <b>75</b></span><span style="--c:#178A8E"><i></i>Reading <b>75</b></span><span style="--c:#1E9A56"><i></i>Writing <b>53</b></span><span style="--c:#D8336A"><i></i>Speaking <b>57</b></span></span><span class="cf-go">Hujjatni ko‘rish <span aria-hidden="true">→</span></span></span></button><div class="cf-ver"><svg class="cf-ver-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><div class="cf-ver-t"><b>Milliy sertifikatni rasmiy saytda tekshiring</b><span class="cf-ver-row"><span>Raqam: <code class="cf-no">26BBA1872639TA</code></span><button type="button" class="cf-copy" data-copy="26BBA1872639TA">Nusxa olish</button><a class="cf-ver-go" href="https://sertifikat.uzbmb.uz/site/cert?type=1" target="_blank" rel="noopener" data-copy="26BBA1872639TA" aria-label="sertifikat.uzbmb.uz saytida tekshirish (yangi oynada ochiladi)">sertifikat.uzbmb.uz <span aria-hidden="true">↗</span></a></span></div></div><p class="cf-priv"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg><span>Pasport ma’lumotlari, tug‘ilgan sana va IELTS hujjat raqamlari maxfiylik uchun yashirilgan.</span></p></div>
+
+  <section class="lpx-sec lpx-guide" id="lpGuide" aria-labelledby="lpGuideH">
+   <div class="lpx-in lpx-split">
+    <div>
+     <p class="lpx-kick">Bepul qo‘llanma, hamma uchun</p>
+     <h2 class="lpx-h2" id="lpGuideH" data-kt>Listening’ni 1.5 oyda 5.0 dan 7.5–8.0 ga chiqargan usulim</h2>
+     <p class="lpx-lead">O‘zim sinab ko‘rgan 10 qadam: savollarni tahlil qilish, transcript bilan qayta tinglash va audioni Readingga aylantirish. Hech qanday sir yo‘q, faqat sabr.</p>
+     <div class="lpx-actions">
+      <a class="lpx-btn" href="#/guide">Qo‘llanmani o‘qish</a>
+      <a class="lpx-btn lpx-btn-line" href="EDUNEST-Listening-C1-yoli.pdf" download>PDF yuklab olish</a>
+     </div>
     </div>
+    <a class="lpx-gimg" href="#/guide" aria-label="Listening qo‘llanmasini ochish"><img src="c1-guide.png" width="909" height="1287" alt="A'zamjon Toxirovning Listening qo‘llanmasi" loading="lazy"></a>
+   </div>
   </section>
 
-
-  <section class="lp-sec lp-c1">
-    <div class="lp-in lp-c1g">
-      <div>
-        <p class="lp-tag">Bepul qo‘llanma, hamma uchun</p>
-        <h2 class="lp-h2">Listening’ni 1.5 oyda 5.0 dan 7.5–8.0 ga chiqargan usulim</h2>
-        <p class="lp-sub">O‘zim sinab ko‘rgan 10 qadam: savollarni tahlil qilish, transcript bilan qayta tinglash va audioni Readingga aylantirish. Hech qanday sir yo‘q, faqat sabr.</p>
-        <div class="lp-stat"><b>5.0–5.5</b><i aria-hidden="true">→</i><b class="hi">7.5–8.0</b><span>deyarli 1.5 oyda</span></div>
-        <div class="lp-actions">
-          <a class="lp-btn" href="#/guide">Qo‘llanmani o‘qish</a>
-          <a class="lp-btn lp-btn-line" href="EDUNEST-Listening-C1-yoli.pdf" download>PDF yuklab olish</a>
-        </div>
-      </div>
-      <a class="lp-guide" href="#/guide" aria-label="Listening qo‘llanmasini ochish"><img src="c1-guide.png" alt="A'zamjon Toxirovning Listening qo‘llanmasi" loading="lazy"></a>
+  <section class="lpx-sec lpx-enroll" id="lp-enroll" aria-labelledby="lpEnrollH">
+   <div class="lpx-in lpx-split">
+    <div>
+     <h2 class="lpx-h2" id="lpEnrollH" data-kt>Ustoz bilan IELTS’ga tayyorlanish</h2>
+     <p class="lpx-lead">Jonli darslar va shaxsiy maslahat uchun markazimizga keling yoki ustozga to‘g‘ridan-to‘g‘ri yozing.</p>
+     <div class="lpx-actions"><a class="lpx-btn ie-tgbtn" href="#/login"><svg class="tgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.7.8l-4.8-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2L6.4 13.2l-4.7-1.5c-1-.3-1-1 .2-1.5L20.5 3c.9-.3 1.6.2 1.4 1.3z"/></svg>Telegram orqali boshlash</a></div>
+     <p class="lpx-note">Ro‘yxatdan o‘tish 10 soniya, parol kerak emas.</p>
     </div>
+    <div class="lpx-ways">
+      <div class="lpx-way"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg><div><small>Markaz</small><b>Yangi Hayot filiali</b></div></div>
+      <a class="lpx-way" href="https://t.me/teachertx" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 3.5 2.8 10.7c-.9.4-.9 1.6.1 1.9l4.6 1.5 1.8 5.6c.3.8 1.3 1 1.9.4l2.6-2.5 4.8 3.5c.7.5 1.6.1 1.8-.7l3-15.4c.2-1-.8-1.8-1.7-1.5z"/></svg><div><small>Telegram</small><b>@teachertx</b></div><em>Yozish</em></a>
+      <a class="lpx-way" href="tel:+998507178400"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h3.5l1.7 4.5-2.4 1.6a12 12 0 0 0 7.1 7.1l1.6-2.4L21 15.5V19a2 2 0 0 1-2.2 2A17 17 0 0 1 3 5.2 2 2 0 0 1 5 3z"/></svg><div><small>Telefon</small><b>+998 50 717 84 00</b></div><em>Qo‘ng‘iroq</em></a>
+    </div>
+   </div>
   </section>
 
-  <section class="lp-sec">
-    <div class="lp-in">
-      <h2 class="lp-h2">Qanday ishlaydi</h2>
-      <ol class="lp-steps">
-        <li><b>Telegram orqali kiring</b><p>Botda bitta tugmani bosasiz. Parol yo‘q, ro‘yxatdan o‘tish 10 soniya.</p></li>
-        <li><b>Testni ishlang</b><p>Vaqt hisoblagich, savollar paneli va belgilash — xuddi kompyuterdagi IELTS kabi.</p></li>
-        <li><b>Band ballingizni oling</b><p>Natija va sertifikat darhol chiqadi. Har bir xatoni to‘g‘ri javob bilan birga ko‘rib chiqasiz.</p></li>
-      </ol>
-    </div>
-  </section>
-
-  <section class="lp-sec lp-navy" id="lp-enroll">
-    <div class="lp-in lp-split">
-      <div><h2 class="lp-h2">Ustoz bilan IELTS’ga tayyorlanish</h2>
-        <p class="lp-sub">Jonli darslar va shaxsiy maslahat uchun markazimizga keling yoki ustozga to‘g‘ridan-to‘g‘ri yozing.</p></div>
-      <div class="lp-ways">
-        <div class="lp-way"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg><div><small>Markaz</small><b>Yangi Hayot filiali</b></div></div>
-        <a class="lp-way" href="https://t.me/teachertx" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 3.5 2.8 10.7c-.9.4-.9 1.6.1 1.9l4.6 1.5 1.8 5.6c.3.8 1.3 1 1.9.4l2.6-2.5 4.8 3.5c.7.5 1.6.1 1.8-.7l3-15.4c.2-1-.8-1.8-1.7-1.5z"/></svg><div><small>Telegram</small><b>@teachertx</b></div><em>Yozish</em></a>
-        <a class="lp-way" href="tel:+998507178400"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h3.5l1.7 4.5-2.4 1.6a12 12 0 0 0 7.1 7.1l1.6-2.4L21 15.5V19a2 2 0 0 1-2.2 2A17 17 0 0 1 3 5.2 2 2 0 0 1 5 3z"/></svg><div><small>Telefon</small><b>+998 50 717 84 00</b></div><em>Qo‘ng‘iroq</em></a>
-      </div>
-    </div>
-  </section>
-
-  <footer class="lp-foot"><div class="lp-in"><span>© EDUNEST Academy · IELTS</span><span>A'zamjon Toxirov, C1 o‘qituvchi</span></div></footer>
+  <footer class="lpx-foot"><div class="lpx-in"><span>© EDUNEST Academy · IELTS</span><button class="lpx-lite" id="liteSw" type="button" aria-pressed="false" title="3D effektlarsiz, tezroq sahifa">Yengil rejim</button><span>A'zamjon Toxirov, C1 o‘qituvchi</span></div></footer>
  </div>
 </section>
 
@@ -191,28 +540,71 @@
  </div>
 </section>
 
-<!-- ================= APP (login, student app, teacher) =================
-     The sign-in and teacher pages use the landing-style bar; the student pages (body.st-mode, since 02.12.2026) the Multi-Level top bar
-     and bottom tabs. -->
-<section id="app" class="hide">
- <div class="lp">
-  <header class="lp-bar" id="appBar">
-    <a class="lp-brand" href="#/" aria-label="EDUNEST IELTS"><img class="lg" alt=""><span><b>EDUNEST</b><small id="appSub">IELTS platformasi</small></span></a>
+<!-- ================= PUBLIC: THE TEACHER #/ustoz (redesign "Break the Ice", 10.12.2026, plan Task 8) =================
+     In the landing's dark look: his story and teaching, his certificates (the certificate viewer works here), contact, the sign-up
+     button. No student data, and the page makes no server call. -->
+<section id="ustoz" class="hide">
+ <div class="lpx">
+  <header class="lpx-bar">
+    <a class="lpx-brand" href="#/" aria-label="EDUNEST IELTS"><img class="lg" alt=""><span><b>EDUNEST</b><small>IELTS platformasi</small></span></a>
+    <a class="lpx-back" href="#/">← Bosh sahifa</a>
+    <a class="lpx-btn lpx-btn-sm lpx-btn-line" href="#/login">Kirish</a>
   </header>
-  <header class="topbar" id="stBar">
-    <button class="backbtn hide" id="backBtn" type="button" aria-label="Orqaga"><span class="ar">←</span>Orqaga</button>
-    <div class="brand" id="brandHome" style="cursor:pointer"><img class="lg" alt=""><div><div class="bt">EDUNEST</div><div class="bs">IELTS platformasi</div></div></div>
-    <div class="sp"></div>
-    <button class="iconbtn" id="themeToggle" type="button" title="Yorug‘ / qorong‘i rejim" aria-label="Qorong‘i rejim" aria-pressed="false">🌙</button>
-    <button class="iconbtn" id="logoutBtn" type="button" title="Chiqish" aria-label="Chiqish">🚪</button>
-  </header>
-  <main class="ie-main" id="view"></main>
-  <footer class="lp-foot" id="appFoot"><div class="lp-in"><span>© EDUNEST Academy · IELTS</span><span>A'zamjon Toxirov, C1 o‘qituvchi</span></div></footer>
+  <section class="lpx-sec" aria-labelledby="uzName">
+   <div class="lpx-in lpx-split">
+    <div>
+     <p class="lpx-kick">Ustoz</p>
+     <h1 class="lpx-uname" id="uzName" data-kt>A'zamjon Toxirov</h1>
+     <p class="lpx-lead">C1 o‘qituvchi, EDUNEST Academy. O‘rgatadigan imtihonlarimni o‘zim ham topshiraman.</p>
+     <div class="lpx-actions">
+      <a class="lpx-btn ie-tgbtn" href="#/login"><svg class="tgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.7.8l-4.8-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2L6.4 13.2l-4.7-1.5c-1-.3-1-1 .2-1.5L20.5 3c.9-.3 1.6.2 1.4 1.3z"/></svg>Telegram orqali boshlash</a>
+      <a class="lpx-btn lpx-btn-line" href="https://t.me/teachertx" target="_blank" rel="noopener">@teachertx</a>
+     </div>
+    </div>
+    <figure class="lpx-uph"><img class="tph" alt="A'zamjon Toxirov" width="1086" height="1448" loading="lazy"></figure>
+   </div>
+  </section>
+  <section class="lpx-sec" aria-labelledby="uzStoryH">
+   <div class="lpx-in lpx-split">
+    <div>
+     <p class="lpx-kick">Listening</p>
+     <h2 class="lpx-h2" id="uzStoryH" data-kt>Listening’imni 5.0–5.5 dan 7.5–8.0 ga qanday chiqardim</h2>
+     <blockquote class="lpx-q">Aynan shu yo‘l bilan Listeningimni 5.0–5.5 dan 7.5–8.0 ga olib chiqqanman — deyarli 1.5 oyda. <b>Sabrlilar uchun bu!</b></blockquote>
+     <a class="lpx-link" href="#/guide">Qo‘llanmani o‘qish</a>
+    </div>
+    <div class="lpx-stat"><small>Listening</small><b>5.0–5.5</b><span class="lpx-sr">dan</span><i aria-hidden="true">→</i><b class="hi">7.5–8.0</b><span class="lpx-sr">ga,</span><span>deyarli 1.5 oyda</span></div>
+   </div>
+  </section>
+
+  <section class="lp-sec lp-mist ml cf-sec" id="lp-cert" aria-labelledby="cfH">
+    <div class="lp-in cf-grid">
+      <div class="cf-head"><p class="hx-kick">Ustozning sertifikatlari</p><h2 class="lp-h2" id="cfH">O‘rgatadigan imtihonlarimni o‘zim ham topshiraman</h2><p class="lp-sub">Eng so‘nggi rasmiy natijalarim: IELTS Academic va Milliy sertifikat (Multi-Level). Ikkalasida ham C1 daraja.</p></div>
+      <div class="cf-stage" id="cfStage" data-front="0"><div class="cf-mat" aria-hidden="true"></div><button type="button" class="cf-paper" data-doc="0" data-full="cert/ielts-2000.webp" data-title="IELTS Academic" data-sub="Overall 7.5 · C1 · imtihon 16.05.2026" data-alt="A&#x27;zamjon Toxirovning IELTS Academic natijasi: Listening 8.5, Reading 8.5, Writing 6.5, Speaking 6.5, Overall 7.5, CEFR C1. Shaxsiy raqamlar yashirilgan." aria-label="IELTS Academic: hujjatni to‘liq sifatda ochish"><span class="cf-tab" aria-hidden="true"><i></i>IELTS · 7.5</span><img src="cert/ielts-960.webp" width="960" height="1358" loading="lazy" decoding="async" alt=""><span class="cf-lens" aria-hidden="true"></span></button><button type="button" class="cf-paper" data-doc="1" data-full="cert/ml-2000.webp" data-title="Milliy sertifikat · Multi-Level" data-sub="65 ball · C1 · berilgan 02.10.2026, 01.10.2028 gacha amal qiladi" data-alt="A&#x27;zamjon Toxirovning Milliy sertifikati (Multi-Level, ingliz tili): Listening 75, Reading 75, Writing 53, Speaking 57, umumiy ball 65, daraja C1. Sertifikat raqami 26BBA1872639TA, pasport ma’lumotlari yashirilgan." data-no="26BBA1872639TA" data-verify="https://sertifikat.uzbmb.uz/site/cert?type=1" aria-label="Milliy sertifikat · Multi-Level: hujjatni to‘liq sifatda ochish"><span class="cf-tab" aria-hidden="true"><i></i>Multi-Level · C1</span><img src="cert/ml-960.webp" width="960" height="1358" loading="lazy" decoding="async" alt=""><span class="cf-lens" aria-hidden="true"></span></button><div class="cf-stamp" aria-hidden="true"><svg viewBox="0 0 120 120"><defs><path id="cfArc" d="M60 60m-45 0a45 45 0 1 1 90 0a45 45 0 1 1-90 0"/></defs><circle cx="60" cy="60" r="59" fill="#141B2D"/><circle cx="60" cy="60" r="34" fill="none" stroke="#F5B700" stroke-width="1.3" stroke-dasharray="2.2 3"/><text font-size="9.6" font-weight="800" fill="#fff"><textPath href="#cfArc" textLength="281" lengthAdjust="spacing">RASMIY NATIJALAR • 2026 • RASMIY NATIJALAR • 2026 • </textPath></text></svg><b>C1</b></div><p class="cf-hint" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="cf-h-fine">Lupa uchun kursorni hujjat ustiga olib boring, to‘liq ko‘rish uchun bosing</span><span class="cf-h-touch">To‘liq sifatda ko‘rish uchun hujjatni bosing</span></p></div>
+      <div class="cf-tiles"><button type="button" class="cf-tile on" data-doc="0"><span class="cf-ring" style="--cfv:0.833"><b>7.5</b><small>/ 9</small></span><span class="cf-tb"><span class="cf-tt"><b>IELTS</b><em>C1</em></span><small class="cf-td">Academic · imtihon 16.05.2026</small><span class="cf-sks"><span style="--c:#7B3FE4"><i></i>Listening <b>8.5</b></span><span style="--c:#178A8E"><i></i>Reading <b>8.5</b></span><span style="--c:#1E9A56"><i></i>Writing <b>6.5</b></span><span style="--c:#D8336A"><i></i>Speaking <b>6.5</b></span></span><span class="cf-go">Hujjatni ko‘rish <span aria-hidden="true">→</span></span></span></button><button type="button" class="cf-tile" data-doc="1"><span class="cf-ring" style="--cfv:0.867"><b>65</b><small>/ 75</small></span><span class="cf-tb"><span class="cf-tt"><b>Milliy sertifikat</b><em>C1</em></span><small class="cf-td">Multi-Level · berilgan 02.10.2026 · <span class="cf-nw">01.10.2028 gacha amal qiladi</span></small><span class="cf-sks"><span style="--c:#7B3FE4"><i></i>Listening <b>75</b></span><span style="--c:#178A8E"><i></i>Reading <b>75</b></span><span style="--c:#1E9A56"><i></i>Writing <b>53</b></span><span style="--c:#D8336A"><i></i>Speaking <b>57</b></span></span><span class="cf-go">Hujjatni ko‘rish <span aria-hidden="true">→</span></span></span></button><div class="cf-ver"><svg class="cf-ver-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><div class="cf-ver-t"><b>Milliy sertifikatni rasmiy saytda tekshiring</b><span class="cf-ver-row"><span>Raqam: <code class="cf-no">26BBA1872639TA</code></span><button type="button" class="cf-copy" data-copy="26BBA1872639TA">Nusxa olish</button><a class="cf-ver-go" href="https://sertifikat.uzbmb.uz/site/cert?type=1" target="_blank" rel="noopener" data-copy="26BBA1872639TA" aria-label="sertifikat.uzbmb.uz saytida tekshirish (yangi oynada ochiladi)">sertifikat.uzbmb.uz <span aria-hidden="true">↗</span></a></span></div></div><p class="cf-priv"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg><span>Pasport ma’lumotlari, tug‘ilgan sana va IELTS hujjat raqamlari maxfiylik uchun yashirilgan.</span></p></div>
+    </div>
+  </section>
+
+  <section class="lpx-sec" aria-labelledby="uzContactH">
+   <div class="lpx-in lpx-split">
+    <div>
+     <h2 class="lpx-h2" id="uzContactH" data-kt>Ustoz bilan IELTS’ga tayyorlanish</h2>
+     <p class="lpx-lead">Jonli darslar va shaxsiy maslahat uchun markazimizga keling yoki ustozga to‘g‘ridan-to‘g‘ri yozing.</p>
+     <div class="lpx-actions"><a class="lpx-btn ie-tgbtn" href="#/login"><svg class="tgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.7.8l-4.8-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2L6.4 13.2l-4.7-1.5c-1-.3-1-1 .2-1.5L20.5 3c.9-.3 1.6.2 1.4 1.3z"/></svg>Telegram orqali boshlash</a></div>
+    </div>
+    <div class="lpx-ways">
+      <div class="lpx-way"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg><div><small>Markaz</small><b>Yangi Hayot filiali</b></div></div>
+      <a class="lpx-way" href="https://t.me/teachertx" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 3.5 2.8 10.7c-.9.4-.9 1.6.1 1.9l4.6 1.5 1.8 5.6c.3.8 1.3 1 1.9.4l2.6-2.5 4.8 3.5c.7.5 1.6.1 1.8-.7l3-15.4c.2-1-.8-1.8-1.7-1.5z"/></svg><div><small>Telegram</small><b>@teachertx</b></div><em>Yozish</em></a>
+      <a class="lpx-way" href="tel:+998507178400"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h3.5l1.7 4.5-2.4 1.6a12 12 0 0 0 7.1 7.1l1.6-2.4L21 15.5V19a2 2 0 0 1-2.2 2A17 17 0 0 1 3 5.2 2 2 0 0 1 5 3z"/></svg><div><small>Telefon</small><b>+998 50 717 84 00</b></div><em>Qo‘ng‘iroq</em></a>
+    </div>
+   </div>
+  </section>
+  <footer class="lpx-foot"><div class="lpx-in"><span>© EDUNEST Academy · IELTS</span><span>A'zamjon Toxirov, C1 o‘qituvchi</span></div></footer>
  </div>
 </section>
+
 <div class="ie-toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/app.js?v=1eb73a5094"></script>
+<script src="js/app.js?v=70846937f0"></script>
 <script src="intro/edunest-intro.js?v=1"></script>
 <script>EdunestIntro.init({platform:"ielts"});</script>
 </body>

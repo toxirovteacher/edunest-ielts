@@ -46,8 +46,10 @@ function scoreAll(doc,A){
    ob:<uid> = [{aid, test, at, raw, band, parts, mins, ans, secs, free, first, an, F, st, tries}] — one list per signed-in student, so
    another student signing in on the same phone never sees or sends it. It is written BEFORE the running test's state is cleared and is
    removed only when the server answers ok, or when the student's own saved results already hold it (the answer to an earlier send was
-   lost after the server saved it). The body sent is exactly the old `ires` body: no change to the server's contract.
-   st: 'local' (kept here, not sent yet / no internet) · 'sending' · 'fail' (the server refused or did not answer) */
+   lost after the server saved it). The body sent is the old `ires` body (+ lv, redesign v10).
+   st: 'local' (kept here, not sent yet / no internet) · 'sending' · 'fail' (the server refused or did not answer)
+   Redesign (api-ielts v10, 10.12.2026): the server marks the answers itself and answers {ok, raw, band, parts, at}; its figure is kept
+   in OB.saved[aid] (this page's memory only). An attempt may carry lv (how many times the student left the test page: only counted). */
 const OB={
   key:uid=>ST+'ob:'+uid,
   /* can this browser keep anything (private mode, storage full or blocked)? */
@@ -65,9 +67,16 @@ const OB={
   dlist(uid){try{const a=JSON.parse(localStorage.getItem(this.dkey(uid))||'[]');return Array.isArray(a)?a.filter(x=>typeof x==='string'):[]}catch(e){return []}},
   done(uid,aid){try{localStorage.setItem(this.dkey(uid),JSON.stringify(this.dlist(uid).filter(x=>x!==aid).concat(aid).slice(-30)))}catch(e){}},
   newId:(uid,test)=>uid+'-'+test+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7),
-  /* the server already has it: only for an attempt sent before (tries > 0), and only a saved result of the same test with the same
-     raw score and minutes, saved after the attempt was frozen (2 minutes' slack for the phone's clock) */
-  seen(a,res){return +a.tries>0&&(res||[]).some(r=>r&&r.test===a.test&&+r.raw===+a.raw&&+r.mins===+a.mins&&+r.at>=+a.at-120000)},
+  /* the server already has it: only for an attempt sent before (tries > 0), and only a saved result of the same test and minutes,
+     saved after the attempt was frozen (2 minutes' slack for the phone's clock), with the same answers when the saved result carries
+     any (the non-empty ones, trimmed: the server marks them itself, so its raw can differ from this device's), else with the same raw
+     score (today's rule). match gives that saved result (the newest when several match: most likely this attempt's own row), or null */
+  ansKey:x=>JSON.stringify(Object.keys(x&&typeof x==='object'?x:{}).map(k=>[k,String(x[k]==null?'':x[k]).trim()]).filter(p=>p[1]!=='').sort((p,q)=>p[0]<q[0]?-1:p[0]>q[0]?1:0)),
+  match(a,res){if(!(+a.tries>0))return null;const k=OB.ansKey(a.ans);
+    return (res||[]).filter(r=>r&&r.test===a.test&&+r.mins===+a.mins&&+r.at>=+a.at-120000&&(OB.ansKey(r.ans)!=='[]'?OB.ansKey(r.ans)===k:+r.raw===+a.raw))
+      .reduce((x,r)=>!x||+r.at>+x.at?r:x,null)},
+  seen(a,res){return !!OB.match(a,res)},
+  saved:{},
   busy:{},
   /* send one attempt ONCE. No quick automatic retries: when an answer is lost after the server saved, every retry would be one more
      saved result (the server has no attempt id). A later send first checks the student's saved results (seen). Returns 'ok' | 'fail' |
@@ -76,12 +85,58 @@ const OB={
     if(this.busy[a.aid])return 'busy';this.busy[a.aid]=1;
     try{const tries=(+a.tries||0)+1;a.tries=tries;this.set(uid,a.aid,{st:'sending',tries});
       const body={action:'ires',id:uid,t,test:a.test,raw:a.raw,band:a.band,parts:a.parts,mins:a.mins,ans:a.ans};
+      if(a.lv!=null)body.lv=a.lv;
       try{const j=await fetch(url,{method:'POST',body:JSON.stringify(body)}).then(r=>r.json());
-        if(j&&j.ok){this.drop(uid,a.aid);return 'ok'}
+        if(j&&j.ok){if(j.raw!=null)this.saved[a.aid]={raw:+j.raw,band:+j.band,parts:j.parts,at:+j.at};this.drop(uid,a.aid);return 'ok'}
         if(j&&j.ok===false&&/auth|token|sign/i.test(String(j.error||''))){this.set(uid,a.aid,{st:'fail'});return 'auth'}}catch(e){}
       this.set(uid,a.aid,{st:'fail'});return 'fail'}
     finally{delete this.busy[a.aid]}}
 };
+/* ---- The student's bands (redesign "Break the Ice", 10.12.2026, plan Task 13) ----
+   Built into js/app.js (Asosiy) and js/test.js (the result's crystal) by build.py, so both pages count the same way.
+   scoresAt(results, at?, ai?) → {L?, R?, S?}: the newest band of each skill at or before `at` (no `at`: the newest of all): a result's test id
+     l… → L, r… → R, the AI Speaking entries (aiBands) → S. A band that is not a number from 0 to 9 is skipped, so nothing shows NaN.
+   overall(sc) → the overall band only when all four skills have one (IELTS needs four), the mean rounded as IELTS does (a fraction under .25
+     down, under .75 to .5, else up); otherwise null. Writing has no page on IELTS yet, so today there is never an overall band.
+   aiEntries(checks) → [{band, at, tag}]: IELTS AI's Speaking results (iaih's checks, newest first) worked out exactly as their page
+     speaking.js shows its history ("Natijalar": groupHist + combine, their answer 10.12.2026): a check of one part = one entry, its own band,
+     tag '1' | '2' | '3'; the rows of one full mock (the same mock id) = one entry at its newest row's place and time, counted only once all
+     three parts are there, tag 'full', its band from the criteria: each criterion the rounded mean over the parts, the band the IELTS-rounded
+     mean of the four (never the mean of the parts' bands); a row without a result is ignored. A band may be null (the entry is still listed).
+   AI_SPIRE: the Speaking band is shown only while this is on. IELTS AI agreed 10.12.2026 (HANDOFF.md, Task 4): the newest entry of any kind,
+     the same number their Speaking page shows.
+   aiBands(url, id, t) → Promise<[{band, at, tag}]>: [] with no request while AI_SPIRE is off; else the read-only GET iaih (the call
+     speaking.html makes) and the entries whose band is a number from 0 to 9; [] on a refusal, no network or a slow server (15 s). */
+let AI_SPIRE=true;
+const ieltsRound=v=>{const f=Math.floor(v),d=v-f;return d<.25?f:d<.75?f+.5:f+1};
+const bandOk=b=>{if(b==null||b==='')return null;b=+b;return b>=0&&b<=9?b:null};
+function scoresAt(results,at,ai){
+  const lim=at==null?Infinity:+at,o={},t={};
+  const put=(k,b,w)=>{b=bandOk(b);w=+w||0;if(b==null||w>lim)return;if(t[k]==null||w>t[k]){t[k]=w;o[k]=b}};
+  (results||[]).forEach(r=>{if(!r)return;const c=String(r.test||'')[0];if(c==='l'||c==='r')put(c==='l'?'L':'R',r.band,r.at)});
+  (ai||[]).forEach(e=>{if(e)put('S',e.band,e.at)});
+  return o}
+function overall(sc){if(!sc)return null;const v=['L','R','W','S'].map(k=>sc[k]);
+  return v.every(x=>typeof x==='number'&&isFinite(x))?ieltsRound(v.reduce((a,b)=>a+b,0)/4):null}
+const AI_CRIT=['fluency','vocabulary','grammar','pronunciation'];
+function aiEntries(checks){
+  const out=[],mocks={};
+  (checks||[]).forEach(c=>{if(!c||!c.r)return;
+    if(c.mock){const m=mocks[c.mock]=mocks[c.mock]||{at:c.at,rows:[]};m.rows.push(c);if(m.rows.length===1)out.push({mock:c.mock})}
+    else out.push(c)});
+  return out.map(c=>{
+    if(!c.mock)return {band:c.r.band==null?null:+c.r.band,at:+c.at||0,tag:String(c.r.part||String(c.type||'').replace(/^s/,''))};
+    const m=mocks[c.mock],rs=m.rows.map(x=>x.r);
+    if(rs.length<3)return null;
+    const sc=AI_CRIT.map(k=>Math.round(rs.reduce((a,r)=>a+((r.scores||{})[k]||0),0)/rs.length));
+    return {band:ieltsRound(sc.reduce((a,b)=>a+b,0)/4),at:+m.at||0,tag:'full'}}).filter(Boolean)}
+async function aiBands(url,id,t){
+  if(!AI_SPIRE||!url||!id||!t)return [];
+  const c=new AbortController(),tm=setTimeout(()=>c.abort(),15000);
+  try{const r=await fetch(url+'?'+new URLSearchParams({action:'iaih',id,t}),{signal:c.signal}),j=await r.json();
+    return j&&j.ok&&Array.isArray(j.checks)?aiEntries(j.checks).filter(e=>bandOk(e.band)!=null):[]}
+  catch(e){return []}
+  finally{clearTimeout(tm)}}
 
 /* ===== HL · text highlighter for tests and exercises (Multi-Level test player) =====
    v2 (27.11.2026 evening): works like the highlighter of the computer-delivered IELTS test, ONE colour (yellow). It replaces the
@@ -323,6 +378,339 @@ const HL=(()=>{
   return {on:true,init,scan,clear};
 })();
 
+/* ---- The band crystal (redesign "Break the Ice", 10.12.2026, plan Task 17) ----
+   One source for both views. crystalModel(sc, seed, o) works out the crystal from the student's bands (sc = {L, R, W, S}: a band from 0
+   to 9 each; anything else, or none, = that skill has no band yet) and a seed (seedOf(uid, at): the student's id and the result's time,
+   never shown): four spires L, R, W, S in that order, taller for a higher band (h = 0.3 + 0.7 × band / 9), a skill with no band a short
+   frozen stub (h 0.18); their widths, leans and turns and 5–9 chips of ice come from rng(seed), so the same inputs always give the same
+   crystal. o.hot = the skill just tested (it glows red); o.gold = the band9 easter egg. crystalSVG draws the model (Lite, the landing's
+   sample, the share card without 3D); fx/crystal.js builds it in 3D from the same model (crystalModel is a global of the page's script:
+   js/app.js and js/test.js both have this file). The SVG's colours are the page's (var(--red), var(--frost)…) with the same colours as
+   fallbacks, so it looks the same drawn as a picture (the share card), where the page's variables do not reach.
+   CRYSTAL_URL, CRYSTAL_DEPS (build.py): js/crystal.js?v=… and the Three.js files it imports; crystalMod() fetches them whole (fetchRetry,
+   where the page has it: a file cut halfway is fetched again) and imports js/crystal.js, once (again after a failure). */
+const CRYSTAL_URL=new URL('js/crystal.js?v=97e9540ce7',document.baseURI).href,CRYSTAL_DEPS=['vendor/three-0.187.0/three.module.js?v=104f561458','vendor/three-0.187.0/three.core.js'];   // build.py: js/crystal.js?v=… and the Three.js files it imports
+let CRY_MOD=null;
+function crystalMod(){
+  if(!CRY_MOD){
+    const get=typeof fetchRetry==='function'?u=>fetchRetry(u,{onBytes(){}}):()=>Promise.resolve();
+    CRY_MOD=Promise.all([CRYSTAL_URL].concat(CRYSTAL_DEPS.map(u=>new URL(u,document.baseURI).href)).map(get)).then(()=>import(CRYSTAL_URL));
+    CRY_MOD.catch(()=>{CRY_MOD=null});
+  }
+  return CRY_MOD;
+}
+/* FNV-1a, 32 bit (over the text's UTF-16 code units), and mulberry32 */
+function fnv1a(s){s=String(s);let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)}return h>>>0}
+function seedOf(uid,at){return fnv1a(uid+'|'+at)}
+function rng(seed){let s=seed>>>0;return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const CRY_K=['L','R','W','S'],CRY_NAME={L:'Listening',R:'Reading',W:'Writing',S:'Speaking'};
+const CRY_LEAN={L:-.1,R:.1,W:-.32,S:.3};   // each spire's lean (radians; + = its tip to the right): the cluster fans out
+/* a band: a number (or a number as text) from 0 to 9; else null */
+function cryBand(v){if(typeof v==='string'&&v.trim()!=='')v=+v;return typeof v==='number'&&isFinite(v)&&v>=0&&v<=9?v:null}
+function crystalModel(sc,seed,o){
+  sc=sc||{};o=o||{};const r=rng(seed);
+  const spires=CRY_K.map(k=>{const b=cryBand(sc[k]),stub=b===null;
+    return {k,band:b,h:stub?.18:.3+.7*b/9,r:.82+r()*.3,lean:CRY_LEAN[k]+(r()-.5)*.12,turn:r()*Math.PI/3,stub,hot:!stub&&o.hot===k}});
+  const n=5+Math.floor(r()*5),chips=[];
+  for(let i=0;i<n;i++)chips.push({x:r()*2-1,y:r(),s:.5+r()*.5,a:r()*360});
+  return {spires,chips,gold:!!o.gold};
+}
+/* the SVG: viewBox 240 × 300, the spires standing on a floe of ice at y = 262; each spire a hexagonal prism seen from the side (its shaded
+   face .f1, its lit face .f2, the ridge between them, a pointed tip); stubs first, the glowing spire last (in front); each .cs group can
+   grow (CSS scaleY from its foot: the landing, the result screen) */
+function crystalSVG(sc,seed,o){
+  const m=crystalModel(sc,seed,o),G=m.gold,f=n=>(+n).toFixed(1),B=262,HM=214,X={L:106,R:136,W:76,S:166};
+  const col=s=>G?['#B98A2E','#E8B54A',s.stub?.45:1,s.stub?.6:1]   // [shaded face, lit face, their opacities]
+    :s.hot?['var(--red,#E3101F)','var(--red-light,#FF4D57)',1,1]
+    :s.stub?['var(--frost,#D6E2EC)','var(--frost,#D6E2EC)',.16,.32]
+    :['var(--frost,#D6E2EC)','var(--snow,#F4F8FB)',.58,.94];
+  const rank=s=>s.stub?0:s.hot?2:1;
+  const sp=m.spires.slice().sort((a,b)=>rank(a)-rank(b)).map(s=>{
+    const x=X[s.k],H=s.h*HM,hw=13*s.r,tl=Math.min(H*.34,hw*2.1),ys=B-H+tl,t=s.turn/(Math.PI/3),rx=x+hw*(t*1.2-.6),ax=x+(rx-x)*.45,ay=B-H,c=col(s);
+    const L=f(x-hw),Rr=f(x+hw),RX=f(rx),YS=f(ys),A=f(ax)+','+f(ay);
+    const out=`${L},${B} ${L},${YS} ${A} ${Rr},${YS} ${Rr},${B}`;
+    return `<g transform="rotate(${f(s.lean*180/Math.PI)} ${x} ${B})"><g class="cs${s.stub?' stub':''}${s.hot?' hot':''}" data-k="${s.k}">`+
+      (s.hot&&!G?`<polygon points="${out}" fill="none" stroke="var(--red,#E3101F)" stroke-width="8" stroke-opacity=".26" stroke-linejoin="round"/>`:'')+
+      `<polygon class="f1" points="${L},${B} ${L},${YS} ${A} ${RX},${YS} ${RX},${B}" style="fill:${c[0]}" fill-opacity="${c[2]}"/>`+
+      `<polygon class="f2" points="${RX},${B} ${RX},${YS} ${A} ${Rr},${YS} ${Rr},${B}" style="fill:${c[1]}" fill-opacity="${c[3]}"/>`+
+      `<polyline points="${RX},${B} ${RX},${YS} ${A}" fill="none" stroke="#fff" stroke-opacity="${s.stub?.22:.5}" stroke-width="1"/></g></g>`;
+  }).join('');
+  const ch=m.chips.map(c=>{const cx=120+c.x*92,cy=266+(c.y-.5)*22,z=3+c.s*6,a=c.a*Math.PI/180,co=Math.cos(a),si=Math.sin(a);
+    const P=[[0,-z],[z*.55,0],[0,z],[-z*.55,0]].map(([u,v])=>f(cx+u*co-v*si)+','+f(cy+u*si+v*co)).join(' ');
+    return `<polygon class="cc" points="${P}" style="fill:${G?'#E8B54A':'var(--snow,#F4F8FB)'}" fill-opacity="${G?.85:.62}"/>`}).join('');
+  const have=m.spires.filter(s=>!s.stub);
+  const label='Band kristali: '+(have.length?have.map(s=>CRY_NAME[s.k]+' '+f(s.band)).join(', '):'hali natija yo‘q');
+  return `<svg viewBox="0 0 240 300" role="img" aria-label="${label}" xmlns="http://www.w3.org/2000/svg" class="cry${G?' gold':''}">`+
+    `<polygon class="cb" points="30,266 62,251 178,251 210,266 178,281 62,281" style="fill:${G?'#E8B54A':'var(--frost,#D6E2EC)'}" fill-opacity="${G?.18:.1}" stroke="${G?'#E8B54A':'#D6E2EC'}" stroke-opacity=".28"/>`+
+    sp+ch+'</svg>';
+}
+/* app/voice.js: the teacher's voice cards (upgrade U6, 13.12.2026, IELTS - WORK - JS). Short notes he recorded (audio/ustoz/NN.aac, made
+   by tools/voice/convert.mjs); a card shows only for a note that exists: VOICE = {N: {s: seconds}}, filled by build.py from voice.json
+   (no notes: {} and no card anywhere). Which note where: the landing = note 1; Asosiy = voicePickHome (11 back after a week, 10 the goal
+   reached, 2 the first result) and the weak card's part (voiceWeak); the result screen = voicePickRes (10 the goal reached, 2 the first
+   result, else the attempt's weakest part). One <audio> for every card, no request before a tap; tap = play / pause; a second tap within
+   0.4 s is the same tap. In js/app.js (body.html) and js/test.js (test.html). The card's look: IELTS - DESIGN - CSS (night plan §5 U6). */
+const VOICE={};
+const VOICE_T=[,'Bu platforma nima uchun bepul va qanday ishlaydi','Birinchi natijangiz: endi nima qilamiz',
+  'Listening Part 1: eng ko‘p uchraydigan xato','Listening Part 2: eng ko‘p uchraydigan xato','Listening Part 3: eng ko‘p uchraydigan xato','Listening Part 4: eng ko‘p uchraydigan xato',
+  'Reading Passage 1: eng ko‘p uchraydigan xato','Reading Passage 2: eng ko‘p uchraydigan xato','Reading Passage 3: eng ko‘p uchraydigan xato',
+  'Maqsadga yetdingiz: endi nima qilamiz','Qaytganingizdan xursandman','Imtihon kuni: kompyuterdagi IELTS'];
+const voiceHas=n=>!!(n&&VOICE[n]);
+const voiceDur=s=>{const t=Math.max(0,Math.round(+s||0));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+/* a drawn waveform: 28 bars, the same for the same note */
+function voiceWave(n){let h=2166136261^n,o='';for(let i=0;i<28;i++){h=Math.imul(h^i,16777619)>>>0;const v=4+(h%17);o+=`<rect x="${i*4}" y="${(24-v)/2}" width="2" height="${v}" rx="1"/>`}
+  return `<svg viewBox="0 0 112 24" width="112" height="24" focusable="false">${o}</svg>`}
+/* the card ('' without the note), as mockups b and c: the round play button (its icon: .vc-pl play, .vc-pa pause, the look shows one),
+   then kicker "Ustozdan", the title and the waveform (.vc-b), the length (.vc-d), the error line (.vc-e). While it plays: .is-playing,
+   aria-pressed="true" and --vp (0–1, how far it is); a file that does not open: .is-err and the text in .vc-e */
+function voiceHTML(n,o){if(!voiceHas(n))return '';const t=VOICE_T[n]||'';
+  return `<div class="vc${o&&o.dark?' vc-dark':''}" data-n="${n}"><button class="vc-p" type="button" aria-pressed="false" aria-label="Ustozning ovozli xabarini tinglash: ${t}">`
+    +`<svg class="vc-i" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path class="vc-pl" d="M6 4l14 8-14 8z"/><path class="vc-pa" d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg></button>`
+    +`<span class="vc-b"><span class="vc-k">Ustozdan</span><span class="vc-t">${t}</span><span class="vc-w" aria-hidden="true">${voiceWave(n)}</span></span>`
+    +`<span class="vc-d">${voiceDur(VOICE[n].s)}</span><span class="vc-e" role="status"></span></div>`}
+/* which note: the result screen (o = {first, reached, k, parts, sizes}); Asosiy (p = the app's data); the weak card (navWeak's answer) */
+function voicePickRes(o){o=o||{};if(o.reached&&voiceHas(10))return 10;if(o.first&&voiceHas(2))return 2;
+  const p=o.parts,z=o.sizes;if(!Array.isArray(p)||!Array.isArray(z)||!p.length||p.length!==z.length)return null;
+  let i=0;for(let j=1;j<p.length;j++)if(p[j]/z[j]<p[i]/z[i])i=j;
+  const n=(o.k==='reading'?7:3)+i;return voiceHas(n)?n:null}
+function voicePickHome(p){const res=(p&&p.res)||[];if(!res.length)return null;
+  if(Date.now()-Math.max(...res.map(r=>+r.at||0))>=7*864e5&&voiceHas(11))return 11;
+  const g=goalNow(p);
+  if(g!=null&&voiceHas(10)){const sc=scoresAt(res),ks=['L','R'].filter(k=>typeof sc[k]==='number');if(ks.length&&ks.every(k=>sc[k]>=g))return 10}
+  return res.length===1&&voiceHas(2)?2:null}
+const voiceWeak=w=>{if(!w)return null;const n=(w.k==='reading'?7:3)+w.i;return voiceHas(n)?n:null};
+/* playing: one <audio> in the page for every card; a note stops when its card is gone or hidden (another view), and follows its card
+   when the view is drawn again (voiceBind) */
+const VC={a:null,card:null,t:0};
+const voiceOn=c=>!!c&&c.isConnected&&c.getClientRects().length>0;
+function voiceAudio(){if(VC.a)return VC.a;const a=document.createElement('audio');a.preload='none';a.hidden=true;a.id='vcAudio';document.body.append(a);
+  a.addEventListener('playing',()=>voiceState('play'));a.addEventListener('pause',()=>voiceState('stop'));a.addEventListener('error',()=>voiceState('err'));
+  a.addEventListener('timeupdate',()=>{const c=VC.card;if(!voiceOn(c)){if(!a.paused)a.pause();return}
+    if(a.duration)c.style.setProperty('--vp',(a.currentTime/a.duration).toFixed(3))});
+  return VC.a=a}
+function voicePressed(c,on){c.classList.toggle('is-playing',on);const b=c.querySelector('.vc-p');if(b)b.setAttribute('aria-pressed',on?'true':'false')}
+function voiceState(s){const c=VC.card;if(!c)return;const e=c.querySelector('.vc-e');voicePressed(c,s==='play');
+  if(s==='err'){c.classList.add('is-err');if(e)e.textContent='Ovoz ochilmadi — qayta bosing'}
+  else if(s==='play'){c.classList.remove('is-err');if(e)e.textContent=''}}
+function voiceTap(card){const now=Date.now();if(VC.card===card&&now-VC.t<400)return;VC.t=now;   /* a second tap within 0.4 s is the same tap */
+  const a=voiceAudio();
+  if(VC.card===card&&!a.paused){a.pause();return}
+  if(VC.card!==card||card.classList.contains('is-err')){
+    if(VC.card&&VC.card!==card){a.pause();voicePressed(VC.card,false);VC.card.style.removeProperty('--vp')}
+    VC.card=card;a.src='audio/ustoz/'+String(+card.dataset.n).padStart(2,'0')+'.aac'}
+  card.classList.remove('is-err');const e=card.querySelector('.vc-e');if(e)e.textContent='';
+  const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{if(VC.card===card&&a.error)voiceState('err')})}
+/* the cards in root get their button (safe to call again); a note still playing moves to its card drawn again */
+function voiceBind(root){root=root||document;
+  root.querySelectorAll('.vc').forEach(c=>{const b=c.querySelector('.vc-p');if(b)b.onclick=()=>voiceTap(c)});
+  const o=VC.card;if(o&&!o.isConnected){const c=root.querySelector('.vc[data-n="'+o.dataset.n+'"]');if(c){VC.card=c;voicePressed(c,!!VC.a&&!VC.a.paused)}}}
+/* stops the note playing (only when its card is inside sel, if given) */
+function voiceStop(sel){const c=VC.card;if(VC.a&&!VC.a.paused&&(!sel||(c&&c.closest(sel))))VC.a.pause()}
+/* ---- The share card (redesign "Break the Ice", 10.12.2026, plan Task 17) ----
+   shareCard(o) draws, in the browser, when the student taps share (nothing is stored on a server), a 1080 × 1920 PNG: the night, the
+   crystal (o.img: the 3D crystal's own picture, from mountCrystal's png(); else crystalSVG drawn), the band in Unbounded, the test's name,
+   the student's own name in Inter (drawn as text, never as HTML: "O'Neil <b>&" stays as written; it shrinks from 72 px to fit 960 px, at
+   most two lines, then "…"; a word too long for a line is broken inside), their @username, the EDUNEST logo and the site's address.
+   It waits for the fonts. o = {sc, seed, hot?, gold?, name, tgu?, band, test, img?}.
+   shareOut(b, file): the phone's share sheet with the picture as a file where the browser can share files (Web Share), else a download.
+   'shared' (also when the student closes the sheet), or 'saved'. */
+const SHARE_W=1080,SHARE_H=1920,SHARE_MAX=960;
+function shareImg(src){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('image'));i.src=src})}
+/* the text's letters as the reader sees them (an emoji or a letter with its accent is one), so a cut never splits one */
+function shareGraphemes(s){
+  if(typeof Intl!=='undefined'&&Intl.Segmenter)return [...new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(s)].map(g=>g.segment);
+  return Array.from(s);
+}
+/* s in the context's current font, cut with "…" to fit max */
+function shareCut(x,s,max){
+  if(x.measureText(s).width<=max)return s;
+  const g=shareGraphemes(s);let lo=0,hi=g.length;
+  while(lo<hi){const m=(lo+hi+1)>>1;if(x.measureText(g.slice(0,m).join('').trimEnd()+'…').width<=max)lo=m;else hi=m-1}
+  return g.slice(0,lo).join('').trimEnd()+'…';
+}
+/* the words of s in lines of at most max (the context's current font); a word wider than a line: null, or (hard) broken inside */
+function shareWrap(x,s,max,hard){
+  const out=[];let cur='';
+  for(const w of s.split(' ')){
+    const t=cur?cur+' '+w:w;
+    if(x.measureText(t).width<=max){cur=t;continue}
+    if(cur)out.push(cur);cur='';
+    if(x.measureText(w).width<=max){cur=w;continue}
+    if(!hard)return null;
+    let part='';
+    for(const g of shareGraphemes(w)){if(!part||x.measureText(part+g).width<=max)part+=g;else{out.push(part);part=g}}
+    cur=part;
+  }
+  if(cur)out.push(cur);
+  return out;
+}
+/* the name: one line, else two, from 72 px down to 44 px; at 44 px what does not fit in two lines ends with "…" */
+function shareName(x,name){
+  for(let z=72;z>=44;z-=4){
+    x.font='700 '+z+'px Inter, sans-serif';
+    if(x.measureText(name).width<=SHARE_MAX)return {z,lines:[name]};
+    const L=shareWrap(x,name,SHARE_MAX,false);if(L&&L.length<=2)return {z,lines:L};
+  }
+  x.font='700 44px Inter, sans-serif';
+  const L=shareWrap(x,name,SHARE_MAX,true);
+  if(L.length<=2)return {z:44,lines:L};
+  return {z:44,lines:[L[0],shareCut(x,name.slice(L[0].length).trim(),SHARE_MAX)]};   // L[0] is the start of the name (one space between words)
+}
+async function shareCard(o){
+  o=o||{};
+  const c=document.createElement('canvas');c.width=SHARE_W;c.height=SHARE_H;
+  const x=c.getContext('2d');
+  const name=String(o.name==null?'':o.name).replace(/\s+/g,' ').trim()||'EDUNEST';
+  const bn=o.band==null||o.band===''?NaN:+o.band,band=isFinite(bn)?bn.toFixed(1):'—';
+  const test=String(o.test||''),tgu=o.tgu?'@'+String(o.tgu).replace(/^@/,''):'',site='toxirovteacher.github.io/edunest-ielts';
+  if(document.fonts&&document.fonts.load)try{await Promise.all([document.fonts.load('700 220px Unbounded',band+'EDUNEST IELTS'),
+    document.fonts.load('700 72px Inter',name),document.fonts.load('600 44px Inter',test+tgu+site)])}catch(e){}
+  // the night, a soft cold light behind the crystal
+  x.fillStyle='#0A0E14';x.fillRect(0,0,SHARE_W,SHARE_H);
+  const gl=x.createRadialGradient(540,780,30,540,780,640);gl.addColorStop(0,'rgba(113,147,179,.30)');gl.addColorStop(1,'rgba(10,14,20,0)');
+  x.fillStyle=gl;x.fillRect(0,0,SHARE_W,SHARE_H);
+  // the logo and the name of the school, at the top
+  x.textAlign='center';x.textBaseline='alphabetic';
+  let ty=300;   // the logo on its own rounded tile (as in the site's header), the school's name below it
+  if(typeof LOGO==='string')try{const lg=await shareImg(LOGO),lw=120,lh=Math.round(lw*(lg.naturalHeight||lg.height)/(lg.naturalWidth||lg.width||1));
+    x.save();x.beginPath();if(x.roundRect)x.roundRect(540-lw/2,100,lw,lh,24);else x.rect(540-lw/2,100,lw,lh);x.clip();x.drawImage(lg,540-lw/2,100,lw,lh);x.restore();ty=100+lh+66}catch(e){}
+  x.fillStyle='#F4F8FB';x.font='700 40px Unbounded, sans-serif';x.fillText(shareCut(x,'EDUNEST IELTS',SHARE_MAX),540,ty);
+  // the crystal, standing on y = 1230
+  let url=null;
+  try{
+    let im,w,h;
+    if(o.img){im=await createImageBitmap(o.img);const s=Math.min(840/im.width,880/im.height);w=im.width*s;h=im.height*s}
+    else{url=URL.createObjectURL(new Blob([crystalSVG(o.sc||{},o.seed,{hot:o.hot,gold:o.gold}).replace('<svg ','<svg width="704" height="880" ')],{type:'image/svg+xml'}));
+      im=await shareImg(url);w=704;h=880}
+    x.drawImage(im,540-w/2,1230-h,w,h);
+  }catch(e){}finally{if(url)URL.revokeObjectURL(url)}
+  // the band (a score: a short red line under it), the test
+  x.fillStyle='#F4F8FB';x.font='700 220px Unbounded, sans-serif';x.fillText(shareCut(x,band,SHARE_MAX),540,1470);
+  x.fillStyle='#E3101F';x.fillRect(490,1508,100,8);
+  x.fillStyle='#A3B3C2';x.font='600 44px Inter, sans-serif';x.fillText(shareCut(x,test,SHARE_MAX),540,1584);
+  // the student's own name and @username
+  const nm=shareName(x,name);
+  x.fillStyle='#F4F8FB';x.font='700 '+nm.z+'px Inter, sans-serif';
+  nm.lines.forEach((l,i)=>x.fillText(l,540,1690+i*Math.round(nm.z*1.18)));
+  const y2=1690+(nm.lines.length-1)*Math.round(nm.z*1.18);
+  if(tgu){x.fillStyle='#A3B3C2';x.font='600 40px Inter, sans-serif';x.fillText(shareCut(x,tgu,SHARE_MAX),540,y2+64)}
+  x.fillStyle='#5B6B7F';x.font='600 32px Inter, sans-serif';x.fillText(shareCut(x,site,SHARE_MAX),540,1872);
+  return new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('png')),'image/png'));
+}
+async function shareOut(b,file){
+  const f=typeof File==='function'?new File([b],file,{type:b.type||'image/png'}):null;
+  if(f&&navigator.canShare&&navigator.share&&navigator.canShare({files:[f]})){
+    try{await navigator.share({files:[f]});return 'shared'}
+    catch(e){if(e&&e.name==='AbortError')return 'shared'}   // the student closed the share sheet; another error: saved instead
+  }
+  const u=URL.createObjectURL(b),a=document.createElement('a');
+  a.href=u;a.download=file;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(u),60000);
+  return 'saved';
+}
+
+/* ===== The watermark (redesign, plan Task 18, 10.12.2026; spec 8.2). The signed-in student's own name (and Telegram @username when
+   the sign-in gives it), faint, diagonal and repeated, as the background picture of a part of the page: behind the words, never covering
+   one, never text (it cannot be selected or copied). Where: the Reading passage in test.html (the exam, the review, a redo; never on
+   Listening, never on the public demo), IELTS materials' passages through window.EDN_WMARK (the Tahlil save hook), and the guide's
+   signed-in part if it is hidden (Task 14). Never on a public page. One text in three places: js/app.js, js/test.js and the save hook
+   (build.py puts it there), so it holds no script tag and no HTML comment opener.
+   wmarkSVG(text, dark) → the tile: the text XML-escaped, turned −30°, fill rgba(14,20,27,.07) on light pages, rgba(244,248,251,.06) on
+   dark ones; five copies (the middle and the four corners), so the repeated tiles join into unbroken rows.
+   wmark(el, name, tgu) → sets the tile as el's background (a data URI, encodeURIComponent; it scrolls with el's text), light or dark
+   from body.dark, and marks el with data-wm; an empty name and @username takes it away. ===== */
+/* only what XML allows (no control characters, no half of an emoji) and at most 60 characters, cut between characters; no look-behind
+   in the patterns (older iPhones, Safari before 16.4, would refuse the whole script) */
+function wmarkTxt(s){
+  return Array.from(String(s==null?'':s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F￾￿]/g,'').replace(/\s+/g,' ').trim())
+    .filter(c=>!(c.length===1&&c.charCodeAt(0)>=0xD800&&c.charCodeAt(0)<=0xDFFF)).slice(0,60).join('')}
+function wmarkSVG(text,dark){
+  const t=wmarkTxt(text),e=t.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'})[c]);
+  /* the tile fits the turned text with room around it (about 9.5 px a character at 16 px; wide letters and emoji use the margin) */
+  const L=Math.max(120,Array.from(t).length*9.5),W=Math.round(L*.87+120),H=Math.round(L*.5+110);
+  const at=[[W/2,H/2],[0,0],[W,0],[0,H],[W,H]].map(([x,y])=>'<text transform="translate('+x+' '+y+') rotate(-30)">'+e+'</text>').join('');
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'"><g fill="'+(dark?'rgba(244,248,251,.06)':'rgba(14,20,27,.07)')
+    +'" font-family="Inter, system-ui, sans-serif" font-size="16" font-weight="600" text-anchor="middle" dominant-baseline="middle">'+at+'</g></svg>'}
+function wmark(el,name,tgu){
+  if(!el||!el.style)return;
+  const n=wmarkTxt(name),g=wmarkTxt(tgu).replace(/^@+/,''),t=n+(n&&g?' · ':'')+(g?'@'+g:'');
+  if(!t){el.style.backgroundImage='';delete el.dataset.wm;return}
+  const dark=!!(document.body&&document.body.classList.contains('dark'));
+  try{el.style.backgroundImage='url("data:image/svg+xml,'+encodeURIComponent(wmarkSVG(t,dark))+'")';el.style.backgroundRepeat='repeat';el.style.backgroundAttachment='local';el.dataset.wm='1'}catch(x){}}
+
+/* ---- Lite mode (redesign "Break the Ice", 10.12.2026, plan Task 3) ----
+   Every 3D effect has a calm, still version. Lite is on by itself when the device can't or shouldn't run 3D, and the student can turn it on
+   or off in the footer (remembered). liteWhy decides from the facts, in this order (the first that applies wins):
+     no WebGL2 → 'webgl2'; reduced motion → 'motion' (both always Lite); ?lite=1 → 'url'; ?lite=0 → full; footer switch on → 'pref';
+     footer switch off → full; Data Saver → 'data'; ≤ 2 GB memory → 'mem'; ≤ 2 cores → 'cores'; otherwise full ('').
+   At load: LITE = {on, why, probe} and <html data-lite="<why>|off">; probe = full and nobody chose full, so the 3D may still drop to Lite
+   when its first 2 s run under 30 frames per second (fpsProbe) or its WebGL context is lost: liteSwitch('fps' | 'lost') then switches the
+   page in place and fires the window event 'lite'. */
+function liteWhy(e){
+  if(!e.webgl2)return 'webgl2';
+  if(e.reduce)return 'motion';
+  if(e.q==='1')return 'url';
+  if(e.q==='0')return '';
+  if(e.pref==='1')return 'pref';
+  if(e.pref==='0')return '';
+  if(e.saveData)return 'data';
+  if(e.mem!=null&&e.mem<=2)return 'mem';
+  if(e.cores!=null&&e.cores<=2)return 'cores';
+  return '';
+}
+function liteEnv(){
+  let webgl2=false;
+  try{const c=document.createElement('canvas').getContext('webgl2');webgl2=!!c;
+    if(c){const x=c.getExtension('WEBGL_lose_context');if(x)x.loseContext()}}catch(e){}   // only asked, then given back at once
+  let pref=null;try{pref=localStorage.getItem(ST+'lite')}catch(e){}
+  const n=navigator,cn=n.connection||{};
+  return {webgl2,reduce:!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches),q:new URLSearchParams(location.search).get('lite'),
+    pref:pref==='1'||pref==='0'?pref:null,saveData:!!cn.saveData,mem:typeof n.deviceMemory==='number'?n.deviceMemory:null,
+    cores:typeof n.hardwareConcurrency==='number'&&n.hardwareConcurrency>0?n.hardwareConcurrency:null};
+}
+let LITE={on:false,why:'',probe:false};
+function liteSwitch(why){
+  if(LITE.on)return;
+  LITE={on:true,why:why,probe:false};document.documentElement.setAttribute('data-lite',why);
+  window.dispatchEvent(new Event('lite'));
+}
+function litePref(v){
+  try{if(v==null)localStorage.removeItem(ST+'lite');else localStorage.setItem(ST+'lite',v)}catch(e){}
+  location.reload();
+}
+/* average frames per second over ms of VISIBLE time (a hidden tab draws no frames: a pause longer than half a second starts the count again) */
+function fpsProbe(ms){
+  ms=ms||2000;
+  return new Promise(res=>{let n=0,t0=0,last=0;
+    const tick=t=>{if(!t0||t-last>500){t0=t;n=0}else n++;last=t;
+      if(n&&t-t0>=ms)return res(n*1000/(t-t0));requestAnimationFrame(tick)};
+    requestAnimationFrame(tick)});
+}
+if(typeof document!=='undefined'){
+  const e=liteEnv(),why=liteWhy(e);
+  LITE={on:!!why,why:why,probe:!why&&e.q!=='0'&&e.pref!=='0'};
+  document.documentElement.setAttribute('data-lite',why||'off');
+}
+function fetchRetry(url,o){
+  const gaps=[500,1500,3000],on=o&&o.onBytes;
+  return (async()=>{
+    let err=null;
+    for(let i=0;i<=gaps.length;i++){
+      if(i)await new Promise(r=>setTimeout(r,gaps[i-1]));
+      try{
+        const r=await fetch(url);
+        if(!r.ok){err=new Error(url+': '+r.status);if(r.status<500&&r.status!==408&&r.status!==429)break;continue}
+        if(!on||!r.body||!r.body.getReader)return r;
+        const size=+r.headers.get('content-length')||0,rd=r.body.getReader(),parts=[];let n=0;
+        on(0,size);
+        for(;;){const x=await rd.read();if(x.done)break;parts.push(x.value);n+=x.value.length;on(n,size)}
+        return new Response(new Blob(parts),{status:r.status,statusText:r.statusText,headers:r.headers});
+      }catch(e){err=e}
+    }
+    throw err;
+  })();
+}
+
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ls={get:k=>{try{return localStorage.getItem(ST+k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(ST+k):localStorage.setItem(ST+k,v)}catch(e){}}};
 const IC={full:'<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',gear:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
@@ -413,6 +801,10 @@ const HP=location.hash.replace('#','').split('/'),TID=HP[0],MODE=['review','redo
 /* V2: the public demo. 09.12.2026 his "Show it anyway": ON, knowing demo.json is a plain public file with 4 Reading 27 answers and their
    explanations (every other test's evidence stays inside its encrypted file) */
 const DEMO_ON=true;const DEMO=DEMO_ON&&TID==='demo'&&!MODE;const T=DEMO?{kind:'reading',min:0}:TESTS[TID];
+/* upgrade U2 (13.12.2026): the answer given to question 1 on the landing (app/tryit.js, sessionStorage ST+'demoq1') is read once and
+   removed when the demo opens; "Demoni boshlash" then starts with it and goes on at question 2. Only TRUE / FALSE / NOT GIVEN count */
+let DQ1=null;
+function demoQ1(){let v=null;try{v=sessionStorage.getItem(ST+'demoq1');sessionStorage.removeItem(ST+'demoq1')}catch(e){}return ['TRUE','FALSE','NOT GIVEN'].includes(v)?v:null}
 /* V2 (IEL-03): the sets with more than 40 questions are extra practice, not the exam format (build.py checks this list against the files) */
 const EXT=['lp1','lp2','lp3','lp4','lp5','lp6','lp7','lp8','lp9','lp10','rp1','rp2','rp3','rp4','rp5','rp7','rp8','rp9','rp14'];
 /* 09.12.2026: the tests with a Reading analysis ("Tahlil olami", reading-tahlil.html#<id>, made by IELTS materials). One flow (his words
@@ -438,7 +830,7 @@ let A={},ui={part:0,mode:'exam',start:0,end:0,tick:0,audioEnded:false,cur:0,w:{}
 let ALL=[],V2=false,FL={},LAST=null,OPEN=new Set(),RST='local';   /* V2: RST = what happened to this result (rcptHTML) */
 
 function toast(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),ms||2600)}
-function screen(html){$('#exam').classList.add('hide');const s=$('#screen');s.classList.remove('hide');s.innerHTML=`<div class="card">${html}</div>`}
+function screen(html){rvOff();$('#exam').classList.add('hide');const s=$('#screen');s.classList.remove('hide');s.innerHTML=`<div class="card">${html}</div>`}
 function brandHTML(){return `<a class="brand" href="./#/me"><img src="${LOGO}" alt=""><span>EDUNEST<small>IELTS platformasi</small></span></a>`}
 function fail(h,p,link,lt){screen(`${brandHTML()}<h1>${esc(h)}</h1><p class="muted">${esc(p)}</p><a class="btn" href="${link||'./#/login'}">${esc(lt||'Kirish')}</a>`)}
 
@@ -448,7 +840,7 @@ function fail(h,p,link,lt){screen(`${brandHTML()}<h1>${esc(h)}</h1><p class="mut
 async function boot(){
   if(!T){fail('Test topilmadi','Havola noto‘g‘ri. Bosh sahifadan testni tanlang.','./#/me','Bosh sahifa');return}
   if(DEMO){USER={name:'Mehmon'};try{DOC=await fetch('demo.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()})}catch(e){fail('Demo ochilmadi','Internetni tekshirib, sahifani yangilang.','javascript:location.reload()','Qayta urinish');return}
-    document.title='EDUNEST IELTS · 3 savollik demo';intro(null);return}
+    document.title='EDUNEST IELTS · 3 savollik demo';DQ1=demoQ1();intro(null);return}
   /* 09.12.2026 (one flow): a test with Tahlil olami opens there (#<id>, /review and /redo alike), unless this device holds an attempt
      of it for this player (half-done, or finished and not sent): that one is finished here first. /cert stays here (openCert) */
   if(AN.includes(TID)&&MODE!=='cert'&&!(S&&oldRun())){location.replace('reading-tahlil.html#'+TID);return}
@@ -486,7 +878,7 @@ async function boot(){
 function oldRun(){return !!loadState()||OB.list(S.uid).some(a=>a.test===TID&&a.via!=='t')}
 /* a test in progress on this device: {A, start, end, F (the flagged questions; a state saved by the old player has none)} */
 const stKey=()=>'run:'+S.uid+':'+TID;
-function saveState(){if(ui.mode!=='exam'||DEMO)return;ls.set(stKey(),JSON.stringify({A,start:ui.start,end:ui.end,free:ui.free?1:0,F:Object.keys(FL).map(Number).sort((x,y)=>x-y),p:ui.part,c:ui.cur}))}
+function saveState(){if(ui.mode!=='exam'||DEMO)return;ls.set(stKey(),JSON.stringify({A,start:ui.start,end:ui.end,free:ui.free?1:0,lv:ui.lv||0,F:Object.keys(FL).map(Number).sort((x,y)=>x-y),p:ui.part,c:ui.cur}))}
 /* V2 (IEL-02): a state whose time ran out while the page was closed is no longer dropped quietly: its answers are offered for submitting */
 function loadState(){try{const s=JSON.parse(ls.get(stKey())||'null');if(s&&s.A&&s.end){s.expired=s.end<=Date.now();if(s.expired&&!Object.keys(s.A).some(k=>String(s.A[k]).trim()))return null;return s}}catch(e){}return null}
 const hlPre=()=>ST+'hl:'+(S?S.uid:'guest')+':'+TID+':';   /* the highlights of this test on this device: + the part's number */
@@ -521,7 +913,7 @@ function expiredScreen(sv){let n=0;for(const k in sv.A)if(String(sv.A[k]).trim()
   screen(`${brandHTML()}<h1>${esc(DOC.title)}</h1><p class="aerr" role="alert">Vaqt tugagan: sahifa yopiq turganda testning vaqti tugadi.</p>
    <p class="muted">Javoblaringiz shu qurilmada saqlangan (${n} ta javob). Ularni hozir topshirishingiz mumkin — natija vaqt tugagan paytdagi javoblar bo‘yicha hisoblanadi.</p>
    <button class="btn wide" id="xsub">Javoblarni topshirish</button><button class="btn line wide" id="restart" style="margin-top:10px">Boshidan boshlash</button>`);
-  $('#xsub').onclick=()=>{A=sv.A||{};FL={};(Array.isArray(sv.F)?sv.F:[]).forEach(q=>{if(q>=1&&q<=QT())FL[q]=1});ui.start=sv.start;ui.end=sv.end;ui.free=!!sv.free;ui.mode='exam';submit(true)};
+  $('#xsub').onclick=()=>{A=sv.A||{};FL={};(Array.isArray(sv.F)?sv.F:[]).forEach(q=>{if(q>=1&&q<=QT())FL[q]=1});ui.start=sv.start;ui.end=sv.end;ui.free=!!sv.free;ui.lv=+sv.lv>0?Math.floor(+sv.lv):0;ui.mode='exam';submit(true)};   /* (Task 18: its leaves go with it) */
   $('#restart').onclick=()=>confirmRestart(sv)}
 function confirmRestart(sv){let n=0;for(const k in (sv.A||{}))if(String(sv.A[k]).trim())n++;const back=document.activeElement;
   modal(`<h2>Boshidan boshlaysizmi?</h2><p class="muted">Hozirgi javoblaringiz (${n} ta) o‘chadi. «Bekor qilish»ni bossangiz, ular saqlanib qoladi.</p>
@@ -565,18 +957,21 @@ async function startL(saved){
 /* ---------- exam ---------- */
 function start(saved,o){
   o=o||{};const L=T.kind==='listening';FL={};ui.w={};ui.mode='exam';ui.held=0;
+  ui.lv=saved&&+saved.lv>0?Math.floor(+saved.lv):0;   /* redesign Task 18: the leaves so far (a new attempt starts at 0) */
   ui.free=DEMO||(saved?!!saved.free:retry());
   if(saved){A=saved.A||{};ui.start=saved.start;ui.end=saved.end;(Array.isArray(saved.F)?saved.F:[]).forEach(n=>{if(n>=1&&n<=QT())FL[n]=1})}
   else{A={};HL.clear(hlPre());ui.start=Date.now()-(L&&audio?audio.currentTime*1000:0);ui.end=ui.start+(ui.free?30*864e5:(L?((audio&&isFinite(audio.duration)?audio.duration:1970)+DOC.review):DOC.minutes*60)*1000)}   /* a new attempt starts without highlights */
+  const q2=DEMO&&!saved&&!!DQ1;if(q2){A[1]=DQ1;DQ1=null}   /* upgrade U2: the landing's answer is question 1's */
   saveState();
   shell();showPart(saved&&saved.p>=0&&saved.p<DOC.parts.length?saved.p:0);
   if(saved&&saved.c>=1&&saved.c<=QT())goQ(saved.c);   /* V2: back to the question the student was on */
-  ui.tick=setInterval(tick,500);tick();
+  else if(q2)goQ(2);
+  ui.tick=setInterval(tick,500);tick();wakeOn();   /* (Task 18: the screen stays awake while the exam runs) */
   if(L){watchAudio();if(o.ended)ui.audioEnded=true;banner()}
 }
 /* the exam's frame (also for review and redo): top bar, the part's title, the passage / questions, the bottom navigator */
 function shell(){
-  const L=T.kind==='listening',ex=$('#exam');
+  rvOff();const L=T.kind==='listening',ex=$('#exam');
   $('#screen').classList.add('hide');ex.classList.remove('hide');
   ex.innerHTML=`<div class="top">${brandHTML().replace('./#/me','javascript:void 0')}<span class="who">Test taker: <b>${esc(USER.name)}</b></span>
      <div class="timer" id="timer">--:--</div>
@@ -590,8 +985,11 @@ function shell(){
      <button type="button" class="tb" id="flag" aria-pressed="false"><span class="fi" aria-hidden="true">⚑</span><span>Belgilash</span></button>
      <button type="button" class="tb" id="xgrid" aria-label="Savollar">${IC.grid}<span>Savollar</span><b id="xgn"></b></button>
      <div class="arrows"><button class="ib" id="prev" aria-label="Previous">${IC.prev}</button><button class="ib" id="next" aria-label="Next">${IC.next}</button></div><button class="submit" id="sub">${ui.mode==='redo'?'Tekshirish':ui.mode==='review'?'Bosh sahifa':'Submit'}</button></div>`;
-  bindTop();renderParts();
+  bindTop();renderParts();wmPP();
 }
+/* redesign Task 18 (spec 8.2): the watermark: the signed-in student's own name and @username, faint, behind the Reading passage (the
+   exam, the review, a redo; its dark tile on Dark). Never on Listening (no passage pane), never on the public demo (no one signed in). */
+function wmPP(){const e=$('#pp');if(!e||DEMO||!USER||!USER.name)return;wmark(e,USER.name,USER.tgu||'')}
 function bindTop(){
   $('#fsBtn').onclick=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})};
   $('#optsBtn').onclick=e=>{e.stopPropagation();toggleOpts()};
@@ -646,6 +1044,7 @@ function showPart(i){
   if(!(ui.cur>=p.from&&ui.cur<=p.to))ui.cur=p.from;   /* the current question (⚑ flags it) is in the part on screen */
   wire();if(ui.mode==='review'||ui.mode==='checked')mark();else if(ui.mode==='redo')lockRight();
   paintNav();setCur(ui.cur);HL.scan();
+  if(ui.mode==='review'||$('#trp'))trpShow(i);
 }
 function wire(){
   $$('#pq input.gap').forEach(i=>{const n=i.dataset.q;i.placeholder=n;i.value=A[n]||'';
@@ -679,7 +1078,7 @@ function goQ(n,flash){const i=partOf(n);if(i!==ui.part)showPart(i);
   if(window.innerWidth<=860&&T.kind==='reading'){$$('#mtabs button')[1].click()}
   const el=elFor(n);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});const f=el.matches('input,select')?el:el.querySelector('input,select');if(f&&!f.disabled&&(ui.mode==='exam'||ui.mode==='redo'))setTimeout(()=>f.focus({preventScroll:true}),250);
     if(flash){const b=el.closest('[data-k=q],[data-k=row],tr,p,li,[data-grp]')||el;b.classList.remove('xflash');void b.offsetWidth;b.classList.add('xflash');setTimeout(()=>b.classList.remove('xflash'),1900)}}
-  setCur(n)}
+  setCur(n);if(ui.mode==='review')trpTo(n)}
 function setCur(n){ui.cur=n;$$('.num').forEach(b=>b.classList.toggle('now',+b.dataset.n===n));flagBtn()}
 function stepQ(d){const n=Math.min(QT(),Math.max(1,(ui.cur||DOC.parts[ui.part].from-(d>0?1:0))+d));goQ(n)}
 const answered=n=>isAnswered(A,n);
@@ -722,19 +1121,27 @@ HL.init({ns:ST,root:'#exam',key:()=>S&&DOC&&!$('#exam').classList.contains('hide
 
 /* ---------- options ---------- */
 function toggleOpts(){let o=$('#opts');if(o){o.remove();return}
-  o=document.createElement('div');o.className='opts';o.id='opts';const fs=ls.get('fs')||'16';const dk=document.body.classList.contains('dark');
-  o.innerHTML=`<h4>Text size</h4><div class="seg">${[['14','A−'],['16','A'],['18','A+'],['21','A++']].map(([v,l])=>`<button data-fs="${v}" class="${fs===v?'on':''}">${l}</button>`).join('')}</div>
+  o=document.createElement('div');o.className='opts';o.id='opts';const fs=fsNow();const dk=document.body.classList.contains('dark');
+  o.innerHTML=`<h4>Text size</h4><div class="seg">${[['15','A−'],['17','A'],['19','A+'],['22','A++']].map(([v,l])=>`<button data-fs="${v}" class="${fs===v?'on':''}">${l}</button>`).join('')}</div>
     <h4>Contrast</h4><div class="seg"><button data-c="0" class="${dk?'':'on'}">Light</button><button data-c="1" class="${dk?'on':''}">Dark</button></div>`;
   document.body.appendChild(o);o.onclick=e=>e.stopPropagation();
   o.querySelectorAll('[data-fs]').forEach(b=>b.onclick=()=>{ls.set('fs',b.dataset.fs);applyOpts();toggleOpts();toggleOpts()});
   o.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{ls.set('dark',b.dataset.c);applyOpts();toggleOpts();toggleOpts()})}
 document.addEventListener('click',()=>{const o=$('#opts');if(o)o.remove()});
-function applyOpts(){document.documentElement.style.setProperty('--fs',(ls.get('fs')||'16')+'px');document.body.classList.toggle('dark',ls.get('dark')==='1')}
+/* redesign Task 18: the text sizes A− 15 / A 17 / A+ 19 / A++ 22 px, A when nothing is saved; a size the old player saved (14, 16, 18,
+   21) opens as its new step. Light / Dark also redraws the watermark's tile. */
+const FS_OLD={'14':'15','16':'17','18':'19','21':'22'};
+function fsNow(){const v=ls.get('fs');return FS_OLD[v]||(['15','17','19','22'].includes(v)?v:'17')}
+function applyOpts(){document.documentElement.style.setProperty('--fs',fsNow()+'px');document.body.classList.toggle('dark',ls.get('dark')==='1');wmPP()}
 applyOpts();
 
 /* ---------- submit + scoring ---------- */
-function modal(html){const m=$('#modal');m.innerHTML=`<div class="card">${html}</div>`;m.classList.remove('hide');m.onclick=e=>{if(e.target===m)closeModal()}}
-function closeModal(){$('#modal').classList.add('hide')}
+/* Task 22 (13.12.2026, IELTS - WORK - JS): a keyboard user goes into the dialog (its first button takes the focus, not left behind it);
+   closing it gives the focus back to what had it */
+let MFOC=null;
+function modal(html){const m=$('#modal');MFOC=document.activeElement;m.innerHTML=`<div class="card">${html}</div>`;m.classList.remove('hide');m.onclick=e=>{if(e.target===m)closeModal()};
+  const b=m.querySelector('button,[href],input,select,textarea');if(b)b.focus()}
+function closeModal(){$('#modal').classList.add('hide');const f=MFOC;MFOC=null;if(f&&f.isConnected&&typeof f.focus==='function')f.focus()}
 function confirmSubmit(){let miss=0;for(let q=1;q<=QT();q++)if(!answered(q))miss++;
   modal(`<h2>Testni topshirasizmi?</h2><p class="muted">${miss?`<b>${miss} ta savol</b> javobsiz qoldi. Topshirgandan keyin javoblarni o‘zgartirib bo‘lmaydi.`:'Barcha savollarga javob berdingiz.'}</p>
     <div class="row2"><button class="btn line" id="mNo">Qaytish</button><button class="btn" id="mYes">Topshirish</button></div>`);
@@ -747,7 +1154,7 @@ const firstMins=()=>{const f=ALL.filter(x=>x.test===TID).sort((a,b)=>(a.at||0)-(
 const mmss=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
 function submit(auto){
   if(ui.mode!=='exam')return;   /* V2 (IEL-01): one submit only — a double tap, the clock and the button together */
-  clearInterval(ui.tick);ui.mode='done';if(audio){audio.pause()}
+  clearInterval(ui.tick);ui.mode='done';wakeOff();if(audio){audio.pause()}
   if(ui.held)shiftHold();
   const {ok,raw,parts}=scoreAll(DOC,A);
   /* an attempt submitted after its time ran out (expiredScreen) counts only up to the end of its time */
@@ -759,7 +1166,7 @@ function submit(auto){
   RESULT={raw,band:b,ok,parts,mins,auto,an,secs:Math.round((endT-ui.start)/1000),free:!!ui.free,first:!ALL.some(x=>x.test===TID),prev:ALL.find(x=>TESTS[x.test]&&TESTS[x.test].kind===T.kind)||null,F:Object.keys(FL).map(Number)};
   if(DEMO){RST='demo';results2();return}
   /* V2 (IEL-01): the finished attempt is frozen with its own id and kept on this device BEFORE the running state is cleared */
-  const a={aid:OB.newId(S.uid,TID),test:TID,at:Date.now(),raw,band:b,parts,mins,ans:Object.assign({},A),ok:Object.keys(ok).filter(n=>ok[n]).map(Number),title:DOC.title,pt:DOC.parts.map(p=>[p.title,p.from,p.to]),secs:RESULT.secs,free:RESULT.free,first:RESULT.first,an,auto:!!auto,F:RESULT.F,st:'local',tries:0};
+  const a={aid:OB.newId(S.uid,TID),test:TID,at:Date.now(),raw,band:b,parts,mins,ans:Object.assign({},A),ok:Object.keys(ok).filter(n=>ok[n]).map(Number),title:DOC.title,pt:DOC.parts.map(p=>[p.title,p.from,p.to]),secs:RESULT.secs,free:RESULT.free,first:RESULT.first,an,auto:!!auto,F:RESULT.F,st:'local',tries:0,lv:ui.lv||0};
   RESULT.aid=a.aid;RESULT.a=a;
   const kept=OB.add(S.uid,a);
   if(kept)ls.set(stKey(),null);
@@ -773,14 +1180,16 @@ function reopen(a){A=Object.assign({},a.ans||{});const sc=DOC.shim?{ok:Object.fr
   RST=a.st==='fail'?'fail':'local';results2();sendNow()}
 async function sendNow(){if(DEMO||!RESULT||!RESULT.a)return;
   const ns=RST==='nostore';
-  if(navigator.onLine===false){RST=ns?'nostore':'local';paintSaved();return}
+  if(navigator.onLine===false){RST=ns?'nostore':'local';paintSaved();rvSaved();return}
   RST='sending';paintSaved();
   /* sent before (a lost answer?): first ask the student's saved results — already there means done, never a second copy */
   if(+RESULT.a.tries>0){const j=await fetch(CLOUD_URL+'?'+new URLSearchParams({action:'imy',id:S.uid,t:S.t})).then(x=>x.json()).catch(()=>null);
-    if(j&&j.ok&&OB.seen(RESULT.a,j.results)){OB.drop(S.uid,RESULT.a.aid);RST='ok';paintSaved();return}
-    if(!j||!j.ok){RST=j&&j.error==='auth'?'auth':ns?'nostore':'fail';paintSaved();return}}
+    /* Task 19: the saved result found is the server's figure (OB.saved, as its answer would have been) */
+    const m=j&&j.ok?OB.match(RESULT.a,j.results):null;
+    if(m){OB.saved[RESULT.a.aid]={raw:+m.raw,band:+m.band,parts:m.parts,at:+m.at};OB.drop(S.uid,RESULT.a.aid);RST='ok';paintSaved();rvSaved();return}
+    if(!j||!j.ok){RST=j&&j.error==='auth'?'auth':ns?'nostore':'fail';paintSaved();rvSaved();return}}
   const r=await OB.send(S.uid,S.t,RESULT.a,CLOUD_URL);if(r==='busy')return;
-  RST=r==='ok'?'ok':r==='auth'?'auth':ns?'nostore':'fail';paintSaved()}
+  RST=r==='ok'?'ok':r==='auth'?'auth':ns?'nostore':'fail';paintSaved();rvSaved()}
 addEventListener('online',()=>{if(RESULT&&RESULT.a&&RST!=='ok'&&RST!=='sending')sendNow()});
 /* the receipt: words for every state (never colour alone); "Ustozga yuborildi" only after the server's ok */
 const RC={demo:['i','Demo natija','Hech qayerga yuborilmaydi va saqlanmaydi.'],
@@ -800,9 +1209,44 @@ function nextBand(k,raw){const b=band(k,raw,QT());for(let r=raw+1;r<=QT();r++){c
    against the last result of the same skill, km (api-ielts v2 only), then review / Xatolarim / certificate / home */
 /* V2 (I2-03): three layers — the summary (raw x/N first; a band only where the 40-question tables apply, said to be an estimate of
    the skill, not Overall; the receipt), the parts (answered, right, flagged), then what to repair first and one next step (I2-04) */
+/* upgrade U6 (13.12.2026): the teacher's note on the result screen (app/voice.js voicePickRes), right after the "first mistake" card.
+   first = no earlier result at all (ALL); reached = this band at or above the goal (the one kept on this device, ST+'goal:'+uid, else
+   the server's USER.goal) while the skill's band before this attempt (scoresAt of the earlier results) was below it or missing */
+function resGoal(){const G=[5,5.5,6,6.5,7,7.5,8,8.5,9];
+  try{const v=S&&S.uid?localStorage.getItem(ST+'goal:'+S.uid):null;if(v!=null){const g=JSON.parse(v);if(g===null||G.includes(g))return g}}catch(e){}
+  const g=USER&&USER.goal!=null&&USER.goal!==''?+USER.goal:NaN;return G.includes(g)?g:null}
+function resVoice(){const r=RESULT,at=(r.a&&r.a.at)||Date.now(),ear=ALL.filter(x=>x&&!(r.aid&&x.aid===r.aid)&&(+x.at||0)<at),
+  g=resGoal(),pb=scoresAt(ear)[T.kind==='listening'?'L':'R'];
+  return {first:!ear.length,reached:g!=null&&r.band>=g&&!(pb>=g),k:T.kind,parts:r.parts,sizes:DOC.parts.map(p=>p.to-p.from+1)}}
+/* 16.12.2026 the demo's result (spec 2026-12-16-demo-result-design.md; his «Keep practising», «Yes, build it»): dark like the real result
+   (body.rnight; no crystal, no band, nothing sent), the score counting up (b[data-count], ~0.8 s; at once under reduced motion) with one dot
+   per question (ok / miss), the locked band line, the first mistake on the card with its evidence (no button to open it), ONE red
+   "Yana bitta savol" (fresh()), the full test smaller, two small links. Markup: IELTS design's dm-* contract; its look is theirs. */
+function demoRes(r,wrong){
+  const N=QT(),n0=wrong[0],e=n0?evOf(n0):null;let dots='';for(let n=1;n<=N;n++)dots+=`<i class="${r.ok[n]?'ok':'miss'}"></i>`;
+  const err=!n0?'<p class="dm-all">Uchala savolga to‘g‘ri javob — barakalla!</p>'
+    :`<div class="dm-err"><p class="dm-n">${n0}-savol</p><p class="dm-you"><small>Sizning javobingiz</small>${isAnswered(A,n0)?`<b>${esc(String(A[n0]).trim())}</b>`:'<b class="none">Javob berilmagan</b>'}</p>`
+     +`<p class="dm-ok"><small>To‘g‘ri javob</small><b>${esc((DOC.answers[n0]||['']).join(' / '))}</b></p>`
+     +(e?`<q class="dm-ev">${esc(e.ev[0])}</q><p class="dm-why"><b>Nega:</b> ${esc(e.why)}</p><span class="draft">Izoh qoralama — ustoz hali tekshirmagan.</span>`:'')+'</div>';
+  screen(`${brandHTML()}<span class="v2-lab">Demo · 3 savol</span><h1>${esc(DOC.title)} — natija</h1>
+    <div class="dm"><p class="dm-score" role="img" aria-label="${N} tadan ${r.raw} tasi to‘g‘ri"><b data-count="${r.raw}">${r.raw}</b><span>/ ${N}</span></p>
+    <div class="dm-dots" aria-hidden="true">${dots}</div>
+    <p class="dm-lock">🔒 Band balingiz — to‘liq 40 savollik testdan keyin</p>
+    ${err}
+    <p class="dm-line">Xuddi shu ko‘nikma · TRUE / FALSE / NOT GIVEN</p>
+    <button class="btn dm-go" type="button" id="fresh">Yana bitta savol</button>
+    <div class="dm-full"><h3>To‘liq test</h3><p>Telegram orqali · 10 soniya · parol kerak emas</p><div class="v2-pick"><a href="./#/login/listening">Listening<small>40 savollik testlar · audio bilan</small></a><a href="./#/login/reading">Reading<small>40 savollik testlar · 60 daqiqa</small></a></div></div>
+    <p class="dm-links"><button class="dm-link" type="button" id="rv">Javoblarni ko‘rib chiqish</button><a href="./">Bosh sahifa</a></p></div>`);
+  $('#screen .card').classList.add('res');document.body.classList.add('rnight');   /* screen() took rnight away (rvOff); the next screen does again */
+  $('#rv').onclick=()=>review(0);$('#fresh').onclick=fresh;
+  const b=$('#screen .dm-score b[data-count]'),to=+b.dataset.count;
+  if(to>0&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const t0=performance.now();b.textContent='0';
+    const st=t=>{if(!b.isConnected)return;const k=Math.min(1,(t-t0)/800);b.textContent=String(Math.round(to*k));if(k<1)requestAnimationFrame(st)};requestAnimationFrame(st)}
+}
 function results2(){
   const r=RESULT,L=T.kind==='listening',N=QT(),EX=N===40&&!DEMO,SKL=L?'Listening':'Reading',pc=Math.round(r.raw/N*100);
   const wrong=[];for(let n=1;n<=N;n++)if(!r.ok[n])wrong.push(n);
+  if(DEMO)return demoRes(r,wrong);   /* 16.12.2026: the demo's own result screen (below) */
   const lab=DEMO?'<span class="v2-lab">Demo · 3 savol</span>':EX?'<span class="v2-lab">Imtihon formati · 40 savol</span>':`<span class="v2-lab px">Qo‘shimcha mashq · ${N} savol</span>`;
   const bd=DEMO?'':EX?`<div class="v2-bd"><b>${r.band.toFixed(1)}</b><small>${SKL} band<br>taxminiy</small></div>`:`<div class="v2-bd"><b>~${r.band.toFixed(1)}</b><small>mashq bahosi<br>rasmiy emas</small></div>`;
   const est=DEMO?'3 ta savol bilan band ball hisoblanmaydi — bu faqat pleer va tahlilni ko‘rsatish uchun.'
@@ -812,7 +1256,7 @@ function results2(){
   let pv='';if(EX&&r.prev&&!EXT.includes(r.prev.test)&&r.prev.test!==undefined&&isFinite(+r.prev.band)){const pb=+r.prev.band,d=Math.round((r.band-pb)*10)/10;
     pv=`<span class="pv${d>0?' up':d<0?' dn':''}">${d>0?'▲ +'+d.toFixed(1):d<0?'▼ −'+(-d).toFixed(1):'= 0'} · oldingi ${SKL}: ${pb.toFixed(1)}</span>`}
   const nb=EX?nextBand(T.kind,r.raw):null;
-  const rows=DOC.parts.map((p,i)=>{const of=p.to-p.from+1,k=r.parts[i]||0,q=Math.round(k/of*100),c=q>=80?'var(--ok)':q>=50?'#D99A00':'var(--bad)';
+  const rows=DOC.parts.map((p,i)=>{const of=p.to-p.from+1,k=r.parts[i]||0,q=Math.round(k/of*100),c=q>=80?'var(--ok)':q>=50?'var(--slate)':'var(--bad)';
     let an=0,fl=0;for(let n=p.from;n<=p.to;n++){if(isAnswered(A,n))an++;if((r.F||[]).includes(n))fl++}
     return `<button type="button" class="x2-pr" data-p="${i}"><span><b>${esc(p.title)}</b><small>${p.from}–${p.to} · ${an}/${of} javob berilgan${fl?` · ⚑ ${fl}`:''}</small></span><span class="x2-pb"><i style="width:${q}%;background:${c}"></i></span><em>${k}/${of}<small>${q}%</small></em></button>`}).join('');
   const km=DEMO||!V2?'':r.first?(r.an>=20?`<b>+${r.raw} km</b> Hafta poygasi va Umumiy marafonga qo‘shiladi.`:`Bu urinish uchun km berilmaydi: kamida 20 ta savolga javob berish kerak (${r.an} ta javob berildi).`):'Bu test uchun km faqat birinchi urinishda beriladi.';
@@ -826,12 +1270,13 @@ function results2(){
   const demoNext=!DEMO?'':`<div class="v2-fix"><span class="tag">Yangi savol · xuddi shu ko‘nikma (TRUE / FALSE / NOT GIVEN)</span><h3>Yana bitta savol</h3><p>Xatoni ko‘rib chiqqach, shu ko‘nikmani boshqa savolda sinab ko‘ring.</p><button class="btn ink" type="button" id="fresh">Yangi savolni ochish</button></div>
     <div class="v2-fix"><h3>To‘liq testni tanlang</h3><p>Kirish Telegram orqali — taxminan 10 soniya, parol kerak emas. Kirgach, tanlagan bo‘limingiz ochiladi.</p><div class="v2-pick"><a href="./#/login/listening">Listening<small>40 savollik testlar · audio bilan</small></a><a href="./#/login/reading">Reading<small>40 savollik testlar · 60 daqiqa</small></a></div></div>`;
   screen(`${brandHTML()}${lab}<h1>${esc(DOC.title)} — natija</h1>
+    ${DEMO?'':rvHTML()}
     <div class="v2-hero"><div class="v2-main"><span class="v2-raw">${r.raw}<small> / ${N}</small></span><small>to‘g‘ri javob${r.auto?' · vaqt tugadi':''}</small>${pv?'<br>'+pv:''}<p class="v2-est">${est}</p></div>${bd}</div>
     ${rcptHTML()}
     <p class="x2-tm">⏱ Sarflangan vaqt: <b>${Math.floor(r.secs/60)} daqiqa ${r.secs%60} soniya</b>${r.free&&!DEMO?' · vaqt cheklanmagan urinish':''}${r.free&&!DEMO&&firstMins()?` · 1-urinish: ${firstMins()} daqiqa`:''}</p>
     ${EX?`<p class="x2-nx">${nb?`Band ${nb.b.toFixed(1)} uchun yana <b>${nb.n} ta</b> to‘g‘ri javob kerak.`:'Eng yuqori band: 9.0. Barakalla!'}</p>`:''}
     <p class="x2-msg">${msg}</p>
-    ${fix}${demoNext}${an}
+    ${fix}${DEMO?'':voiceHTML(voicePickRes(resVoice()))}${demoNext}${an}
     <div class="x2-box"><h3>Qismlar bo‘yicha</h3>${rows}</div>
     ${nx}
     ${km?`<p class="x2-km">${km}</p>`:''}
@@ -839,11 +1284,118 @@ function results2(){
     <div class="row2"${DOC.shim?' hidden':''}><button class="btn ink" id="rv">Javoblarni ko‘rib chiqish</button>${V2&&!DEMO?'<a class="btn line" href="./#/me/xato">Xatolarim</a>':''}</div>
     ${DEMO?'<a class="btn line wide" href="./">Bosh sahifa</a>':`<button class="btn wide certb" id="cert">Sertifikatni olish</button><a class="btn line wide" href="./#/me">Bosh sahifa</a>`}`);
   $('#screen .card').classList.add('res');
+  voiceBind($('#screen'));   /* upgrade U6: the voice card's button */
+  if(!DEMO)rvMount();
   $('#rv').onclick=()=>review(0);const c=$('#cert');if(c)c.onclick=certificate;
   const f=$('#fix1');if(f){if(DOC.shim)f.hidden=true;else f.onclick=()=>review(partOf(n0),n0)}
   const fr=$('#fresh');if(fr)fr.onclick=fresh;
   $$('#screen .x2-pr').forEach(b=>{if(DOC.shim)b.disabled=true;else b.onclick=()=>review(+b.dataset.p)});
   paintSaved();
+}
+/* ---- redesign Task 19 (10.12.2026): the result reveal (spec §4.4). Not for the demo (no student, no band).
+   The screen is dark (body.rnight; rvOff takes it away: any other screen, the exam shell, the review). At its top the band crystal
+   (#rCry, data-hot = L or R: the skill just tested glows red): the student's newest band in each skill as of this result (rvBands:
+   scoresAt over their saved results, this result, and IELTS AI's Speaking entries, aiBands, asked at submit). Its seed is seedOf(uid,
+   at), at = the saved time in the server's answer (OB.saved[aid].at, data-at); while the save goes out a frost outline holds its place,
+   at most 1.5 s from the result (rvNew); with no saved time by then (no internet, "later", the old server) the attempt's finish time
+   (RESULT.a.at): the vault later draws that result with its saved time, so small details may differ. Then the SVG crystal grows (1.6 s;
+   reduced motion: a 0.6 s fade) and data-grown="1". Without Lite, js/crystal.js and Three.js are fetched at submit (crystalMod:
+   fetchRetry, then import) and, once the SVG has grown, mountCrystal draws the same crystal over it (.gl-on), turning slowly; a lost
+   context → liteSwitch('lost'), and on the 'lite' event the SVG is back. Back on the screen (from the review, or with the server's
+   figure) the crystal is there at once. No overall band (#rOverall) unless all four skills have one. Ulashish (#share): shareCard (the
+   3D crystal's own picture while it is on) → shareOut, EDUNEST-IELTS-<id>-kristall.png. No sound.
+   The server's figure (srvFig): its answer to the send, or the saved result OB.match finds after a lost answer, replaces the page's raw,
+   band and parts when they differ (the review still marks each question with this page's key). */
+const RV={aid:null,t0:0,tm:0,gt:0,go:false,shown:false,at:0,ai:null,aiList:null,sc:null,seed:0,hot:'R',h:null};
+function rvHTML(){
+  return `<figure class="rcry${RV.shown&&RV.aid===RESULT.aid?'':' frost'}" id="rCry" data-hot="${T.kind==='listening'?'L':'R'}" data-grown="0" aria-busy="true"><div class="rcry-v"></div>
+    <button class="btn line" type="button" id="share" disabled>Ulashish</button></figure>`}
+function rvMount(){
+  document.body.classList.add('rnight');
+  if(RV.aid!==RESULT.aid)rvNew();else if(RV.shown)rvDraw(false);
+}
+function rvNew(){
+  clearTimeout(RV.tm);clearTimeout(RV.gt);Object.assign(RV,{aid:RESULT.aid,t0:Date.now(),go:false,shown:false,at:0,aiList:null,sc:null,seed:0});
+  RV.ai=aiBands(CLOUD_URL,S.uid,S.t).then(x=>{RV.aiList=x},()=>{RV.aiList=[]});
+  if(!LITE.on)crystalMod().catch(()=>{});
+  RV.tm=setTimeout(()=>rvGo(0),1500);
+}
+/* the send has an outcome: the server's figure, then the crystal's time (still sending: wait) */
+function rvSaved(){
+  if(DEMO||!RESULT||!RESULT.aid)return;
+  const s=OB.saved[RESULT.aid];if(s)srvFig(s);
+  if(RST!=='sending')rvGo(s&&+s.at>0?+s.at:0);
+}
+function rvGo(at){
+  if(RV.go||!RESULT||RV.aid!==RESULT.aid)return;
+  RV.go=true;clearTimeout(RV.tm);RV.at=+at>0?+at:+(RESULT.a&&RESULT.a.at)||Date.now();
+  const aid=RV.aid,left=Math.max(0,1500-(Date.now()-RV.t0));
+  Promise.race([RV.ai,new Promise(r=>setTimeout(r,left))]).then(()=>{if(RESULT&&RV.aid===aid){RV.shown=true;rvDraw(true)}});
+}
+function rvBands(){const at=RV.at||Date.now();return scoresAt(ALL.concat([{test:TID,band:RESULT.band,at}]),at,RV.aiList||[])}
+function rvDraw(anim){
+  const f=$('#rCry'),v=f&&f.querySelector('.rcry-v');if(!v||!RESULT)return;
+  RV.hot=T.kind==='listening'?'L':'R';RV.sc=rvBands();RV.seed=seedOf(S.uid,RV.at);
+  v.innerHTML=crystalSVG(RV.sc,RV.seed,{hot:RV.hot});
+  f.classList.remove('frost');f.removeAttribute('aria-busy');f.dataset.at=String(RV.at);
+  const ov=overall(RV.sc),o=$('#rOverall');if(o)o.remove();
+  if(ov!=null)v.insertAdjacentHTML('afterend',`<p class="rov" id="rOverall">Overall band<b>${ov.toFixed(1)}</b></p>`);
+  const b=$('#share');if(b){b.disabled=false;b.onclick=rvShare}
+  const s=v.querySelector('svg.cry'),done=()=>{if($('#rCry')!==f)return;f.dataset.grown='1';rv3D()};
+  clearTimeout(RV.gt);
+  if(!anim||!s){done();return}
+  const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  s.classList.add(calm?'fade':'grow');RV.gt=setTimeout(done,calm?650:1650);
+}
+function rv3D(){
+  const off=()=>$('#screen').classList.contains('hide');   // the review or the exam is on screen: no 3D behind it
+  if(LITE.on||RV.h||!RV.shown||off())return;
+  crystalMod().then(m=>{
+    const f=$('#rCry'),v=f&&f.querySelector('.rcry-v');
+    if(!v||LITE.on||RV.h||f.dataset.grown!=='1'||off())return;
+    let h;try{h=m.mountCrystal(v,RV.sc,RV.seed,{hot:RV.hot})}catch(e){liteSwitch('lost');return}
+    RV.h=h;
+    const c=v.querySelector('canvas.cry-gl'),s=v.querySelector('svg.cry');
+    if(c){c.setAttribute('role','img');c.setAttribute('aria-label',s?s.getAttribute('aria-label'):'Band kristali');c.addEventListener('webglcontextlost',()=>liteSwitch('lost'))}
+    f.classList.add('gl-on');
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{if(c)c.classList.add('on')}));
+    if(LITE.probe)fpsProbe(2000).then(x=>{if(x<30)liteSwitch('fps')});
+  }).catch(()=>{});   // no files: the SVG stays
+}
+function rvOff(){document.body.classList.remove('rnight');const h=RV.h;if(h){RV.h=null;try{h.stop()}catch(e){}}}
+addEventListener('lite',()=>{const h=RV.h;if(h){RV.h=null;try{h.stop()}catch(e){}}const f=$('#rCry');if(f)f.classList.remove('gl-on')});
+async function rvShare(){
+  const b=$('#share');if(!b||!RV.shown)return;b.disabled=true;
+  try{let img=null;if(RV.h)try{img=await RV.h.png()}catch(e){}
+    const blob=await shareCard({sc:RV.sc,seed:RV.seed,hot:RV.hot,name:USER&&USER.name,tgu:USER&&USER.tgu,band:RESULT.band,test:DOC.title,img});
+    await shareOut(blob,'EDUNEST-IELTS-'+TID+'-kristall.png')}
+  catch(e){toast('Rasm tayyorlanmadi. Qayta urinib ko‘ring.')}
+  finally{b.disabled=false}
+}
+/* the server's figure replaces the page's when it differs; the result screen, if it is showing, is drawn again where it was */
+function srvFig(s){
+  let P=s.parts;if(typeof P==='string')try{P=JSON.parse(P)}catch(e){P=null}
+  P=Array.isArray(P)&&P.every(x=>isFinite(+x))?P.map(Number):null;
+  if(!isFinite(+s.raw)||!isFinite(+s.band)||s.raw==null||s.band==null)return;
+  if(+s.raw===RESULT.raw&&+s.band===RESULT.band&&(!P||P.join()===(RESULT.parts||[]).join()))return;
+  RESULT.raw=+s.raw;RESULT.band=+s.band;if(P)RESULT.parts=P;
+  if(!$('#screen').classList.contains('hide')&&$('#rCry')){const y=scrollY;results2();scrollTo(0,y)}
+}
+/* the Listening review's transcript (spec §4.4: when IELTS materials hands one over): DOC.tr[i] = part i's transcript (HTML from the
+   test's own encrypted file), each answer's place a <mark data-q="n">. Only in the review (never in the exam or the redo), under the
+   review bar's player (#trp, scrolling by itself); a tapped question number scrolls its mark into view inside the panel and outlines it
+   (.on). A test without tr (every Listening test today) shows nothing. */
+function trpShow(i){
+  const old=$('#trp'),h=ui.mode==='review'&&T.kind==='listening'&&DOC&&Array.isArray(DOC.tr)&&typeof DOC.tr[i]==='string'&&DOC.tr[i].trim()?DOC.tr[i]:'';
+  if(!h){if(old)old.remove();return}
+  const box=old||document.createElement('div');
+  if(!old){box.id='trp';box.className='trp';box.setAttribute('role','region');box.setAttribute('aria-label','Transkript');box.tabIndex=0;$('#rbar').appendChild(box)}
+  box.innerHTML=`<p class="trp-h">Transkript · ${esc(DOC.parts[i].title)}</p><div class="trp-b">${h}</div>`;box.scrollTop=0;
+}
+function trpTo(n){
+  const b=$('#trp');if(!b)return;b.querySelectorAll('mark.on').forEach(m=>m.classList.remove('on'));
+  const m=b.querySelector(`mark[data-q="${+n}"]`);if(!m)return;m.classList.add('on');
+  const r=m.getBoundingClientRect(),c=b.getBoundingClientRect();b.scrollTop+=r.top-c.top-(b.clientHeight-r.height)/2;
 }
 /* V2 (I2-04): one next step from this attempt's own evidence, said to be a suggestion from one attempt (no trend from other formats) */
 function nextStep(r,wrong){
@@ -871,35 +1423,36 @@ function fresh(){const f=DOC.fresh,e=f.ev||null,back=document.activeElement;
 /* ---------- certificate (same layout as Multi-Level) ---------- */
 async function certificate(){
   const r=RESULT,W=2000,H=1414,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
-  try{await document.fonts.load('800 80px Onest');await document.fonts.load('500 40px Onest')}catch(e){}
-  const F=(w,sz)=>`${w} ${sz}px Onest, system-ui, sans-serif`;
+  try{await Promise.all(['800 80px Unbounded','700 40px Unbounded','500 40px Inter','600 30px Inter'].map(f=>document.fonts.load(f)))}catch(e){}
+  /* redesign Task 18: the display lines (700, 800) in Unbounded, the rest in Inter (no Onest any more) */
+  const F=(w,sz)=>`${w} ${sz}px ${w>=700?'Unbounded':'Inter'}, system-ui, sans-serif`;
   x.fillStyle='#fff';x.fillRect(0,0,W,H);
-  x.fillStyle='#141B2D';x.fillRect(0,0,W,26);x.fillRect(0,H-26,W,26);
+  x.fillStyle='#0E141B';x.fillRect(0,0,W,26);x.fillRect(0,H-26,W,26);
   x.fillStyle='#E3101F';x.fillRect(0,26,W,10);x.fillRect(0,H-36,W,10);
-  x.strokeStyle='#DCE1EA';x.lineWidth=3;x.strokeRect(70,90,W-140,H-180);
+  x.strokeStyle='#D6E2EC';x.lineWidth=3;x.strokeRect(70,90,W-140,H-180);
   const logo=new Image();logo.src=LOGO;await new Promise(z=>{logo.onload=z;logo.onerror=z});
   try{x.drawImage(logo,W/2-70,150,140,140)}catch(e){}
   x.textAlign='center';x.fillStyle='#E3101F';x.font=F(800,40);x.fillText('EDUNEST ACADEMY · IELTS',W/2,350);
-  x.fillStyle='#141B2D';x.font=F(800,150);x.fillText('SERTIFIKAT',W/2,510);
-  x.fillStyle='#5A6378';x.font=F(500,44);x.fillText('Ushbu sertifikat',W/2,610);
+  x.fillStyle='#0E141B';x.font=F(800,150);x.fillText('SERTIFIKAT',W/2,510);
+  x.fillStyle='#5B6B7F';x.font=F(500,44);x.fillText('Ushbu sertifikat',W/2,610);
   let nm=USER.name||'',sz=120;x.font=F(800,sz);while(x.measureText(nm).width>W-360&&sz>60){sz-=6;x.font=F(800,sz)}
-  x.fillStyle='#141B2D';x.fillText(nm,W/2,750);
+  x.fillStyle='#0E141B';x.fillText(nm,W/2,750);
   x.fillStyle='#E3101F';x.fillRect(W/2-260,785,520,6);
-  x.fillStyle='#5A6378';x.font=F(500,44);x.fillText('ga',W/2,860);
+  x.fillStyle='#5B6B7F';x.font=F(500,44);x.fillText('ga',W/2,860);
   /* the test's name: 58 px, smaller when a long name would not fit the frame (02.12.2026: "December-January Prediction Test 27") */
   const tt=`“IELTS ${DOC.title}”`;let ts=58;x.font=F(800,ts);while(x.measureText(tt).width>W-360&&ts>30){ts-=2;x.font=F(800,ts)}
-  x.fillStyle='#141B2D';x.fillText(tt,W/2,950);
-  x.fillStyle='#5A6378';x.font=F(500,44);x.fillText('sinov testini to‘liq topshirgani uchun beriladi.',W/2,1020);
+  x.fillStyle='#0E141B';x.fillText(tt,W/2,950);
+  x.fillStyle='#5B6B7F';x.font=F(500,44);x.fillText('sinov testini to‘liq topshirgani uchun beriladi.',W/2,1020);
   const d=new Date(r.day||Date.now()),dt=String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear();   /* day: openCert's saved attempt; else today */
   const EXc=QT()===40,SKc=T.kind==='listening'?'Listening':'Reading';
-  x.fillStyle='#141B2D';x.font=F(700,40);x.fillText((EXc?[`${SKc} band ${r.band.toFixed(1)} (taxminiy)`,`To‘g‘ri javoblar: ${r.raw} / 40`,dt]:[`To‘g‘ri javoblar: ${r.raw} / ${QT()}`,'qo‘shimcha mashq',dt]).join('   ·   '),W/2,1105);
+  x.fillStyle='#0E141B';x.font=F(700,40);x.fillText((EXc?[`${SKc} band ${r.band.toFixed(1)} (taxminiy)`,`To‘g‘ri javoblar: ${r.raw} / 40`,dt]:[`To‘g‘ri javoblar: ${r.raw} / ${QT()}`,'qo‘shimcha mashq',dt]).join('   ·   '),W/2,1105);
   /* V2 (IEL-03): the certificate says what it is: unofficial, one skill, not Overall */
-  x.fillStyle='#5A6378';x.font=F(600,30);x.fillText('Norasmiy mashq natijasi · rasmiy IELTS natijasi emas · Overall band emas',W/2,1160);
-  x.textAlign='left';x.fillStyle='#141B2D';x.font=F(800,44);x.fillText("A'zamjon Toxirov",150,1250);
-  x.fillStyle='#5A6378';x.font=F(500,34);x.fillText('C1 o‘qituvchi, EDUNEST Academy',150,1298);
-  x.strokeStyle='#141B2D';x.lineWidth=3;x.beginPath();x.moveTo(150,1195);x.lineTo(620,1195);x.stroke();
-  x.textAlign='right';x.fillStyle='#5A6378';x.font=F(500,34);x.fillText('Sertifikat raqami',W-150,1250);
-  x.fillStyle='#141B2D';x.font=F(800,44);x.fillText(`EDN-${S.uid}-${TID.toUpperCase()}`,W-150,1298);
+  x.fillStyle='#5B6B7F';x.font=F(600,30);x.fillText('Norasmiy mashq natijasi · rasmiy IELTS natijasi emas · Overall band emas',W/2,1160);
+  x.textAlign='left';x.fillStyle='#0E141B';x.font=F(800,44);x.fillText("A'zamjon Toxirov",150,1250);
+  x.fillStyle='#5B6B7F';x.font=F(500,34);x.fillText('C1 o‘qituvchi, EDUNEST Academy',150,1298);
+  x.strokeStyle='#0E141B';x.lineWidth=3;x.beginPath();x.moveTo(150,1195);x.lineTo(620,1195);x.stroke();
+  x.textAlign='right';x.fillStyle='#5B6B7F';x.font=F(500,34);x.fillText('Sertifikat raqami',W-150,1250);
+  x.fillStyle='#0E141B';x.font=F(800,44);x.fillText(`EDN-${S.uid}-${TID.toUpperCase()}`,W-150,1298);
   const url=cv.toDataURL('image/png'),fn=`EDUNEST-IELTS-${TID}-sertifikat.png`;
   modal(`<h2>Tabriklaymiz!</h2><p class="muted" style="margin:4px 0 0">Sertifikatingiz tayyor. Uni yuklab oling yoki do‘stlaringizga ulashing.</p><img class="certimg" src="${url}" alt="Sertifikat">
     <div class="row2"><button class="btn line" id="cClose">Yopish</button>${navigator.share?'<button class="btn ink" id="cShare">Ulashish</button>':''}<button class="btn" id="cDl">Yuklab olish</button></div>`);
@@ -912,12 +1465,12 @@ async function certificate(){
 }
 function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   const cv=document.createElement('canvas');cv.className='confetti';document.body.appendChild(cv);const W=cv.width=innerWidth*devicePixelRatio,H=cv.height=innerHeight*devicePixelRatio;const x=cv.getContext('2d');
-  const cols=['#E3101F','#141B2D','#F5B700','#1FA35C','#FFFFFF'];const P=Array.from({length:120},()=>({x:W/2+(Math.random()-.5)*W*.2,y:H*.38,vx:(Math.random()-.5)*W*.022,vy:-Math.random()*H*.02-H*.006,s:(6+Math.random()*8)*devicePixelRatio,c:cols[Math.random()*cols.length|0],r:Math.random()*6,vr:(Math.random()-.5)*.3}));
+  const cols=['#E3101F','#0E141B','#F5B700','#1FA35C','#FFFFFF'];const P=Array.from({length:120},()=>({x:W/2+(Math.random()-.5)*W*.2,y:H*.38,vx:(Math.random()-.5)*W*.022,vy:-Math.random()*H*.02-H*.006,s:(6+Math.random()*8)*devicePixelRatio,c:cols[Math.random()*cols.length|0],r:Math.random()*6,vr:(Math.random()-.5)*.3}));
   let f=0;(function tick(){x.clearRect(0,0,W,H);P.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=H*.0009;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore()});
     if(++f<110)requestAnimationFrame(tick);else cv.remove()})()}
 /* review right after the test (part i): read-only, the right answers shown; "Natija" goes back to the result screen */
 function review(i,n){
-  ui.mode='review';$('#screen').classList.add('hide');$('#exam').classList.remove('hide');
+  rvOff();ui.mode='review';$('#screen').classList.add('hide');$('#exam').classList.remove('hide');
   /* V2 (IEL-03): a band only for a 40-question test, never for the demo */
   $('#timer').textContent=RESULT.raw+' / '+QT()+(QT()===40&&!DEMO?' · Band '+RESULT.band.toFixed(1):'');$('#timer').classList.remove('warn');$('#ban').innerHTML='';
   $('#sub').textContent=DEMO?'Natija':'Bosh sahifa';
@@ -1022,6 +1575,19 @@ function evMark(root,txt,n){if(root.querySelector(`mark.ev[data-ev="${n}"]`)&&[.
   const i=all.indexOf(txt);if(i<0)return;const j=i+txt.length;
   for(const [nd,o] of nodes){const a=Math.max(i,o),b=Math.min(j,o+nd.nodeValue.length);if(a>=b)continue;
     const r=document.createRange();r.setStart(nd,a-o);r.setEnd(nd,b-o);const m=document.createElement('mark');m.className='ev';m.dataset.ev=n;try{r.surroundContents(m)}catch(e){}}}
+/* redesign Task 18 (spec 8.3): leaving the test. Each time the page is hidden while the exam runs (another tab or app, the phone's home
+   screen, the tab closed or reloaded) is one leave: counted in ui.lv, kept with the test in progress (lv in the run state, so it survives
+   a reload) and sent with the result (the attempt's lv: outbox → ires → edu.ielts_results.leaves). Never a lock: the clock runs on. Not
+   on the start screen, the result, the review, a redo or the demo. */
+/* The exam keeps the screen awake where the browser can (Screen Wake Lock): a phone's own screen lock hides the page and would count as a
+   leave. The browser lets go of it whenever the page is hidden; it is asked for again on the way back, and let go at submit. Not on the
+   demo (no leaves are counted there); where the browser has no wake lock nothing changes. */
+let WAKE=null,WAKING=false;
+function wakeOn(){if(ui.mode!=='exam'||DEMO||WAKING||(WAKE&&!WAKE.released))return;const w=navigator.wakeLock;if(!w||typeof w.request!=='function')return;
+  WAKING=true;let r;try{r=w.request('screen')}catch(e){WAKING=false;return}
+  Promise.resolve(r).then(s=>{WAKING=false;if(ui.mode!=='exam'){Promise.resolve().then(()=>s.release()).catch(()=>{});return}WAKE=s},()=>{WAKING=false})}
+function wakeOff(){const s=WAKE;WAKE=null;if(s&&!s.released)Promise.resolve().then(()=>s.release()).catch(()=>{})}
+document.addEventListener('visibilitychange',()=>{if(ui.mode!=='exam'||!ui.start||DEMO||$('#exam').classList.contains('hide'))return;if(!document.hidden){wakeOn();return}ui.lv=(ui.lv||0)+1;saveState()});
 addEventListener('beforeunload',e=>{if((ui.mode==='exam'&&ui.start&&!DEMO)||RST==='nostore'){saveState();e.preventDefault();e.returnValue=''}});
 addEventListener('hashchange',()=>location.reload());
 boot();

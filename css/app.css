@@ -1,4 +1,40 @@
 @charset "UTF-8";
+/* ---- "Break the Ice" design tokens (redesign, 10.12.2026, plan Task 3): the one place for the redesign's colours, type and motion ----
+   Fonts: Unbounded (headlines, big numbers) and Inter (everything else), self-hosted variable WOFF2 from the npm packages
+   @fontsource-variable/unbounded and @fontsource-variable/inter 5.3.1 (OFL-1.1; latin + latin-ext only; vendor.json pins them).
+   The font addresses are written for css/*.css (one folder down from the site root), so ../fonts/ is the site's fonts/ folder.
+   Today's CSS stack (plat.css, ielts.css, the template) also sets --ink and --slate on :root, later in the file: on the pages that still
+   use it, its values win until that page's restyle (next/theme.css restates them, loaded last). --red is the same red in both. */
+@font-face{font-family:'Unbounded';font-style:normal;font-display:swap;font-weight:200 900;
+  src:url(../fonts/unbounded-latin-ext-wght-normal.woff2) format('woff2-variations'),url(../fonts/unbounded-latin-ext-wght-normal.woff2) format('woff2');
+  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Unbounded';font-style:normal;font-display:swap;font-weight:200 900;
+  src:url(../fonts/unbounded-latin-wght-normal.woff2) format('woff2-variations'),url(../fonts/unbounded-latin-wght-normal.woff2) format('woff2');
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Inter';font-style:normal;font-display:swap;font-weight:100 900;
+  src:url(../fonts/inter-latin-ext-wght-normal.woff2) format('woff2-variations'),url(../fonts/inter-latin-ext-wght-normal.woff2) format('woff2');
+  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Inter';font-style:normal;font-display:swap;font-weight:100 900;
+  src:url(../fonts/inter-latin-wght-normal.woff2) format('woff2-variations'),url(../fonts/inter-latin-wght-normal.woff2) format('woff2');
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+:root{
+  /* colours: red only for actions, scores, progress and focus rings (never a full red background, never a wrong answer: wrong = amber);
+     on --night, small red text uses --red-light */
+  --night:#0A0E14;--deep:#18202B;--slate:#5B6B7F;--frost:#D6E2EC;--snow:#F4F8FB;--ink:#0E141B;
+  --red:#E3101F;--red-light:#FF4D57;--correct:#2FBF71;--wrong:#F59E0B;
+  /* type */
+  --font-display:'Unbounded','Onest',system-ui,sans-serif;--font-text:'Inter',system-ui,sans-serif;
+  --fs-hero:clamp(56px,11vw,168px);--fw-hero:800;--lh-hero:.9;
+  --fs-h1:clamp(40px,6vw,96px);--fw-h1:700;
+  --fs-h2:clamp(28px,3.5vw,48px);--fw-h2:600;
+  --fs-body:17px;--lh-body:1.6;--fw-body:400;
+  --fs-label:13px;--fw-label:500;--ls-label:.02em;
+  --fs-passage:17px;--lh-passage:1.7;--mw-passage:70ch;
+  /* motion: CSS animates only transform and opacity; under reduced motion every animation is a fade of at most --fast */
+  --ease-out:cubic-bezier(0.16,1,0.3,1);--ease-in-out:cubic-bezier(0.65,0,0.35,1);
+  --fast:150ms;--normal:300ms;--slow:700ms;--hero:1200ms;
+}
+
 :root{
   --red:#E3101F;--red-d:#B30C18;--red-l:#FDECEE;--navy:#141B2D;--navy-2:#222B42;--ink:#1B2233;--mute:#6B7280;
   --paper:#F6F4F1;--card:#FFFFFF;--line:#E7E2DB;--green:#159947;--green-l:#E6F6EC;--amber:#D98A06;--amber-l:#FFF4DC;
@@ -1756,7 +1792,7 @@ body.dark .pfed{background:#E8ECF5}
 .glbc #glbCv{touch-action:none;cursor:grab;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 .glbc #glbCv:active{cursor:grabbing}
 .glbz{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
-.glbz button{width:36px;height:36px;border-radius:11px;border:1px solid rgba(255,255,255,.22);background:rgba(8,13,32,.66);color:#fff;font:700 20px/1 var(--body);cursor:pointer;backdrop-filter:blur(6px);transition:transform .15s,background .2s}
+.glbz button{width:44px;height:44px;border-radius:13px;border:1px solid rgba(255,255,255,.22);background:rgba(8,13,32,.66);color:#fff;font:700 20px/1 var(--body);cursor:pointer;backdrop-filter:blur(6px);transition:transform .15s,background .2s}
 .glbz button:hover{background:rgba(40,56,110,.8)}
 .glbback{position:absolute;left:8px;top:8px;border:1px solid rgba(255,255,255,.22);background:rgba(8,13,32,.72);color:#fff;font:700 13.5px/1 var(--body);padding:9px 12px;border-radius:11px;cursor:pointer;backdrop-filter:blur(6px)}
 .glbhint{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);font-size:12.5px;font-weight:700;color:#C7D0E4;background:rgba(8,13,32,.6);padding:6px 11px;border-radius:999px;white-space:nowrap;pointer-events:none;transition:opacity .4s}
@@ -1774,7 +1810,7 @@ body.dark .pfed{background:#E8ECF5}
 .glbp-h h2{font-size:22px;margin:0}
 .glbp-h small{display:block;color:var(--mute);font-size:13.5px;margin-top:3px}
 .glbp-e{flex:none;width:48px;height:48px;border-radius:16px;display:grid;place-items:center;font-size:24px;background:var(--card);border:2.5px solid var(--gc);box-shadow:0 6px 16px rgba(0,0,0,.08)}
-.glbp-x{flex:none;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:24px;line-height:1;cursor:pointer}
+.glbp-x{flex:none;width:44px;height:44px;border-radius:13px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:24px;line-height:1;cursor:pointer}
 @keyframes glbIn{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:none}}
 @media (max-width:560px){.glb{padding:14px 12px 12px;border-radius:22px}.glbh{flex-direction:column;gap:10px}.glbh h2{font-size:20px}.glbc{margin:4px -4px 2px}}
 @media (prefers-reduced-motion:reduce){.glbp{animation:none}}
@@ -2180,7 +2216,7 @@ body.ie{margin:0;background:#fff}
 .ie-lcard{width:100%;max-width:440px;background:#fff;border-radius:24px;padding:28px 24px;box-shadow:0 1px 0 rgba(20,27,45,.04)}
 .ie-lcard h1{margin:0;font-size:28px;line-height:1.15;letter-spacing:-.015em}
 .ie-why{margin:18px 0 0;padding-left:18px;color:var(--slate);font-size:14px;line-height:1.55}
-.ie-tlink{display:inline-block;margin-top:18px;font-size:14px;color:var(--slate);font-weight:600}
+.ie-tlink{display:inline-flex;align-items:center;min-height:44px;margin-top:7px;font-size:14px;color:var(--slate);font-weight:600}   /* U8: 44 px high, the words where they were */
 .ie-steps{margin:0 0 14px;padding-left:20px;line-height:1.6;font-size:15px}
 .ie-stat{display:flex;gap:9px;align-items:flex-start;margin:14px 0 0;font-size:15px;line-height:1.45}
 .ie-stat .dot{flex:none;width:10px;height:10px;margin-top:6px;border-radius:50%;background:#229ED9;animation:iep 1.2s ease-in-out infinite}
@@ -2248,22 +2284,24 @@ body.ie{margin:0;background:#fff}
 .ie-next .lp-btn{flex:none}
 .ie-sh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .ie-sh>span{color:var(--slate);font-size:14.5px;font-weight:600}.ie-sh>span b{color:var(--ink)}
-.ie-lib{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:12px}
+/* 13.12.2026, the globe panel's tiles (his «Start today»; the tests "kinda small"): as many tiles a row as fit, each at least 260 px
+   wide (one a row on a phone; never wider than the list at 320 px), in the globe's panel and in «Ro‘yxat» */
+.ie-lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:12px;margin-top:12px}
 .ie-tile{--c:#7B3FE4;display:flex;flex-direction:column;gap:6px;min-height:150px;background:#fff;border-radius:18px;padding:16px;border:1.5px solid var(--line);border-top:5px solid var(--c);color:var(--ink);text-decoration:none;transition:transform .15s,box-shadow .15s}
-.ie-tile.ie-reading{--c:#178A8E}
+.ie-tile.ie-reading{--c:#13797D}   /* 13.12.2026: was #178A8E, 4.2:1 on the tile; the labels and "Boshlash" need 4.5:1 */
 .ie-tile:hover{transform:translateY(-2px);box-shadow:0 14px 30px -20px rgba(20,27,45,.45)}
 .ie-tile:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .ie-tn{font-size:22px;font-weight:800;letter-spacing:-.01em;line-height:1.1}.ie-tn small{display:block;font-size:12.5px;font-weight:700;color:var(--c);letter-spacing:.02em;margin-bottom:2px}
-.ie-tn.ie-tlong{font-size:17px;line-height:1.15}   /* 02.12.2026: a test with its own name ("December-January Prediction Test 27") */
+/* 13.12.2026: the title is the test's number ("Test 27"); a named test's name ("December-January Prediction") under it, small */
+.ie-tname{margin-top:-3px;font-size:14px;font-weight:600;line-height:1.3}
 .ie-tm{font-size:13.5px;color:var(--slate);font-weight:600}
-.ie-tbest{font-size:14px;color:var(--slate)}.ie-tile.done .ie-tbest{color:#0E8A4F;font-weight:600}.ie-tbest b{font-size:16px}
+.ie-tbest{font-size:14px;color:var(--slate)}.ie-tile.done .ie-tbest{color:#0C7F48;font-weight:600}.ie-tbest b{font-size:16px}
 .ie-tgo{margin-top:auto;font-weight:800;font-size:14.5px;color:var(--c)}
 .ie-soon{margin:18px 0 0;color:var(--slate);font-size:14.5px}
 .ie-nmb{border:0;background:none;padding:0;font:inherit;font-weight:700;color:inherit;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
 .ie-nmb em{font-style:normal;font-size:12px;font-weight:800;background:var(--mist);color:var(--slate);border-radius:8px;padding:1px 7px;margin-left:4px;text-decoration:none;display:inline-block}
 .ie-tdet{display:flex;flex-direction:column;gap:6px;padding:10px 16px 14px 28px;background:var(--mist);font-size:14px}
 .ie-tdet i{color:var(--slate);font-style:normal}
-@media(max-width:900px){.ie-lib{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){.ie-lib{gap:10px}.ie-tile{padding:14px 12px;min-height:138px}.ie-tn{font-size:20px}.ie-next .lp-btn{width:100%;justify-content:center}}
 @media(prefers-reduced-motion:reduce){.ie-tile{transition:none}.ie-tile:hover{transform:none}}
 
@@ -2282,13 +2320,14 @@ body.st-mode .ie-main{background:transparent;min-height:0}
 .sth-bb b{font:800 22px/1 Onest,sans-serif}
 .dsk-g{grid-template-columns:repeat(2,minmax(0,1fr))}
 .dsk-t strong small{font-size:13px;font-weight:700;opacity:.7}
-.glbp .ie-lib{margin-top:14px}
 /* the landing's .lp colours stay on the sign-in and teacher pages; on the student pages .lp takes Multi-Level's colours from body
    (light, or dark with body.dark) — otherwise the landing's dark ink sits on the dark cards */
 body.st-mode #app>.lp{--ink:inherit;--red:inherit;--red-d:inherit;--line:inherit;--paper:inherit;--mist:#EEF1F6;--slate:#5A6378;background:var(--paper);color:var(--ink);font-family:inherit}
 body.dark #app>.lp{--mist:#0E1320;--slate:#97A1B5}
 body.dark .ie-tile,body.dark .ie-guidecard,body.dark .ie-teach,body.dark .ie-empty{background:var(--card);border-color:var(--line)}
 body.dark .ie-tile.done .ie-tbest{color:#4ADE80}
+/* 13.12.2026: the skill's colour on the dark tile, light enough for its labels and "Boshlash" (the light one was 2.9:1) */
+body.dark .ie-tile{--c:#A78BFA}body.dark .ie-tile.ie-reading{--c:#2DD4BF}
 body.dark .ie-tile:focus-visible{outline-color:#fff}
 /* Tahlil + Profil (02.12.2026) */
 .tl-meta{margin:-4px 0 12px;font-size:13px;color:var(--mute);font-weight:600}.tl-meta b{color:var(--head)}
@@ -2296,7 +2335,7 @@ body.dark .ie-tile:focus-visible{outline-color:#fff}
 span.pfav{cursor:default}
 .rtx .rlk{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
 .rtx .rlk a{display:inline-flex;align-items:center;min-height:34px;padding:6px 11px;border:1px solid var(--line);border-radius:10px;color:var(--red);font-size:13px;font-weight:700;text-decoration:none;background:var(--card)}
-.pfout{width:100%;margin:16px 0 8px}.pfmaq{width:100%;margin:16px 0 0}
+.pfmaq{width:100%;margin:16px 0 0}.pfout{width:100%;margin:16px 0 8px}
 .tlp-r em small.of{display:inline;font-size:12px;margin-left:1px}
 /* Xatolarim (02.12.2026): Multi-Level's look (its mashq.html rules) on the app's colours, light and dark */
 .xb{--slate:var(--mute);--mist:var(--paper);--bad:var(--red);--badbg:var(--red-l);--ok:var(--green);--okbg:var(--green-l);max-width:780px;margin:0 auto}
@@ -2346,7 +2385,7 @@ span.pfav{cursor:default}
 .ie-rs{background:#fff;border-radius:18px;padding:14px 16px;margin:10px 0 0}
 .ie-rs-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .ie-rs-h>span{flex:1;min-width:170px}.ie-rs-h>span b{display:block}.ie-rs-h>span i{color:var(--slate);font-style:normal;font-size:13.5px}
-.ie-ok{font-style:normal;font-weight:800;color:#0E8A4F;font-size:14px}
+.ie-ok{font-style:normal;font-weight:800;color:#0C7F48;font-size:14px}   /* 13.12.2026: was #0E8A4F, 4.4:1 on the white row */
 .ie-try{display:inline-block;font-style:normal;font-size:12px;font-weight:700;color:var(--slate);background:#eef1f6;border-radius:99px;padding:2px 9px;margin:3px 0 2px}.ie-try.first{color:#0b5d3b;background:#e3f4ea}
 .ie-rs-p{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;font-size:13.5px;color:var(--slate)}.ie-rs-p b{color:var(--ink)}
 .ie-rs-x{margin-top:12px}
@@ -2385,7 +2424,7 @@ span.pfav{cursor:default}
 .v2-ob{display:flex;flex-direction:column;gap:6px;margin:12px 0;padding:14px 16px;border-left:4px solid #D99A00}
 .v2-ob b{font-size:15px}.v2-ob small{color:var(--slate,#5A6378);font-size:13.5px}.v2-ob a{font-weight:700;font-size:14.5px}
 /* ===== 09.12.2026 (one flow): a Reading test with Tahlil olami: its analysis opens after a finished attempt (home.js tileHTML) ===== */
-.ie-tan{font-size:12.5px;font-weight:700;letter-spacing:.01em;color:var(--slate,#5A6378)}.ie-tan.on{color:#0E8A4F}
+.ie-tan{font-size:12.5px;font-weight:700;letter-spacing:.01em;color:var(--slate,#5A6378)}.ie-tan.on{color:#0C7F48}
 body.dark .ie-tan.on{color:#4ADE80}
 /* Knowledge Planet 2.0 on IELTS (06.12.2026): Multi-Level's platform/planet2.css (his ChatGPT redesign dda1099, ML §45) as it is, plus its two
    focus lines from ML plat.css (IELTS keeps its own 21.11 plat.css). Loaded last, as on Multi-Level. */
@@ -2400,12 +2439,786 @@ body.dark .ie-tan.on{color:#4ADE80}
 .glb-nav{padding:14px;border:1px solid #594476;border-radius:20px;background:#251a3a}
 .glb-nav h3{margin:0 0 12px;color:#f1eaff;font-size:17px}
 .glbchips{display:grid;gap:7px;overflow:visible;padding:0}
-.glbchip{width:100%;min-height:43px;border-radius:10px;text-align:left;background:#302347;border-color:#58476d}
+.glbchip{width:100%;min-height:44px;border-radius:10px;text-align:left;background:#302347;border-color:#58476d}
 .glbchip small{margin-left:auto}
-.glb-stage .glbp{color:var(--ink);padding:16px;border-radius:16px;background:var(--card)}
-.glb-stage .glbp-h h2{color:var(--head)}
+/* upgrade U8 (the sweep): the chips' counts in a light tint of the section's colour (6.5:1 and up; the colour itself was 2.9–4.2:1 on the
+   chip), white where color-mix is missing; the list / planet switch and "Butun sayyora" take a tap of 44 px (the switch keeps its look:
+   a strip 44 px high over each button); the chips 44 px */
+.glbchip small{color:#fff;color:color-mix(in srgb,var(--gc) 45%,#fff)}
+.vtog button{position:relative}
+.vtog button::after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
+.glbback{min-height:44px}
+/* 13.12.2026: the place's panel under the globe and its places, the section's full width (app/globe.js) */
+.glb .glbp{color:var(--ink);padding:16px;border-radius:16px;background:var(--card)}
+.glb .glbp-h h2{color:var(--head)}
 @media(max-width:620px){.glb-layout{grid-template-columns:1fr}.glbchips{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}.glbc{height:clamp(300px,85vw,420px)}}
+/* ---- The landing, the teacher page #/ustoz and the sign-in screen #/login (redesign "Break the Ice", 10.12.2026, plan Task 8) ----
+   Dark (--night), Lite first: this file alone gives the whole calm page, readable with no 3D and no motion; app/landing.js adds Lenis
+   and the kinetic type when Lite is off, and later tasks fill the empty 3D slots (#lpHeroGL, #lpStoryGL, #lpCrystal).
+   Scoped to .lpx (inside #landing and #ustoz) and body.lpx-signin (the sign-in screen), so today's other pages are untouched. Red only for
+   actions, scores and focus rings (never a full red background); small red text on night uses --red-light. --fog (secondary text on
+   night, 8:1) and --edge (hairlines) are local shades of the tokens. Today's stack sets its own --ink and --slate on :root: the
+   redesign's values are restated here. */
+.lpx,body.lpx-signin{--ink:#0E141B;--slate:#5B6B7F;--fog:#A3B3C2;--edge:rgba(214,226,236,.12)}
+body.lpx-dark,body.lpx-signin{background:var(--night)}
+.lpx{min-height:100vh;background:var(--night);color:var(--snow);font-family:var(--font-text);font-size:var(--fs-body);
+  line-height:var(--lh-body);font-weight:var(--fw-body);-webkit-font-smoothing:antialiased}
+.lpx h1,.lpx h2,.lpx h3{text-wrap:balance}
+.lpx a{color:inherit}
+.lpx [id]{scroll-margin-top:88px}
+.lpx :focus-visible,body.lpx-signin #app :focus-visible{outline:3px solid var(--red);outline-offset:3px}
+.lpx-in{position:relative;max-width:1180px;margin:0 auto;padding:0 clamp(20px,5vw,56px)}
+.lpx-sec{position:relative;padding:clamp(64px,9vw,128px) 0}
+.lpx-kick{margin:0 0 16px;font:600 var(--fs-label)/1.3 var(--font-text);letter-spacing:.14em;text-transform:uppercase;color:var(--red-light)}
+.lpx-h2{margin:0;font-family:var(--font-display);font-size:var(--fs-h2);font-weight:var(--fw-h2);line-height:1.08;letter-spacing:-.01em;color:var(--snow)}
+.lpx-lead{max-width:40em;margin:18px 0 0;color:var(--fog)}
+.lpx-note{margin:18px 0 0;font-size:16px;color:var(--fog)}
+.lpx-gl{position:absolute;inset:0}
+.lpx-gl:empty{display:none}
 
-.ie-bands .lp-fill{width:66.66%}.ie-bands .lp-dot{left:66.66%}@keyframes lpDot{from{left:0}to{left:66.66%}}
-.lp-plate a.hx-cred{display:block;margin:2px 0 0;padding:0;background:none;border:0;border-radius:0;box-shadow:none;font-size:13px;font-weight:600;color:#475069!important;text-decoration:underline;text-decoration-color:#C3CAD7;text-underline-offset:3px}.lp-plate a.hx-cred:hover{text-decoration-color:currentColor}
+/* header (the ☰ menu on phones and tablets: body.html's menu code) */
+.lpx-bar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;padding:14px clamp(20px,5vw,56px);
+  background:rgba(10,14,20,.88);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid var(--edge)}
+.lpx-brand{display:flex;align-items:center;gap:12px;min-height:44px;text-decoration:none;border-radius:12px}   /* U8: 44 px (was 40) */
+.lpx-brand img{width:40px;height:40px;border-radius:10px}
+.lpx-brand b{display:block;font:800 17px/1.1 var(--font-display);letter-spacing:.02em;color:var(--snow)}
+.lpx-brand small{display:block;margin-top:2px;font-size:13px;font-weight:500;color:var(--fog)}
+.lpx-nav{display:flex;gap:2px;margin-left:auto}
+.lpx-nav a{padding:10px 14px;border-radius:10px;font-weight:600;font-size:15px;color:var(--frost);text-decoration:none}
+.lpx-nav a:hover{background-color:rgba(214,226,236,.08);color:var(--snow)}
+.lpx-bar>.lpx-btn{margin-left:8px}
+/* the sound switch (Task 21: off until pressed; the same setting as the app's #sndSw), next to Kirish */
+.lpx-snd{display:grid;place-content:center;width:44px;height:44px;flex:none;margin-left:8px;padding:0;border:1px solid var(--edge);border-radius:12px;
+  background:rgba(214,226,236,.06);color:var(--snow);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.lpx-snd svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.lpx-snd[aria-pressed="true"]{border-color:rgba(227,16,31,.6)}
+.lpx-snd:focus-visible{outline:2px solid var(--frost);outline-offset:2px}
+.lpx-snd-row{display:none}   /* the same switch in the phone menu (below) */
+.lpx-back{margin-left:auto;padding:10px 12px;border-radius:10px;font-weight:600;font-size:15px;color:var(--frost);text-decoration:none}
+.lpx-back:hover{color:var(--snow)}
+.lpx-back+.lpx-btn{margin-left:0}
+.lpx-menu{display:none}
+
+/* buttons: a solid red action and a frost outline (no colour fades: CSS moves only transform and opacity) */
+.lpx-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:0 28px;border:0;border-radius:14px;
+  background:var(--red);color:#fff;font:600 17px/1.2 var(--font-text);text-decoration:none;cursor:pointer;
+  box-shadow:0 14px 30px -14px rgba(227,16,31,.8);transition:transform var(--fast) var(--ease-out),translate .18s var(--ease-out)}
+.lpx-btn:hover{transform:translateY(-2px)}
+.lpx-btn:active{transform:scale(.98)}
+.lpx-btn .tgi{width:22px;height:22px;flex:none;fill:currentColor}
+.lpx-btn-line{background:transparent;color:var(--snow);box-shadow:inset 0 0 0 2px rgba(214,226,236,.42)}
+.lpx-btn-line:hover{box-shadow:inset 0 0 0 2px var(--snow)}
+.lpx-btn-line small{font-size:15px;font-weight:500;color:var(--fog)}
+.lpx-btn-sm{min-height:44px;padding:0 18px;font-size:15px}
+.lpx-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+.lpx-link{display:inline-flex;align-items:center;gap:10px;margin-top:26px;font-weight:600;color:var(--snow);text-decoration:underline;
+  text-decoration-color:var(--red);text-decoration-thickness:2px;text-underline-offset:7px}
+.lpx-link::after{content:"→";text-decoration:none}
+.lpx-link{position:relative}   /* upgrade U8: a tap 44 px high (the link was 27) */
+.lpx-link::before{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
+
+/* hero: the copy, then his photo with the plate UNDER it (nothing on or beside the photo; the 3D frost of Task 10 is the photo itself);
+   since upgrade U6 his voice note's card under the plate (#lpVoice): the photo and the card are one group, centred beside the copy (the
+   empty first and last rows take the rest of its height) */
+.lpx-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,min(36vw,460px));grid-template-rows:1fr auto auto 1fr;
+  grid-template-areas:"copy ." "copy ph" "copy vc" "copy .";align-items:center;
+  column-gap:clamp(32px,5vw,80px);max-width:1280px;margin:0 auto;padding:clamp(28px,5vw,64px) clamp(20px,5vw,56px) clamp(48px,7vw,96px)}
+.lpx-copy{grid-area:copy;min-width:0;container-type:inline-size}
+/* the headline at mockup a1's size since upgrade U1 (13.12.2026; 19cqi before): two lines on a phone, so the try-it card's three choices
+   are on its first screen */
+.lpx-h1{margin:0;font-family:var(--font-display);font-size:var(--fs-hero);font-size:min(var(--fs-hero),15.5cqi);font-weight:var(--fw-hero);
+  line-height:var(--lh-hero);letter-spacing:-.02em;text-transform:uppercase;color:var(--snow)}
+.lpx-sub{max-width:34em;margin:clamp(14px,2vw,24px) 0 0;color:var(--frost)}
+.lpx-portrait{grid-area:ph;min-width:0;margin:0}
+.lpx-ph{position:relative;overflow:hidden;aspect-ratio:1086/1448;border-radius:28px;background:var(--deep);box-shadow:0 40px 80px -40px #000}
+.lpx-ph img{display:block;width:100%;height:100%;object-fit:cover}
+.lpx-plate{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;margin-top:16px;font-size:15px}
+.lpx-plate b{flex-basis:100%;font:700 18px/1.3 var(--font-display);color:var(--snow)}
+.lpx-plate a{font-weight:600;color:var(--frost);text-decoration:underline;text-decoration-color:rgba(214,226,236,.4);text-underline-offset:4px;border-radius:4px}
+.lpx-plate a:hover{text-decoration-color:currentColor}
+/* upgrade U8 (the sweep): the plate's two links take a tap 44 px high, a strip over each (the plate keeps its look) */
+.lpx-plate a{position:relative}
+.lpx-plate a::before{content:"";position:absolute;left:-4px;right:-4px;top:50%;height:44px;transform:translateY(-50%)}
+/* upgrade U6 (13.12.2026): his voice note (app/landing.js puts note 1's card in #lpVoice and shows it only once the note is recorded;
+   the card's look: theme.css .vc) under his name plate, as wide as the photo, never on or beside it; hidden, it takes no room */
+#lpVoice{grid-area:vc;min-width:0;margin-top:20px}
+
+/* ---- the try-it card (upgrade U1, 13.12.2026; mockups a1, a2): one real Reading question in the computer IELTS layout, a white exam
+   card on the night page. body.html has its frame (in the first paint); app/tryit.js (IELTS - WORK - JS) fills it from demo.json and sets
+   #lpTry's states: .is-ready (filled: the placeholders go), .is-done (answered: the choices lock, the why box and the next steps show),
+   .is-fail (demo.json never came: the two old buttons show in the card instead). The right answer is --correct, the visitor's wrong one
+   --wrong, never red: red stays for the actions. The card is a size container: its choices stack when it is narrower than 330 px (their
+   labels would touch). The why box and the next steps rise in only on the full landing with motion allowed; in Lite and with reduced
+   motion they simply show. */
+.lpx-try{container:lpxtry/inline-size;max-width:640px;margin-top:clamp(20px,2.6vw,32px);overflow:hidden;border-radius:18px;background:#fff;
+  color:var(--ink);font-size:15px;line-height:1.5;box-shadow:0 22px 60px rgba(0,0,0,.5),0 0 0 1px rgba(214,226,236,.22)}
+.lpx-try-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:38px;padding:6px 14px;background:#1C2632;
+  color:#E8EEF4;font-size:12.5px;font-weight:600;line-height:1.3}
+.lpx-try-bar span:last-child{color:#9FB1C3;font-weight:500;text-align:right}
+.lpx-try-pass{padding:12px 16px 14px;background:#FBFDFF;border-bottom:1px solid #E3EAF1;font-size:14.5px;line-height:1.62;color:#1B2430}
+.lpx-try-pass h3{margin:0 0 6px;font:700 15px/1.35 var(--font-text);color:var(--ink)}
+.lpx-try-pass p{margin:0}
+.lpx-try-pass mark{padding:0 2px;border-radius:3px;background:#FFE07A;color:inherit;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.lpx-try-q{display:flex;gap:10px;padding:14px 16px 8px}
+.lpx-try-n{display:grid;place-items:center;flex:none;width:26px;height:26px;border:1.5px solid #9DB0C2;border-radius:7px;font-size:13px;font-weight:700;line-height:1}
+.lpx-try-q p{flex:1;min-width:0;margin:0;font-weight:600;font-size:15px;line-height:1.45}
+.lpx-try-opts{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:8px;padding:10px 16px}
+.lpx-opt,.lpx-opt-sk{min-height:46px;border:1.5px solid #CFD9E3;border-radius:11px;background:#fff}
+.lpx-opt-sk{display:block}
+.lpx-opt{position:relative;display:grid;place-items:center;margin:0;padding:0 6px;color:var(--ink);font:700 13px/1.2 var(--font-text);
+  letter-spacing:.03em;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform var(--fast) var(--ease-out)}
+.lpx-opt:not(:disabled):active{transform:scale(.97)}
+.lpx-opt:disabled{cursor:default}
+@media (hover:hover) and (pointer:fine){.lpx-opt:not(:disabled):hover{border-color:#7F95AB}}
+.lpx-opt.bad{border-color:var(--wrong);background:rgba(245,158,11,.14)}
+.lpx-opt.ok{border-color:var(--correct);background:rgba(47,191,113,.15)}
+.lpx-opt-tag{position:absolute;top:-9px;left:50%;transform:translateX(-50%);padding:1px 7px;border-radius:99px;font-size:10px;font-weight:700;
+  line-height:1.5;letter-spacing:.02em;white-space:nowrap}
+.lpx-opt.bad .lpx-opt-tag{background:var(--wrong);color:#2A1700}
+.lpx-opt.ok .lpx-opt-tag{background:var(--correct);color:#04190C}
+.lpx-try-hint{margin:0;padding:2px 16px 14px;font-size:12.5px;line-height:1.45;color:var(--slate)}
+/* before the question comes: grey lines where its text will be, as many lines as it has at this card width (measured 13.12.2026: the
+   title and the paragraph, 4 lines at 632 px or wider … 11 under 300 px; the question 1–3 lines), so nothing under the card jumps */
+.lpx-try-pass:empty::before,#lpTryQ:empty::before{content:"";display:block;
+  background:repeating-linear-gradient(transparent 0 6px,#E6EDF3 6px 17px,transparent 17px 23.5px)}
+.lpx-try-pass:empty::before{height:144px}
+#lpTryQ:empty::before{height:43.5px;background:repeating-linear-gradient(transparent 0 5px,#E6EDF3 5px 16px,transparent 16px 21.75px)}
+@container lpxtry (min-width:632px){.lpx-try-pass:empty::before{height:120px}}
+@container lpxtry (min-width:620px){#lpTryQ:empty::before{height:22px}}
+@container lpxtry (max-width:509px){.lpx-try-pass:empty::before{height:167px}}
+@container lpxtry (max-width:459px){.lpx-try-pass:empty::before{height:190px}}
+@container lpxtry (max-width:399px){.lpx-try-pass:empty::before{height:214px}}
+@container lpxtry (max-width:339px){.lpx-try-pass:empty::before{height:238px}}
+@container lpxtry (max-width:329px){
+  .lpx-try-opts{grid-template-columns:minmax(0,1fr);gap:14px}   /* side by side, the two answer labels would touch */
+  .lpx-try-pass:empty::before{height:261px}
+  #lpTryQ:empty::before{height:65px}
+}
+@container lpxtry (max-width:299px){.lpx-try-pass:empty::before{height:285px}}
+#lpTry.is-ready .lpx-opt-sk{display:none}
+#lpTry.is-done .lpx-try-hint{display:none}
+/* demo.json never came: the card keeps its bar and offers the two ways on, on white */
+#lpTry.is-fail :is(.lpx-try-pass,.lpx-try-q,.lpx-try-opts,.lpx-try-hint){display:none}
+.lpx-try-fail:not([hidden]){display:flex;flex-wrap:wrap;gap:12px;padding:18px 16px}
+.lpx-try-fail .lpx-btn{flex:1 1 220px}
+.lpx-try-fail .lpx-btn-line{color:var(--ink);box-shadow:inset 0 0 0 2px #CFD9E3}
+.lpx-try-fail .lpx-btn-line:hover{box-shadow:inset 0 0 0 2px var(--ink)}
+.lpx-try-fail .lpx-btn-line small{color:var(--slate)}
+/* the text link under the card; once answered (or failed) the red button takes its place: one sign-in action, not two */
+.lpx-try-tg{min-height:44px;margin-top:14px}
+#lpTry.is-done~.lpx-try-tg,#lpTry.is-fail~.lpx-try-tg{display:none}
+/* the why box and the next steps (after an answer; tryit.js takes their [hidden] away and moves the focus to the why box) */
+.lpx-try-why{max-width:640px;margin-top:16px;padding:18px 20px;border:1px solid var(--edge);border-radius:16px;background:var(--deep)}
+.lpx-why-h{margin:0 0 6px;font:700 17px/1.3 var(--font-display);color:var(--snow)}
+.lpx-why-t,.lpx-why-trap{margin:0;font-size:15.5px;line-height:1.55;color:var(--frost)}
+.lpx-why-k{margin:14px 0 4px;font-size:12px;font-weight:700;line-height:1.3;letter-spacing:.12em;text-transform:uppercase;color:var(--wrong)}
+.lpx-try-after:not([hidden]){display:flex;flex-wrap:wrap;gap:12px;max-width:640px;margin-top:16px}
+.lpx-try-after .lpx-btn{flex:1 1 auto}
+.lpx-try-more{flex-basis:100%;margin:2px 0 0;font-size:14px;color:var(--fog)}
+@keyframes lpxTryIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:no-preference){
+  html[data-lite="off"] .lpx-try-why:not([hidden]){animation:lpxTryIn var(--normal) var(--ease-out) both}
+  html[data-lite="off"] .lpx-try-after:not([hidden]){animation:lpxTryIn var(--normal) var(--ease-out) 80ms both}
+}
+/* the idiom line, moved from under the headline into the story word for word: a saying, set apart by a hairline */
+.lpx-idiom{max-width:40em;margin:18px 0 0;padding-left:16px;border-left:2px solid rgba(214,226,236,.3);color:var(--frost)}
+
+/* the marquee: facts about the site only (never a student); its copy for the seamless loop is made by app/landing.js (aria-hidden) */
+.lpx-marq{overflow:hidden;padding:18px 0;background:var(--deep);border-block:1px solid var(--edge)}
+.lpx-mrow{display:flex;width:max-content;animation:lpxMq 42s linear infinite}
+.lpx-mq{flex:none;margin:0;white-space:nowrap;font:700 clamp(17px,2.1vw,25px)/1.25 var(--font-display);letter-spacing:.02em;text-transform:uppercase;color:var(--frost)}
+.lpx-mq::after{content:"·";margin:0 .7em;color:var(--fog)}
+.lpx-mq b{margin:0 .45em;font-weight:700;color:var(--fog)}
+@keyframes lpxMq{to{transform:translateX(-50%)}}
+
+/* the ice story: three solid panels (stacked and sticky on a big screen); each ice block cracks once when its card comes into view */
+.lpx-blocks{display:grid;gap:24px;margin-top:clamp(36px,5vw,56px)}
+.lp-block{position:relative;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);align-items:center;gap:clamp(20px,4vw,56px);
+  padding:clamp(24px,4vw,48px);border-radius:28px;background:var(--deep);border:1px solid var(--edge);box-shadow:0 -24px 48px -30px #000}
+@media (min-width:900px) and (min-height:680px){.lp-block{position:sticky;top:calc(96px + var(--i,0)*18px)}}
+.lpx-ice{width:100%;max-width:280px;margin:0 auto}
+.lpx-ice svg{display:block;width:100%;height:auto;overflow:visible}
+.lpx-ice .i-top{fill:#A9C2D6}.lpx-ice .i-l{fill:#7896B0}.lpx-ice .i-r{fill:#5D7C98}
+.lpx-ice .i-hl{fill:none;stroke:#F4F8FB;stroke-width:2;stroke-linejoin:round;opacity:.75}
+.lpx-ice .i-ic{fill:none;stroke:#0A0E14;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.5}
+.lpx-ice .i-ck path{fill:none;stroke:#F4F8FB;stroke-width:2.6;stroke-linecap:round;opacity:0;transform:scale(.25);transform-box:fill-box;transform-origin:0 0;
+  transition:opacity var(--normal) var(--ease-out),transform var(--normal) var(--ease-out);transition-delay:calc(var(--d)*110ms + 120ms)}
+.lp-block.in .i-ck path{opacity:1;transform:none}
+.lp-card .lpx-n{display:block;margin:0 0 12px;font:600 var(--fs-label)/1 var(--font-text);letter-spacing:.14em;color:var(--fog)}
+.lp-card h3{margin:0;font:700 clamp(30px,4vw,52px)/1.05 var(--font-display);text-transform:uppercase;color:var(--snow)}
+.lp-card .lpx-fact{margin:16px 0 0;font-size:19px;line-height:1.5;color:var(--frost)}
+.lp-card .lpx-fact b{font-family:var(--font-display);font-weight:700;color:var(--snow)}
+.lp-card .lpx-btn{margin-top:28px}
+.lp-card .lpx-btn::after{content:"→"}
+
+/* the teacher, in short (the whole story is on #/ustoz) */
+.lpx-split{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(28px,5vw,72px);align-items:center}
+/* "before → after" on one line where it fits (sized for the narrow column: 36 px numbers fit 378 px), else it wraps: never wider than
+   its column. The words "dan … ga," are for screen readers only (the arrow is hidden from them). */
+.lpx-stat{position:relative;display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 14px;padding:clamp(22px,3vw,36px);border-radius:24px;
+  background:var(--deep);border:1px solid var(--edge)}
+.lpx-stat small{flex-basis:100%;font:600 var(--fs-label)/1.2 var(--font-text);letter-spacing:.14em;text-transform:uppercase;color:var(--fog)}
+.lpx-stat b{font:800 clamp(26px,3vw,36px)/1 var(--font-display);font-variant-numeric:tabular-nums;color:var(--frost);white-space:nowrap}
+.lpx-stat b.hi{color:var(--red-light)}
+.lpx-stat i{font-style:normal;font-size:24px;line-height:1;color:var(--fog)}
+.lpx-stat span:not(.lpx-sr){flex-basis:100%;color:var(--fog)}
+.lpx-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.lpx-q{margin:28px 0 0;padding:0 0 0 20px;border-left:3px solid var(--red);font-size:19px;line-height:1.55;color:var(--frost)}
+.lpx-q b{color:var(--snow)}
+
+/* the results wall (results.py: his students' real results, as on the site today), restyled for night: the cards stay paper-white */
+.lpx .lp-h2{font-family:var(--font-display);font-size:var(--fs-h2);font-weight:var(--fw-h2);line-height:1.08;letter-spacing:-.01em;color:var(--snow)}
+.lpx .lp-sub{color:var(--fog)}
+.lpx .hx-kick{font-weight:600;color:var(--red-light)}
+.lpx .nt-sec,.lpx .cf-sec{background:transparent}
+.lpx .nt-facts,.lpx .nt-swipe,.lpx .nt-foot{color:var(--fog)}
+.lpx .nt-facts b{color:var(--snow)}
+.lpx .nt-grid:focus-visible{outline-color:var(--red)}
+.lpx .nt-cta{background:var(--deep);border-color:rgba(214,226,236,.34);color:var(--snow)!important}
+.lpx .nt-cta span{color:var(--fog)}
+.lpx .nt-cta:hover{border-color:var(--snow)}
+
+/* the guide teaser and the sign-up: the sign-up is the page's last screen, as tall as the window under the header, so every "sign up"
+   link (header, results wall) can bring it right up under the header */
+.lpx-enroll{display:grid;align-content:center;min-height:calc(100vh - 88px);min-height:calc(100svh - 88px)}
+.lpx-gimg{display:block;max-width:360px;width:100%;margin:0 auto;border-radius:18px}
+.lpx-gimg img{display:block;width:100%;height:auto;border-radius:18px;box-shadow:0 40px 80px -40px #000;transition:transform var(--normal) var(--ease-out)}
+.lpx-gimg:hover img{transform:translateY(-4px) rotate(-1deg)}
+.lpx-ways{display:grid;gap:12px}
+.lpx-way{display:flex;align-items:center;gap:16px;padding:18px 20px;border-radius:20px;background:var(--deep);border:1px solid var(--edge);text-decoration:none;color:var(--snow)}
+.lpx-way svg{flex:none;width:26px;height:26px;fill:none;stroke:var(--frost);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.lpx-way div{flex:1;min-width:0}
+.lpx-way small{display:block;font-size:var(--fs-label);color:var(--fog)}
+.lpx-way b{display:block;font-weight:600;font-size:17px}
+.lpx-way em{font-style:normal;font-weight:600;font-size:15px;color:var(--red-light)}
+a.lpx-way{transition:transform var(--fast) var(--ease-out)}
+a.lpx-way:hover{transform:translateY(-2px)}
+
+/* footer, with the Lite switch (remembered; locked on when the device has no WebGL2 or asks for reduced motion) */
+.lpx-foot{padding:28px 0;border-top:1px solid var(--edge);font-size:15px;color:var(--fog)}
+.lpx-foot .lpx-in{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px}
+.lpx-lite{display:inline-flex;align-items:center;gap:12px;min-height:44px;padding:0 8px 0 16px;border:1px solid var(--edge);border-radius:999px;
+  background:transparent;color:var(--frost);font:600 15px/1 var(--font-text);cursor:pointer}
+.lpx-lite::after{content:"";width:36px;height:22px;border-radius:999px;background:rgba(214,226,236,.2) radial-gradient(circle at 11px 50%,var(--snow) 7px,transparent 7.5px)}
+.lpx-lite[aria-pressed="true"]::after{background:var(--red) radial-gradient(circle at 25px 50%,#fff 7px,transparent 7.5px)}
+.lpx-lite[aria-disabled="true"]{cursor:help}
+
+/* #/ustoz: his photo beside his words (a normal page, not the hero), his story, the certificates, contact */
+.lpx-uph{margin:0;overflow:hidden;aspect-ratio:1086/1448;border-radius:24px;background:var(--deep)}
+.lpx-uph img{display:block;width:100%;height:100%;object-fit:cover}
+.lpx-uname{margin:0;font-family:var(--font-display);font-size:var(--fs-h1);font-weight:var(--fw-h1);line-height:1;letter-spacing:-.02em;color:var(--snow)}
+#ustoz .cf-hint,#ustoz .cf-priv{color:var(--fog)}
+#ustoz .cf-ver{color:var(--ink)}   /* the white "check it on the official site" box keeps dark text on night */
+#ustoz .cf-mat{background:radial-gradient(rgba(214,226,236,.22) 1.2px,transparent 1.6px) 0 0/18px 18px}
+
+/* kinetic type (app/kinetic.js): SplitText lines rise in their masks; in Lite a plain fade. The hidden state is set by the script only. */
+.kt-f{opacity:0;transform:translateY(18px);transition:opacity var(--slow) var(--ease-out),transform var(--slow) var(--ease-out)}
+.kt-f.kt-in{opacity:1;transform:none}
+
+/* Lenis (smooth scrolling on the landing only), its own rules */
+html.lenis,html.lenis body{height:auto}
+.lenis.lenis-smooth{scroll-behavior:auto!important}
+.lenis.lenis-smooth [data-lenis-prevent]{overscroll-behavior:contain}
+.lenis.lenis-stopped{overflow:hidden}
+.lenis.lenis-smooth iframe{pointer-events:none}
+
+/* the sign-in screen #/login: today's Telegram conversation (body.html login(), api-ielts tgStart/tgPoll) in the landing's dark look */
+body.lpx-signin #app,body.lpx-signin #app>.lp{background:var(--night);color:var(--snow)}
+body.lpx-signin #appBar{background:rgba(10,14,20,.88);border-bottom-color:var(--edge)}
+body.lpx-signin #appBar .lp-brand{min-height:44px}   /* upgrade U8: 44 px (was 40) */
+body.lpx-signin #appBar .lp-brand b{font-family:var(--font-display);color:var(--snow)}
+body.lpx-signin #appBar .lp-brand small{color:var(--fog)}
+body.lpx-signin .ie-main{background:transparent}
+body.lpx-signin .ie-login{min-height:calc(100vh - 170px);align-content:center}
+body.lpx-signin .ie-lcard{background:var(--deep);border:1px solid var(--edge);color:var(--snow);box-shadow:0 40px 80px -40px #000}
+/* the landing's fonts (the old stack's #app rules are stronger than a class, hence #app here; "lgn" was taken: the race's rank badge) */
+body.lpx-signin #app,body.lpx-signin #app>.lp{font-family:var(--font-text);font-weight:var(--fw-body)}
+body.lpx-signin #app .ie-lcard h1{font-family:var(--font-display);font-weight:700;color:var(--snow)}
+body.lpx-signin .ie-muted,body.lpx-signin .ie-why,body.lpx-signin .ie-wait,body.lpx-signin .ie-tlink{color:var(--fog)}
+body.lpx-signin .ie-steps,body.lpx-signin .ie-stat{color:var(--frost)}
+body.lpx-signin .ie-err{color:var(--red-light)}
+body.lpx-signin .lp-btn.ie-tgbtn{background:var(--red);box-shadow:0 14px 30px -14px rgba(227,16,31,.8);transition:transform var(--fast) var(--ease-out)}
+body.lpx-signin .lp-btn.ie-tgbtn:hover{background:var(--red);transform:translateY(-2px)}
+body.lpx-signin .ie-stat .dot{background:var(--red-light)}
+body.lpx-signin .ie-spin{border-color:rgba(214,226,236,.2);border-top-color:var(--red)}
+body.lpx-signin #appFoot{border-top-color:var(--edge);color:var(--fog)}
+
+/* phones and tablets */
+@media (max-width:899px){
+  .lpx-hero{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:"copy" "ph" "vc";row-gap:0}   /* the gaps are margins: */
+  .lpx-portrait{width:100%;max-width:440px;margin:44px auto 0}   /* a hidden #lpVoice leaves no gap behind */
+  #lpVoice{width:100%;max-width:440px;margin:20px auto 0}
+  .lpx-split{grid-template-columns:minmax(0,1fr)}
+  .lpx-nav{display:none}
+  .lpx-bar>.lpx-btn{margin-left:auto}
+  .lpx-bar>.lpx-snd{display:none}   /* no room beside Kirish and the menu on a phone: the switch is the menu's last row */
+  .lpx-menu{display:grid;place-content:center;gap:5px;width:44px;height:44px;flex:none;padding:0;border:1px solid var(--edge);border-radius:12px;
+    background:rgba(214,226,236,.06);cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .lpx-menu i{display:block;width:20px;height:2px;border-radius:2px;background:var(--snow);transition:transform var(--fast) var(--ease-out),opacity var(--fast)}
+  .lpx-bar.open .lpx-menu i:nth-child(1){transform:translateY(7px) rotate(45deg)}
+  .lpx-bar.open .lpx-menu i:nth-child(2){opacity:0}
+  .lpx-bar.open .lpx-menu i:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+  .lpx-bar.open .lpx-nav{display:flex;position:absolute;left:0;right:0;top:100%;flex-direction:column;gap:2px;margin:0;
+    padding:8px clamp(12px,4vw,44px) 14px;background:var(--deep);border-bottom:1px solid var(--edge);box-shadow:0 30px 40px -20px #000}
+  .lpx-bar.open .lpx-nav a{padding:14px 12px;font-size:17px}
+  .lpx-bar.open .lpx-nav .lpx-snd-row{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;margin:6px 0 0;padding:12px;border:0;
+    border-top:1px solid var(--edge);border-radius:0;background:none;color:var(--frost);font:inherit;font-weight:600;font-size:17px;text-align:left;
+    cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .lpx-snd-row .snd-ic{display:grid;place-content:center}
+  .lpx-snd-row svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .lpx-snd-row .snd-pill{position:relative;flex:none;width:40px;height:24px;margin-left:auto;border-radius:12px;background:rgba(214,226,236,.2);
+    transition:background var(--fast)}
+  .lpx-snd-row .snd-pill::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--snow);
+    transition:transform var(--fast) var(--ease-out)}
+  .lpx-snd-row[aria-pressed="true"]{color:var(--snow)}
+  .lpx-snd-row[aria-pressed="true"] .snd-pill{background:var(--red)}
+  .lpx-snd-row[aria-pressed="true"] .snd-pill::after{transform:translateX(16px)}
+  .lpx-snd-row:focus-visible{outline:2px solid var(--frost);outline-offset:-2px}
+}
+/* the smallest phones (under 360 px): a smaller brand and tighter gaps, so Kirish and the menu still fit beside it, and smaller
+   section headings, so their longest word ("O‘quvchilarimizning") fits the screen (Task 21) */
+@media (max-width:359px){
+  .lpx{--fs-h2:23px}
+  .lpx-bar{gap:8px}
+  .lpx-brand{gap:8px}
+  .lpx-brand img{width:34px;height:34px}
+  .lpx-brand b{font-size:15px}
+  .lpx-bar .lpx-btn-sm{padding:0 14px}
+}
+@media (max-width:699px){
+  .lpx-brand small{display:none}
+  .lpx-actions .lpx-btn{flex:1 1 100%}
+  .lp-block{grid-template-columns:minmax(0,1fr)}
+  .lpx-ice{max-width:190px;margin:0}
+  .lpx-back{display:none}
+  /* mockup a2's button text (16 px, 16 px sides): "Testni boshlash — Telegram orqali" keeps one line on a 390 px phone; narrower, its two
+     lines are centred */
+  .lpx-try-after .lpx-btn{flex:1 1 100%;padding:0 16px;font-size:16px;text-align:center}
+  .lpx-try-more{text-align:center}
+}
+
+/* reduced motion: nothing moves (every effect is at most a 150 ms fade, here none); the marquee stands still, the blocks show cracked */
+@media (prefers-reduced-motion:reduce){
+  #landing *,#landing *::before,#landing *::after,#ustoz *,#ustoz *::before,#ustoz *::after,body.lpx-signin #app *{animation:none!important;transition:none!important}
+  .lpx-mrow{width:auto;flex-wrap:wrap;padding:0 clamp(20px,5vw,56px)}
+  .lpx-mq{white-space:normal}
+  .lpx-mq[aria-hidden]{display:none}
+  .lp-block .i-ck path{opacity:1;transform:none}
+}
+
+/* ---- the living loader (Task 9): a first visit only. app/boot.js adds html.lpl-on before the first paint and html.lpl-out as it leaves.
+   The counter is Unbounded with tabular figures; the crystal's shards fly in (WebGL2 page, data-lite="off") or, in Lite, the edges of its
+   outline draw themselves; before lite.js has decided (data-lite not set yet) only the counter shows. Leaving: the shards fly apart and
+   the counter fades (300 ms), then the veil (150 ms): nothing ever floats over his photo, the veil only lifts off it. Reduced motion: no
+   motion at all, the outline whole, one 150 ms fade. Only transform and opacity are animated. */
+#lpLoader{display:none}
+html.lpl-on{overflow:hidden}
+html.lpl-on #lpLoader{--fog:#A3B3C2;--edge:rgba(214,226,236,.14);position:fixed;inset:0;z-index:1000;display:grid;place-content:center;
+  justify-items:center;gap:clamp(14px,2.6vh,28px);padding:24px;background:var(--night);color:var(--snow);text-align:center}
+#lpLoader[hidden]{display:none!important}
+.lpl-x{display:block;width:clamp(76px,13vh,120px);height:auto;overflow:visible}
+.lpl-n{display:flex;align-items:flex-start;justify-content:center;margin:0;font:var(--fw-hero) clamp(72px,21vw,176px)/.9 var(--font-display);
+  font-variant-numeric:tabular-nums;letter-spacing:-.03em;color:var(--snow)}
+.lpl-n b{font:inherit;color:inherit}
+.lpl-n small{margin:.14em 0 0 .06em;font-size:.26em;font-weight:600;letter-spacing:0;color:var(--fog)}
+.lpl-bar{display:block;width:min(260px,62vw);height:3px;border-radius:2px;background:var(--edge);overflow:hidden}
+.lpl-bar i{display:block;height:100%;background:var(--red);transform-origin:0 50%;transform:scaleX(0);transition:transform 200ms linear}
+.lpl-sh,.lpl-ol{display:none}
+html[data-lite="off"] .lpl-sh{display:inline}
+html[data-lite]:not([data-lite="off"]) .lpl-ol{display:inline}
+.lpl-s{transform-box:fill-box;transform-origin:50% 50%;opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(.4);
+  stroke:var(--night);stroke-width:.8;stroke-linejoin:round}
+.lpl-s.on{opacity:var(--a);transform:none}
+.lpl-e{transform-box:fill-box;transform-origin:0 50%;transform:scaleX(0);fill:var(--frost)}
+.lpl-e.on{transform:none}
+/* the movement: CSS animations of the group on show only. An animation starts when its element is first drawn, so a shard lit before
+   lite.js had decided (the files can be in first) still flies in when its group appears; a transition would not run (it has no
+   before-state) and Chrome even runs transitions inside a display:none SVG group, unseen */
+@keyframes lplIn{from{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(.4)}to{opacity:var(--a);transform:none}}
+@keyframes lplOut{from{opacity:var(--a);transform:none}to{opacity:0;transform:translate(var(--ox),var(--oy)) rotate(calc(var(--r) * -2)) scale(.7)}}
+@keyframes lplDraw{from{transform:scaleX(0)}to{transform:none}}
+html[data-lite="off"] .lpl-s.on{animation:lplIn 600ms var(--ease-out) calc(var(--i)*40ms) both}
+html[data-lite]:not([data-lite="off"]) .lpl-e.on{animation:lplDraw 300ms var(--ease-out) calc(var(--i)*30ms) both}
+html.lpl-out #lpLoader{opacity:0;pointer-events:none;transition:opacity 150ms linear 300ms}
+html.lpl-out[data-lite="off"] .lpl-s.on{animation:lplOut 300ms cubic-bezier(.4,0,1,1) both}
+html.lpl-out .lpl-n,html.lpl-out .lpl-bar,html.lpl-out[data-lite]:not([data-lite="off"]) .lpl-ol{opacity:0;transition:opacity 300ms linear}
+@media (prefers-reduced-motion:reduce){
+  #lpLoader *{transition:none!important;animation:none!important}
+  .lpl-e{transform:none}
+  html.lpl-out #lpLoader{transition:opacity 150ms linear!important}
+}
+
+/* ---- the hero (Task 10): the frost canvas of fx/frost.js over his photo (it fades in: the photo freezes over), or in Lite the photo
+   frozen by CSS with the warm photo above it through the gooey SVG mask (app/landing.js). A sideways drag stays on the photo (it melts);
+   an up-down one still scrolls the page, and two fingers still zoom. */
+.lpx-ph{touch-action:pan-y pinch-zoom}
+#lpHeroGL canvas{display:block;width:100%;height:100%;opacity:0;transition:opacity 600ms var(--ease-out)}
+#lpHeroGL canvas.on{opacity:1}
+.lpx-frozen #tPhoto{filter:grayscale(1) contrast(.9) brightness(1.08) sepia(.25) hue-rotate(180deg)}   /* grey, then about 10 % bluer: cold */
+.lpx-goo{position:absolute;inset:0;display:block;width:100%;height:100%}
+
+/* ---- the ice story's 3D (Task 11): a canvas behind the story, sticky to the screen while the section passes (#lpStoryGL spans the
+   section; it fades in). With .gl-on (app/landing.js) the blocks lose their solid panels and no longer stack (each keeps its own place,
+   the same heights, so nothing below moves; the 3D shows through), the SVG ice fades out but keeps its place (fx/story.js draws the
+   block of ice there), and each card sits on its own blurred panel, sliding in when its block is in view (.in). The panel's padding and
+   border are pulled back out with a negative margin (--cp): the card's text keeps the Lite width and line breaks, and the blocks keep the
+   Lite heights (the panel reaches into the block's own padding, which is wider). Text is never drawn straight on the 3D. Lite: Task 8's
+   SVG story, unchanged. */
+#lpStoryGL{pointer-events:none}
+#lpStoryGL canvas{position:sticky;top:0;display:block;width:100%;height:100vh;opacity:0;transition:opacity 600ms var(--ease-out)}
+#lpStoryGL canvas.on{opacity:1}
+#lpStory>.lpx-in{z-index:1}
+#lpStory.gl-on .lp-block{position:relative;top:auto;background:transparent;border-color:transparent;box-shadow:none}
+#lpStory.gl-on .lpx-ice{opacity:0;visibility:hidden;transition:opacity 600ms var(--ease-out),visibility 0s linear 600ms}
+#lpStory.gl-on .lp-card{--cp:clamp(22px,3vw,36px);padding:var(--cp);margin:calc(-1px - var(--cp));border-radius:24px;background:rgba(24,32,43,.74);border:1px solid var(--edge);
+  -webkit-backdrop-filter:blur(14px) saturate(1.15);backdrop-filter:blur(14px) saturate(1.15);
+  opacity:0;transform:translateX(48px);transition:opacity 600ms var(--ease-out),transform 600ms var(--ease-out)}
+#lpStory.gl-on .lp-block.in .lp-card{opacity:1;transform:none}
+/* the slide-in never widens the page (Task 21 found it: a card waiting at +48 px made phones scroll sideways and computers show a
+   scrollbar): the story clips sideways where the browser can (overflow:clip makes no scroll box, so the sticky canvas and blocks still
+   stick); where it cannot (Safari before 16), the cards rise into place instead */
+@supports (overflow:clip){#lpStory{overflow-x:clip}}
+@supports not (overflow:clip){#lpStory.gl-on .lp-card{transform:translateY(32px)}}
+
+/* ---- the band crystal (Task 17): the made-up sample at the end of the story, on its own panel (text is never drawn straight on the
+   3D), its caption below. Its box keeps the crystal's shape (240 × 300) from the first paint, so nothing moves when it is drawn. The SVG
+   (app/crystal-svg.js) grows from its feet when it comes into view (.wait → .grow: scaleY and opacity only; still under reduced motion).
+   With .gl-on (app/landing.js) the 3D canvas lies over the SVG, which fades out but keeps its place. */
+.lpx-crystal{position:relative;z-index:1;max-width:440px;margin:clamp(40px,6vw,72px) auto 0;padding:28px 24px 24px;border-radius:24px;
+  background:var(--deep);border:1px solid var(--edge);text-align:center}
+.lpx-cry-v{position:relative;width:min(280px,70vw);aspect-ratio:240/300;margin:0 auto}
+.lpx-cry-v svg.cry{display:block;width:100%;height:100%;transition:opacity 600ms var(--ease-out),visibility 0s linear 0s}
+.lpx-cry-v canvas.cry-gl{position:absolute;inset:0;display:block;width:100%;height:100%;opacity:0;transition:opacity 600ms var(--ease-out)}
+.lpx-cry-v canvas.cry-gl.on{opacity:1}
+#lpCrystal.gl-on svg.cry{opacity:0;visibility:hidden;transition:opacity 600ms var(--ease-out),visibility 0s linear 600ms}
+.lpx-cry-c{margin:16px auto 0;max-width:30em;color:var(--fog);font-size:16px;line-height:1.5}
+.cry .cs{transform-box:fill-box;transform-origin:50% 100%}
+.cry.wait .cs,.cry.wait .cc{opacity:0}
+.cry.grow .cs{animation:cryUp 1.4s var(--ease-out) both}
+.cry.grow .cs.stub{animation-duration:.8s}
+.cry.grow .cc{animation:cryIn .6s var(--ease-out) 1s both}
+@keyframes cryUp{from{transform:scaleY(.02);opacity:0}to{transform:none;opacity:1}}
+@keyframes cryIn{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.cry.wait .cs,.cry.wait .cc{opacity:1}.cry.grow .cs,.cry.grow .cc{animation:none}}
+
+/* the red underline that draws on a link's hover (Task 21): the headers' links, for a mouse only (on touch they stay as they were) */
+@media (hover:hover) and (pointer:fine){
+  .lpx-nav a,.lpx-back{background-image:linear-gradient(var(--red),var(--red));background-repeat:no-repeat;background-origin:content-box;
+    background-position:0 calc(100% + 4px);background-size:0 2px;transition:background-size .25s var(--ease-out)}
+  .lpx-nav a:hover,.lpx-back:hover{background-size:100% 2px}
+}
+@media (prefers-reduced-motion:reduce){.lpx-nav a,.lpx-back,.lpx-snd-row .snd-pill,.lpx-snd-row .snd-pill::after{transition:none}}
+/* ---- "Break the Ice": the app's light look (redesign, plan Task 12, 10.12.2026) ----
+   Last in the page's CSS (build.py). First today's variables (the template's, plat.css's) are mapped to the tokens of next/tokens.css,
+   so every page that still uses them takes the new colours: the student pages, Ustoz paneli, the guide. Then every text in the app frame
+   (#app) takes Inter, headings Unbounded (today's stack names Onest, which no page loads any more). Then the student app's own parts
+   (body.st-mode): the top bar, the bottom tabs, cards, focus rings, big numbers, text sizes (body 17 px, never under 16 px on phones;
+   labels 13 px), and the coloured blocks of Profil, Reyting, Tahlil and Xatolarim (night ice, never a full red).
+   Dark (the moon option, student pages only: shell.js themeApply): --night and --deep. The landing, #/ustoz and the sign-in screen are
+   next/landing.css's (body.lpx-dark, body.lpx-signin): their page stays night, and nothing here sizes or spaces their text.
+   Scoping with :where() adds no weight, so each rule wins or loses exactly as its unscoped form did. Red only for actions, scores,
+   progress and focus. */
+:root{
+  --ink:#0E141B;--slate:#5B6B7F;   /* the tokens again: today's stack set its own after them */
+  --paper:var(--snow);--card:#fff;--line:var(--frost);--mute:var(--slate);--head:var(--ink);--solid:var(--ink);--ink2:var(--ink);
+  --navy:var(--night);--navy-2:var(--deep);--red-d:#B80C18;--red-l:rgba(227,16,31,.08);
+  /* green and amber: today's stack colours text with them as much as fills. The tokens themselves (--correct, --wrong) are too light for
+     text on snow or white (2.4:1 and 2.2:1), so on light pages they are deepened with ink (4.9:1 and 4.6:1 on snow); dark keeps them */
+  --green:color-mix(in srgb,var(--correct) 60%,var(--ink));--green-l:rgba(47,191,113,.12);
+  --amber:color-mix(in srgb,var(--wrong) 60%,var(--ink));--amber-l:rgba(245,158,11,.13);
+  --zebra:rgba(91,107,127,.05);--hover:rgba(91,107,127,.08);--track:rgba(91,107,127,.16);--input:#fff;
+  --shadow:0 1px 2px rgba(14,20,27,.05),0 10px 30px rgba(14,20,27,.06);
+  --disp:var(--font-display);--body:var(--font-text);--serif:var(--font-text);
+  --skc:var(--slate)}   /* the skills' colour (shell.js SKC) */
+body.dark{--paper:var(--night);--card:var(--deep);--line:rgba(214,226,236,.13);--ink:var(--snow);--mute:rgba(214,226,236,.68);
+  --head:var(--snow);--solid:var(--deep);--ink2:var(--frost);--zebra:rgba(214,226,236,.04);--hover:rgba(214,226,236,.07);
+  --track:rgba(214,226,236,.13);--barbg:rgba(10,14,20,.92);--coverbg:rgba(10,14,20,.55);--input:var(--night);
+  --red-l:rgba(255,77,87,.14);--green:var(--correct);--green-l:rgba(47,191,113,.15);--amber:var(--wrong);--amber-l:rgba(245,158,11,.15);
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.35)}
+
+/* the page: snow (today: white), except the night pages; Inter for every text in the app frame, headings in Unbounded */
+body.ie:where(:not(.lpx-dark,.lpx-signin)){background:var(--paper)}
+body.st-mode{font-size:var(--fs-body);line-height:var(--lh-body);color:var(--ink)}
+#app{font-family:var(--font-text)}
+#app *,body.st-mode .modal-bg *{font-family:inherit}
+:where(body:not(.lpx-signin)) #app h1,:where(body:not(.lpx-signin)) #app h2,#app .pgh,body.st-mode .modal-bg h3{font-family:var(--font-display);letter-spacing:-.01em}
+:where(body.st-mode) #app .pgh{font-size:clamp(28px,4.4vw,40px);font-weight:700;line-height:1.1}
+:where(body.st-mode) #app h2{font-weight:600}
+:where(body.st-mode) #app h3{font-weight:600}
+#app .pfx b,#app .lgrc-t b,#app .tls-n b,#app .pft b,#app .xb-n b,#app .tl-big b,#app .flame b,#app .rsc{font-family:var(--font-display)}
+
+/* the top bar: frosted white, the wordmark in ink (as on the landing), round icon buttons with line icons */
+body.st-mode .topbar{background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);border-bottom:1px solid var(--line)}
+body.dark.st-mode .topbar{background:rgba(10,14,20,.86)}
+#app .topbar .brand .bt{font-family:var(--font-display);font-weight:800;font-size:18px;letter-spacing:.02em;color:var(--ink)}
+#app .topbar .brand .bs{font-size:var(--fs-label);font-weight:var(--fw-label);letter-spacing:var(--ls-label);text-transform:none;color:var(--mute)}
+#app .topbar .iconbtn{width:44px;min-width:44px;height:44px;padding:0;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+#app .topbar .iconbtn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#app .topbar .iconbtn:hover{border-color:var(--slate)}
+#app .topbar .iconbtn[aria-pressed="true"]{color:var(--ink)}
+#app .backbtn{min-height:44px;border-radius:14px;box-shadow:none;font-size:16px;font-weight:600}
+
+/* focus: a red ring on everything that can be clicked */
+#app a:focus-visible,#app button:focus-visible,#app input:focus-visible,#app select:focus-visible,#app [tabindex]:focus-visible,
+body.st-mode .modal-bg button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+
+/* the bottom tabs: five, on a frosted panel; the lit tab red (where you are) */
+#app .stnav{grid-template-columns:repeat(5,1fr);gap:2px;width:min(600px,calc(100% - 16px));padding:6px;border-radius:22px;
+  background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2);
+  border:1px solid var(--line);box-shadow:0 14px 34px -14px rgba(14,20,27,.25)}
+body.dark #app .stnav{background:rgba(24,32,43,.9)}
+#app .stnav a{font-size:var(--fs-label);font-weight:600;color:var(--mute);min-height:56px;padding:8px 2px;border-radius:16px;gap:4px}
+#app .stnav a span{white-space:nowrap}
+#app .stnav a.on{background:var(--red-l);color:var(--red-d)}   /* upgrade U8: the deeper red, readable on its pink (5.9:1; the brand red was 4.2) */
+body.dark #app .stnav a.on{color:#FF7A82}   /* and on its red tint in the dark (5.7:1; --red-light was 4.4, the sweep on Kristallar) */
+
+/* cards */
+:where(body.st-mode) #app .card{border-radius:20px;border:1px solid var(--line);background:var(--card);box-shadow:var(--shadow)}
+
+/* text sizes: labels 13 px at least; the smaller paragraphs 16 px on phones (the others keep the body's 17 px) */
+:where(body.st-mode) #app small,body.st-mode .modal-bg small{font-size:var(--fs-label)}
+:where(body.st-mode) #app b>em,:where(body.st-mode) #app strong>em,#app .lgtg i,#app .heatk,#app .heatl span,#app .pft .card>span{font-size:var(--fs-label)}
+#app .heatl span{line-height:1}
+#app .dw-n span,#app .xb-st span,#app .tls-n span,#app .sth-stats span,#app .dn-meta em,#app .dsk-s,#app .dn-h span,#app .iesp-b,
+#app .tlp-tag{font-size:var(--fs-label)}
+#app .tl-note{font-size:14px}
+@media (max-width:699px){:where(body.st-mode) #app p.muted,:where(body.st-mode) #app .xb-hero p,:where(body.st-mode) #app .lgme-tx p,
+  :where(body.st-mode) #app .xg-w{font-size:16px}}
+
+/* the coloured blocks: night ice with a frost glow (no full red): Profil's head, the race card, Tahlil's race line, Xatolarim's head */
+#app .pfh{background:radial-gradient(90% 120% at 100% 0%,rgba(214,226,236,.16) 0%,transparent 55%),linear-gradient(150deg,var(--deep) 0%,var(--night) 100%);
+  box-shadow:0 26px 50px -30px rgba(10,14,20,.8)}
+#app .lgrc,#app .lgrc.all{--t1:var(--deep);--t2:var(--night);--halo:rgba(227,16,31,.8);box-shadow:0 18px 38px -24px rgba(10,14,20,.8)}
+#app .dw-r,body.dark #app .dw-r{background:var(--night);box-shadow:none;border:1px solid var(--line)}
+#app .dw-r,#app .dw-r span,#app .dw-r b{color:var(--snow)}
+#app .dw-r i{color:var(--red-light)}
+/* upgrade U8 (the sweep): the skill tiles' small "band" at full strength (slate at 70 % was 2.95:1); Tahlil's links at least 44 px high */
+#app .dsk-t strong small{opacity:1}
+#app a.tl-ai{display:inline-flex;align-items:center;min-height:44px;padding-top:0;padding-bottom:0}
+#app .dw-r{min-height:44px}
+#app .xb-hero{background:radial-gradient(120% 140% at 100% 0%,rgba(214,226,236,.16) 0%,transparent 60%),linear-gradient(150deg,var(--deep) 0%,var(--night) 100%)}
+
+/* ---- Asosiy, the student's home (plan Task 13, 10.12.2026): the greeting; one big red "Keyingi qadam" button; the newest band per
+   skill with the target band (Maqsad) and the gap; km and days in a row. Red on the button, the bands' bars and the Reyting link only.
+   The root is .asosiy (plat.css's .as is Multi-Level's assignment line). The bars grow once per page load (transform only), never in
+   Lite or with reduced motion; a redraw (a new goal) marks the root .still. */
+#app .asosiy{display:grid;gap:16px;margin:0 0 16px}
+#app .as-hi{display:flex;align-items:center;gap:14px}
+#app .as-hi small{display:block;color:var(--mute);font-weight:600}
+#app .as-hi h1{margin:2px 0 0;font-size:clamp(28px,5vw,40px);font-weight:700;line-height:1.05;color:var(--head)}
+#app .as-meta{display:block;margin-top:4px;font-size:var(--fs-label);color:var(--mute)}
+#app .as-next{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 16px;padding:20px 22px;border-radius:22px;
+  background:var(--red);color:#fff;text-decoration:none;box-shadow:0 18px 36px -20px rgba(227,16,31,.7);transition:transform .2s}
+#app .as-next:hover{transform:translateY(-2px)}
+#app .as-nt{font-family:var(--font-display);font-size:clamp(18px,2.6vw,22px);font-weight:600;line-height:1.25}
+#app .as-nt b{font-weight:800}
+#app .as-next small{grid-column:1;color:#fff;line-height:1.35}
+#app .as-next i{grid-column:2;grid-row:1/3;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;
+  background:rgba(255,255,255,.16);font-style:normal;font-size:24px}
+#app .as-bands,#app .as-km,#app .as-st{padding:20px}
+#app .asosiy h2{margin:0;font-size:18px;color:var(--head)}
+#app .as-bh{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+#app .as-goal{display:flex;align-items:center;gap:8px;font-size:var(--fs-label);font-weight:600;color:var(--mute)}
+#app .as-goal select{min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--input);color:var(--ink);
+  font-size:16px;font-weight:600;cursor:pointer}
+#app .as-sk{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+#app .as-t{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px 10px;padding:14px 16px;border:1px solid var(--line);
+  border-radius:16px;background:var(--zebra);color:var(--ink);text-decoration:none;transition:transform .2s}
+#app .as-t:hover{border-color:var(--slate);transform:translateY(-2px)}
+#app .as-n{font-size:16px;font-weight:600}
+#app .as-t>b{font-family:var(--font-display);font-size:30px;font-weight:700;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}
+#app .as-t.none>b{color:var(--mute)}
+/* upgrade U4 (13.12.2026; mockup b): the bar is the way to the goal in right answers (raw ÷ (raw + gap); no goal: the band; app/home.js sets
+   --p), the line under it counts them, its count in bold at the line's size (.as-tr with its goal mark and .as-gap retired) */
+#app .as-bar{grid-column:1/-1;position:relative;height:8px;overflow:hidden;border-radius:99px;background:var(--track)}
+#app .as-bar i{position:absolute;inset:0;border-radius:inherit;background:var(--red);transform-origin:left center;transform:scaleX(var(--p,0))}
+#app .as-gapl,#app .as-tag{grid-column:1/-1;font-size:14px;line-height:1.45;color:var(--mute);text-wrap:pretty}
+#app .as-gapl b{font-weight:700;color:var(--ink)}
+#app .as-gapl .as-sc{white-space:nowrap}   /* the latest test's score ("24 / 40", app/home.js's span) stays on one line */
+#app .as-duo{display:grid;grid-template-columns:3fr 2fr;gap:16px}
+#app .as-km,#app .as-st{display:block;color:var(--ink);text-decoration:none}
+#app a.as-km{transition:transform .2s}
+#app a.as-km:hover{transform:translateY(-2px)}
+#app .as-kn{display:flex;flex-wrap:wrap;gap:8px 28px;margin:12px 0 8px}
+#app .as-kn b,#app .as-sn b{display:block;font-family:var(--font-display);font-size:34px;font-weight:700;line-height:1;color:var(--ink);
+  font-variant-numeric:tabular-nums}
+#app .as-kn span,#app .as-sn span{font-size:var(--fs-label);font-weight:600;color:var(--mute)}
+#app .as-kp{margin:0;font-size:16px;line-height:1.4;color:var(--mute)}
+#app .as-go{display:inline-flex;gap:6px;margin-top:10px;font-size:16px;font-weight:600;color:var(--red)}
+#app .as-go i{font-style:normal}
+body.dark #app .as-go{color:var(--red-light)}
+#app .as-sn{display:flex;align-items:baseline;gap:8px;margin:12px 0 6px}
+#app .as-st small{color:var(--mute)}
+/* upgrade U4: the goal crystal (mockup b): a dark card on the light home (on the dark home too, set apart by its line), his crystal now
+   (crystal-svg.js) and, in the same place over it, the same seed's crystal at the goal as a dashed outline without fill (the drawing's
+   inline fills give way: !important; its light edges, glow and chips are left out), the text beside it (under it on the smallest phones);
+   its lines at 16 px, as every paragraph of the redesign on a phone (layout.mjs) */
+#app .as-cry{--fog:#A3B3C2;display:grid;grid-template-columns:132px minmax(0,1fr);grid-template-rows:1fr auto auto auto 1fr;column-gap:12px;
+  padding:12px 18px 12px 10px;background:var(--night);border-color:var(--night);color:var(--snow)}
+body.dark #app .as-cry{border-color:var(--line)}
+#app .as-cry>svg{grid-column:1;grid-row:1/-1;align-self:center;display:block;width:132px;height:165px}
+#app .as-cry>h2{grid-column:2;grid-row:2;max-width:26em;font:700 15px/1.3 var(--font-display);color:var(--snow)}
+#app .as-cry>p{grid-column:2;grid-row:3;max-width:44em;margin:6px 0 0;font-size:16px;line-height:1.4;color:var(--fog)}
+#app .as-cry>p.as-cry-leg{grid-row:4;margin-top:10px;font-size:16px;font-weight:600;color:var(--frost)}
+#app .as-cry-goal :is(polygon,path){fill:none!important;stroke:#9FB6CA!important;stroke-width:2px;stroke-opacity:1;stroke-dasharray:5 4;stroke-linejoin:round}
+#app .as-cry-goal :is(polyline,polygon:not([class]),.cc){display:none}
+@media (min-width:900px){
+  #app .as-cry{grid-template-columns:160px minmax(0,1fr);column-gap:20px;padding:14px 28px 14px 14px}
+  #app .as-cry>svg{width:160px;height:200px}
+  #app .as-cry>h2{font-size:18px}
+}
+@media (max-width:359px){
+  #app .as-cry{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;padding:12px 16px 16px}
+  #app .as-cry>svg{grid-row:1;justify-self:center}
+  #app .as-cry>h2,#app .as-cry>p{grid-column:1}
+  #app .as-cry>h2{margin-top:4px}
+}
+/* upgrade U4: the weak card (mockup b): its heading is the small amber label (where the marks go; amber as the wrong answers, never red;
+   in sentence case, not mockup b's capitals: the words stay as written), the part in display type, then its numbers; .as-wk-v (the
+   teacher's voice card, U6) takes no room while it is empty */
+#app .as-wk{padding:20px}
+#app .as-wk>h2{display:inline-block;padding:4px 10px;border-radius:12px;background:rgba(245,158,11,.14);color:#B5470B;font-size:13px;
+  font-weight:700;line-height:1.35}
+body.dark #app .as-wk>h2{background:rgba(245,158,11,.12);color:var(--wrong)}
+#app .as-wk-part{margin:10px 0 0;font:700 18px/1.25 var(--font-display);color:var(--head)}
+#app .as-wk-txt{margin:6px 0 0;font-size:16px;line-height:1.45;color:var(--mute)}
+#app .as-wk-v:empty{display:none}
+html[data-lite="off"] #app .asosiy:not(.still) .as-bar i{animation:asGrow .9s cubic-bezier(.2,.7,.2,1) both}
+@keyframes asGrow{from{transform:scaleX(0)}}
+@media (prefers-reduced-motion:reduce){#app .as-bar i{animation:none!important}#app .as-next,#app .as-t,#app a.as-km{transition:none}}
+@media (max-width:640px){#app .as-sk,#app .as-duo{grid-template-columns:1fr}}
+/* upgrade U6 (13.12.2026): the teacher's voice card (app/voice.js, IELTS - WORK - JS's; mockups b and c): the round red play button (the
+   pause icon while it plays: .is-playing), "Ustozdan", the note's title, the wave, the length, the error line (.is-err; empty, it takes no
+   room). White on Asosiy (deep in dark mode), deep on the landing (.vc-dark); the result screen has the same card in test.html's style
+   (keep the two in step). The wave shows how far the note has played (--vp, 0–1): its bars are drawn black on a white card (white on a
+   deep one) and a strip over them, red up to --vp and grey after it, takes their place through lighten (darken), so the gaps keep the
+   card's own colour */
+.vc{--vc-bg:#fff;--vc-bd:var(--frost);--vc-t:var(--ink);--vc-m:var(--slate);--vc-k:var(--red);--vc-on:var(--red);--vc-off:#C9D5E0;--vc-bar:#000;
+  --vc-mix:lighten;--vc-e:#B5470B;display:flex;flex-wrap:wrap;align-items:center;column-gap:12px;padding:12px 14px;border:1px solid var(--vc-bd);
+  border-radius:18px;background:var(--vc-bg);color:var(--vc-t);text-align:left}
+.vc-dark,body.dark .vc{--vc-bg:var(--deep);--vc-bd:rgba(214,226,236,.13);--vc-t:var(--snow);--vc-m:#A3B3C2;--vc-k:var(--red-light);--vc-on:var(--red-light);
+  --vc-off:#6E7782;--vc-bar:#fff;--vc-mix:darken;--vc-e:var(--wrong)}
+.vc .vc-p{flex:none;display:grid;place-items:center;width:50px;height:50px;margin:0;padding:0;border:0;border-radius:50%;background:var(--red);color:#fff;
+  box-shadow:0 8px 22px rgba(227,16,31,.35);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform var(--fast) var(--ease-out)}
+.vc .vc-p:active{transform:scale(.94)}
+.vc .vc-i{display:block;width:20px;height:20px;fill:currentColor}
+.vc .vc-pl{transform:translateX(1px)}
+.vc .vc-pa,.vc.is-playing .vc-pl{display:none}
+.vc.is-playing .vc-pa{display:inline}
+.vc .vc-b{display:block;flex:1;min-width:0}
+.vc .vc-k{display:block;font-size:13px;font-weight:700;line-height:1.3;letter-spacing:.1em;text-transform:uppercase;color:var(--vc-k)}
+.vc .vc-t{display:block;margin-top:2px;font-size:14.5px;font-weight:600;line-height:1.35;color:var(--vc-t)}
+.vc .vc-w{position:relative;isolation:isolate;display:block;width:112px;height:24px;margin-top:6px;background:var(--vc-bg)}
+.vc .vc-w svg{display:block;width:112px;height:24px;fill:var(--vc-bar)}
+.vc .vc-w::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--vc-on) calc(var(--vp,0)*100%),var(--vc-off) 0);
+  mix-blend-mode:var(--vc-mix);pointer-events:none}
+.vc .vc-d{flex:none;font-size:13px;line-height:1.3;color:var(--vc-m);font-variant-numeric:tabular-nums}
+.vc .vc-e{display:block;flex-basis:100%;padding-left:62px;font-size:14px;font-weight:600;line-height:1.4;color:var(--vc-e)}
+.vc .vc-e:not(:empty){margin-top:10px}
+@media (max-width:359px){.vc .vc-d{flex:0 0 calc(100% - 62px);margin:4px 0 0 62px}}   /* the smallest phones: the length under the wave, where the words start (the title keeps the width) */
+#app .as-wk-v{margin-top:14px}
+@media (prefers-reduced-motion:reduce){.vc .vc-p{transition:none}}
+
+/* ---- Imtihon xonasi (plan Task 15): the heading, then the globe or the list (their own styles, as on the home page before), then the
+   AI Speaking card */
+#app .xona{display:grid;gap:16px;margin:0 0 16px}
+#app .xn-h p{margin:8px 0 0;max-width:62ch}
+
+/* ---- Ustoz paneli (plan Task 16): the Maqsad column after Reading (10 columns; 2 on a phone, as before), "Chiqishlar: N" on an
+   attempt (amber when the student left the page), the redesign's type: the counts and the band badges in Unbounded, every label 13 px
+   and up. The Xatolar cards are Xatolarim's too (one component): their labels 13 px, and 16 px text on a phone, on both pages. */
+#app .ie-ut .ie-tr{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.15fr) minmax(118px,.9fr) minmax(118px,.9fr) minmax(0,.55fr) minmax(0,.45fr) minmax(0,.55fr) minmax(128px,1fr) minmax(128px,1fr)}   /* a band "9.0 T2 ·39/40" and a date "2026-12-07 06:48" keep one line at 1440 */
+#app .ie-tr .gl{font-weight:800;font-variant-numeric:tabular-nums}
+#app .ie-tw .ie-kpi:not(.sm) b,#app .ie-tw .ie-bd{font-family:var(--font-display);font-weight:700}
+#app .ie-tw .ie-kpi:not(.sm) b{font-size:28px;letter-spacing:-.01em}
+#app .ie-nmb em,#app .ie-try{font-size:13px}
+#app .ie-lv{display:inline-block;font-style:normal;font-size:13px;font-weight:700;color:var(--slate);background:#eef1f6;border-radius:99px;padding:2px 9px;margin:3px 0 2px}
+#app .ie-lv.on{color:#7A4A00;background:#FFF1D6}
+#app .xc-p,#app .xc-f,#app .xc-em,#app .xc-a small{font-size:13px}
+/* upgrade U8 (the sweep): "Sizning javobingiz" readable on its pink: --red-d (5.9:1; the brand red was 4.22:1), the light tint in the dark */
+#app .xc-a p.w small{color:var(--red-d)}
+body.dark #app .xc-a p.w small{color:#FF7A82}
+@media (max-width:900px){#app .ie-ut .ie-tr{grid-template-columns:1fr 1fr}#app .ie-tr [data-l]::before{font-size:13px}
+  #app .ie-ut .ie-tr .gl{grid-column:1/-1}}   /* on a phone Maqsad has its own line: km stays beside Bu hafta, the two dates together */
+@media (max-width:699px){#app .xc{font-size:16px}}
+
+/* ---- Kristallar xazinasi (plan Task 20): always dark (body.st-night: shell.js puts body.dark on there, and the theme switch is taken out
+   of the bar, leaving no gap);
+   a grid of tiles, each a button with its crystal (drawn when it comes near the screen), the test, the band and the date; the dialog's
+   big crystal: the SVG, then the 3D fading in over it (as on the landing and the result screen) */
+body.st-night #themeToggle{display:none}
+#app .xz-h p{margin:8px 0 0;max-width:62ch;color:var(--mute)}
+#app .xz-h .xz-cnt{margin-top:6px}
+#app .xz-cnt b{color:var(--ink);font-family:var(--font-display)}
+#app .xz-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;margin:20px 0 24px}
+#app .xz-t{display:flex;flex-direction:column;align-items:stretch;gap:6px;margin:0;padding:12px 12px 14px;border-radius:18px;border:1px solid var(--line);
+  background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:transform .2s var(--ease-out),border-color .2s var(--ease-out)}
+#app .xz-t:hover{transform:translateY(-2px);border-color:rgba(214,226,236,.32)}
+#app .xz-t:focus-visible{outline:3px solid var(--frost);outline-offset:3px}
+#app .xz-c{display:block;width:100%;aspect-ratio:240/300}
+#app .xz-c svg.cry{display:block;width:100%;height:100%}
+#app .xz-n{font-weight:600;font-size:15px;line-height:1.3}
+#app .xz-m{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14px;color:var(--mute)}
+#app .xz-m b{font-family:var(--font-display);font-size:22px;font-weight:600;color:var(--ink)}
+#app .xz-empty{margin:24px 0;padding:28px 22px;border-radius:20px;border:1px dashed var(--line);background:var(--card);text-align:center}
+#app .xz-empty .xz-eh{margin:0 0 8px;font-family:var(--font-display);font-size:22px;font-weight:600;color:var(--ink)}
+#app .xz-empty p{margin:0 auto 18px;max-width:46ch;color:var(--mute)}
+.xz-dlg{text-align:center}
+.xz-dlg .xz-big{position:relative;width:min(260px,62vw);aspect-ratio:240/300;margin:0 auto 10px}
+.xz-dlg .xz-big svg.cry{display:block;width:100%;height:100%;transition:opacity 600ms var(--ease-out),visibility 0s linear 0s}
+.xz-dlg .xz-big canvas.cry-gl{position:absolute;inset:0;display:block;width:100%;height:100%;opacity:0;transition:opacity 600ms var(--ease-out)}
+.xz-dlg .xz-big canvas.cry-gl.on{opacity:1}
+.xz-dlg .xz-big.gl-on svg.cry{opacity:0;visibility:hidden;transition:opacity 600ms var(--ease-out),visibility 0s linear 600ms}
+.xz-dlg h3{margin:4px 0}
+.xz-dlg .xz-dm,.xz-dlg .xz-ov{margin:0 0 10px;color:var(--mute)}
+.xz-dlg .xz-dm b,.xz-dlg .xz-ov b{font-family:var(--font-display);font-size:20px;color:var(--ink)}
+.xz-dlg #xzShare{margin:6px auto 4px}
+@media (prefers-reduced-motion:reduce){#app .xz-t,.xz-dlg .xz-big svg.cry,.xz-dlg .xz-big canvas.cry-gl{transition:none}#app .xz-t:hover{transform:none}}
+
+/* ===== frost transitions, the ice-dot, the magnetic buttons (redesign plan Task 21, 10.12.2026; app/transition.js) ===== */
+/* the View Transitions API: the old view frosts over, the new one grows in a circle from the pressed element (--frx, --fry on <html>);
+   Lite (html.vt-lite): a quick crossfade. The root's group has nothing to move, so these are the transition's only animations */
+::view-transition-group(root){animation:none}
+::view-transition-old(root){animation:frOld .26s var(--ease-in-out) both}
+::view-transition-new(root){animation:frNew .32s var(--ease-in-out) both}
+@keyframes frOld{to{filter:blur(6px) brightness(1.08) saturate(.7)}}
+@keyframes frNew{from{clip-path:circle(0 at var(--frx,50%) var(--fry,50%))}to{clip-path:circle(150vmax at var(--frx,50%) var(--fry,50%))}}
+html.vt-lite::view-transition-old(root){animation:frFade .2s ease both reverse}
+html.vt-lite::view-transition-new(root){animation:frFade .2s ease both}
+@keyframes frFade{from{opacity:0}to{opacity:1}}
+/* without the API: the frost overlay, a circle of frost grown from the pressed element (--frx, --fry; --frr reaches the far corner),
+   then faded; transform and opacity only. .night: on a dark page (the landing, the teacher page, the dark look) the frost is night ice */
+.frost-ov{position:fixed;inset:0;z-index:2147483000;overflow:hidden;pointer-events:none}
+.frost-ov::before{content:"";position:absolute;left:var(--frx);top:var(--fry);width:calc(var(--frr) * 2);height:calc(var(--frr) * 2);border-radius:50%;
+  background:radial-gradient(circle,rgba(244,248,251,.97) 0 55%,rgba(214,226,236,.96) 100%);transform:translate(-50%,-50%) scale(0);
+  transition:transform .21s var(--ease-in-out)}
+.frost-ov::after{content:"";position:absolute;inset:0;opacity:0;background:repeating-linear-gradient(118deg,rgba(255,255,255,.24) 0 1px,transparent 1px 11px);
+  transition:opacity .21s}
+.frost-ov.night::before{background:radial-gradient(circle,rgba(24,32,43,.97) 0 55%,rgba(10,14,20,.96) 100%)}
+.frost-ov.night::after{background:repeating-linear-gradient(118deg,rgba(214,226,236,.08) 0 1px,transparent 1px 11px)}
+.frost-ov.in::before{transform:translate(-50%,-50%) scale(1)}
+.frost-ov.in::after{opacity:1}
+.frost-ov.out{opacity:0;transition:opacity .18s var(--ease-out)}
+/* the ice-dot: a mouse only (app/transition.js makes it); red over anything clickable; gone over his photo and off the page */
+.icedot{position:fixed;left:0;top:0;z-index:2147483001;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;pointer-events:none;
+  background:var(--frost);box-shadow:0 0 0 1.5px rgba(10,14,20,.35),0 0 10px rgba(214,226,236,.7);transition:opacity var(--fast),scale var(--fast) var(--ease-out)}
+.icedot.on{background:var(--red);scale:1.6;box-shadow:0 0 0 1.5px rgba(255,255,255,.55),0 0 12px rgba(227,16,31,.55)}
+.icedot.gone{opacity:0}
+/* the app's big buttons lean toward the pointer (the translate property; their own transform stays theirs) */
+@media (hover:hover) and (pointer:fine){#app .btn.big{transition:transform .12s,box-shadow .12s,background .15s,translate .18s var(--ease-out)}}
+/* upgrade U8 (13.12.2026, the sweep's second look): the last small tap targets at least 44 px */
+/* Asosiy's teacher links (22 px high; their words stay where they were) and Profil's result-row links (34: a 44 px strip, the chips
+   look as before; their rows 10 px apart, so two strips never overlap) */
+#app .ie-tlinks{row-gap:0}
+#app .ie-tlinks a{display:inline-flex;align-items:center;min-height:44px}
+#app .ie-teach .ie-tlinks{margin-top:-3px}
+#app .rtx .rlk{row-gap:10px}
+#app .rtx .rlk a{position:relative}
+#app .rtx .rlk a::before{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
+/* Xatolarim's two tabs (42) and its cards' links (33; their words stay where they were) */
+#app .xb-t button{min-height:44px}
+#app .xc-l{row-gap:0;margin-top:-3px}
+#app .xc-l a{display:inline-flex;align-items:center;min-height:44px;padding-top:0;padding-bottom:0}
+/* Reyting's "Bu hafta" / "Umumiy" (40) */
+#app .lgseg button{min-height:44px}
 

@@ -15,17 +15,18 @@ const ss={get:k=>{try{return sessionStorage.getItem(ST+k)}catch(e){return null}}
    - Vibration: Android = navigator.vibrate; iPhone (iOS 18+) = the system tick of a hidden switch (only inside a tap).
    - Press: a pressed button or card shrinks by a few pixels and springs back. On touch it waits 70 ms, so scrolling
      a list does not press its cards. Web Animations only: the page's own CSS (transform, transition) stays untouched.
-   - Settings on this device: <ns>snd (sounds) and <ns>hap (vibration); both on unless switched off.
+   - Settings on this device: <ns>snd (sounds) and <ns>hap (vibration); both on unless switched off (IELTS redesign, 10.12.2026:
+     init({snd:false}) makes sounds off until switched on, so no AudioContext is made before that tap).
    - quiet(): the page says when sounds must wait (an audio track is playing, a mock exam is running); vibration still works.
    - off: no feedback at all on that page (AI Writing / AI Speaking keep exactly their own behaviour).
    ============================================================================================== */
 const FEEL=(()=>{
   const TAU=Math.PI*2,nav=navigator,root=document.documentElement;
-  let ns='edunest_mlb:',quiet=()=>false,off=false,amb=false,on=false,ctx=null,out=null,idle=0,sw=null,hLast=0,pt='mouse',pr=null,cand=null,tm=0,sx=0,sy=0,prep=false;
+  let ns='edunest_mlb:',quiet=()=>false,off=false,amb=false,on=false,ctx=null,out=null,idle=0,sw=null,hLast=0,pt='mouse',pr=null,cand=null,tm=0,sx=0,sy=0,prep=false,sndDef=true;
   const P={snd:true,hap:true},BUF={},LAST={};
   const rd=k=>{try{return localStorage.getItem(ns+k)}catch(e){return null}};
   const wr=(k,v)=>{try{localStorage.setItem(ns+k,v)}catch(e){}};
-  const load=()=>{P.snd=rd('snd')!=='0';P.hap=rd('hap')!=='0'};
+  const load=()=>{const s=rd('snd');P.snd=s==null?sndDef:s!=='0';P.hap=rd('hap')!=='0'};
   const mm=q=>!!(window.matchMedia&&matchMedia(q).matches);
   const VIB=typeof nav.vibrate==='function';
   const IOS=!VIB&&(/iPhone|iPad|iPod/.test(nav.userAgent)||(nav.platform==='MacIntel'&&nav.maxTouchPoints>1));
@@ -62,7 +63,7 @@ const FEEL=(()=>{
   function level(d,sr,peak){let m=0;for(let i=0;i<d.length;i++){const a=Math.abs(d[i]);if(a>m)m=a}
     const g=m?peak/m:0,f=Math.min(d.length,Math.round(.015*sr));for(let i=0;i<d.length;i++)d[i]*=g;for(let i=1;i<=f;i++)d[d.length-i]*=(i-1)/f;return d}
   const GLASS=[[1,1,1],[2.76,.16,.32],[5.4,.05,.18]],WOOD=[[1,1,1],[3.93,.12,.22],[9.4,.03,.1]],SOFT=[[1,1,1],[2,.45,.5],[3,.18,.3]];
-  const C5=523.25,E5=659.26,G5=783.99,C6=1046.5,E6=1318.51,G6=1567.98,A6=1760;
+  const C5=523.25,E5=659.26,G5=783.99,C6=1046.5,E6=1318.51,G6=1567.98,A6=1760,B6=1975.53,E7=2637.02;
   // name: [length s, peak, how it is made, room echoes]
   const SND={
     tick:[.05,.2,(d,r)=>{hiss(d,r,0,1,.0003,.0011,7500,1800,0,3);note(d,r,0,1850,.4,.006,[[1,1,1]],.0004)}],                      // a chip, a switch, zoom
@@ -76,7 +77,15 @@ const FEEL=(()=>{
     complete:[.8,.3,(d,r)=>{note(d,r,0,G5,.8,.2,WOOD);note(d,r,.1,C6,.8,.32,WOOD)},[[67,.1]]],                                    // finished (a calm result)
     celebrate:[2.3,.45,(d,r)=>{[C5,E5,G5,C6,E6,G6].forEach((f,i)=>note(d,r,i*.065,f,.5,.26,GLASS));                              // the whole journey / a gift / 100%
       [C5,E5,G5,C6].forEach(f=>{note(d,r,.4,f,.16,.75,[[1,1,1],[2,.15,.5]],.09);note(d,r,.4,f*1.003,.12,.75,[[1,1,1]],.09)});
-      const q=rng(29),sp=[2093,2637.02,3135.96,4186.01];for(let k=0;k<7;k++)note(d,r,.46+k*.11+q()*.03,sp[k%4],.07,.06,[[1,1,1]],.001)},[[73,.24],[127,.16],[181,.1],[241,.06]]]
+      const q=rng(29),sp=[2093,2637.02,3135.96,4186.01];for(let k=0;k<7;k++)note(d,r,.46+k*.11+q()*.03,sp[k%4],.07,.06,[[1,1,1]],.001)},[[73,.24],[127,.16],[181,.1],[241,.06]]],
+    /* the IELTS redesign's three (10.12.2026; app/sound.js) */
+    crack:[.6,.32,(d,r)=>{hiss(d,r,0,1,.0004,.01,9500,1400,0,61);const q=rng(67);                                                // an ice block cracks
+      for(let k=0;k<6;k++)hiss(d,r,.018+k*.034+q()*.018,.5-k*.06,.0003,.003+q()*.004,7600,2200,0,71+k);
+      note(d,r,0,170,.55,.045,[[1,1,1],[2.3,.25,.5]],.001,[.72,.1]);hiss(d,r,0,.22,.004,.07,1500,140,420,79)},[[43,.1]]],
+    chime:[1.3,.28,(d,r)=>{note(d,r,0,E6,.7,.3,GLASS,.002);note(d,r,0,E6*1.004,.22,.28,[[1,1,1]],.002);                       // a crystal chimes
+      note(d,r,.06,B6,.55,.34,GLASS,.002);note(d,r,.12,E7,.32,.4,GLASS,.002);
+      const q=rng(53),sp=[3135.96,3951.07,4186.01,5274.04];for(let k=0;k<5;k++)note(d,r,.17+k*.07+q()*.02,sp[k%4],.05,.05,[[1,1,1]],.001)},[[71,.16],[131,.09]]],
+    click:[.04,.16,(d,r)=>{hiss(d,r,0,1,.0004,.0014,5200,900,0,41);note(d,r,0,1240,.32,.006,[[1,1,1]],.0005)}]                   // a soft click
   };
   // vibration: Android pattern (ms); iPhone [ticks, gap ms] (everything else = 1 tick)
   const VIBP={tap:10,tick:8,pop:8,open:12,deny:[16,60,16,60,16],wrong:[20,60,20],warn:[24,110,24],correct:[10,60,16],success:[12,70,22],complete:[14,90,14],celebrate:[14,80,14,80,40]};
@@ -127,7 +136,7 @@ const FEEL=(()=>{
     if(p.a.playState==='running'&&p.a.finished)p.a.finished.then(back,()=>{});else back()}   // a quick tap still shows the whole press
   function cancel(){clearTimeout(tm);cand=null;up()}
 
-  function init(o){o=o||{};if(o.ns)ns=o.ns;if(o.quiet)quiet=o.quiet;amb=!!o.ambient;load();if(o.off)setOff(true);
+  function init(o){o=o||{};if(o.ns)ns=o.ns;if(o.quiet)quiet=o.quiet;amb=!!o.ambient;sndDef=o.snd!==false;load();if(o.off)setOff(true);
     if(on)return;on=true;if(!off)root.classList.add('fx');
     const opt={capture:true,passive:true};
     addEventListener('pointerdown',e=>{pt=e.pointerType||'mouse';if(off||e.button>0)return;if(pt==='mouse')wake();
@@ -197,8 +206,10 @@ function scoreAll(doc,A){
    ob:<uid> = [{aid, test, at, raw, band, parts, mins, ans, secs, free, first, an, F, st, tries}] — one list per signed-in student, so
    another student signing in on the same phone never sees or sends it. It is written BEFORE the running test's state is cleared and is
    removed only when the server answers ok, or when the student's own saved results already hold it (the answer to an earlier send was
-   lost after the server saved it). The body sent is exactly the old `ires` body: no change to the server's contract.
-   st: 'local' (kept here, not sent yet / no internet) · 'sending' · 'fail' (the server refused or did not answer) */
+   lost after the server saved it). The body sent is the old `ires` body (+ lv, redesign v10).
+   st: 'local' (kept here, not sent yet / no internet) · 'sending' · 'fail' (the server refused or did not answer)
+   Redesign (api-ielts v10, 10.12.2026): the server marks the answers itself and answers {ok, raw, band, parts, at}; its figure is kept
+   in OB.saved[aid] (this page's memory only). An attempt may carry lv (how many times the student left the test page: only counted). */
 const OB={
   key:uid=>ST+'ob:'+uid,
   /* can this browser keep anything (private mode, storage full or blocked)? */
@@ -216,9 +227,16 @@ const OB={
   dlist(uid){try{const a=JSON.parse(localStorage.getItem(this.dkey(uid))||'[]');return Array.isArray(a)?a.filter(x=>typeof x==='string'):[]}catch(e){return []}},
   done(uid,aid){try{localStorage.setItem(this.dkey(uid),JSON.stringify(this.dlist(uid).filter(x=>x!==aid).concat(aid).slice(-30)))}catch(e){}},
   newId:(uid,test)=>uid+'-'+test+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7),
-  /* the server already has it: only for an attempt sent before (tries > 0), and only a saved result of the same test with the same
-     raw score and minutes, saved after the attempt was frozen (2 minutes' slack for the phone's clock) */
-  seen(a,res){return +a.tries>0&&(res||[]).some(r=>r&&r.test===a.test&&+r.raw===+a.raw&&+r.mins===+a.mins&&+r.at>=+a.at-120000)},
+  /* the server already has it: only for an attempt sent before (tries > 0), and only a saved result of the same test and minutes,
+     saved after the attempt was frozen (2 minutes' slack for the phone's clock), with the same answers when the saved result carries
+     any (the non-empty ones, trimmed: the server marks them itself, so its raw can differ from this device's), else with the same raw
+     score (today's rule). match gives that saved result (the newest when several match: most likely this attempt's own row), or null */
+  ansKey:x=>JSON.stringify(Object.keys(x&&typeof x==='object'?x:{}).map(k=>[k,String(x[k]==null?'':x[k]).trim()]).filter(p=>p[1]!=='').sort((p,q)=>p[0]<q[0]?-1:p[0]>q[0]?1:0)),
+  match(a,res){if(!(+a.tries>0))return null;const k=OB.ansKey(a.ans);
+    return (res||[]).filter(r=>r&&r.test===a.test&&+r.mins===+a.mins&&+r.at>=+a.at-120000&&(OB.ansKey(r.ans)!=='[]'?OB.ansKey(r.ans)===k:+r.raw===+a.raw))
+      .reduce((x,r)=>!x||+r.at>+x.at?r:x,null)},
+  seen(a,res){return !!OB.match(a,res)},
+  saved:{},
   busy:{},
   /* send one attempt ONCE. No quick automatic retries: when an answer is lost after the server saved, every retry would be one more
      saved result (the server has no attempt id). A later send first checks the student's saved results (seen). Returns 'ok' | 'fail' |
@@ -227,12 +245,58 @@ const OB={
     if(this.busy[a.aid])return 'busy';this.busy[a.aid]=1;
     try{const tries=(+a.tries||0)+1;a.tries=tries;this.set(uid,a.aid,{st:'sending',tries});
       const body={action:'ires',id:uid,t,test:a.test,raw:a.raw,band:a.band,parts:a.parts,mins:a.mins,ans:a.ans};
+      if(a.lv!=null)body.lv=a.lv;
       try{const j=await fetch(url,{method:'POST',body:JSON.stringify(body)}).then(r=>r.json());
-        if(j&&j.ok){this.drop(uid,a.aid);return 'ok'}
+        if(j&&j.ok){if(j.raw!=null)this.saved[a.aid]={raw:+j.raw,band:+j.band,parts:j.parts,at:+j.at};this.drop(uid,a.aid);return 'ok'}
         if(j&&j.ok===false&&/auth|token|sign/i.test(String(j.error||''))){this.set(uid,a.aid,{st:'fail'});return 'auth'}}catch(e){}
       this.set(uid,a.aid,{st:'fail'});return 'fail'}
     finally{delete this.busy[a.aid]}}
 };
+/* ---- The student's bands (redesign "Break the Ice", 10.12.2026, plan Task 13) ----
+   Built into js/app.js (Asosiy) and js/test.js (the result's crystal) by build.py, so both pages count the same way.
+   scoresAt(results, at?, ai?) → {L?, R?, S?}: the newest band of each skill at or before `at` (no `at`: the newest of all): a result's test id
+     l… → L, r… → R, the AI Speaking entries (aiBands) → S. A band that is not a number from 0 to 9 is skipped, so nothing shows NaN.
+   overall(sc) → the overall band only when all four skills have one (IELTS needs four), the mean rounded as IELTS does (a fraction under .25
+     down, under .75 to .5, else up); otherwise null. Writing has no page on IELTS yet, so today there is never an overall band.
+   aiEntries(checks) → [{band, at, tag}]: IELTS AI's Speaking results (iaih's checks, newest first) worked out exactly as their page
+     speaking.js shows its history ("Natijalar": groupHist + combine, their answer 10.12.2026): a check of one part = one entry, its own band,
+     tag '1' | '2' | '3'; the rows of one full mock (the same mock id) = one entry at its newest row's place and time, counted only once all
+     three parts are there, tag 'full', its band from the criteria: each criterion the rounded mean over the parts, the band the IELTS-rounded
+     mean of the four (never the mean of the parts' bands); a row without a result is ignored. A band may be null (the entry is still listed).
+   AI_SPIRE: the Speaking band is shown only while this is on. IELTS AI agreed 10.12.2026 (HANDOFF.md, Task 4): the newest entry of any kind,
+     the same number their Speaking page shows.
+   aiBands(url, id, t) → Promise<[{band, at, tag}]>: [] with no request while AI_SPIRE is off; else the read-only GET iaih (the call
+     speaking.html makes) and the entries whose band is a number from 0 to 9; [] on a refusal, no network or a slow server (15 s). */
+let AI_SPIRE=true;
+const ieltsRound=v=>{const f=Math.floor(v),d=v-f;return d<.25?f:d<.75?f+.5:f+1};
+const bandOk=b=>{if(b==null||b==='')return null;b=+b;return b>=0&&b<=9?b:null};
+function scoresAt(results,at,ai){
+  const lim=at==null?Infinity:+at,o={},t={};
+  const put=(k,b,w)=>{b=bandOk(b);w=+w||0;if(b==null||w>lim)return;if(t[k]==null||w>t[k]){t[k]=w;o[k]=b}};
+  (results||[]).forEach(r=>{if(!r)return;const c=String(r.test||'')[0];if(c==='l'||c==='r')put(c==='l'?'L':'R',r.band,r.at)});
+  (ai||[]).forEach(e=>{if(e)put('S',e.band,e.at)});
+  return o}
+function overall(sc){if(!sc)return null;const v=['L','R','W','S'].map(k=>sc[k]);
+  return v.every(x=>typeof x==='number'&&isFinite(x))?ieltsRound(v.reduce((a,b)=>a+b,0)/4):null}
+const AI_CRIT=['fluency','vocabulary','grammar','pronunciation'];
+function aiEntries(checks){
+  const out=[],mocks={};
+  (checks||[]).forEach(c=>{if(!c||!c.r)return;
+    if(c.mock){const m=mocks[c.mock]=mocks[c.mock]||{at:c.at,rows:[]};m.rows.push(c);if(m.rows.length===1)out.push({mock:c.mock})}
+    else out.push(c)});
+  return out.map(c=>{
+    if(!c.mock)return {band:c.r.band==null?null:+c.r.band,at:+c.at||0,tag:String(c.r.part||String(c.type||'').replace(/^s/,''))};
+    const m=mocks[c.mock],rs=m.rows.map(x=>x.r);
+    if(rs.length<3)return null;
+    const sc=AI_CRIT.map(k=>Math.round(rs.reduce((a,r)=>a+((r.scores||{})[k]||0),0)/rs.length));
+    return {band:ieltsRound(sc.reduce((a,b)=>a+b,0)/4),at:+m.at||0,tag:'full'}}).filter(Boolean)}
+async function aiBands(url,id,t){
+  if(!AI_SPIRE||!url||!id||!t)return [];
+  const c=new AbortController(),tm=setTimeout(()=>c.abort(),15000);
+  try{const r=await fetch(url+'?'+new URLSearchParams({action:'iaih',id,t}),{signal:c.signal}),j=await r.json();
+    return j&&j.ok&&Array.isArray(j.checks)?aiEntries(j.checks).filter(e=>bandOk(e.band)!=null):[]}
+  catch(e){return []}
+  finally{clearTimeout(tm)}}
 
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2600)}
 async function cget(p,ms){const c=new AbortController();const tm=setTimeout(()=>c.abort(),ms||20000);try{const r=await fetch(CLOUD_URL+'?'+new URLSearchParams(p),{signal:c.signal});return await r.json()}finally{clearTimeout(tm)}}
@@ -243,45 +307,19 @@ document.querySelectorAll('img.lg').forEach(i=>i.src=LOGO);document.querySelecto
 
 const TGI='<svg class="tgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.7.8l-4.8-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2L6.4 13.2l-4.7-1.5c-1-.3-1-1 .2-1.5L20.5 3c.9-.3 1.6.2 1.4 1.3z"/></svg>';
 /* the test library (TESTS, NO, TN …) and the student's data: src/ielts/app/data.js (02.12.2026) */
-/* stacking skill cards (same effect as the Multi-Level landing): each card's sticky top is lowered when the card is
-   taller than the screen, so it scrolls to its bottom edge first; the covered card shrinks a little */
-function stkFx(){const K=$('#lpStack');if(!K||K.dataset.fx)return;K.dataset.fx=1;const C=[...K.children];let q=0;
-  const T=()=>{const m=innerWidth<=860,H=innerHeight;C.forEach((c,i)=>{const h=c.offsetHeight;if(!h)return;
-    const v=Math.min((m?76:92)+i*(m?10:14),H-h-12)+'px';if(c.style.top!==v)c.style.top=v})};
-  const f=()=>{q=0;T();for(let i=0;i<C.length-1;i++){if(!C[i].offsetHeight)continue;const a=C[i].getBoundingClientRect(),b=C[i+1].getBoundingClientRect();
-    C[i].style.setProperty('--k',Math.max(0,Math.min(1,1-(b.top-a.top)/(C[i].offsetHeight||1))).toFixed(3))}};
-  addEventListener('resize',T,{passive:true});if(window.ResizeObserver)new ResizeObserver(T).observe(K);T();
-  addEventListener('scroll',()=>{if(!q&&!$('#landing').classList.contains('hide')){q=1;requestAnimationFrame(f)}},{passive:true});f()}
-/* in-page links (results, certificates, enrol): smooth scroll without changing the #/ route */
-document.querySelectorAll('[data-scroll]').forEach(a=>a.onclick=e=>{const t=document.getElementById(a.dataset.scroll);if(!t)return;e.preventDefault();t.scrollIntoView({behavior:'smooth'})});
+/* in-page links (the landing's sections, the results wall's button): smooth scroll without changing the #/ route (lpScrollTo:
+   app/landing.js, Lenis when it runs) */
+document.querySelectorAll('[data-scroll]').forEach(a=>a.onclick=e=>{const t=document.getElementById(a.dataset.scroll);if(!t)return;e.preventDefault();lpScrollTo(t)});
 /* landing menu on phones and tablets (Multi-Level 27.11.2026, on IELTS since 01.12.2026): the same links as the desktop bar;
    closes on a link, an outside tap, Esc or a page change */
-{const bar=document.querySelector('#landing .lp-bar'),b=$('#lpMenu'),nav=$('#lpNav');if(bar&&b&&nav){
+{const bar=$('#lpBar'),b=$('#lpMenu'),nav=$('#lpNav');if(bar&&b&&nav){
   const set=o=>{bar.classList.toggle('open',o);b.setAttribute('aria-expanded',String(o))},isOpen=()=>bar.classList.contains('open');
   b.onclick=e=>{e.stopPropagation();set(!isOpen())};
   nav.addEventListener('click',e=>{if(e.target.closest('a'))set(false)});
   document.addEventListener('click',e=>{if(isOpen()&&!bar.contains(e.target))set(false)});
   addEventListener('keydown',e=>{if(e.key==='Escape'&&isOpen()){set(false);b.focus()}});
   addEventListener('hashchange',()=>set(false));
-  addEventListener('resize',()=>{if(isOpen()&&innerWidth>980)set(false)},{passive:true})}}
-/* skill-card screenshots (Multi-Level 27.11.2026): a magnifier on each picture; the viewer shows the whole screenshot */
-function shotZoom(){const K=$('#lpStack');if(!K||K.dataset.zm)return;K.dataset.zm=1;
-  K.querySelectorAll('.stk-win').forEach(w=>{const im=w.querySelector('.stk-img');if(!im)return;
-    const b=document.createElement('button');b.type='button';b.className='stk-zoom';b.setAttribute('aria-label','Rasmni kattalashtirish: '+im.alt);
-    b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8M10.5 7.5v6M7.5 10.5h6"/></svg>';
-    w.appendChild(b);const open=()=>{if(!w.classList.contains('nf'))shotOpen(im,b)};b.onclick=open;im.addEventListener('click',open)})}
-function shotOpen(im,back){let lb=$('#shotLb');
-  if(!lb){lb=document.createElement('div');lb.id='shotLb';lb.className='shot-lb';lb.hidden=true;lb.setAttribute('role','dialog');lb.setAttribute('aria-modal','true');
-    lb.innerHTML='<button type="button" class="shot-x" aria-label="Yopish"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><figure><img alt=""><figcaption></figcaption></figure>';
-    document.body.appendChild(lb);
-    lb.addEventListener('click',e=>{if(!e.target.closest('img'))shotClose()});
-    lb.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();shotClose()}else if(e.key==='Tab'){e.preventDefault();lb.querySelector('.shot-x').focus()}});
-    addEventListener('hashchange',shotClose)}
-  const pic=lb.querySelector('img');pic.src=im.currentSrc||im.src;pic.alt=im.alt;pic.width=+im.getAttribute('width');pic.height=+im.getAttribute('height');
-  lb.querySelector('figcaption').textContent=(im.closest('.stk-win').querySelector('.stk-bar span')||{}).textContent||'';
-  lb._back=back;lb.hidden=false;document.documentElement.classList.add('shot-on');requestAnimationFrame(()=>lb.classList.add('in'));lb.querySelector('.shot-x').focus()}
-function shotClose(){const lb=$('#shotLb');if(!lb||lb.hidden)return;lb.classList.remove('in');document.documentElement.classList.remove('shot-on');
-  setTimeout(()=>{lb.hidden=true},180);if(lb._back)lb._back.focus({preventScroll:true})}
+  addEventListener('resize',()=>{if(isOpen()&&innerWidth>899)set(false)},{passive:true})}}
 /* teacher certificates (Multi-Level page): papers on a desk, a magnifier on hover, and a full-quality viewer */
 {const S=document.getElementById('cfStage'),P=S?[...S.querySelectorAll('.cf-paper')]:[];
 if(P.length){const T=[...document.querySelectorAll('.cf-tile')];
@@ -336,8 +374,11 @@ if(P.length){const T=[...document.querySelectorAll('.cf-tile')];
 
 /* ---------- session ---------- */
 let S=null;try{S=JSON.parse(ls.get('session')||'null')}catch(e){}
-/* a page change: the student app's look (st-mode, dark) is put back on by stShow() in src/ielts/app/shell.js */
-function show(id){['#landing','#guide','#app'].forEach(x=>$(x).classList.toggle('hide',x!==id));document.body.classList.remove('st-mode','dark');scrollTo(0,0)}
+/* a page change: the student app's look (st-mode, dark, st-night: Task 20's vault) is put back on by stShow() in src/ielts/app/shell.js. Redesign (Task 8): the
+   landing and #/ustoz are dark (body.lpx-dark), the sign-in screen adds body.lpx-signin itself (login, tgBack); leaving the landing stops its
+   motion (landingStop, app/landing.js) */
+function show(id){['#landing','#ustoz','#guide','#app'].forEach(x=>$(x).classList.toggle('hide',x!==id));delete document.documentElement.dataset.lp;delete document.documentElement.dataset.app;/* the head boot's marks end here: upgrade U8's data-lp (app/boot.js lpFirst) and the app flag's data-app (appFirst; for Asosiy stShow() puts body.st-mode on right after, in the same step) */document.body.classList.remove('st-mode','dark','lpx-signin','st-night');
+  document.body.classList.toggle('lpx-dark',id==='#landing'||id==='#ustoz');if(id!=='#landing')landingStop();scrollTo(0,0)}
 function out(){if(S){store(ST+'p:'+S.uid,null);store(ST+'xato:s:'+S.uid,null)}ls.set('session',null);ss.set('tk',null);S=null;P=null;location.hash='#/'}
 
 /* ---------- routes ---------- */
@@ -350,8 +391,10 @@ function route(){
   /* V2 (IEL-04): #/login/listening and #/login/reading keep the chosen skill through the Telegram sign-in (this tab only) */
   if(h[0]==='login'){if(SK[h[1]])ss.set('want',h[1]);S?location.replace('#/me'):login();return}
   if(h[0]==='me'){S?me(h):location.replace('#/login');return}
+  /* the teacher page (redesign Task 8): public, the same for everyone, so it comes before the signed-in redirect */
+  if(h[0]==='ustoz'){show('#ustoz');document.title='Ustoz · A\'zamjon Toxirov · EDUNEST IELTS';ustozStart();return}
   if(S&&!h[0]){location.replace('#/me');return}
-  show('#landing');stkFx();shotZoom();
+  show('#landing');landingStart();
 }
 const ui={flow:0,poll:0};
 addEventListener('hashchange',route);
@@ -359,7 +402,7 @@ addEventListener('hashchange',route);
 /* ---------- Telegram sign-in ---------- */
 const STAT={wait:'Telegram’da botni oching va <b>START</b> tugmasini bosing.',contact:'Botda <b>«📱 Raqamni yuborish»</b> tugmasini bosing, so‘ng shu sahifaga qayting.',expired:'Vaqt tugadi. Qaytadan boshlang.'};
 function login(){
-  show('#app');$('#appSub').textContent='IELTS platformasi';
+  show('#app');document.body.classList.add('lpx-signin');$('#appSub').textContent='IELTS platformasi';
   $('#view').innerHTML=`<div class="ie-login"><div class="ie-lcard">
     <h1>EDUNEST IELTS’ga kirish</h1><p class="ie-muted">Parol kerak emas. Telegram orqali bir marta tasdiqlaysiz — keyingi safar bir bosishda kirasiz.</p>
     <div id="tgBox"><button class="lp-btn ie-tgbtn ie-wide" id="tgGo" type="button">${TGI}Telegram orqali kirish</button></div>
@@ -395,7 +438,7 @@ function tgGo(h){if(location.hash===h)route();else location.hash=h}
 async function tgBack(n){
   history.replaceState(null,'',location.pathname+location.hash);
   if(S&&S.t){tgGo('#/me');return}
-  show('#app');$('#appSub').textContent='IELTS platformasi';
+  show('#app');document.body.classList.add('lpx-signin');$('#appSub').textContent='IELTS platformasi';
   $('#view').innerHTML='<div class="ie-login"><div class="ie-lcard"><h1>EDUNEST IELTS’ga kirish</h1><div class="ie-wait"><span class="ie-spin"></span>Kirilmoqda…</div></div></div>';
   let ex=false;
   for(let i=0;i<3;i++){let r=null;try{r=await cpost({action:'tgPoll',nonce:n})}catch(e){await new Promise(z=>setTimeout(z,1500));continue}
@@ -556,14 +599,17 @@ const anOpen=(id,res)=>(res||[]).some(r=>r.test===id&&ansIn(r.ans))||!!(S&&OB.li
 function tRun(id){if(!S||!inTahlil(id))return null;
   try{const s=JSON.parse(localStorage.getItem('edunest-reading-analysis-'+id+'-v1-'+S.uid)||'null');
     return s&&s.v===1&&s.st==='exam'&&+s.t0>0?{start:+s.t0,end:s.free?Infinity:+s.dl||0}:null}catch(e){return null}}
-/* what to do next: an unfinished test, else the first new test of the skill with less progress, else the weakest test */
+/* the first test of skill k not done yet (done: a Set of test ids): the 40-question exam-format tests first, in TESTS order, then the
+   long extra sets (his answer 13.12.2026, "40-question first"; the want branch below and test.html's result screen already did so) */
+const newTest=(k,done)=>TESTS.find(t=>t.k===k&&!done.has(t.id)&&QN(t.id)===40)||TESTS.find(t=>t.k===k&&!done.has(t.id));
+/* what to do next: an unfinished test, else the first new test (newTest) of the skill with less progress, else the weakest test */
 function nextTest(res){
   const run=running();if(run)return {x:run,why:'Tugallanmagan test — qolgan joyidan davom ettiring.',go:'Davom ettirish'};
   const done=new Set((res||[]).map(r=>r.test)),L=TESTS.filter(x=>x.k==='listening'),R=TESTS.filter(x=>x.k==='reading');
   /* V2 (IEL-04): the skill chosen before signing in (#/login/listening | reading): its first 40-question test not done yet */
   const w=ss.get('want');if(SK[w]){const x=TESTS.find(t=>t.k===w&&!done.has(t.id)&&QN(t.id)===40)||TESTS.find(t=>t.k===w&&!done.has(t.id));if(x)return {x,want:1,why:`Siz ${SK[w]}’ni tanladingiz — mana shu bo‘limdagi navbatdagi test.`,go:'Boshlash'}}
   const pl=L.filter(x=>done.has(x.id)).length/L.length,pr=R.filter(x=>done.has(x.id)).length/R.length;
-  for(const g of (pl<=pr?[L,R]:[R,L])){const x=g.find(t=>!done.has(t.id));if(x)return {x,why:done.size?'Hali ishlanmagan test. Listening va Reading’ni navbatma-navbat ishlash eng foydali.':'Birinchi testdan boshlang: natija va sertifikat darhol chiqadi.',go:'Boshlash'}}
+  for(const k of (pl<=pr?['listening','reading']:['reading','listening'])){const x=newTest(k,done);if(x)return {x,why:done.size?'Hali ishlanmagan test. Listening va Reading’ni navbatma-navbat ishlash eng foydali.':'Birinchi testdan boshlang: natija va sertifikat darhol chiqadi.',go:'Boshlash'}}
   const x=TESTS.slice().sort((a,b)=>+bestOf(res,a.id).band-+bestOf(res,b.id).band)[0];
   return {x,why:'Barcha testlarni ishladingiz! Eng past natijangizni qayta ishlab, yaxshilang.',go:'Qayta ishlash'};
 }
@@ -576,9 +622,25 @@ let P=null;
 const pKey=uid=>ST+'p:'+uid;
 function pCached(){if(!S)return null;try{const p=JSON.parse(localStorage.getItem(pKey(S.uid))||'null');return p&&p.user&&p.user.uid===S.uid&&Array.isArray(p.res)?p:null}catch(e){return null}}
 function pSave(){if(!P)return;try{localStorage.setItem(pKey(P.user.uid),JSON.stringify(Object.assign({},P,{ik:null})))}catch(e){}}
+/* redesign Task 13: the student's target band (Maqsad on Asosiy: 5.0–9.0 in halves, or none). Saved on the server (api-ielts v10 igoal,
+   edu.ielts_users.goal), so it follows the student to another phone; imy gives it back as user.goal. With no answer at all (no internet)
+   it is kept on this device (ST+'goal:'+uid, the value as JSON) and shown, and sent on the next load or when the internet comes back;
+   a refusal (an old server, an expired sign-in) keeps the server's goal. goalSet → true when the server saved it. */
+const GOALS=[5,5.5,6,6.5,7,7.5,8,8.5,9];
+const goalKey=uid=>ST+'goal:'+uid;
+function goalPending(uid){const v=store(goalKey(uid));if(v==null)return undefined;try{const g=JSON.parse(v);return g===null||GOALS.includes(g)?g:undefined}catch(e){return undefined}}
+function goalNow(p){const u=(p&&p.user)||{},uid=u.uid||(S&&S.uid),q=uid?goalPending(uid):undefined;if(q!==undefined)return q;
+  const g=u.goal==null||u.goal===''?NaN:+u.goal;return GOALS.includes(g)?g:null}
+async function goalSend(uid,t,g){let j=null;try{j=await cpost({action:'igoal',id:uid,t,goal:g})}catch(e){j=null}
+  if(j&&j.ok){store(goalKey(uid),null);if(P&&P.user&&P.user.uid===uid){P.user.goal=g;pSave()}return true}
+  if(j)store(goalKey(uid),null);return false}
+async function goalSet(g){if(!S)return false;const uid=S.uid;store(goalKey(uid),JSON.stringify(g));return goalSend(uid,S.t,g)}
+function goalFlush(){if(!S)return;const g=goalPending(S.uid);if(g!==undefined)goalSend(S.uid,S.t,g)}
+addEventListener('online',goalFlush);
 async function load(){
   const q={id:S.uid,t:S.t},ask=a=>cget(Object.assign({action:a},q)).catch(()=>null);
-  const [a,b]=await Promise.all([ask('imy'),ask('iboard')]);
+  /* redesign Task 13: + AI Speaking's entries (shared/bands.js aiBands: IELTS AI's read-only iaih, the Speaking band on Asosiy) */
+  const [a,b,ai]=await Promise.all([ask('imy'),ask('iboard'),aiBands(CLOUD_URL,S.uid,S.t)]);
   let j=a;
   if(j&&j.ok===false&&j.error==='bad request')j=await ask('ime');   /* api-ielts v1 */
   if(!j)return null;
@@ -587,9 +649,850 @@ async function load(){
   P={user:j.user||{uid:S.uid,name:S.name,tgu:S.tgu},ik:j.ik||null,res,
     /* the board: a refusal (the old server: 'bad request') = no race; no answer at all (network) = keep the one this device had */
     board:b&&b.ok&&Array.isArray(b.rows)?{wk:b.wk,now:b.now,rows:b.rows,last:Array.isArray(b.last)?b.last:[]}:b?null:(prev&&prev.board)||null,
+    /* AI checks are never taken away, so an empty answer after entries this device has seen = no answer: keep them */
+    ai:ai.length||!(prev&&Array.isArray(prev.ai)&&prev.ai.length)?ai:prev.ai,
     v2:!!(a&&a.ok),at:Date.now()};
   const nm=P.user.name||S.name,tg=P.user.tgu||'';if(nm!==S.name||tg!==(S.tgu||'')){S.name=nm;S.tgu=tg;ls.set('session',JSON.stringify(S))}
-  pSave();return P;
+  pSave();goalFlush();return P;
+}
+/* app/navigator.js: the band navigator's numbers (upgrade U3, 13.12.2026, IELTS - WORK - JS). From the student's own results and goal:
+   how many more right answers reach the goal (navGap), the part scores a result keeps (navParts), the weakest part over the newest
+   results (navWeak) and the next test with its reason (navNext). Where the navigator has nothing to add (a test running, a skill chosen
+   before sign-in, no goal, a skill with no result, the goal reached) it gives today's nextTest (data.js) unchanged. Asosiy shows them
+   (U4). Uses band (shared/score.js) and TESTS, pszOf, QN, skOf, newTest, nextTest, running (data.js). */
+const NAV_K=['listening','reading'];
+/* the right answers still missing for the goal: the smallest r ≥ raw whose band reaches it, minus raw (a set of n questions counts
+   as n of 40, as band() does); 0 when already there; null with no goal or when even n of n does not reach it */
+function navGap(k,raw,n,goal){
+  if(goal==null||!isFinite(goal)||!(n>0))return null;raw=Math.max(0,Math.floor(+raw||0));
+  for(let r=raw;r<=n;r++)if(band(k,r,n)>=goal)return r-raw;
+  return null;
+}
+/* the newest result of skill k */
+const navLatest=(res,k)=>(res||[]).filter(r=>r&&skOf(r.test)===k).reduce((a,b)=>!a||(+b.at||0)>(+a.at||0)?b:a,null);
+/* a result's right answers per part (its parts, a list or its JSON text), or null when missing or not this test's parts */
+function navParts(r){
+  let p=r&&r.parts;if(typeof p==='string'){try{p=JSON.parse(p)}catch(e){return null}}
+  const z=r&&pszOf(r.test);if(!Array.isArray(p)||!z||p.length!==z.length)return null;
+  return p.every((v,i)=>Number.isInteger(v)&&v>=0&&v<=z[i])?p.slice():null;
+}
+const navPartName=(k,i)=>(k==='reading'?'Passage ':'Part ')+(i+1);
+/* the weakest part: per skill the 3 newest results with parts (a skill with fewer than 2 is left out); the part with the lowest share
+   of right answers wins, Listening Part 1–4 then Reading Passage 1–3 (a tie: the first). {k, i, n, size (one size for every part of
+   the counted results, else null), avg (mean right in the part), oth (mean right per other part), pct, opct (the two shares in %)} */
+function navWeak(res){
+  let best=null;
+  for(const k of NAV_K){
+    const rs=(res||[]).filter(r=>r&&skOf(r.test)===k).sort((a,b)=>(+b.at||0)-(+a.at||0)).map(r=>({r,p:navParts(r)})).filter(o=>o.p).slice(0,3);
+    if(rs.length<2)continue;
+    const m=rs[0].p.length,right=Array(m).fill(0),size=Array(m).fill(0),sizes=new Set();
+    rs.forEach(o=>{const z=pszOf(o.r.test);o.p.forEach((v,i)=>{right[i]+=v;size[i]+=z[i];sizes.add(z[i])})});
+    const R=right.reduce((a,b)=>a+b,0),Z=size.reduce((a,b)=>a+b,0);
+    for(let i=0;i<m;i++){const sh=right[i]/size[i];if(best&&sh>=best.sh)continue;
+      best={k,i,n:rs.length,size:sizes.size===1?[...sizes][0]:null,avg:right[i]/rs.length,oth:(R-right[i])/(rs.length*(m-1)),
+        pct:Math.round(sh*100),opct:Math.round((R-right[i])/(Z-size[i])*100),sh}}
+  }
+  if(!best)return null;delete best.sh;return best;
+}
+/* the next test: the skill with the larger gap to the goal (a tie: the one whose latest result is older), its first test not done
+   (newTest: the 40-question tests first; none left: the other skill's); the reason names the gap and, when it is in that skill, the
+   weakest part */
+function navNext(res,goal){
+  const base=nextTest(res);
+  if(base.want||running()||goal==null)return base;
+  const g={};
+  for(const k of NAV_K){const r=navLatest(res,k);if(!r||!isFinite(+r.raw))return base;g[k]={at:+r.at||0,gap:navGap(k,+r.raw,QN(r.test),goal)}}
+  if(!(g.listening.gap>0)&&!(g.reading.gap>0))return base;
+  const gl=g.listening.gap||0,gr=g.reading.gap||0;
+  const first=gl!==gr?(gl>gr?'listening':'reading'):(g.listening.at<=g.reading.at?'listening':'reading');
+  const done=new Set((res||[]).map(r=>r&&r.test));
+  for(const k of [first,NAV_K.find(s=>s!==first)]){
+    if(!(g[k].gap>0))continue;
+    const x=newTest(k,done);if(!x)continue;
+    const w=navWeak(res);
+    return {x,why:`Maqsadgacha yana ${g[k].gap} ta to‘g‘ri javob`+(w&&w.k===k?` · ${navPartName(k,w.i)} ni shu testda mashq qiling`:''),go:'Boshlash'};
+  }
+  return base;
+}
+/* ---- Lite mode (redesign "Break the Ice", 10.12.2026, plan Task 3) ----
+   Every 3D effect has a calm, still version. Lite is on by itself when the device can't or shouldn't run 3D, and the student can turn it on
+   or off in the footer (remembered). liteWhy decides from the facts, in this order (the first that applies wins):
+     no WebGL2 → 'webgl2'; reduced motion → 'motion' (both always Lite); ?lite=1 → 'url'; ?lite=0 → full; footer switch on → 'pref';
+     footer switch off → full; Data Saver → 'data'; ≤ 2 GB memory → 'mem'; ≤ 2 cores → 'cores'; otherwise full ('').
+   At load: LITE = {on, why, probe} and <html data-lite="<why>|off">; probe = full and nobody chose full, so the 3D may still drop to Lite
+   when its first 2 s run under 30 frames per second (fpsProbe) or its WebGL context is lost: liteSwitch('fps' | 'lost') then switches the
+   page in place and fires the window event 'lite'. */
+function liteWhy(e){
+  if(!e.webgl2)return 'webgl2';
+  if(e.reduce)return 'motion';
+  if(e.q==='1')return 'url';
+  if(e.q==='0')return '';
+  if(e.pref==='1')return 'pref';
+  if(e.pref==='0')return '';
+  if(e.saveData)return 'data';
+  if(e.mem!=null&&e.mem<=2)return 'mem';
+  if(e.cores!=null&&e.cores<=2)return 'cores';
+  return '';
+}
+function liteEnv(){
+  let webgl2=false;
+  try{const c=document.createElement('canvas').getContext('webgl2');webgl2=!!c;
+    if(c){const x=c.getExtension('WEBGL_lose_context');if(x)x.loseContext()}}catch(e){}   // only asked, then given back at once
+  let pref=null;try{pref=localStorage.getItem(ST+'lite')}catch(e){}
+  const n=navigator,cn=n.connection||{};
+  return {webgl2,reduce:!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches),q:new URLSearchParams(location.search).get('lite'),
+    pref:pref==='1'||pref==='0'?pref:null,saveData:!!cn.saveData,mem:typeof n.deviceMemory==='number'?n.deviceMemory:null,
+    cores:typeof n.hardwareConcurrency==='number'&&n.hardwareConcurrency>0?n.hardwareConcurrency:null};
+}
+let LITE={on:false,why:'',probe:false};
+function liteSwitch(why){
+  if(LITE.on)return;
+  LITE={on:true,why:why,probe:false};document.documentElement.setAttribute('data-lite',why);
+  window.dispatchEvent(new Event('lite'));
+}
+function litePref(v){
+  try{if(v==null)localStorage.removeItem(ST+'lite');else localStorage.setItem(ST+'lite',v)}catch(e){}
+  location.reload();
+}
+/* average frames per second over ms of VISIBLE time (a hidden tab draws no frames: a pause longer than half a second starts the count again) */
+function fpsProbe(ms){
+  ms=ms||2000;
+  return new Promise(res=>{let n=0,t0=0,last=0;
+    const tick=t=>{if(!t0||t-last>500){t0=t;n=0}else n++;last=t;
+      if(n&&t-t0>=ms)return res(n*1000/(t-t0));requestAnimationFrame(tick)};
+    requestAnimationFrame(tick)});
+}
+if(typeof document!=='undefined'){
+  const e=liteEnv(),why=liteWhy(e);
+  LITE={on:!!why,why:why,probe:!why&&e.q!=='0'&&e.pref!=='0'};
+  document.documentElement.setAttribute('data-lite',why||'off');
+}
+/* ================= Sound (redesign "Break the Ice", plan Task 21, 10.12.2026) =================
+   SND: the site's three sounds, made in code (no sound files): crack (an ice-story block cracks: app/landing.js), chime (band9 turns the
+   landing's crystal gold; a vault crystal opens: app/xazina.js) and click (the header's and the nav's buttons and links, and the app's
+   own taps: shell.js sfx). Off by default: on only after the student switches it on (the header switches [data-snd]: the landing's
+   #lpSnd, the app's #sndSw; Profil's "Ovozlar" is the same setting), remembered on this device (localStorage <ST>snd = '1').
+   They are played by FEEL (platform/feel.js: his sound engine; sine partials and filtered noise rendered once into buffers, one output,
+   the same sound within 50 ms plays once, nothing before the page's first tap). FEEL.init({snd:false}) in shell.js: its AudioContext is
+   made on the first switch-on, inside that tap, and never before. Never in test.html: it has neither FEEL nor this file. */
+const SND={
+  get on(){return !!FEEL.get('snd')},
+  toggle(){FEEL.set('snd',!FEEL.get('snd'));sndApply();if(FEEL.get('snd'))SND.click()},
+  crack(){FEEL.sound('crack')},
+  chime(){FEEL.sound('chime')},
+  click(){FEEL.sound('click')}
+};
+/* the click of the header's and the nav's buttons and links (the switches play their own, once on); heard before the element's own
+   handler runs (capture), because a handler may redraw the button (the theme button changes its icon) and leave the target outside it */
+addEventListener('click',e=>{const t=e.target;
+  if(t&&t.closest&&t.closest('.lpx-bar a,.lpx-bar button,.lp-bar a,#stBar button,#stBar .brand,.stnav a')&&!t.closest('[data-snd]'))SND.click()},true);
+/* ================= Frost transitions and the small touches (redesign "Break the Ice", plan Task 21, 10.12.2026) =================
+   frostGo(href, from): a change to another view of this page (a #/ route) as frost, under 600 ms. With the View Transitions API the old
+   view frosts over while the new one is revealed by a circle that grows from the pressed element (next/theme.css: frOld, frNew; 0.32 s);
+   without it a frost overlay grows from the pressed element (transform only), the view changes under it and the frost clears (about
+   0.45 s; it is taken away at 560 ms whatever happens). Lite: a quick crossfade (the API's, frFade 0.2 s), or plain without the API.
+   Plain: test.html, reading-tahlil.html and speaking.html (never into or inside a test: their links are not #/ routes), any other page,
+   a second change while one runs, and reduced motion. The page's #/ links go through it (one listener, after the links' own handlers);
+   go() and everything else navigate as before.
+   The small touches, for a mouse only ((hover: hover) and (pointer: fine), checked when the page loads) and never under reduced motion:
+   the ice-dot (.icedot: a small dot that follows the pointer, red over anything clickable, gone over his photo and when the pointer
+   leaves the page) and the magnetic buttons (.lpx-btn, the app's .btn.big: they lean toward the pointer, at most 6 px, with the CSS
+   translate property, so their own transform stays theirs). The red underline that draws on a link's hover is CSS (next/landing.css). */
+const FR={busy:false,dot:null};
+const FR_PLAIN=/(^|\/)(test|reading-tahlil|speaking)\.html/i;
+const frMotion=()=>!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+/* the hash change, and the route drawn under it: after hashchange (the route's own listener runs first), or 250 ms at most; no
+   requestAnimationFrame here, because the page does not paint while a view transition waits for this */
+function frRoute(href){return new Promise(res=>{let done=false;
+  const fin=()=>{if(done)return;done=true;removeEventListener('hashchange',h);res()},h=()=>setTimeout(fin,0);
+  addEventListener('hashchange',h);setTimeout(fin,250);location.hash=href})}
+function frostGo(href,from){
+  href=String(href||'');const hash=href.charAt(0)==='#';
+  if(!hash||FR_PLAIN.test(href)||FR.busy||!frMotion()){if(hash)location.hash=href;else location.href=href;return}
+  if(href===location.hash)return;
+  const r=from&&from.getBoundingClientRect?from.getBoundingClientRect():null;
+  const x=Math.round(r&&r.width?r.left+r.width/2:innerWidth/2),y=Math.round(r&&r.height?r.top+r.height/2:innerHeight/2),de=document.documentElement;
+  if(typeof document.startViewTransition==='function'){
+    de.style.setProperty('--frx',x+'px');de.style.setProperty('--fry',y+'px');de.classList.toggle('vt-lite',!!LITE.on);
+    let t;FR.busy=true;
+    try{t=document.startViewTransition(()=>frRoute(href))}catch(e){FR.busy=false;de.classList.remove('vt-lite');location.hash=href;return}
+    t.finished.then(()=>{},()=>{}).then(()=>{FR.busy=false;de.classList.remove('vt-lite')});
+    return}
+  if(LITE.on){location.hash=href;return}
+  FR.busy=true;
+  const ov=document.createElement('div');ov.className='frost-ov';ov.setAttribute('aria-hidden','true');
+  if(document.body.classList.contains('dark')||document.querySelector('#landing:not(.hide),#ustoz:not(.hide)'))ov.classList.add('night');
+  ov.style.setProperty('--frx',x+'px');ov.style.setProperty('--fry',y+'px');
+  ov.style.setProperty('--frr',Math.ceil(Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y)))+'px');
+  document.body.appendChild(ov);
+  const end=()=>{if(ov.isConnected)ov.remove();FR.busy=false};
+  setTimeout(end,560);
+  void ov.offsetWidth;ov.classList.add('in');
+  setTimeout(()=>frRoute(href).then(()=>{ov.classList.add('out');setTimeout(end,190)}),210);
+}
+/* the page's own #/ links */
+addEventListener('click',e=>{
+  if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+  const a=e.target&&e.target.closest&&e.target.closest('a[href^="#/"]');
+  if(!a||a.target||a.hasAttribute('download'))return;
+  const h=a.getAttribute('href');if(h===location.hash)return;
+  e.preventDefault();frostGo(h,a);
+});
+/* the ice-dot and the magnetic buttons */
+(function frTouches(){
+  if(!window.matchMedia||!matchMedia('(hover: hover) and (pointer: fine)').matches||!frMotion())return;
+  const d=document.createElement('div');d.className='icedot gone';d.setAttribute('aria-hidden','true');document.body.appendChild(d);FR.dot=d;
+  const CLICK='a[href],button,[role="button"],[role="tab"],[role="switch"],label,select,summary,[data-go],input[type="checkbox"],input[type="radio"]';
+  let x=-40,y=-40,tx=-40,ty=-40,raf=0,mag=null;
+  const step=()=>{x+=(tx-x)*.4;y+=(ty-y)*.4;if(Math.abs(tx-x)+Math.abs(ty-y)<.4){x=tx;y=ty}
+    d.style.transform='translate3d('+x.toFixed(1)+'px,'+y.toFixed(1)+'px,0)';raf=x===tx&&y===ty?0:requestAnimationFrame(step)};
+  const unlean=()=>{if(mag){mag.style.translate='';mag=null}};
+  addEventListener('pointermove',e=>{
+    if(e.pointerType&&e.pointerType!=='mouse')return;
+    const t=e.target&&e.target.closest?e.target:null;
+    if(d.classList.contains('gone')&&!(t&&t.closest('#lpPortrait'))){x=tx=e.clientX;y=ty=e.clientY}   // back on the page: from here, not from far away
+    tx=e.clientX;ty=e.clientY;
+    d.classList.toggle('on',!!(t&&t.closest(CLICK)));
+    d.classList.toggle('gone',!!(t&&t.closest('#lpPortrait')));
+    if(!raf)raf=requestAnimationFrame(step);
+    const m=t&&t.closest('.lpx-btn,#app .btn.big');
+    if(mag&&mag!==m)unlean();
+    if(m&&!m.disabled){const b=m.getBoundingClientRect(),tr=(m.style.translate||'0px 0px').split(' ').map(parseFloat),
+        cx=b.left-(tr[0]||0)+b.width/2,cy=b.top-(tr[1]||0)+b.height/2,
+        lx=Math.max(-1,Math.min(1,(e.clientX-cx)/(b.width/2)))*6,ly=Math.max(-1,Math.min(1,(e.clientY-cy)/(b.height/2)))*6;
+      m.style.translate=lx.toFixed(2)+'px '+ly.toFixed(2)+'px';mag=m}
+  },{passive:true});
+  document.documentElement.addEventListener('mouseleave',()=>{d.classList.add('gone');unlean()});
+  addEventListener('blur',()=>{d.classList.add('gone');unlean()});
+})();
+/* ---- Kinetic type (redesign "Break the Ice", 10.12.2026, plan Task 8) ----
+   kineticInit(root): every [data-kt] headline inside root rises line by line as it scrolls in (GSAP SplitText, masked lines, with
+   ScrollTrigger; once). Lite (or the libraries missing): a plain fade as it scrolls in. Reduced motion: nothing moves, the text just shows.
+   Each element is set up once (data-kt-on); SplitText keeps the words readable to screen readers (it labels the element, hides the copies).
+   rollUp(el, to, {dec, ms}): the number in el counts up to `to` (dec decimals, ms long), ending exactly on it, then data-rolled="1";
+   a second rollUp on the same element takes over from the value shown; a value that is not a number leaves the text as it is (never NaN);
+   Lite and reduced motion show the value at once. */
+function ktCalm(){return LITE.why==='motion'||!!(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches)}
+/* the headline blink (13.12.2026, IELTS - DESIGN - CSS's report): first.css paints the landing before js/app.js arrives (EDN_BOOT from
+   app/boot.js: lp set). When no loader is in front of it as this runs (a returning visit, or a first visit whose loader left before a
+   late or dropped js/app.js came: boot.js then sets loader false), a [data-kt] of the landing already on screen keeps its words where
+   they are: no rise, no Lite dim. The first visit (it rises as the loader leaves), the headlines further down and the pages route()
+   shows (#/ustoz) are unchanged */
+function ktShown(e){
+  const B=globalThis.EDN_BOOT;if(!B||!B.lp||B.loader||typeof e.getBoundingClientRect!=='function'||!(e.closest&&e.closest('#landing')))return false;
+  const r=e.getBoundingClientRect();return r.height>0&&r.bottom>0&&r.top<(globalThis.innerHeight||0)}
+function kineticInit(root){
+  if(!root||!root.querySelectorAll)return;
+  const els=[...root.querySelectorAll('[data-kt]')].filter(e=>!e.dataset.ktOn);
+  if(!els.length)return;
+  els.forEach(e=>{e.dataset.ktOn='1'});
+  if(ktCalm())return;
+  const go=els.filter(e=>!ktShown(e));if(!go.length)return;   // the headline blink: see ktShown
+  const G=globalThis.gsap,ST=globalThis.ScrollTrigger,SP=globalThis.SplitText;
+  if(LITE.on||!G||!ST||!SP){ktFade(go);return}
+  G.registerPlugin(ST,SP);
+  go.forEach(e=>SP.create(e,{type:'lines',mask:'lines',linesClass:'kt-l',autoSplit:true,
+    onSplit:s=>G.from(s.lines,{yPercent:110,duration:.9,ease:'expo.out',stagger:.08,scrollTrigger:{trigger:e,start:'top 88%',once:true}})}));
+}
+function ktFade(els){
+  if(typeof IntersectionObserver!=='function')return;
+  const io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add('kt-in');io.unobserve(x.target)}}),{rootMargin:'0px 0px -6% 0px'});
+  els.forEach(e=>{e.classList.add('kt-f');io.observe(e)});
+}
+function rollUp(el,to,o){
+  if(!el||typeof to!=='number'||!isFinite(to))return;
+  o=o||{};const dec=o.dec|0,ms=Math.max(1,+o.ms||1200),fmt=v=>v.toFixed(dec);
+  const tok=el._roll=(el._roll||0)+1;
+  if(LITE.on||ktCalm()){el.textContent=fmt(to);el.dataset.rolled='1';return}
+  const from=el._rolling&&isFinite(parseFloat(el.textContent))?parseFloat(el.textContent):0;
+  el._rolling=true;el.dataset.rolled='';
+  const t0=performance.now(),ease=k=>1-Math.pow(1-k,3);
+  const step=t=>{if(el._roll!==tok)return;
+    const k=Math.min(1,Math.max(0,(t-t0)/ms));
+    el.textContent=fmt(k<1?Math.min(to,Math.max(from,from+(to-from)*ease(k))):to);
+    if(k<1)requestAnimationFrame(step);else{el._rolling=false;el.dataset.rolled='1'}};
+  requestAnimationFrame(step);
+}
+/* ---- The band crystal (redesign "Break the Ice", 10.12.2026, plan Task 17) ----
+   One source for both views. crystalModel(sc, seed, o) works out the crystal from the student's bands (sc = {L, R, W, S}: a band from 0
+   to 9 each; anything else, or none, = that skill has no band yet) and a seed (seedOf(uid, at): the student's id and the result's time,
+   never shown): four spires L, R, W, S in that order, taller for a higher band (h = 0.3 + 0.7 × band / 9), a skill with no band a short
+   frozen stub (h 0.18); their widths, leans and turns and 5–9 chips of ice come from rng(seed), so the same inputs always give the same
+   crystal. o.hot = the skill just tested (it glows red); o.gold = the band9 easter egg. crystalSVG draws the model (Lite, the landing's
+   sample, the share card without 3D); fx/crystal.js builds it in 3D from the same model (crystalModel is a global of the page's script:
+   js/app.js and js/test.js both have this file). The SVG's colours are the page's (var(--red), var(--frost)…) with the same colours as
+   fallbacks, so it looks the same drawn as a picture (the share card), where the page's variables do not reach.
+   CRYSTAL_URL, CRYSTAL_DEPS (build.py): js/crystal.js?v=… and the Three.js files it imports; crystalMod() fetches them whole (fetchRetry,
+   where the page has it: a file cut halfway is fetched again) and imports js/crystal.js, once (again after a failure). */
+const CRYSTAL_URL=new URL('js/crystal.js?v=97e9540ce7',document.baseURI).href,CRYSTAL_DEPS=['vendor/three-0.187.0/three.module.js?v=104f561458','vendor/three-0.187.0/three.core.js'];   // build.py: js/crystal.js?v=… and the Three.js files it imports
+let CRY_MOD=null;
+function crystalMod(){
+  if(!CRY_MOD){
+    const get=typeof fetchRetry==='function'?u=>fetchRetry(u,{onBytes(){}}):()=>Promise.resolve();
+    CRY_MOD=Promise.all([CRYSTAL_URL].concat(CRYSTAL_DEPS.map(u=>new URL(u,document.baseURI).href)).map(get)).then(()=>import(CRYSTAL_URL));
+    CRY_MOD.catch(()=>{CRY_MOD=null});
+  }
+  return CRY_MOD;
+}
+/* FNV-1a, 32 bit (over the text's UTF-16 code units), and mulberry32 */
+function fnv1a(s){s=String(s);let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)}return h>>>0}
+function seedOf(uid,at){return fnv1a(uid+'|'+at)}
+function rng(seed){let s=seed>>>0;return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const CRY_K=['L','R','W','S'],CRY_NAME={L:'Listening',R:'Reading',W:'Writing',S:'Speaking'};
+const CRY_LEAN={L:-.1,R:.1,W:-.32,S:.3};   // each spire's lean (radians; + = its tip to the right): the cluster fans out
+/* a band: a number (or a number as text) from 0 to 9; else null */
+function cryBand(v){if(typeof v==='string'&&v.trim()!=='')v=+v;return typeof v==='number'&&isFinite(v)&&v>=0&&v<=9?v:null}
+function crystalModel(sc,seed,o){
+  sc=sc||{};o=o||{};const r=rng(seed);
+  const spires=CRY_K.map(k=>{const b=cryBand(sc[k]),stub=b===null;
+    return {k,band:b,h:stub?.18:.3+.7*b/9,r:.82+r()*.3,lean:CRY_LEAN[k]+(r()-.5)*.12,turn:r()*Math.PI/3,stub,hot:!stub&&o.hot===k}});
+  const n=5+Math.floor(r()*5),chips=[];
+  for(let i=0;i<n;i++)chips.push({x:r()*2-1,y:r(),s:.5+r()*.5,a:r()*360});
+  return {spires,chips,gold:!!o.gold};
+}
+/* the SVG: viewBox 240 × 300, the spires standing on a floe of ice at y = 262; each spire a hexagonal prism seen from the side (its shaded
+   face .f1, its lit face .f2, the ridge between them, a pointed tip); stubs first, the glowing spire last (in front); each .cs group can
+   grow (CSS scaleY from its foot: the landing, the result screen) */
+function crystalSVG(sc,seed,o){
+  const m=crystalModel(sc,seed,o),G=m.gold,f=n=>(+n).toFixed(1),B=262,HM=214,X={L:106,R:136,W:76,S:166};
+  const col=s=>G?['#B98A2E','#E8B54A',s.stub?.45:1,s.stub?.6:1]   // [shaded face, lit face, their opacities]
+    :s.hot?['var(--red,#E3101F)','var(--red-light,#FF4D57)',1,1]
+    :s.stub?['var(--frost,#D6E2EC)','var(--frost,#D6E2EC)',.16,.32]
+    :['var(--frost,#D6E2EC)','var(--snow,#F4F8FB)',.58,.94];
+  const rank=s=>s.stub?0:s.hot?2:1;
+  const sp=m.spires.slice().sort((a,b)=>rank(a)-rank(b)).map(s=>{
+    const x=X[s.k],H=s.h*HM,hw=13*s.r,tl=Math.min(H*.34,hw*2.1),ys=B-H+tl,t=s.turn/(Math.PI/3),rx=x+hw*(t*1.2-.6),ax=x+(rx-x)*.45,ay=B-H,c=col(s);
+    const L=f(x-hw),Rr=f(x+hw),RX=f(rx),YS=f(ys),A=f(ax)+','+f(ay);
+    const out=`${L},${B} ${L},${YS} ${A} ${Rr},${YS} ${Rr},${B}`;
+    return `<g transform="rotate(${f(s.lean*180/Math.PI)} ${x} ${B})"><g class="cs${s.stub?' stub':''}${s.hot?' hot':''}" data-k="${s.k}">`+
+      (s.hot&&!G?`<polygon points="${out}" fill="none" stroke="var(--red,#E3101F)" stroke-width="8" stroke-opacity=".26" stroke-linejoin="round"/>`:'')+
+      `<polygon class="f1" points="${L},${B} ${L},${YS} ${A} ${RX},${YS} ${RX},${B}" style="fill:${c[0]}" fill-opacity="${c[2]}"/>`+
+      `<polygon class="f2" points="${RX},${B} ${RX},${YS} ${A} ${Rr},${YS} ${Rr},${B}" style="fill:${c[1]}" fill-opacity="${c[3]}"/>`+
+      `<polyline points="${RX},${B} ${RX},${YS} ${A}" fill="none" stroke="#fff" stroke-opacity="${s.stub?.22:.5}" stroke-width="1"/></g></g>`;
+  }).join('');
+  const ch=m.chips.map(c=>{const cx=120+c.x*92,cy=266+(c.y-.5)*22,z=3+c.s*6,a=c.a*Math.PI/180,co=Math.cos(a),si=Math.sin(a);
+    const P=[[0,-z],[z*.55,0],[0,z],[-z*.55,0]].map(([u,v])=>f(cx+u*co-v*si)+','+f(cy+u*si+v*co)).join(' ');
+    return `<polygon class="cc" points="${P}" style="fill:${G?'#E8B54A':'var(--snow,#F4F8FB)'}" fill-opacity="${G?.85:.62}"/>`}).join('');
+  const have=m.spires.filter(s=>!s.stub);
+  const label='Band kristali: '+(have.length?have.map(s=>CRY_NAME[s.k]+' '+f(s.band)).join(', '):'hali natija yo‘q');
+  return `<svg viewBox="0 0 240 300" role="img" aria-label="${label}" xmlns="http://www.w3.org/2000/svg" class="cry${G?' gold':''}">`+
+    `<polygon class="cb" points="30,266 62,251 178,251 210,266 178,281 62,281" style="fill:${G?'#E8B54A':'var(--frost,#D6E2EC)'}" fill-opacity="${G?.18:.1}" stroke="${G?'#E8B54A':'#D6E2EC'}" stroke-opacity=".28"/>`+
+    sp+ch+'</svg>';
+}
+/* app/voice.js: the teacher's voice cards (upgrade U6, 13.12.2026, IELTS - WORK - JS). Short notes he recorded (audio/ustoz/NN.aac, made
+   by tools/voice/convert.mjs); a card shows only for a note that exists: VOICE = {N: {s: seconds}}, filled by build.py from voice.json
+   (no notes: {} and no card anywhere). Which note where: the landing = note 1; Asosiy = voicePickHome (11 back after a week, 10 the goal
+   reached, 2 the first result) and the weak card's part (voiceWeak); the result screen = voicePickRes (10 the goal reached, 2 the first
+   result, else the attempt's weakest part). One <audio> for every card, no request before a tap; tap = play / pause; a second tap within
+   0.4 s is the same tap. In js/app.js (body.html) and js/test.js (test.html). The card's look: IELTS - DESIGN - CSS (night plan §5 U6). */
+const VOICE={};
+const VOICE_T=[,'Bu platforma nima uchun bepul va qanday ishlaydi','Birinchi natijangiz: endi nima qilamiz',
+  'Listening Part 1: eng ko‘p uchraydigan xato','Listening Part 2: eng ko‘p uchraydigan xato','Listening Part 3: eng ko‘p uchraydigan xato','Listening Part 4: eng ko‘p uchraydigan xato',
+  'Reading Passage 1: eng ko‘p uchraydigan xato','Reading Passage 2: eng ko‘p uchraydigan xato','Reading Passage 3: eng ko‘p uchraydigan xato',
+  'Maqsadga yetdingiz: endi nima qilamiz','Qaytganingizdan xursandman','Imtihon kuni: kompyuterdagi IELTS'];
+const voiceHas=n=>!!(n&&VOICE[n]);
+const voiceDur=s=>{const t=Math.max(0,Math.round(+s||0));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+/* a drawn waveform: 28 bars, the same for the same note */
+function voiceWave(n){let h=2166136261^n,o='';for(let i=0;i<28;i++){h=Math.imul(h^i,16777619)>>>0;const v=4+(h%17);o+=`<rect x="${i*4}" y="${(24-v)/2}" width="2" height="${v}" rx="1"/>`}
+  return `<svg viewBox="0 0 112 24" width="112" height="24" focusable="false">${o}</svg>`}
+/* the card ('' without the note), as mockups b and c: the round play button (its icon: .vc-pl play, .vc-pa pause, the look shows one),
+   then kicker "Ustozdan", the title and the waveform (.vc-b), the length (.vc-d), the error line (.vc-e). While it plays: .is-playing,
+   aria-pressed="true" and --vp (0–1, how far it is); a file that does not open: .is-err and the text in .vc-e */
+function voiceHTML(n,o){if(!voiceHas(n))return '';const t=VOICE_T[n]||'';
+  return `<div class="vc${o&&o.dark?' vc-dark':''}" data-n="${n}"><button class="vc-p" type="button" aria-pressed="false" aria-label="Ustozning ovozli xabarini tinglash: ${t}">`
+    +`<svg class="vc-i" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path class="vc-pl" d="M6 4l14 8-14 8z"/><path class="vc-pa" d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg></button>`
+    +`<span class="vc-b"><span class="vc-k">Ustozdan</span><span class="vc-t">${t}</span><span class="vc-w" aria-hidden="true">${voiceWave(n)}</span></span>`
+    +`<span class="vc-d">${voiceDur(VOICE[n].s)}</span><span class="vc-e" role="status"></span></div>`}
+/* which note: the result screen (o = {first, reached, k, parts, sizes}); Asosiy (p = the app's data); the weak card (navWeak's answer) */
+function voicePickRes(o){o=o||{};if(o.reached&&voiceHas(10))return 10;if(o.first&&voiceHas(2))return 2;
+  const p=o.parts,z=o.sizes;if(!Array.isArray(p)||!Array.isArray(z)||!p.length||p.length!==z.length)return null;
+  let i=0;for(let j=1;j<p.length;j++)if(p[j]/z[j]<p[i]/z[i])i=j;
+  const n=(o.k==='reading'?7:3)+i;return voiceHas(n)?n:null}
+function voicePickHome(p){const res=(p&&p.res)||[];if(!res.length)return null;
+  if(Date.now()-Math.max(...res.map(r=>+r.at||0))>=7*864e5&&voiceHas(11))return 11;
+  const g=goalNow(p);
+  if(g!=null&&voiceHas(10)){const sc=scoresAt(res),ks=['L','R'].filter(k=>typeof sc[k]==='number');if(ks.length&&ks.every(k=>sc[k]>=g))return 10}
+  return res.length===1&&voiceHas(2)?2:null}
+const voiceWeak=w=>{if(!w)return null;const n=(w.k==='reading'?7:3)+w.i;return voiceHas(n)?n:null};
+/* playing: one <audio> in the page for every card; a note stops when its card is gone or hidden (another view), and follows its card
+   when the view is drawn again (voiceBind) */
+const VC={a:null,card:null,t:0};
+const voiceOn=c=>!!c&&c.isConnected&&c.getClientRects().length>0;
+function voiceAudio(){if(VC.a)return VC.a;const a=document.createElement('audio');a.preload='none';a.hidden=true;a.id='vcAudio';document.body.append(a);
+  a.addEventListener('playing',()=>voiceState('play'));a.addEventListener('pause',()=>voiceState('stop'));a.addEventListener('error',()=>voiceState('err'));
+  a.addEventListener('timeupdate',()=>{const c=VC.card;if(!voiceOn(c)){if(!a.paused)a.pause();return}
+    if(a.duration)c.style.setProperty('--vp',(a.currentTime/a.duration).toFixed(3))});
+  return VC.a=a}
+function voicePressed(c,on){c.classList.toggle('is-playing',on);const b=c.querySelector('.vc-p');if(b)b.setAttribute('aria-pressed',on?'true':'false')}
+function voiceState(s){const c=VC.card;if(!c)return;const e=c.querySelector('.vc-e');voicePressed(c,s==='play');
+  if(s==='err'){c.classList.add('is-err');if(e)e.textContent='Ovoz ochilmadi — qayta bosing'}
+  else if(s==='play'){c.classList.remove('is-err');if(e)e.textContent=''}}
+function voiceTap(card){const now=Date.now();if(VC.card===card&&now-VC.t<400)return;VC.t=now;   /* a second tap within 0.4 s is the same tap */
+  const a=voiceAudio();
+  if(VC.card===card&&!a.paused){a.pause();return}
+  if(VC.card!==card||card.classList.contains('is-err')){
+    if(VC.card&&VC.card!==card){a.pause();voicePressed(VC.card,false);VC.card.style.removeProperty('--vp')}
+    VC.card=card;a.src='audio/ustoz/'+String(+card.dataset.n).padStart(2,'0')+'.aac'}
+  card.classList.remove('is-err');const e=card.querySelector('.vc-e');if(e)e.textContent='';
+  const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{if(VC.card===card&&a.error)voiceState('err')})}
+/* the cards in root get their button (safe to call again); a note still playing moves to its card drawn again */
+function voiceBind(root){root=root||document;
+  root.querySelectorAll('.vc').forEach(c=>{const b=c.querySelector('.vc-p');if(b)b.onclick=()=>voiceTap(c)});
+  const o=VC.card;if(o&&!o.isConnected){const c=root.querySelector('.vc[data-n="'+o.dataset.n+'"]');if(c){VC.card=c;voicePressed(c,!!VC.a&&!VC.a.paused)}}}
+/* stops the note playing (only when its card is inside sel, if given) */
+function voiceStop(sel){const c=VC.card;if(VC.a&&!VC.a.paused&&(!sel||(c&&c.closest(sel))))VC.a.pause()}
+/* ---- The share card (redesign "Break the Ice", 10.12.2026, plan Task 17) ----
+   shareCard(o) draws, in the browser, when the student taps share (nothing is stored on a server), a 1080 × 1920 PNG: the night, the
+   crystal (o.img: the 3D crystal's own picture, from mountCrystal's png(); else crystalSVG drawn), the band in Unbounded, the test's name,
+   the student's own name in Inter (drawn as text, never as HTML: "O'Neil <b>&" stays as written; it shrinks from 72 px to fit 960 px, at
+   most two lines, then "…"; a word too long for a line is broken inside), their @username, the EDUNEST logo and the site's address.
+   It waits for the fonts. o = {sc, seed, hot?, gold?, name, tgu?, band, test, img?}.
+   shareOut(b, file): the phone's share sheet with the picture as a file where the browser can share files (Web Share), else a download.
+   'shared' (also when the student closes the sheet), or 'saved'. */
+const SHARE_W=1080,SHARE_H=1920,SHARE_MAX=960;
+function shareImg(src){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('image'));i.src=src})}
+/* the text's letters as the reader sees them (an emoji or a letter with its accent is one), so a cut never splits one */
+function shareGraphemes(s){
+  if(typeof Intl!=='undefined'&&Intl.Segmenter)return [...new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(s)].map(g=>g.segment);
+  return Array.from(s);
+}
+/* s in the context's current font, cut with "…" to fit max */
+function shareCut(x,s,max){
+  if(x.measureText(s).width<=max)return s;
+  const g=shareGraphemes(s);let lo=0,hi=g.length;
+  while(lo<hi){const m=(lo+hi+1)>>1;if(x.measureText(g.slice(0,m).join('').trimEnd()+'…').width<=max)lo=m;else hi=m-1}
+  return g.slice(0,lo).join('').trimEnd()+'…';
+}
+/* the words of s in lines of at most max (the context's current font); a word wider than a line: null, or (hard) broken inside */
+function shareWrap(x,s,max,hard){
+  const out=[];let cur='';
+  for(const w of s.split(' ')){
+    const t=cur?cur+' '+w:w;
+    if(x.measureText(t).width<=max){cur=t;continue}
+    if(cur)out.push(cur);cur='';
+    if(x.measureText(w).width<=max){cur=w;continue}
+    if(!hard)return null;
+    let part='';
+    for(const g of shareGraphemes(w)){if(!part||x.measureText(part+g).width<=max)part+=g;else{out.push(part);part=g}}
+    cur=part;
+  }
+  if(cur)out.push(cur);
+  return out;
+}
+/* the name: one line, else two, from 72 px down to 44 px; at 44 px what does not fit in two lines ends with "…" */
+function shareName(x,name){
+  for(let z=72;z>=44;z-=4){
+    x.font='700 '+z+'px Inter, sans-serif';
+    if(x.measureText(name).width<=SHARE_MAX)return {z,lines:[name]};
+    const L=shareWrap(x,name,SHARE_MAX,false);if(L&&L.length<=2)return {z,lines:L};
+  }
+  x.font='700 44px Inter, sans-serif';
+  const L=shareWrap(x,name,SHARE_MAX,true);
+  if(L.length<=2)return {z:44,lines:L};
+  return {z:44,lines:[L[0],shareCut(x,name.slice(L[0].length).trim(),SHARE_MAX)]};   // L[0] is the start of the name (one space between words)
+}
+async function shareCard(o){
+  o=o||{};
+  const c=document.createElement('canvas');c.width=SHARE_W;c.height=SHARE_H;
+  const x=c.getContext('2d');
+  const name=String(o.name==null?'':o.name).replace(/\s+/g,' ').trim()||'EDUNEST';
+  const bn=o.band==null||o.band===''?NaN:+o.band,band=isFinite(bn)?bn.toFixed(1):'—';
+  const test=String(o.test||''),tgu=o.tgu?'@'+String(o.tgu).replace(/^@/,''):'',site='toxirovteacher.github.io/edunest-ielts';
+  if(document.fonts&&document.fonts.load)try{await Promise.all([document.fonts.load('700 220px Unbounded',band+'EDUNEST IELTS'),
+    document.fonts.load('700 72px Inter',name),document.fonts.load('600 44px Inter',test+tgu+site)])}catch(e){}
+  // the night, a soft cold light behind the crystal
+  x.fillStyle='#0A0E14';x.fillRect(0,0,SHARE_W,SHARE_H);
+  const gl=x.createRadialGradient(540,780,30,540,780,640);gl.addColorStop(0,'rgba(113,147,179,.30)');gl.addColorStop(1,'rgba(10,14,20,0)');
+  x.fillStyle=gl;x.fillRect(0,0,SHARE_W,SHARE_H);
+  // the logo and the name of the school, at the top
+  x.textAlign='center';x.textBaseline='alphabetic';
+  let ty=300;   // the logo on its own rounded tile (as in the site's header), the school's name below it
+  if(typeof LOGO==='string')try{const lg=await shareImg(LOGO),lw=120,lh=Math.round(lw*(lg.naturalHeight||lg.height)/(lg.naturalWidth||lg.width||1));
+    x.save();x.beginPath();if(x.roundRect)x.roundRect(540-lw/2,100,lw,lh,24);else x.rect(540-lw/2,100,lw,lh);x.clip();x.drawImage(lg,540-lw/2,100,lw,lh);x.restore();ty=100+lh+66}catch(e){}
+  x.fillStyle='#F4F8FB';x.font='700 40px Unbounded, sans-serif';x.fillText(shareCut(x,'EDUNEST IELTS',SHARE_MAX),540,ty);
+  // the crystal, standing on y = 1230
+  let url=null;
+  try{
+    let im,w,h;
+    if(o.img){im=await createImageBitmap(o.img);const s=Math.min(840/im.width,880/im.height);w=im.width*s;h=im.height*s}
+    else{url=URL.createObjectURL(new Blob([crystalSVG(o.sc||{},o.seed,{hot:o.hot,gold:o.gold}).replace('<svg ','<svg width="704" height="880" ')],{type:'image/svg+xml'}));
+      im=await shareImg(url);w=704;h=880}
+    x.drawImage(im,540-w/2,1230-h,w,h);
+  }catch(e){}finally{if(url)URL.revokeObjectURL(url)}
+  // the band (a score: a short red line under it), the test
+  x.fillStyle='#F4F8FB';x.font='700 220px Unbounded, sans-serif';x.fillText(shareCut(x,band,SHARE_MAX),540,1470);
+  x.fillStyle='#E3101F';x.fillRect(490,1508,100,8);
+  x.fillStyle='#A3B3C2';x.font='600 44px Inter, sans-serif';x.fillText(shareCut(x,test,SHARE_MAX),540,1584);
+  // the student's own name and @username
+  const nm=shareName(x,name);
+  x.fillStyle='#F4F8FB';x.font='700 '+nm.z+'px Inter, sans-serif';
+  nm.lines.forEach((l,i)=>x.fillText(l,540,1690+i*Math.round(nm.z*1.18)));
+  const y2=1690+(nm.lines.length-1)*Math.round(nm.z*1.18);
+  if(tgu){x.fillStyle='#A3B3C2';x.font='600 40px Inter, sans-serif';x.fillText(shareCut(x,tgu,SHARE_MAX),540,y2+64)}
+  x.fillStyle='#5B6B7F';x.font='600 32px Inter, sans-serif';x.fillText(shareCut(x,site,SHARE_MAX),540,1872);
+  return new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('png')),'image/png'));
+}
+async function shareOut(b,file){
+  const f=typeof File==='function'?new File([b],file,{type:b.type||'image/png'}):null;
+  if(f&&navigator.canShare&&navigator.share&&navigator.canShare({files:[f]})){
+    try{await navigator.share({files:[f]});return 'shared'}
+    catch(e){if(e&&e.name==='AbortError')return 'shared'}   // the student closed the share sheet; another error: saved instead
+  }
+  const u=URL.createObjectURL(b),a=document.createElement('a');
+  a.href=u;a.download=file;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(u),60000);
+  return 'saved';
+}
+/* ===== The watermark (redesign, plan Task 18, 10.12.2026; spec 8.2). The signed-in student's own name (and Telegram @username when
+   the sign-in gives it), faint, diagonal and repeated, as the background picture of a part of the page: behind the words, never covering
+   one, never text (it cannot be selected or copied). Where: the Reading passage in test.html (the exam, the review, a redo; never on
+   Listening, never on the public demo), IELTS materials' passages through window.EDN_WMARK (the Tahlil save hook), and the guide's
+   signed-in part if it is hidden (Task 14). Never on a public page. One text in three places: js/app.js, js/test.js and the save hook
+   (build.py puts it there), so it holds no script tag and no HTML comment opener.
+   wmarkSVG(text, dark) → the tile: the text XML-escaped, turned −30°, fill rgba(14,20,27,.07) on light pages, rgba(244,248,251,.06) on
+   dark ones; five copies (the middle and the four corners), so the repeated tiles join into unbroken rows.
+   wmark(el, name, tgu) → sets the tile as el's background (a data URI, encodeURIComponent; it scrolls with el's text), light or dark
+   from body.dark, and marks el with data-wm; an empty name and @username takes it away. ===== */
+/* only what XML allows (no control characters, no half of an emoji) and at most 60 characters, cut between characters; no look-behind
+   in the patterns (older iPhones, Safari before 16.4, would refuse the whole script) */
+function wmarkTxt(s){
+  return Array.from(String(s==null?'':s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F￾￿]/g,'').replace(/\s+/g,' ').trim())
+    .filter(c=>!(c.length===1&&c.charCodeAt(0)>=0xD800&&c.charCodeAt(0)<=0xDFFF)).slice(0,60).join('')}
+function wmarkSVG(text,dark){
+  const t=wmarkTxt(text),e=t.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'})[c]);
+  /* the tile fits the turned text with room around it (about 9.5 px a character at 16 px; wide letters and emoji use the margin) */
+  const L=Math.max(120,Array.from(t).length*9.5),W=Math.round(L*.87+120),H=Math.round(L*.5+110);
+  const at=[[W/2,H/2],[0,0],[W,0],[0,H],[W,H]].map(([x,y])=>'<text transform="translate('+x+' '+y+') rotate(-30)">'+e+'</text>').join('');
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'"><g fill="'+(dark?'rgba(244,248,251,.06)':'rgba(14,20,27,.07)')
+    +'" font-family="Inter, system-ui, sans-serif" font-size="16" font-weight="600" text-anchor="middle" dominant-baseline="middle">'+at+'</g></svg>'}
+function wmark(el,name,tgu){
+  if(!el||!el.style)return;
+  const n=wmarkTxt(name),g=wmarkTxt(tgu).replace(/^@+/,''),t=n+(n&&g?' · ':'')+(g?'@'+g:'');
+  if(!t){el.style.backgroundImage='';delete el.dataset.wm;return}
+  const dark=!!(document.body&&document.body.classList.contains('dark'));
+  try{el.style.backgroundImage='url("data:image/svg+xml,'+encodeURIComponent(wmarkSVG(t,dark))+'")';el.style.backgroundRepeat='repeat';el.style.backgroundAttachment='local';el.dataset.wm='1'}catch(x){}}
+/* ---- The landing's behaviour (redesign "Break the Ice", 10.12.2026, plan Task 8) ----
+   landingStart(): route() calls it each time the landing shows. It waits for the deferred libraries (GSAP, ScrollTrigger, SplitText,
+   Lenis: deferred scripts in index.html's head, run after this file), then starts, once each: the marquee's copy for its seamless loop,
+   the ice blocks' cracks (a block cracks once when its card comes into view), the kinetic type, the Lite switch; and Lenis smooth
+   scrolling (landing only, never in Lite). The 3D slots (#lpHeroGL, #lpStoryGL, #lpCrystal) are started here by Tasks 10, 11, 17
+   (the crystal's sample is drawn at once, as SVG, and band9 is listened for: lpCrystal).
+   landingStop(): show() calls it for every other view: Lenis is destroyed (its html classes go with it).
+   ustozStart(): the teacher page #/ustoz (public, no student data: it makes no server call), the kinetic type only.
+   The first-visit loader (Task 9, app/boot.js in the head): landingStart tells it the landing is on screen (lplReady) and starts the
+   kinetic type and Lenis only when it leaves (event 'lpl:out'), so the headline rises as the veil lifts, not under it.
+   lpScrollTo(el): the in-page links (data-scroll in body.html): Lenis when it runs, else the browser's own scrolling; both stop the
+   header's height above the section, from its scroll-margin-top (landing.css; Lenis 1.3 reads it itself, so no offset here). */
+const LP={lenis:null,on:false,tick:null,hero:false,heroP:null,story:false,cry:false};
+function lpWhenReady(f){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',f,{once:true});else f()}
+function landingStart(){
+  LP.on=true;
+  if(typeof tryStart==='function')tryStart();   /* upgrade U1 (13.12.2026): the try-it card fills now (demo.json is preloaded), once per page load */
+  /* upgrade U6 (13.12.2026): his welcome note (note 1) in IELTS - DESIGN - CSS's slot under his name (never on or beside his photo),
+     shown only when the note is recorded (app/voice.js) */
+  {const lv=$('#lpVoice');if(lv&&!lv.firstElementChild&&typeof voiceHTML==='function'){const h=voiceHTML(1,{dark:true});lv.innerHTML=h;lv.hidden=!h;voiceBind(lv)}}
+  lpWhenReady(()=>{
+    if(!LP.on)return;
+    lpMarquee();lpBlocks();lpLiteSw();lpCrystal();
+    if(typeof lplReady==='function')lplReady();
+    lplAfter(()=>{
+      if(!LP.on)return;
+      const L=$('#landing');kineticInit(L);
+      lpLenis();
+      if(!LITE.on&&globalThis.ScrollTrigger)ScrollTrigger.refresh();   // positions measured while the landing was hidden are 0
+      lpHero();
+      lpStory();
+    });
+  });
+}
+/* ---- the hero (plan Task 10) ----
+   lpHero(), once, after the first screen (landingStart, when the first-visit loader has gone, then when the browser is idle). Lite off:
+   the frost (js/frost.js, fetched first with fetchRetry, as a failed import() address can stay failed in the browser, then imported);
+   frostHero draws on a canvas in #lpHeroGL over his photo, its handle in window.EDN_FX.hero; the canvas fades in, so the photo freezes
+   over. If the file never comes, his warm photo simply stays. A lost WebGL context, at the start or later, switches the page to Lite
+   (liteSwitch('lost')); on the window event 'lite' the frost stops, its canvas goes and the Lite hero takes over. Lite on: lpHeroLite. */
+const FROST_URL=new URL('js/frost.js?v=4c103e2cc6',document.baseURI).href;   // build.py: the full address of js/frost.js?v=<its hash>
+function lpHero(){
+  if(LP.hero)return;
+  LP.hero=true;window.EDN_FX=window.EDN_FX||{};
+  addEventListener('lite',lpHeroToLite);
+  if(LITE.on){lpHeroLite();return}
+  const img=$('#tPhoto'),slot=$('#lpHeroGL');if(!img||!slot)return;
+  const idle=window.requestIdleCallback?f=>requestIdleCallback(f,{timeout:1200}):f=>setTimeout(f,200);
+  LP.heroP=new Promise(done=>idle(()=>fetchRetry(FROST_URL).then(()=>import(FROST_URL)).then(m=>img.decode().then(()=>m)).then(m=>{
+    if(LITE.on||EDN_FX.hero)return;
+    const c=document.createElement('canvas');slot.appendChild(c);
+    c.addEventListener('webglcontextlost',()=>liteSwitch('lost'));
+    try{EDN_FX.hero=m.frostHero(c,img,{dpr:Math.min(window.devicePixelRatio||1,matchMedia('(max-width: 700px)').matches?1.5:2)})}
+    catch(e){c.remove();liteSwitch('lost');return}
+    requestAnimationFrame(()=>requestAnimationFrame(()=>c.classList.add('on')));
+  }).catch(()=>{}).then(done)));   // no file: no frost, and nothing to see but his warm photo; either way the hero has settled
+}
+function lpHeroToLite(){
+  const h=EDN_FX.hero;if(h){EDN_FX.hero=null;h.stop()}
+  const c=$('#lpHeroGL canvas');if(c)c.remove();
+  lpHeroLite();
+}
+/* the Lite hero: below, the photo frozen by CSS (.lpx-frozen: grey, softer, lighter); above, the same photo warm through an SVG mask of
+   gooey circles (blurred, then their edge made sharp again by an alpha threshold, so circles near each other flow into one blob) that
+   follow the mouse or a finger, and after 3 s with no pointer a slow path (the frost's own). Paused off screen and in a hidden tab.
+   Reduced motion: nothing is added (the warm photo alone, still). Its handle: window.EDN_FX.heroLite = {stop(), running(), maskAt(x, y)},
+   as the frost's (x and y from 0 to 1 across the photo). */
+function lpHeroLite(){
+  window.EDN_FX=window.EDN_FX||{};
+  if(EDN_FX.heroLite||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))return;
+  const ph=$('#lpPortrait .lpx-ph'),img=$('#tPhoto');if(!ph||!img)return;
+  const W=1086,H=1448,RAD=[150,132,116,102,90,78],NS='http://www.w3.org/2000/svg';
+  const sv=document.createElementNS(NS,'svg');
+  sv.setAttribute('class','lpx-goo');sv.setAttribute('viewBox','0 0 '+W+' '+H);sv.setAttribute('aria-hidden','true');sv.setAttribute('focusable','false');
+  sv.innerHTML='<defs><filter id="lpGooF" filterUnits="userSpaceOnUse" x="0" y="0" width="'+W+'" height="'+H+'" color-interpolation-filters="sRGB">'+
+    '<feGaussianBlur stdDeviation="28"/><feColorMatrix type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 30 -13"/></filter>'+
+    '<mask id="lpGooM" maskUnits="userSpaceOnUse" x="0" y="0" width="'+W+'" height="'+H+'"><g filter="url(#lpGooF)" fill="#fff">'+
+    RAD.map(()=>'<circle cx="'+W/2+'" cy="'+H/2+'" r="0"/>').join('')+'</g></mask></defs><image width="'+W+'" height="'+H+'" mask="url(#lpGooM)"/>';
+  sv.querySelector('image').setAttribute('href',img.currentSrc||img.src);
+  ph.classList.add('lpx-frozen');ph.appendChild(sv);
+  const C=[...sv.querySelectorAll('circle')],P=C.map(()=>[W/2,H/2]),S=C.map(()=>[0,0,0]);
+  let ptr=null,idle=performance.now(),pathT=0,scale=0,raf=0,shown=false,hidden=document.hidden,stopped=false,prev=0;
+  const sm=x=>x*x*(3-2*x);
+  const rel=(cx,cy)=>{const r=ph.getBoundingClientRect();return r.width?[Math.min(W,Math.max(0,(cx-r.left)/r.width*W)),Math.min(H,Math.max(0,(cy-r.top)/r.height*H))]:null};
+  const onMove=e=>{if(e.pointerType==='touch')return;const p=rel(e.clientX,e.clientY);if(p){ptr=p;idle=performance.now()}};
+  const onLeave=e=>{if(e.pointerType==='touch')return;ptr=null;idle=performance.now()};
+  const onTouch=e=>{const t=e.changedTouches&&e.changedTouches[0],p=t&&rel(t.clientX,t.clientY);if(p){ptr=p;idle=performance.now()}};
+  ph.addEventListener('pointermove',onMove);ph.addEventListener('pointerleave',onLeave);
+  ph.addEventListener('touchstart',onTouch,{passive:true});ph.addEventListener('touchmove',onTouch,{passive:true});
+  const want=()=>shown&&!hidden&&!stopped;
+  function frame(now){
+    raf=0;if(!want())return;
+    const dt=prev?Math.min(.25,(now-prev)/1000):0;prev=now;
+    let t=null;
+    if(now-idle>=3000){pathT+=dt;t=[W*(.5+.3*Math.sin(.6*pathT)),H*(.5+.3*Math.sin(.9*pathT+1.1))]}
+    else if(ptr)t=ptr;
+    if(t){if(scale<.02)P.forEach(p=>{p[0]=t[0];p[1]=t[1]});   // a melt starts where it is, not by sliding in from the last one
+      const k=1-Math.exp(-dt*12);
+      P.forEach((p,i)=>{const q=i?P[i-1]:t;p[0]+=(q[0]-p[0])*k;p[1]+=(q[1]-p[1])*k})}
+    scale+=((t?1:0)-scale)*(1-Math.exp(-dt*6));
+    C.forEach((c,i)=>{const r=RAD[i]*scale,s=S[i];
+      if(Math.abs(s[0]-P[i][0])>.5||Math.abs(s[1]-P[i][1])>.5||Math.abs(s[2]-r)>.5){s[0]=P[i][0];s[1]=P[i][1];s[2]=r;
+        c.setAttribute('cx',s[0].toFixed(1));c.setAttribute('cy',s[1].toFixed(1));c.setAttribute('r',r.toFixed(1))}});
+    raf=requestAnimationFrame(frame);
+  }
+  function sync(){if(want()){if(!raf){prev=0;raf=requestAnimationFrame(frame)}}else if(raf){cancelAnimationFrame(raf);raf=0}}
+  const io=new IntersectionObserver(es=>{shown=es[es.length-1].isIntersecting;sync()});io.observe(sv);
+  const onVis=()=>{hidden=document.hidden;sync()};document.addEventListener('visibilitychange',onVis);
+  EDN_FX.heroLite={
+    stop(){if(stopped)return;stopped=true;sync();io.disconnect();document.removeEventListener('visibilitychange',onVis);
+      ph.removeEventListener('pointermove',onMove);ph.removeEventListener('pointerleave',onLeave);
+      ph.removeEventListener('touchstart',onTouch);ph.removeEventListener('touchmove',onTouch);sv.remove();ph.classList.remove('lpx-frozen')},
+    running:()=>raf!==0,
+    maskAt(x,y){const X=x*W,Y=y*H;let m=0;
+      C.forEach((c,i)=>{const r=RAD[i]*scale;if(r<1)return;const d=Math.hypot(X-P[i][0],Y-P[i][1]);m=Math.max(m,1-sm(Math.min(1,Math.max(0,(d-.8*r)/(.3*r)))))});
+      return m}
+  };
+}
+/* ---- the ice story's 3D (plan Task 11) ----
+   lpStory(), once, after the hero. Lite off: after the page's load event and after the hero has settled (its frost shown, or no frost:
+   LP.heroP; at most 6 s), when the browser is idle, js/story.js and the Three.js files are fetched whole (fetchRetry reads each body, so
+   a file cut halfway is fetched again and import() then finds it in the browser's cache), then imported. iceStory draws on a canvas in
+   #lpStoryGL (sticky, behind the cards), its handle in window.EDN_FX.story, and #lpStory gets .gl-on (landing.css: each card on its own
+   panel, sliding in when its block is in view; the SVG ice hidden, its place kept for the 3D). LITE.probe (full 3D that nobody chose):
+   the first 2 s under 30 frames per second → liteSwitch('fps'). A lost context → liteSwitch('lost'). On the 'lite' event the 3D stops
+   and Task 8's SVG story is back. If the files never come, the SVG story simply stays. */
+const STORY_URL=new URL('js/story.js?v=7e6c7b2e32',document.baseURI).href,STORY_DEPS=['vendor/three-0.187.0/three.module.js?v=104f561458','vendor/three-0.187.0/three.core.js'];   // build.py: js/story.js?v=… and the Three.js files it imports
+function lpStory(){
+  if(LP.story)return;
+  LP.story=true;window.EDN_FX=window.EDN_FX||{};
+  addEventListener('lite',lpStoryToLite);
+  if(LITE.on)return;
+  const sec=$('#lpStory'),slot=$('#lpStoryGL');if(!sec||!slot)return;
+  const idle=window.requestIdleCallback?f=>requestIdleCallback(f,{timeout:1500}):f=>setTimeout(f,300);
+  const go=()=>idle(()=>Promise.all([STORY_URL].concat(STORY_DEPS.map(u=>new URL(u,document.baseURI).href)).map(u=>fetchRetry(u,{onBytes(){}})))
+    .then(()=>import(STORY_URL)).then(m=>{
+      if(LITE.on||EDN_FX.story)return;
+      const c=document.createElement('canvas');slot.appendChild(c);
+      c.addEventListener('webglcontextlost',()=>liteSwitch('lost'));
+      try{EDN_FX.story=m.iceStory(c,[...sec.querySelectorAll('.lp-block')],{dpr:Math.min(window.devicePixelRatio||1,matchMedia('(max-width: 700px)').matches?1.5:2)})}
+      catch(e){c.remove();liteSwitch('lost');return}
+      sec.classList.add('gl-on');   // the same heights as the Lite story: nothing below moves
+      requestAnimationFrame(()=>requestAnimationFrame(()=>c.classList.add('on')));   // the 3D fades in as the SVG ice fades out
+      if(LITE.probe)fpsProbe(2000).then(f=>{if(f<30)liteSwitch('fps')});
+    }).catch(()=>{}));   // no files: no 3D, and the SVG story stays
+  const loaded=new Promise(r=>{if(document.readyState==='complete')r();else addEventListener('load',r,{once:true})});
+  Promise.all([loaded,LP.heroP&&Promise.race([LP.heroP,new Promise(r=>setTimeout(r,6000))])]).then(go);
+}
+function lpStoryToLite(){
+  const s=EDN_FX.story;if(s){EDN_FX.story=null;s.stop()}
+  const c=$('#lpStoryGL canvas');if(c)c.remove();
+  const sec=$('#lpStory');if(sec)sec.classList.remove('gl-on');
+}
+/* ---- the band crystal (plan Task 17) ----
+   lpCrystal(), once: the made-up sample (Listening 7.5, Reading 8.0; Writing and Speaking stubs) drawn at once by crystalSVG in #lpCrystal
+   (its place is kept from the start: nothing moves), growing when a third of it comes into view (CSS, scaleY; still under reduced motion).
+   Lite off: after the page's load event, when the crystal comes within a screen of view, js/crystal.js and Three.js are fetched whole
+   (crystalMod) and mountCrystal draws the 3D sample on a canvas over the SVG, which keeps its place (.gl-on: it fades out as the canvas
+   fades in) and its name for screen readers moves to the canvas; it grows (growCrystal). Its handle: window.EDN_FX.crystal. A lost
+   context → liteSwitch('lost'); on the 'lite' event the 3D stops and the SVG is back. band9, typed on the landing anywhere but in a text
+   field, turns the crystal gold for the visit (data-gold="1") with SND.chime (Task 21). */
+const LP_CRY={sc:{L:7.5,R:8},seed:20261210,mod:null},LP_B9={s:''};
+function lpCryDraw(){
+  const f=$('#lpCrystal'),v=f&&f.querySelector('.lpx-cry-v');if(!v)return null;
+  const old=v.querySelector('svg.cry');if(old)old.remove();
+  v.insertAdjacentHTML('afterbegin',crystalSVG(LP_CRY.sc,LP_CRY.seed,{gold:f.dataset.gold==='1'}));
+  const s=v.querySelector('svg.cry');
+  if(!f.classList.contains('in')&&!ktCalm())s.classList.add('wait');   // grows when it comes into view
+  return s;
+}
+function lpCrystal(){
+  if(LP.cry)return;
+  const f=$('#lpCrystal'),v=f&&f.querySelector('.lpx-cry-v');if(!v)return;
+  LP.cry=true;window.EDN_FX=window.EDN_FX||{};
+  lpCryDraw();
+  const seen=()=>{f.classList.add('in');const s=v.querySelector('svg.cry.wait');if(s){s.classList.remove('wait');s.classList.add('grow')}};
+  if(typeof IntersectionObserver!=='function')seen();
+  else{const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();seen()}},{threshold:.34});io.observe(f)}
+  v.addEventListener('webglcontextlost',()=>liteSwitch('lost'),true);   // the canvas is mountCrystal's: its event is caught on the way down
+  addEventListener('keydown',lpBand9);
+  addEventListener('lite',lpCrystalToLite);
+  if(LITE.on)return;
+  const loaded=new Promise(r=>{if(document.readyState==='complete')r();else addEventListener('load',r,{once:true})});
+  const near=new Promise(r=>{if(typeof IntersectionObserver!=='function'){r();return}
+    const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();r()}},{rootMargin:'100% 0px'});io.observe(f)});
+  Promise.all([loaded,near]).then(()=>{if(!LITE.on&&!EDN_FX.crystal)return crystalMod().then(lpCrystalGL)}).catch(()=>{});   // no files: the SVG stays
+}
+function lpCrystalGL(m){
+  const f=$('#lpCrystal'),v=f&&f.querySelector('.lpx-cry-v');
+  if(!v||LITE.on||EDN_FX.crystal)return;
+  LP_CRY.mod=m;
+  let h;
+  try{h=m.mountCrystal(v,LP_CRY.sc,LP_CRY.seed,{gold:f.dataset.gold==='1'})}catch(e){liteSwitch('lost');return}
+  EDN_FX.crystal=h;
+  const c=v.querySelector('canvas.cry-gl'),s=v.querySelector('svg.cry');
+  if(c){c.setAttribute('role','img');c.setAttribute('aria-label',s?s.getAttribute('aria-label'):'Band kristali')}
+  f.classList.add('gl-on');
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{if(c)c.classList.add('on')}));
+  m.growCrystal(h.group,2000);
+}
+function lpCrystalToLite(){
+  const h=EDN_FX.crystal;if(h){EDN_FX.crystal=null;h.stop()}
+  const f=$('#lpCrystal');if(f)f.classList.remove('gl-on');
+}
+function lpBand9(e){
+  const t=e.target;
+  if(e.ctrlKey||e.metaKey||e.altKey||!e.key||e.key.length!==1||(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))))return;
+  LP_B9.s=(LP_B9.s+e.key.toLowerCase()).slice(-5);
+  const f=$('#lpCrystal'),L=$('#landing');
+  if(LP_B9.s!=='band9'||!f||f.dataset.gold==='1'||!L||L.classList.contains('hide'))return;
+  f.dataset.gold='1';SND.chime();
+  lpCryDraw();
+  const h=EDN_FX.crystal;
+  if(h&&LP_CRY.mod){EDN_FX.crystal=null;h.stop();lpCrystalGL(LP_CRY.mod)}
+}
+/* f now, or when the first-visit loader leaves if it is still on the screen */
+function lplAfter(f){const H=document.documentElement;if(H.classList.contains('lpl-on')&&!H.classList.contains('lpl-out'))addEventListener('lpl:out',f,{once:true});else f()}
+function landingStop(){
+  LP.on=false;
+  if(typeof voiceStop==='function')voiceStop('#lpVoice');   /* upgrade U6: his welcome note stops with the landing */
+  if(LP.lenis){if(LP.tick&&globalThis.gsap)gsap.ticker.remove(LP.tick);LP.tick=null;LP.lenis.destroy();LP.lenis=null}
+}
+function ustozStart(){lpWhenReady(()=>kineticInit($('#ustoz')))}
+function lpLenis(){
+  if(LP.lenis||LITE.on||typeof Lenis!=='function')return;
+  const l=new Lenis({autoRaf:false});LP.lenis=l;
+  if(globalThis.gsap&&globalThis.ScrollTrigger){
+    l.on('scroll',ScrollTrigger.update);
+    LP.tick=t=>l.raf(t*1000);gsap.ticker.add(LP.tick);gsap.ticker.lagSmoothing(0);
+  }else{const f=t=>{if(LP.lenis!==l)return;l.raf(t);requestAnimationFrame(f)};requestAnimationFrame(f)}
+}
+function lpScrollTo(el){
+  if(LP.lenis){LP.lenis.resize();LP.lenis.scrollTo(el);return}   // measured again first: the page may have grown a moment ago (fonts, pictures, the 3D)
+  el.scrollIntoView({behavior:ktCalm()?'auto':'smooth',block:'start'});
+}
+/* the marquee: a second, hidden copy right after it, so the row can slide by half its width and start again with no jump */
+function lpMarquee(){
+  const m=$('#lpMarquee');if(!m||m.dataset.cl)return;m.dataset.cl='1';
+  const c=m.cloneNode(true);c.removeAttribute('id');c.removeAttribute('data-cl');c.setAttribute('aria-hidden','true');m.after(c);
+}
+/* the ice story: .in on a block when a third of it is in view (its cracks draw in, landing.css), once, with SND.crack (Task 21) */
+function lpBlocks(){
+  const B=[...document.querySelectorAll('#landing .lp-block')].filter(b=>!b.dataset.io);
+  if(!B.length)return;B.forEach(b=>{b.dataset.io='1'});
+  if(typeof IntersectionObserver!=='function'){B.forEach(b=>b.classList.add('in'));return}
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);SND.crack()}}),{threshold:.34});
+  B.forEach(b=>io.observe(b));
+}
+/* the footer switch: pressed = Lite on. A tap stores the choice and reloads (litePref); with no WebGL2 or with reduced motion Lite cannot
+   be turned off, so the switch stays pressed and a tap says why. A ?lite= in the address would win over the stored choice: it is dropped. */
+const LITE_WHY={webgl2:'Bu qurilmada 3D ishlamaydi, shuning uchun yengil rejim doim yoqilgan.',
+  motion:'Qurilmangizda «harakatni kamaytirish» yoqilgan, shuning uchun yengil rejim doim yoqilgan.'};
+function lpLiteSw(){
+  const b=$('#liteSw');if(!b||b.dataset.on)return;b.dataset.on='1';
+  const set=()=>b.setAttribute('aria-pressed',String(LITE.on));set();addEventListener('lite',set);
+  const locked=LITE_WHY[LITE.why];
+  if(locked){b.setAttribute('aria-disabled','true');b.title=locked}
+  b.onclick=()=>{
+    if(LITE_WHY[LITE.why]){toast(LITE_WHY[LITE.why]);return}
+    const v=LITE.on?'0':'1';
+    if(new URLSearchParams(location.search).has('lite')){try{localStorage.setItem(ST+'lite',v)}catch(e){}location.replace(location.pathname+location.hash);return}
+    litePref(v);
+  };
+}
+/* app/tryit.js: the landing's try-it card (upgrade U1, 13.12.2026, IELTS - WORK - JS). One real IELTS question in the hero, with no
+   sign-in: question 1 of the public demo (demo.json: its passage, answer, proof, reason and trap; index.html's <head> preloads it, so
+   this fetch is its one request). Tap an answer: the right one and the student's are marked, the proof is highlighted in the paragraph,
+   the reason and the trap open (focus moves there), then the two ways on: Telegram, or the 3-question demo, which starts with this
+   answer (sessionStorage demoq1, read by test.html: U2). One answer per page load; nothing is sent or saved but that hand-over.
+   demo.json not read after fetchRetry's tries, or not the expected question: the card's fail block. The markup is IELTS - DESIGN -
+   CSS's (body.html #lpTry, night plan §5); this file only fills it and switches its states (.is-ready, .is-done, .is-fail). */
+const TRY_URL='demo.json';
+const TRYC={p:null,busy:false,done:false};
+const TRY_TF=['TRUE','FALSE','NOT GIVEN'];
+/* text of an HTML piece (tags out, the common entities read) */
+const tryText=h=>String(h).replace(/<[^>]*>/g,'').replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi,(m,c)=>{c=c.toLowerCase();
+  return c[0]==='#'?String.fromCodePoint(c[1]==='x'?parseInt(c.slice(2),16):+c.slice(1)):{amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' '}[c]}).replace(/\s+/g,' ').trim();
+const tryEsc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+/* the card's question from the demo: {title, para (the inside of the passage's first <p> that holds the proof), q, opts, ans, ev, why,
+   trap}, or null when anything is missing or question 1 is not TRUE / FALSE / NOT GIVEN */
+function tryPick(doc){
+  try{
+    const part=doc.parts[0],e=doc.evid['1'],ev=e.ev[0],ans=doc.answers['1'][0];
+    if(typeof ev!=='string'||!ev.trim())return null;
+    const title=tryText((part.passage.match(/<h3[^>]*>([\s\S]*?)<\/h3>/i)||[])[1]||'');
+    const para=(part.passage.match(/<p[\s>][\s\S]*?<\/p>/gi)||[]).map(x=>x.replace(/^<p[^>]*>/i,'').replace(/<\/p>$/i,'')).find(x=>x.includes(ev)||x.includes(tryEsc(ev)));
+    const q1=(part.questions.match(/data-n="1"[^>]*>[\s\S]*?(?=data-n="2"|$)/)||[''])[0];
+    const q=tryText((q1.match(/data-k="qtext"[^>]*>([\s\S]*?)<\/div>/)||[])[1]||'').replace(/^1\s+/,'');
+    const vals=(q1.match(/<input[^>]*>/gi)||[]).filter(x=>/name="q1"/.test(x)).map(x=>(x.match(/value="([^"]*)"/)||[])[1]);
+    if(vals.length!==3||!TRY_TF.every(v=>vals.includes(v))||!TRY_TF.includes(ans))return null;
+    if(!title||!para||!q||typeof e.why!=='string'||!e.why||typeof e.trap!=='string'||!e.trap)return null;
+    return {title,para,q,opts:TRY_TF.slice(),ans,ev,why:e.why,trap:e.trap};
+  }catch(x){return null}
+}
+/* the landing shows (landingStart, on every visit of it): fill the card once per page load */
+function tryStart(){
+  const box=$('#lpTry');if(!box||TRYC.busy||TRYC.p||box.classList.contains('is-fail'))return;
+  TRYC.busy=true;
+  fetchRetry(TRY_URL).then(r=>r.json()).then(d=>{const p=tryPick(d);if(!p)throw new Error('demo.json: no question');TRYC.p=p;tryFill(p)})
+    .catch(()=>tryFail()).finally(()=>{TRYC.busy=false});
+}
+/* p.para is HTML from demo.json, the site's own file (the test player shows the same passage the same way) */
+function tryFill(p){
+  const h=document.createElement('h3'),para=document.createElement('p');h.textContent=p.title;para.innerHTML=p.para;
+  $('#lpTryPass').replaceChildren(h,para);
+  $('#lpTryQ').textContent=p.q;
+  $('#lpTryOpts').replaceChildren(...p.opts.map(v=>{const b=document.createElement('button');b.type='button';b.className='lpx-opt';b.dataset.v=v;b.textContent=v;b.onclick=()=>tryAnswer(v);return b}));
+  $('#lpTry').classList.add('is-ready');
+}
+function tryFail(){const box=$('#lpTry');if(!box)return;box.classList.add('is-fail');const f=$('#lpTryFail');if(f)f.hidden=false}
+/* the one answer: both options marked, the proof highlighted, the reason and the trap shown, focus on them; the choice is handed to
+   the 3-question demo */
+function tryAnswer(choice){
+  const p=TRYC.p,box=$('#lpTry');if(!p||TRYC.done||!box||!p.opts.includes(choice))return;
+  TRYC.done=true;try{ss.set('demoq1',choice)}catch(e){}
+  box.querySelectorAll('#lpTryOpts .lpx-opt').forEach(b=>{const v=b.dataset.v;b.disabled=true;if(v!==p.ans&&v!==choice)return;
+    b.classList.add(v===p.ans?'ok':'bad');const t=document.createElement('span');t.className='lpx-opt-tag';t.textContent=v===p.ans?'To‘g‘ri javob':'Sizning javobingiz';b.append(t)});
+  const para=$('#lpTryPass p');if(para){const e=[p.ev,tryEsc(p.ev)].find(x=>p.para.includes(x));if(e)para.innerHTML=p.para.replace(e,()=>'<mark>'+e+'</mark>')}
+  const w=$('#lpTryWhy');
+  w.querySelector('.lpx-why-h').textContent=choice===p.ans?'To‘g‘ri!':'Nega '+p.ans+'?';
+  w.querySelector('.lpx-why-t').textContent=p.why;w.querySelector('.lpx-why-trap').textContent=p.trap;
+  w.hidden=false;$('#lpTryAfter').hidden=false;box.classList.add('is-done');w.focus();
 }
 
 /* ================= IELTS 2.0: the student app shell (Multi-Level's, 02.12.2026) =================
@@ -599,25 +1502,30 @@ function store(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===n
 const view=()=>$('#view');
 function go(h,replace){if(location.hash===h){route();return}if(replace){history.replaceState(null,'',h);route()}else location.hash=h}
 function setBack(parent,label){ui.parent=parent;const b=$('#backBtn');b.classList.toggle('hide',!parent);b.innerHTML=`<span class="ar">←</span>${label||'Orqaga'}`}
-/* a small window with buttons (Multi-Level's) */
-function modal(html,btns){closeModals();const bg=document.createElement('div');bg.className='modal-bg';
+/* a small window with buttons (Multi-Level's); onClose (Task 20, the vault's dialog): called once it is closed, however that happens */
+function modal(html,btns,onClose){closeModals();const bg=document.createElement('div');bg.className='modal-bg';bg._close=onClose||null;
   bg.innerHTML=`<div class="card modal" role="dialog" aria-modal="true">${html}<div class="mbtns">${(btns||[]).map((b,i)=>`<button class="btn ${b.cls||'ghost'} big" data-i="${i}" type="button">${b.t}</button>`).join('')}</div></div>`;
   document.body.appendChild(bg);bg.onclick=e=>{if(e.target===bg)closeModals()};
   bg.querySelectorAll('[data-i]').forEach(x=>x.onclick=()=>{const b=btns[+x.dataset.i];closeModals();if(b.f)b.f()});
   const f=bg.querySelector('[data-i]');if(f)f.focus()}
-function closeModals(){document.querySelectorAll('.modal-bg').forEach(m=>m.remove())}
+function closeModals(){document.querySelectorAll('.modal-bg').forEach(m=>{m.remove();if(typeof m._close==='function')m._close()})}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&document.querySelector('.modal-bg'))closeModals()});
 addEventListener('hashchange',closeModals);
 
 const IC={
+ home:'<svg viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg>',
  test:'<svg viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2.2"/><path d="M9 3.5h6v3H9zM8.5 11h7M8.5 15h5"/></svg>',
- chart:'<svg viewBox="0 0 24 24"><path d="M4 20v-8M10 20V5M16 20v-5M21.5 20h-19"/></svg>',
- cup:'<svg viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/><path d="M12 14v4M8 21h8M9 18h6"/></svg>',
+ book:'<svg viewBox="0 0 24 24"><path d="M3 5.5c2.7-1.4 5.7-1.4 9 .6 3.3-2 6.3-2 9-.6v13c-2.7-1.4-5.7-1.4-9 .6-3.3-2-6.3-2-9-.6z"/><path d="M12 6.1v13"/></svg>',
+ gem:'<svg viewBox="0 0 24 24"><path d="M12 2.5 17.5 9 12 21.5 6.5 9z"/><path d="M6.5 9h11M12 2.5v19"/></svg>',
  user:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+ moon:'<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',
+ sun:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>',
+ out:'<svg viewBox="0 0 24 24"><path d="M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14"/><path d="M10 8l-4 4 4 4M6 12h10"/></svg>',
  sound:'<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>',
  mute:'<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="m17 9 5 6M22 9l-5 6"/></svg>'};
-/* the skills' colours and icons (Multi-Level's Listening / Reading) */
-const SKC={listening:'#8B5CF6',reading:'#0EA5A4'};
+/* the skills' colour and icons (Multi-Level's Listening / Reading); the redesign (plan Task 12) gives both skills the palette's slate
+   (next/theme.css --skc): one hot red for actions and scores, nothing purple or teal; each skill keeps its icon and name */
+const SKC={listening:'var(--skc)',reading:'var(--skc)'};
 const SKI={listening:'<svg viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4.5" height="6.5" rx="1.6"/><rect x="16.5" y="14" width="4.5" height="6.5" rx="1.6"/></svg>',
   reading:'<svg viewBox="0 0 24 24"><path d="M3 5.5c2.7-1.4 5.7-1.4 9 .6 3.3-2 6.3-2 9-.6v13c-2.7-1.4-5.7-1.4-9 .6-3.3-2-6.3-2-9-.6z"/><path d="M12 6.1v13"/></svg>'};
 /* initials avatar: the first letters of the first two words (any alphabet), else the name's first sign */
@@ -628,35 +1536,50 @@ const avHTML=(name,cls)=>`<span class="avf frx ${cls?'z'+cls:''}" aria-hidden="t
 function ring(v,max,col){const r=52,c=2*Math.PI*r,p=max?Math.min(1,v/max):0;return `<svg viewBox="0 0 128 128" class="bx-ringsvg" aria-hidden="true"><circle cx="64" cy="64" r="${r}" fill="none" stroke="var(--track)" stroke-width="12"/><circle cx="64" cy="64" r="${r}" fill="none" stroke="${col}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c}" data-o="${c*(1-p)}" class="bx-rg" transform="rotate(-90 64 64)"/></svg>`}
 function ringAnim(){requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('.bx-rg').forEach(e=>e.style.strokeDashoffset=e.dataset.o)))}
 
-/* sound + vibration + press feedback: the FEEL engine (platform/feel.js), as on Multi-Level; the test player stays silent */
-FEEL.init({ns:ST,ambient:true});
+/* sound + vibration + press feedback: the FEEL engine (platform/feel.js), as on Multi-Level; the test player stays silent.
+   Redesign plan Task 21: sounds are off until the student switches them on ({snd:false}: no AudioContext before that tap), and the
+   app's own taps (sfx) sound as SND's soft click, the site having three sounds (app/sound.js); their vibration stays as it was */
+FEEL.init({ns:ST,ambient:true,snd:false});
 const SFX={tap:'tick',open:'open',lock:'deny',win:'success',grand:'celebrate',done:'success'};
-function sfx(k){FEEL.play(SFX[k]||k)}
+function sfx(k){FEEL.haptic(SFX[k]||k);SND.click()}
 
-/* dark mode: the student's choice (or the device's), on the student pages only */
+/* dark mode: the student's choice (or the device's), on the student pages only; a night page (VIEWS night, Task 20: the vault,
+   body.st-night) is always dark, and the switch is hidden there (next/theme.css) */
 const darkPref=()=>{const v=store(ST+'dark');return v==='1'||(v==null&&!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))};
-function themeApply(){const d=document.body.classList.contains('st-mode')&&darkPref();document.body.classList.toggle('dark',d);
-  const b=$('#themeToggle');if(b){b.textContent=d?'☀️':'🌙';b.setAttribute('aria-pressed',String(d))}}
+function themeApply(){const B=document.body.classList,d=B.contains('st-mode')&&(B.contains('st-night')||darkPref());document.body.classList.toggle('dark',d);
+  const b=$('#themeToggle');if(b){b.innerHTML=d?IC.sun:IC.moon;b.setAttribute('aria-pressed',String(d))}}
 function setTheme(d){store(ST+'dark',d?'1':'0');themeApply()}
-$('#themeToggle').onclick=()=>{sfx('tap');setTheme(!document.body.classList.contains('dark'))};
+$('#themeToggle').onclick=()=>setTheme(!document.body.classList.contains('dark'));   // its click sound: the header's (app/sound.js)
+/* the sound switches ([data-snd]: the app header's #sndSw, plan Task 12; the landing header's #lpSnd and, on phones, its menu's row
+   #lpSndM, Task 21) show and change SND's one setting on this device (<ST>snd, the same as Profil's "Ovozlar"); another tab's change
+   shows here too. The icon goes in the switch's .snd-ic when it has one (the row keeps its label) */
+function sndApply(){const on=SND.on;document.querySelectorAll('[data-snd]').forEach(b=>{(b.querySelector('.snd-ic')||b).innerHTML=on?IC.sound:IC.mute;b.setAttribute('aria-pressed',String(on));
+  b.title=on?'Ovozni o‘chirish':'Ovozni yoqish'})}
+document.querySelectorAll('[data-snd]').forEach(b=>{b.onclick=()=>SND.toggle()});
+addEventListener('storage',e=>{if(e.key===ST+'snd')sndApply()});
+sndApply();
 try{const mq=matchMedia('(prefers-color-scheme: dark)');mq.addEventListener?mq.addEventListener('change',themeApply):mq.addListener(themeApply)}catch(e){}   /* older iPhones: addListener */
-$('#backBtn').onclick=()=>{sfx('tap');go(ui.parent||'#/me')};
+$('#backBtn').onclick=()=>frostGo(ui.parent||'#/me',$('#backBtn'));   // a change between views: frost (app/transition.js)
 $('#brandHome').onclick=()=>go('#/me');
 $('#logoutBtn').onclick=()=>modal('<h3>Hisobdan chiqasizmi?</h3>',[{t:'Yo‘q'},{t:'Ha, chiqish',cls:'red',f:out}]);
+$('#logoutBtn').innerHTML=IC.out;
 
-/* the tabs; each page registers itself in VIEWS: {html(P), bind(), nav (the tab it lights), cls} */
-const STABS=[['home','Testlar',IC.test],['tahlil','Tahlil',IC.chart],['liga','Reyting',IC.cup],['profil','Profil',IC.user]];
+/* the tabs (redesign, plan Task 12: Asosiy, Imtihon xonasi, Dars xonasi, Kristallar xazinasi, Profil); each page registers itself in
+   VIEWS: {html(P), bind(), nav (the tab it lights), cls, night (always dark: Kristallar xazinasi)}. The pages with no tab of their own light the tab they are reached from:
+   Reyting (Asosiy's km, Profil) lights Asosiy; Tahlil and Xatolarim (Dars xonasi) light Dars. A tab whose page is not built yet opens
+   Asosiy (me(): an unknown page is the home page). */
+const STABS=[['home','Asosiy',IC.home],['xona','Imtihon',IC.test],['dars','Dars',IC.book],['xazina','Kristallar',IC.gem],['profil','Profil',IC.user]];
+const NAVOF={liga:'home',tahlil:'dars',xato:'dars'};
 const VIEWS={};
-/* the Reyting tab only with a race board (api-ielts v2); the old server has none */
-function stNav(tab){const T=STABS.filter(([k])=>k!=='liga'||(P&&P.board));
-  return `<nav class="stnav${T.length===3?' three':''}" aria-label="Bo‘limlar">${T.map(([k,l,ic])=>`<a href="#/me${k==='home'?'':'/'+k}" class="${k===tab?'on':''}"${k===tab?' aria-current="page"':''}>${ic}<span>${l}</span></a>`).join('')}</nav>`}
-function stShow(){show('#app');document.body.classList.add('st-mode');themeApply()}
+function stNav(tab){
+  return `<nav class="stnav" aria-label="Bo‘limlar">${STABS.map(([k,l,ic])=>`<a href="#/me${k==='home'?'':'/'+k}" class="${k===tab?'on':''}"${k===tab?' aria-current="page"':''}>${ic}<span>${l}</span></a>`).join('')}</nav>`}
+function stShow(night){show('#app');document.body.classList.add('st-mode');document.body.classList.toggle('st-night',!!night);themeApply()}
 let lastFetch=0;
 /* the phone's Back button can bring this page back from the browser's memory (no new page load): ask again at once, as a page load does */
 addEventListener('pageshow',e=>{if(e.persisted&&location.hash.startsWith('#/me')){lastFetch=0;route()}});
 async function me(h){
   const tab=VIEWS[h[1]]?h[1]:'home';ui.stab=tab;ui.sub=h[2]?decodeURIComponent(h[2]):'';
-  stShow();setBack(VIEWS[tab].back||null,VIEWS[tab].backLabel);
+  stShow(VIEWS[tab].night);setBack(VIEWS[tab].back||null,VIEWS[tab].backLabel);
   if(!P||P.user.uid!==S.uid){P=pCached();lastFetch=0}
   ui.meHtml=null;
   if(P)drawMe();else view().innerHTML='<div class="wrap"><div class="loading" style="margin-top:60px"><div class="spin"></div>Yuklanmoqda…</div></div>';
@@ -672,7 +1595,7 @@ async function me(h){
 }
 function drawMe(){
   if(!P)return;const tab=ui.stab,V=VIEWS[tab]||VIEWS.home;
-  const html=`<div class="wrap st anim${V.cls?' '+V.cls:''}">${V.html(P)}</div>`+stNav(V.nav||tab);
+  const html=`<div class="wrap st anim${V.cls?' '+V.cls:''}">${V.html(P)}</div>`+stNav(V.nav||NAVOF[tab]||tab);
   if(ui.meHtml===html&&view().firstElementChild)return;   /* fresh data with the same numbers: the page stays as it is */
   ui.meHtml=html;view().innerHTML=html;
   document.querySelectorAll('#view img.tph').forEach(tph);
@@ -681,6 +1604,7 @@ function drawMe(){
 
 /* ================= KNOWLEDGE GLOBE (Multi-Level, 25.11.2026; on IELTS since 02.12.2026 with two places: Listening, Reading) =================
    Copied from the Multi-Level page by src/ielts/tools/port_globe.py; only the places, the panel and the student id differ.
+   13.12.2026: the panel's place (after .glb-layout) and its groups were changed here, not in port_globe.py (its template is older).
    Feedback: the long list of sections made students forget what was at the top. Now every kind of task is a place on
    a small planet: tap its pin (or its chip under the planet) and the planet turns, zooms in and that kind's tasks open
    below. The real continents (Natural Earth map) on one 2D canvas, no library. "Ro‘yxat" brings the old list back (remembered per student, on this device only). */
@@ -710,12 +1634,14 @@ function globeHTML(p){
       <button class="glbback" id="glbBack">↺ Butun sayyora</button>
       <div class="glbz"><button data-gz="1" aria-label="Yaqinlashtirish">+</button><button data-gz="-1" aria-label="Uzoqlashtirish">−</button></div>
       <span class="glbhint" aria-hidden="true">👆 Har tomonga aylantiring, belgini bosing</span></div>
-    <div id="glbPanel"></div></div><nav class="glb-nav" aria-labelledby="glbNavTitle"><h3 id="glbNavTitle">Bo‘limlar</h3><div class="glbchips">${R.map((r,i)=>`<button class="glbchip" data-gi="${i}" style="--gc:${r.c}" aria-pressed="false"><i aria-hidden="true">${r.e}</i>${esc(r.l)}<small>${r.d}/${r.n}</small></button>`).join('')}</div>
-  </nav></div></section>`}   /* 06.12.2026: Knowledge Planet 2.0 layout (ML dda1099): the panel opens under the globe, the places in a side list */
+    </div><nav class="glb-nav" aria-labelledby="glbNavTitle"><h3 id="glbNavTitle">Bo‘limlar</h3><div class="glbchips">${R.map((r,i)=>`<button class="glbchip" data-gi="${i}" style="--gc:${r.c}" aria-pressed="false"><i aria-hidden="true">${r.e}</i>${esc(r.l)}<small>${r.d}/${r.n}</small></button>`).join('')}</div>
+  </nav></div><div id="glbPanel"></div></section>`}   /* 06.12.2026: Knowledge Planet 2.0 layout (ML dda1099): the panel opens under the globe, the places in a side list.
+   13.12.2026 (the globe's bigger tiles, his «Start today»): the panel opens under both, the full width (#glbPanel after .glb-layout) */
+/* the place's panel: its tests in «Ro‘yxat»'s groups (xona.js libHTML, 13.12.2026) */
 function gpanelHTML(r){
   return `<div class="glbp" style="--gc:${r.c}"><div class="glbp-h"><span class="glbp-e" aria-hidden="true">${r.e}</span><div><h2>${esc(r.l)}</h2>
     <small>${r.ts.length} ta test · ${r.d}/${r.n} ishlangan</small></div><button class="glbp-x" data-gx aria-label="Yopish">×</button></div>
-    <div class="ie-lib">${r.ts.map(x=>tileHTML(x,P.res)).join('')}</div></div>`}
+    ${libHTML(r.ts,P.res)}</div>`}
 /* ===== Earth globe (26.11.2026): a green hologram of the real continents (Natural Earth 1:110m land): the land as a fine grid
    of light, glowing coasts, light orbits round it. One 2D canvas, no WebGL, no library.
    Spins freely in every direction (trackball + inertia), pinch / ctrl+wheel / +− zoom. A tapped section flies to the front
@@ -1000,51 +1926,56 @@ function globeInit(){
 /* ================= IELTS 2.0: the home ("Testlar" tab), Multi-Level's home with IELTS data (02.12.2026) =================
    Every number comes from the student's own saved results; the race numbers (place, km) only from the server's board (api-ielts v2):
    without a board (the old server) they show "–" and there is no race line. */
-/* one test tile (the same tile as before 02.12.2026: in the globe's panel and in the list) */
-/* V2 (local): the tile also says the mode (40 = exam format; more = extra practice) and the state on this device (in progress / not sent) */
-/* 09.12.2026 (one flow): a test taken in Tahlil olami shows that page's exam (tRun), not this player's run state */
-const tileState=id=>{if(!S)return '';if(OB.list(S.uid).some(a=>a.test===id))return 'Natija yuborilmagan';
-  if(inTahlil(id)){const t=tRun(id);return t?(t.end>Date.now()?'Davom etmoqda':'Vaqt tugagan — topshiring'):''}try{const s=JSON.parse(ls.get('run:'+S.uid+':'+id)||'null');if(s&&s.A&&s.end)return s.end>Date.now()?'Davom etmoqda':'Vaqt tugagan — topshiring'}catch(e){}return ''};
-/* 09.12.2026 (one flow): a test with Tahlil olami opens it (testHref) and says whether its analysis is open yet */
-function tileHTML(x,res){const b=bestOf(res,x.id),q=QN(x.id),st=tileState(x.id),an=AN.includes(x.id),ao=an&&anOpen(x.id,res);return `<a class="ie-tile ie-${x.k}${b?' done':''}" href="${testHref(x.id)}">
-  <span class="ie-tn${x.name?' ie-tlong':''}"><small>${SK[x.k]}${q>40?' · mashq':''}</small>${esc(NM(x.id))}</span><span class="ie-tm">${q} savol · ${x.k==='listening'?'~':''}${x.min} daqiqa${st?` · <b class="ie-tst">${st}</b>`:''}</span>
-  <span class="ie-tbest">${b?`Eng yaxshi: <b>${(+b.band).toFixed(1)}</b> · ${b.raw}/${QN(x.id)}`:'Hali ishlanmagan'}</span>${an?`<span class="ie-tan${ao?' on':''}">${ao?'🔓 Tahlil olami ochiq':'🔒 Tahlil olami · test tugagach ochiladi'}</span>`:''}<span class="ie-tgo">${ao&&inTahlil(x.id)?'Tahlil olami':b?'Qayta ishlash':'Boshlash'} →</span></a>`}
 const band1=v=>(+v||0).toFixed(1);
 const firstName=p=>(String((p.user&&p.user.name)||(S&&S.name)||'').trim().split(/\s+/)[0])||'O‘quvchi';
 
-/* the hero: greeting, Telegram, test days in a row, the ring (tests done of all), race place, km, best band per skill */
-function heroHTML(p){
-  const u=p.user||{},res=p.res,dn=doneSet(res).size,N=TESTS.length,km=kmMe(p),st=streak(res),bb=bests(res);
-  const h=new Date().getHours(),hi=h<11?'Xayrli tong':h<17?'Salom':'Xayrli kech';
-  const cta=!km?'':km.place===1?(km.T?'🏆 Siz poygada birinchisiz!':'⚡ Birinchi kilometrni hozir bosib o‘ting'):`🎯 Keyingi o‘ringa ${km.gap} km qoldi`;
-  const bx=k=>{const r=bb[k];return `<a href="#/me/tahlil/${k}"><span><em>${SK[k]}</em><small>eng yaxshi band</small></span><b>${r?band1(r.band):'—'}</b></a>`};
-  return `<section class="sth">
-    <div class="sth-top"><a class="sthav" href="#/me/profil" aria-label="Profil">${avHTML(u.name||S.name,'md')}</a><div><small>${hi},</small><h1>${esc(firstName(p))}</h1>
-      <div class="st-meta">${u.tgu?`<span>${esc(u.tgu)}</span>`:''}<a class="stkc ${st.cur?'on':''}" href="#/me/profil">🔥 ${st.cur} kun</a></div></div>
-      <div class="sth-ring" title="Ishlangan testlar">${ring(dn,N,'#fff')}<div><b>${dn}<i> / ${N}</i></b><small>test</small></div></div></div>
-    <div class="sth-stats">
-      ${km?`<a href="#/me/liga"><b>${km.place}<i>-o‘rin</i></b><span>${km.n} kishi ichida</span></a>`:'<div><b>–</b><span>reyting</span></div>'}
-      <div><b>${km?km.T:'–'}</b><span>km jami</span></div>
-      <div><b>${dn}<i>/${N}</i></b><span>test ishlandi</span></div></div>
-    <div class="sth-bb">${bx('listening')}${bx('reading')}</div>
-    ${cta?`<div class="sth-cta"><em>${cta}</em></div>`:''}
-  </section>`}
-
-/* "Keyingi qadam": the same next-test rule as before (an unfinished test, else a new one of the skill with less progress, else the weakest) */
-function nextHTML(p){const n=nextTest(p.res),x=n.x,km=kmMe(p),last=p.res[0];
-  const lastL=last?`<p class="dn-last"><span aria-hidden="true">✓</span> Oxirgi: <b>${esc(TN(last.test))}</b> · ${band1(last.band)} · ${+last.raw||0}/${QN(last.test)} · ${agoUz(last.at)}</p>`:'';
-  return `<section class="card dnext" aria-label="Keyingi qadam">
-    <div class="dn-h"><span class="dn-k">Keyingi qadam</span><span class="dn-sec">${SK[x.k]}</span></div>
-    <a class="dn-main" href="${testHref(x.id)}">
-      <span class="dn-cov" style="--c1:#141B2D;--c2:${SKC[x.k]}" aria-hidden="true"><span>${SK[x.k]}</span></span>
-      <span class="dn-tx"><b>${esc(TN(x.id))}</b><small>${esc(n.why)}</small>
-        <span class="dn-meta"><em>${QN(x.id)} savol</em><em>${x.k==='listening'?'~':''}${x.min} daqiqa</em>${km?`<em>${doneSet(p.res).has(x.id)?'qayta ishlash km bermaydi':'40 km gacha'}</em>`:''}</span></span>
-      <span class="dn-go">${esc(n.go)}<i aria-hidden="true">→</i></span></a>
-    ${lastL}</section>`}
-/* the square's word ("Listening") gets a smaller font until it fits (Multi-Level's fitCov) */
-function fitCov(){document.querySelectorAll('.dn-cov>span').forEach(t=>{const e=t.parentNode,cs=getComputedStyle(e),w=e.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
-  t.style.fontSize='';let f=parseFloat(getComputedStyle(t).fontSize)||11;while(f>7&&t.offsetWidth>w+.5){f-=.5;t.style.fontSize=f+'px'}})}
-addEventListener('resize',()=>{clearTimeout(ui.fc);ui.fc=setTimeout(fitCov,150)},{passive:true});
+/* ================= Asosiy: the student's home (redesign "Break the Ice", 10.12.2026, plan Task 13) =================
+   PLAN's cockpit: the greeting; ONE big red button "Keyingi qadam: <test>" (nextTest: an unfinished test, else the next new one, else the
+   weakest) on the first screen; the unsent-attempts notice; the newest band of each skill (shared/bands.js scoresAt: Listening and Reading
+   from the saved results, Speaking from IELTS AI's newest entry, with its part), the target band (Maqsad, data.js goalSet) and the gap to
+   it; km this week and all time with the race place (Reyting); test days in a row; the AI Speaking card. The numbers count up once per
+   page load (rollUp; Lite and reduced motion: at once). Writing has no page on IELTS yet, so it has no tile and there is no overall band. */
+const AS_SK=[['L','Listening','#/me/tahlil/listening'],['R','Reading','#/me/tahlil/reading'],['S','Speaking','speaking.html']];
+const AS_TAG={'1':'Part 1','2':'Part 2','3':'Part 3',full:'To‘liq imtihon'};
+const AS_KK={L:'listening',R:'reading'};
+const ruN=(v,dec,a)=>`<b data-ru="${+v}" data-dec="${dec}"${a||''}>${(+v).toFixed(dec)}</b>`;
+const asPct=v=>Math.max(0,Math.min(100,Math.round(v/9*1000)/10));
+function asHiHTML(p){const u=p.user||{},h=new Date().getHours(),hi=h<11?'Xayrli tong':h<17?'Salom':'Xayrli kech';
+  return `<header class="as-hi"><a class="sthav" href="#/me/profil" aria-label="Profil">${avHTML(u.name||S.name,'md')}</a><div><small>${hi},</small><h1>${esc(firstName(p))}</h1>${u.tgu?`<span class="as-meta">${esc(u.tgu)}</span>`:''}</div></header>`}
+/* upgrade U4 (13.12.2026): Keyingi qadam is the band navigator's pick (navigator.js navNext: today's nextTest when it has nothing to add) */
+function asNextHTML(p){const n=navNext(p.res,goalNow(p)),x=n.x;
+  return `<a class="as-next" href="${testHref(x.id)}"><span class="as-nt">Keyingi qadam: <b>${esc(TN(x.id))}</b></span><small>${esc(n.why)}</small><i aria-hidden="true">→</i></a>`}
+function asBandsHTML(p){
+  const sc=scoresAt(p.res,undefined,p.ai||[]),g=goalNow(p),ai=(p.ai||[]).slice().sort((a,b)=>(+b.at||0)-(+a.at||0))[0];
+  /* upgrade U4: Listening and Reading count right answers: the gap to the goal from the latest test (navGap) and that test's score;
+     the bar = raw ÷ (raw + gap) (the goal reached: full; no goal: the band bar). Speaking keeps its band, → the goal, no count */
+  const tile=([k,nm,href])=>{const b=sc[k],has=typeof b==='number';let line,bar=has?asPct(b)/100:0;
+    if(!has)line='Hali natija yo‘q';
+    else if(k==='S')line=(g!=null?`→ ${g.toFixed(1)} · `:'')+'AI Speaking bahosi';
+    else if(g==null)line='Maqsadni tanlang: nechta to‘g‘ri javob kerakligini ko‘rasiz';
+    else{const sk=AS_KK[k],r=navLatest(p.res,sk),raw=r?+r.raw:NaN,n=r?QN(r.test):0,gap=isFinite(raw)?navGap(sk,raw,n,g):null;
+      if(gap==null)line=isFinite(raw)?`oxirgi test: ${raw} / ${n}`:'oxirgi natija';
+      else if(gap>0){line=`Maqsadgacha yana <b>${gap} ta to‘g‘ri javob</b> · oxirgi test: <span class="as-sc">${raw} / ${n}</span>`;bar=raw/(raw+gap)}
+      else{line=`Maqsadga yetdingiz ✓ · oxirgi test: <span class="as-sc">${raw} / ${n}</span>`;bar=1}}
+    return `<a class="as-t${has?'':' none'}" data-k="${k}" href="${href}"><span class="as-n">${nm}</span>${has?ruN(b,1):'<b>—</b>'}
+      <span class="as-bar" aria-hidden="true"><i style="--p:${bar.toFixed(3)}"></i></span>
+      <small class="as-gapl">${line}</small>${k==='S'&&has&&ai&&AS_TAG[ai.tag]?`<small class="as-tag">AI Speaking · ${AS_TAG[ai.tag]}</small>`:''}</a>`};
+  return `<section class="card as-bands" aria-labelledby="asBH">
+    <div class="as-bh"><h2 id="asBH">Oxirgi natijalar</h2><label class="as-goal"><span>Maqsad</span><select id="asGoal">
+      <option value=""${g==null?' selected':''}>Tanlanmagan</option>${GOALS.map(v=>`<option value="${v}"${g===v?' selected':''}>${v.toFixed(1)}</option>`).join('')}</select></label></div>
+    <div class="as-sk">${AS_SK.map(tile).join('')}</div></section>`}
+function asKmHTML(p){const km=kmMe(p);
+  if(!km)return `<div class="card as-km"><h2>Kilometrlar</h2><div class="as-kn"><div><b data-km="w">–</b><span>km bu hafta</span></div><div><b data-km="T">–</b><span>km jami</span></div></div></div>`;
+  const cta=km.place===1?(km.T?'Siz poygada birinchisiz!':'Birinchi kilometrni hozir bosib o‘ting'):`Keyingi o‘ringa ${km.gap} km qoldi`;
+  return `<a class="card as-km" href="#/me/liga"><h2>Kilometrlar</h2><div class="as-kn"><div>${ruN(km.w,0,' data-km="w"')}<span>km bu hafta</span></div><div>${ruN(km.T,0,' data-km="T"')}<span>km jami</span></div></div>
+    <p class="as-kp">${km.place}-o‘rin · ${km.n} kishi ichida · ${cta}</p><span class="as-go">Reyting <i aria-hidden="true">→</i></span></a>`}
+function asStreakHTML(p){const st=streak(p.res);
+  return `<div class="card as-st"><h2>Ketma-ket kunlar</h2><div class="as-sn">${ruN(st.cur,0)}<span>kun</span></div><small>Eng uzun seriya: ${st.best} kun</small></div>`}
+/* the numbers count up (and the bars grow) once per page load; a redraw (a new goal, fresh data) shows them at once */
+function asRoll(){const anim=!ui.asRolled,root=$('#view .asosiy');ui.asRolled=1;
+  if(!anim&&root)root.classList.add('still');
+  document.querySelectorAll('#view .asosiy [data-ru]').forEach(e=>{const to=+e.dataset.ru,dec=+e.dataset.dec||0;
+    if(!anim){e.dataset.rolled='1';return}e.textContent=(0).toFixed(dec);rollUp(e,to,{dec,ms:900})})}
 
 /* "Xatolarim": every wrong answer in one place (#/me/xato). The numbers are from the student's last visit of that page (a short summary
    on this device); before the first visit the card only says what the page is. */
@@ -1080,13 +2011,6 @@ function skTileHTML(p,k){const R=p.res.filter(r=>skOf(r.test)===k).sort((a,b)=>(
     ${tr!=null?`<span class="dsk-tr ${tr>0?'up':tr<0?'dn':''}">${tr>0?'▲ +'+tr.toFixed(1):tr<0?'▼ '+tr.toFixed(1):'= 0'} <small>oldingi natijadan</small></span>`:''}</a>`}
 const skillsHTML=p=>`<section class="dsk" aria-label="Ko‘nikmalarim"><div class="dsk-h"><h2>Ko‘nikmalarim</h2></div><div class="dsk-g">${skTileHTML(p,'listening')}${skTileHTML(p,'reading')}</div></section>`;
 
-/* the list view ("Ro‘yxat"): every test, by skill */
-function listHTML(p){const done=doneSet(p.res);
-  return `<div class="vtogrow"><h2 class="sech">Barcha testlar</h2>${viewTog('list')}</div>`+['listening','reading'].map(k=>{const g=TESTS.filter(x=>x.k===k),d=g.filter(x=>done.has(x.id)).length;
-    /* V2 (I2-01): by mode — the 40-question exam-format mocks first, then the longer sets as extra practice */
-    const ex=g.filter(x=>QN(x.id)===40),px=g.filter(x=>QN(x.id)!==40);
-    return `<section class="ie-skill"><div class="ie-sh"><h2 class="ie-h2">${SK[k]}</h2><span>${d} / ${g.length} ishlangan</span></div><h3 class="ie-mode">Imtihon formati · 40 savol · vaqt bilan</h3><div class="ie-lib">${ex.map(x=>tileHTML(x,p.res)).join('')}</div>${px.length?`<h3 class="ie-mode">Qo‘shimcha mashq · ${Math.min(...px.map(x=>QN(x.id)))}–${Math.max(...px.map(x=>QN(x.id)))} savol · band rasmiy jadvalga to‘g‘ri kelmaydi</h3><div class="ie-lib">${px.map(x=>tileHTML(x,p.res)).join('')}</div>`:''}</section>`}).join('')}
-
 /* 06.12.2026: Speaking AI (session 8's page speaking.html; his "Yes, connect it" typed in session 5) */
 const speakHTML=()=>`<a class="card dxato iesp" id="spCard" href="speaking.html"><span class="dx-ic" aria-hidden="true">🎙️</span><span class="dx-t"><b>Speaking AI</b><small>Gapiring — AI IELTS ekzaminatori kabi baholaydi</small></span><span class="dx-go"><em class="iesp-b">Part 1 · 2 · 3</em><i aria-hidden="true">→</i></span></a>`;
 
@@ -1097,18 +2021,77 @@ const extrasHTML=()=>`<div class="ie-duo">
     <div class="ie-tlinks"><a href="https://t.me/teachertx" target="_blank" rel="noopener">Telegram’da yozish</a><a href="tel:+998507178400">Qo‘ng‘iroq</a></div></div></div>
 </div>`;
 
-/* 06.12.2026 (Multi-Level §62): Xatolarim, Bu hafta and Ko‘nikmalarim live on Tahlil; the home page keeps the hero, the next step and the tests */
+/* 06.12.2026 (Multi-Level §62): Xatolarim, Bu hafta and Ko‘nikmalarim live on Tahlil (tahlil.js draws them with the functions above) */
 /* V2 (IEL-01): finished attempts kept on this device that the server has not confirmed yet; flushOB() sends them after every load */
 function obHTML(){if(!S)return '';const L=OB.list(S.uid);if(!L.length)return '';
   return `<section class="card v2-ob" role="status"><b>${L.length} ta natija hali ustozga yuborilmagan</b><small>Ular shu qurilmada saqlangan va internet bo‘lishi bilan avtomatik yuboriladi.</small>${L.map(a=>`<a href="${esc(testHref(a.test))}">${esc(TN(a.test))} · ${+a.raw}/${QN(a.test)} · ${a.st==='fail'?'yuborilmadi — ochib qayta yuboring':'yuborilmoqda'} →</a>`).join('')}</section>`}
 async function flushOB(){if(!S||!OB.can)return;const uid=S.uid,res=(P&&P.res)||[];OB.list(uid).filter(a=>OB.seen(a,res)).forEach(a=>OB.drop(uid,a.aid));
   const L=OB.list(uid);if(!L.length)return;let sent=0;for(const a of L){const r=await OB.send(uid,S.t,a,CLOUD_URL);if(r==='ok')sent++;if(r==='auth')break}
   if(!S||S.uid!==uid)return;if(sent){toast(sent+' ta natija ustozga yuborildi ✓');lastFetch=0;route()}else{ui.meHtml=null;drawMe()}}
-function homeHTML(p){return heroHTML(p)+obHTML()+nextHTML(p)+(homeView()==='list'?listHTML(p):globeHTML(p))+speakHTML()+extrasHTML()}
-function homeBind(){ringAnim();fitCov();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitCov);
+/* Asosiy; after it, until Dars xonasi comes (Task 14), the guide card, with the teacher card (kept: the student's way to write to or call
+   the teacher). The test library is Imtihon xonasi's (app/xona.js, Task 15). */
+/* upgrade U4 (13.12.2026): the goal crystal (with at least one result): his crystal now (the result crystal's drawing, shared/bands.js
+   scoresAt + crystal-svg.js, seeded by his newest result) and, with a goal, the same seed's crystal at the goal over it as an outline
+   (the dashes: IELTS - DESIGN - CSS's theme.css on svg.as-cry-goal) */
+function asCryHTML(p){const res=p.res||[];if(!res.length)return '';
+  const nw=res.reduce((a,b)=>(+b.at||0)>(+a.at||0)?b:a),g=goalNow(p),seed=seedOf((p.user&&p.user.uid)||(S&&S.uid)||'',+nw.at||0);
+  const now=crystalSVG(scoresAt(res,undefined,p.ai||[]),seed).replace('class="cry','class="as-cry-now cry');
+  const goal=g!=null?crystalSVG({L:g,R:g,S:g},seed).replace('<svg','<svg aria-hidden="true"').replace('class="cry','class="as-cry-goal cry'):'';
+  return `<section class="card as-cry" aria-labelledby="asCryH">${now}${goal}<h2 id="asCryH">Kristalingiz maqsad sari o‘smoqda</h2>
+    <p>Har test kristalni o‘stiradi. Shtrix chiziqqa yetsangiz — maqsadga yetdingiz.</p>
+    <p class="as-cry-leg">${g!=null?`- - - maqsad: ${g.toFixed(1)}`:'Maqsadni tanlang: kristalda maqsad chizig‘i chiqadi.'}</p></section>`}
+/* upgrade U4: the weak card (navigator.js navWeak: the part where most points go, over the 3 newest results with part scores); U6: .as-wk-v
+   holds the teacher's note on that part (app/voice.js voiceWeak), and is there only when that note is recorded */
+const asF=v=>{const s=(Math.round(v*10)/10).toFixed(1);return s.endsWith('.0')?s.slice(0,-2):s};
+function asWeakHTML(p){const w=navWeak(p.res);if(!w)return '';const v=voiceHTML(voiceWeak(w));
+  const t=w.size!=null?`Oxirgi ${w.n} ta testda o‘rtacha ${asF(w.avg)} / ${w.size}. Boshqa qismlarda o‘rtacha ${asF(w.oth)} / ${w.size}.`
+    :`Oxirgi ${w.n} ta testda o‘rtacha ${w.pct}%. Boshqa qismlarda o‘rtacha ${w.opct}%.`;
+  return `<section class="card as-wk" aria-labelledby="asWkH"><h2 id="asWkH">Ball eng ko‘p shu yerda ketyapti</h2><p class="as-wk-part">${SK[w.k]} · ${navPartName(w.k,w.i)}</p><p class="as-wk-txt">${t}</p>${v?`<div class="as-wk-v">${v}</div>`:''}</section>`}
+/* upgrade U6: the teacher's note right after Keyingi qadam (app/voice.js voicePickHome: 11 back after a week, 10 the goal reached, 2 the
+   first result), only when recorded */
+function homeHTML(p){return `<section class="asosiy" aria-label="Asosiy">${asHiHTML(p)}${asNextHTML(p)}${voiceHTML(voicePickHome(p))}${obHTML()}${asCryHTML(p)}${asBandsHTML(p)}${asWeakHTML(p)}<div class="as-duo">${asKmHTML(p)}${asStreakHTML(p)}</div>${speakHTML()}</section>`
+  +extrasHTML()}
+function homeBind(){asRoll();voiceBind();   /* upgrade U6: the voice cards' buttons */
+  /* Maqsad: saved at once; with no internet it is kept on this device and sent later (data.js goalSet) */
+  const gs=$('#asGoal');if(gs)gs.onchange=async()=>{const v=gs.value===''?null:+gs.value;gs.disabled=true;sfx('tap');
+    const ok=await goalSet(v),kept=!ok&&!!S&&goalPending(S.uid)!==undefined;
+    toast(ok?(v==null?'Maqsad olib tashlandi':'Maqsad saqlandi: '+v.toFixed(1)):kept?'Internet yo‘q: maqsad shu qurilmada saqlandi va internet bo‘lganda yuboriladi':'Maqsad saqlanmadi — qayta urinib ko‘ring');
+    ui.meHtml=null;drawMe()}}
+VIEWS.home={html:homeHTML,bind:homeBind};
+
+/* ================= Imtihon xonasi: every test (redesign "Break the Ice", 10.12.2026, plan Task 15) =================
+   The test library moved here from the home page (Asosiy keeps the one next step): the globe ("Sayyora", globe.js) or the list
+   ("Ro‘yxat"), the student's choice kept on this device under the key the home page used (ST+'hv:'+uid, homeView), so it carries
+   over; then the AI Speaking card (IELTS AI's speaking.html, never changed here). */
+/* one test tile (the same tile as before 02.12.2026: in the globe's panel and in the list) */
+/* V2 (local): the tile also says the mode (40 = exam format; more = extra practice) and the state on this device (in progress / not sent) */
+/* 09.12.2026 (one flow): a test taken in Tahlil olami shows that page's exam (tRun), not this player's run state */
+const tileState=id=>{if(!S)return '';if(OB.list(S.uid).some(a=>a.test===id))return 'Natija yuborilmagan';
+  if(inTahlil(id)){const t=tRun(id);return t?(t.end>Date.now()?'Davom etmoqda':'Vaqt tugagan — topshiring'):''}try{const s=JSON.parse(ls.get('run:'+S.uid+':'+id)||'null');if(s&&s.A&&s.end)return s.end>Date.now()?'Davom etmoqda':'Vaqt tugagan — topshiring'}catch(e){}return ''};
+/* 09.12.2026 (one flow): a test with Tahlil olami opens it (testHref) and says whether its analysis is open yet.
+   Redesign Task 15: a test never done says "Yangi"; a test started on this device and not finished says "Davom ettirish". */
+/* 13.12.2026 (the globe's bigger tiles, his «Start today»): the title is "Test" + the number (NO: the 1–9 rule); a test with its own name
+   ("December-January Prediction Test 27") shows "Test 27" with the rest of its name under it → [the title, the line under it or ''] */
+const tileName=x=>{const m=x.name?/^(.*?)\s*(Test\s+\d+)$/.exec(x.name):null;return x.name?(m?[m[2],m[1]]:[x.name,'']):['Test '+NO(x.id),'']};
+function tileHTML(x,res){const b=bestOf(res,x.id),q=QN(x.id),st=tileState(x.id),run=st==='Davom etmoqda'||st==='Vaqt tugagan — topshiring',an=AN.includes(x.id),ao=an&&anOpen(x.id,res),[tt,tu]=tileName(x);return `<a class="ie-tile ie-${x.k}${b?' done':''}" href="${testHref(x.id)}">
+  <span class="ie-tn"><small>${SK[x.k]}${q>40?' · mashq':''}</small>${esc(tt)}</span>${tu?`<span class="ie-tname">${esc(tu)}</span>`:''}<span class="ie-tm">${q} savol · ${x.k==='listening'?'~':''}${x.min} daqiqa${st?` · <b class="ie-tst">${st}</b>`:''}</span>
+  <span class="ie-tbest">${b?`Eng yaxshi: <b>${(+b.band).toFixed(1)}</b> · ${b.raw}/${QN(x.id)}`:'Yangi'}</span>${an?`<span class="ie-tan${ao?' on':''}">${ao?'🔓 Tahlil olami ochiq':'🔒 Tahlil olami · test tugagach ochiladi'}</span>`:''}<span class="ie-tgo">${run?'Davom ettirish':ao&&inTahlil(x.id)?'Tahlil olami':b?'Qayta ishlash':'Boshlash'} →</span></a>`}
+/* a skill's tiles g in groups (V2 I2-01): the 40-question exam-format mocks first, then the longer sets as extra practice. The list view
+   and, since 13.12.2026, the globe's panel (globe.js gpanelHTML) show the same groups */
+function libHTML(g,res){const ex=g.filter(x=>QN(x.id)===40),px=g.filter(x=>QN(x.id)!==40);
+  return `<h3 class="ie-mode">Imtihon formati · 40 savol · vaqt bilan</h3><div class="ie-lib">${ex.map(x=>tileHTML(x,res)).join('')}</div>${px.length?`<h3 class="ie-mode">Qo‘shimcha mashq · ${Math.min(...px.map(x=>QN(x.id)))}–${Math.max(...px.map(x=>QN(x.id)))} savol · band rasmiy jadvalga to‘g‘ri kelmaydi</h3><div class="ie-lib">${px.map(x=>tileHTML(x,res)).join('')}</div>`:''}`}
+/* the list view ("Ro‘yxat"): every test, by skill */
+function listHTML(p){const done=doneSet(p.res);
+  return `<div class="vtogrow"><h2 class="sech">Barcha testlar</h2>${viewTog('list')}</div>`+['listening','reading'].map(k=>{const g=TESTS.filter(x=>x.k===k),d=g.filter(x=>done.has(x.id)).length;
+    return `<section class="ie-skill"><div class="ie-sh"><h2 class="ie-h2">${SK[k]}</h2><span>${d} / ${g.length} ishlangan</span></div>${libHTML(g,p.res)}</section>`}).join('')}
+
+function xonaHTML(p){return `<section class="xona" aria-labelledby="xnH"><header class="xn-h"><h1 class="pgh" id="xnH">Imtihon xonasi</h1>
+  <p class="muted">Listening va Reading testlari: imtihon formatida va qo‘shimcha mashq. Natija test tugashi bilan chiqadi.</p></header>
+  ${homeView()==='list'?listHTML(p):globeHTML(p)}${speakHTML()}</section>`}
+function xonaBind(){
   document.querySelectorAll('#view [data-hv]').forEach(b=>b.onclick=()=>{if(b.classList.contains('on'))return;sfx('tap');store(ST+'hv:'+S.uid,b.dataset.hv);ui.meHtml=null;drawMe()});
   if(homeView()==='globe')globeInit()}
-VIEWS.home={html:homeHTML,bind:homeBind};
+VIEWS.xona={html:xonaHTML,bind:xonaBind};
 
 /* ================= IELTS 2.0: Reyting — the race (Multi-Level's, 30.11.2026; on IELTS since 02.12.2026) =================
    "Hafta poygasi" (this week, a red running track) and "Umumiy marafon" (all time, a blue one), the "Siz" card, last week's winners and
@@ -1248,9 +2231,10 @@ function partsHTML(k,d,v2){if(!d)return '';const W=d.rows.filter(x=>x.weak);
     ${W.length?`<div class="tlw"><b>Eng zaif ${W.length>1?'qismlar':'qism'}: ${W.map(x=>PNM[k]+' '+x.i).join(', ')}</b><small>O‘rtacha ${W.map(x=>n1(x.avg)+' / '+x.z).join(', ')} to‘g‘ri javob (${Math.round(W[0].pc*100)}%). Keyingi testda shu ${W.length>1?'qismlarga':'qismga'} ko‘proq e’tibor bering.</small>${v2?'<a class="btn red" href="#/me/xato">Xatolarimni ko‘rish <span aria-hidden="true">→</span></a>':''}</div>`
       :'<p class="tlw ok"><span aria-hidden="true">✓</span> Barcha qismlarda o‘rtacha natija bir xil.</p>'}
     ${d.n===1?'<p class="muted tl-note">Bu bitta test natijasi. Aniqroq xulosa uchun yana testlar ishlang.</p>':''}`}
-/* the next test of this skill: an unfinished one, else the first new one, else the one with the lowest best band */
+/* the next test of this skill: an unfinished one, else the first new one (newTest: 40-question first), else the one with the lowest
+   best band */
 function tlNext(k,res){const run=running();if(run&&run.k===k)return {x:run,go:'Davom ettirish'};
-  const done=doneSet(res),L=TESTS.filter(x=>x.k===k),x=L.find(t=>!done.has(t.id));
+  const done=doneSet(res),L=TESTS.filter(x=>x.k===k),x=newTest(k,done);
   if(x)return {x,go:L.some(t=>done.has(t.id))?'Keyingi test':'Boshlash'};
   return {x:L.slice().sort((a,b)=>+bestOf(res,a.id).band-+bestOf(res,b.id).band)[0],go:'Qayta ishlash'}}
 const tlHead=(k,sub)=>`<div class="tls-h"><span class="dsi" aria-hidden="true">${SKI[k]}</span><div><h2>${SK[k]}</h2><small>${sub}</small></div></div>`;
@@ -1291,20 +2275,21 @@ function heatHTML(days,weeks){const set=new Set(days),now=tday(Date.now()),end=d
 function weekStrip(days){const set=new Set(days),end=dnum(tday(Date.now()));let h='';
   for(let n=end-6;n<=end;n++){const s=dstr(n),wd=new Date(s+'T12:00:00Z').getUTCDay();h+=`<span class="wk ${set.has(s)?'on':''} ${n===end?'td':''}"><i>${set.has(s)?'🔥':n===end?'·':''}</i><small>${WD[wd]}</small></span>`}
   return `<div class="wks">${h}</div>`}
-/* "Ovoz va tebranish": this device's FEEL settings (Multi-Level's, unchanged; keys edunest_ielts:snd / :hap) */
+/* "Ovoz va tebranish": this device's FEEL settings (Multi-Level's; keys edunest_ielts:snd / :hap). Redesign Task 21: Ovozlar is SND's
+   switch (the headers' too), off until switched on, and names the site's three sounds */
 function fxHTML(){const row=(id,on,t,d)=>`<label class="fxrow" data-press><span class="fxt"><b>${t}</b><small>${d}</small></span><input type="checkbox" class="fxsw" role="switch" id="${id}"${on?' checked':''}></label>`;
-  return `<h2 class="sech">Ovoz va tebranish</h2><div class="card fxset">${row('fxSnd',FEEL.get('snd'),'🔊 Ovozlar','Tanlash, to‘g‘ri va xato javob, yutuqlar ovozi')}${FEEL.canHaptic()?row('fxHap',FEEL.get('hap'),'📳 Tebranish','Tugma bosilganda telefon yengil tebranadi'):''}</div>`}
+  return `<h2 class="sech">Ovoz va tebranish</h2><div class="card fxset">${row('fxSnd',SND.on,'🔊 Ovozlar','Muz yorilishi, kristall jarangi va tugmalar ovozi')}${FEEL.canHaptic()?row('fxHap',FEEL.get('hap'),'📳 Tebranish','Tugma bosilganda telefon yengil tebranadi'):''}</div>`}
 function bindFx(){const s=$('#fxSnd'),h=$('#fxHap');
-  if(s)s.onchange=()=>{FEEL.set('snd',s.checked);if(s.checked)FEEL.sound('pop')};
+  if(s)s.onchange=()=>{if(s.checked!==SND.on)SND.toggle()};
   if(h)h.onchange=()=>{FEEL.set('hap',h.checked);if(h.checked)FEEL.haptic('success')}}
 function profHTML(p){const u=p.user||{},nm=u.name||(S&&S.name)||'',R=p.res,days=testDays(R),st=streak(R),today=days.includes(tday(Date.now())),km=kmMe(p),bs=bests(R),jt=jMs(u.joined),dn=doneSet(R);
   const pts=R.filter(r=>okT(r.at)).slice().reverse().map(r=>({l:dmT(r.at),v:+r.band||0,t:TN(r.test)+' · Band '+band1(r.band)}));
   const seen=new Set(),rows=R.map(r=>{const t=TESTS.find(x=>x.id===r.test),latest=!seen.has(r.test);seen.add(r.test);
     const rev=!!(t&&latest&&p.v2&&r.ans&&typeof r.ans==='object'&&Object.keys(r.ans).length);
-    return `<div class="rrow"><span class="rsc ${pcCls(Math.round((+r.raw||0)/QN(r.test)*100))}">${band1(r.band)}</span><span class="rtx"><b>${esc(TN(r.test))}</b><small>${okT(r.at)?dmyT(r.at)+' '+hmT(r.at)+' · ':''}${+r.raw||0}/40 to‘g‘ri${+r.mins>0?' · '+Math.round(+r.mins)+' daqiqa':''}</small>${t?`<span class="rlk">${inTahlil(t.id)?`<a href="${testHref(t.id)}">Tahlil olami</a>`:`<a href="test.html#${t.id}">Qayta ishlash</a>${rev?`<a href="test.html#${t.id}/review">Ko‘rib chiqish</a>`:''}`}</span>`:''}</span></div>`}).join('');
+    return `<div class="rrow"><span class="rsc ${pcCls(Math.round((+r.raw||0)/QN(r.test)*100))}">${band1(r.band)}</span><span class="rtx"><b>${esc(TN(r.test))}</b><small>${okT(r.at)?dmyT(r.at)+' '+hmT(r.at)+' · ':''}${+r.raw||0}/${QN(r.test)} to‘g‘ri${+r.mins>0?' · '+Math.round(+r.mins)+' daqiqa':''}</small>${t?`<span class="rlk">${inTahlil(t.id)?`<a href="${testHref(t.id)}">Tahlil olami</a>`:`<a href="test.html#${t.id}">Qayta ishlash</a>${rev?`<a href="test.html#${t.id}/review">Ko‘rib chiqish</a>`:''}`}</span>`:''}</span></div>`}).join('');
   return `<section class="pfh"><span class="pfav">${avHTML(nm,'xl')}</span>
     <div class="pfn"><h1>${esc(nm)}</h1><div class="st-meta">${u.tgu?`<span>${esc(u.tgu)}</span>`:''}${jt?`<span>📅 ${dmyT(jt)} dan beri</span>`:''}</div></div>
-    ${km?`<div class="pfx"><b>${km.T}</b><small>km · ${km.place}-o‘rin</small></div>`:''}</section>
+    ${km?`<a class="pfx" href="#/me/liga" aria-label="Reyting: ${km.T} km, ${km.place}-o‘rin"><b>${km.T}</b><small>km · ${km.place}-o‘rin</small></a>`:''}</section>
   <section class="card pfs"><div class="pfsh"><div class="flame ${st.cur?'on':''}">🔥<b>${st.cur}</b></div>
     <div><h2>${st.cur?st.cur+' kun ketma-ket':'Seriya hali yo‘q'}</h2><p class="muted">${today?'Bugun test ishladingiz ✓ Ertaga ham bitta test ishlang: seriya uzilmasin!':st.cur?'Bugun ham bitta test ishlang: seriya uzilmasin!':'Har kuni bitta test ishlang: ketma-ket kunlar shu yerda sanaladi.'}</p>
       <div class="pfst2"><span>🏅 Eng uzun: <b>${st.best} kun</b></span><span>📅 Jami: <b>${days.length} kun</b></span></div></div></div>
@@ -1323,8 +2308,7 @@ function profHTML(p){const u=p.user||{},nm=u.name||(S&&S.name)||'',R=p.res,days=
   ${fxHTML()}
   <button class="btn ghost big pfmaq" id="pfMaq" type="button">✨ Maqtanish</button>
   <button class="btn ghost big pfout" id="pfOut" type="button">Hisobdan chiqish</button>`}
-function bindProf(){bindFx();const m=$('#pfMaq');if(m)m.onclick=()=>{if(window.EdunestIntro)EdunestIntro.play({mode:'show'})};   // 15.12.2026: the opening scene for a friend
-  const b=$('#pfOut');if(b)b.onclick=()=>modal('<h3>Hisobdan chiqasizmi?</h3>',[{t:'Yo‘q'},{t:'Ha, chiqish',cls:'red',f:out}])}
+function bindProf(){bindFx();const m=$('#pfMaq');if(m)m.onclick=()=>{if(window.EdunestIntro)EdunestIntro.play({mode:'show'})};const b=$('#pfOut');if(b)b.onclick=()=>modal('<h3>Hisobdan chiqasizmi?</h3>',[{t:'Yo‘q'},{t:'Ha, chiqish',cls:'red',f:out}])}
 VIEWS.profil={html:profHTML,bind:bindProf};
 
 /* ================= IELTS 2.0: "Xatolarim" (Multi-Level's, 02.12.2026) =================
@@ -1459,6 +2443,84 @@ function bindXato(){if(!P||!P.v2)return;const uid=P.user.uid,L=xLatest(P);
     if(!X.G.some(g=>g.err))store(ST+'xato:s:'+uid,JSON.stringify({due:X.G.reduce((s,g)=>{const F=xFix(uid,g.r);return s+(g.items||[]).filter(x=>!F.has(x.n)).length},0),at:Date.now()}));
     xRedraw()})}
 VIEWS.xato={html:xatoHTML,bind:bindXato,back:'#/me',backLabel:'Orqaga'};
+/* ================= Kristallar xazinasi (redesign "Break the Ice", plan Task 20, 10.12.2026) =================
+   The Kristallar tab (#/me/xazina), always dark (VIEWS night: body.st-night, where shell.js puts the dark look on and hides the theme
+   switch). One tile per saved result (P.res: imy, newest first): a button with the band crystal of that moment,
+   crystalSVG(scoresAt(res, r.at, ai), seedOf(uid, r.at), {hot: the result's own skill}): the student's newest band in each skill as of
+   that result, the same picture the result screen drew (test.html rvDraw: the same seed, from the server's saved time); then the test's
+   name, the saved band (never worked out again from the raw: the tests of 41–49 questions keep their own band) and the date in Tashkent.
+   A tile's crystal is drawn when the tile comes near the screen (IntersectionObserver, 200 px ahead), so 60 tiles paint at once.
+   A tile opens a dialog (with SND.chime, Task 21): the crystal in 3D (js/crystal.js, fetched only then; it fades in over the big SVG) or, in Lite, the big SVG;
+   the overall band only when all four skills have one; Ulashish = the share card (app/share.js). Closing it (Escape, Yopish, a tap
+   beside it, a page change) stops the 3D and gives the focus back to its tile. No results: "Hali kristall yo‘q" and "Birinchi testni
+   boshlash" → the next test (nextTest). Nothing is stored: every crystal is drawn again from the saved results.
+   XZ: the results drawn, the AI Speaking entries, the observer, the dialog's 3D handle, the dialog's number, and whether the
+   slow-phone check (fpsProbe: the 3D's first 2 s on the page, app/lite.js) has run. */
+const XZ={res:[],ai:[],io:null,h:null,n:0,probed:false};
+const xzHot=id=>skOf(id)==='listening'?'L':'R';
+const xzBand=b=>cryBand(b)!=null?band1(b):'—';
+function xzCry(r){const at=+r.at||0;return {sc:scoresAt(XZ.res,at,XZ.ai),seed:seedOf(S.uid,at),hot:xzHot(r.test)}}
+function xazinaHTML(p){
+  XZ.res=(p.res||[]).filter(r=>r&&r.test);XZ.ai=p.ai||[];
+  const n=XZ.res.length;
+  const head=`<header class="xz-h"><h1 class="pgh">Kristallar xazinasi</h1>
+    <p>Har bir saqlangan natija — bitta kristall. Kristall o‘sha paytdagi bandlaringizdan o‘sadi; shu test bo‘limi qizil.</p>${n?`<p class="xz-cnt"><b>${n}</b> ta kristall</p>`:''}</header>`;
+  if(!n){const x=nextTest(p.res).x;
+    return head+`<div class="xz-empty"><p class="xz-eh">Hali kristall yo‘q</p><p>Birinchi testingizni ishlang: natija saqlangach, birinchi kristallingiz shu yerda o‘sadi.</p>
+      <a class="btn red big" href="${x?testHref(x.id):'#/me/xona'}">Birinchi testni boshlash</a></div>`}
+  return head+`<div class="xz-g">${XZ.res.map((r,i)=>{const nm=TN(r.test),b=xzBand(r.band),d=dmyT(r.at);
+    return `<button class="xz-t" type="button" data-n="${i}" data-test="${esc(r.test)}" data-at="${+r.at||0}" aria-label="${esc(nm)}: band ${b}${d?', '+d:''}">`+
+      `<span class="xz-c" aria-hidden="true"></span><span class="xz-n">${esc(nm)}</span><span class="xz-m"><b>${b}</b>${d?`<span>${d}</span>`:''}</span></button>`}).join('')}</div>`;
+}
+function xzDraw(b){const r=XZ.res[+b.dataset.n],c=b.querySelector('.xz-c');if(!r||!c||c.firstChild)return;
+  const x=xzCry(r);c.innerHTML=crystalSVG(x.sc,x.seed,{hot:x.hot})}
+function xazinaBind(){
+  if(XZ.io){XZ.io.disconnect();XZ.io=null}
+  const ts=[...document.querySelectorAll('#app .xz-t')];
+  ts.forEach(b=>{b.onclick=()=>xzOpen(+b.dataset.n,b)});
+  if(typeof IntersectionObserver!=='function'){ts.forEach(xzDraw);return}
+  const io=XZ.io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);xzDraw(e.target)}}),{rootMargin:'200px 0px'});
+  ts.forEach(b=>io.observe(b));
+}
+function xzOpen(i,b){
+  const r=XZ.res[i];if(!r)return;
+  const x=xzCry(r),nm=TN(r.test),ov=overall(x.sc),d=dmyT(r.at),n=++XZ.n;
+  xzStop();
+  modal(`<div class="xz-dlg" data-test="${esc(r.test)}"><div class="xz-big">${crystalSVG(x.sc,x.seed,{hot:x.hot})}</div>
+    <h3>${esc(nm)}</h3><p class="xz-dm">Band <b>${xzBand(r.band)}</b>${d?' · '+d:''}</p>${ov!=null?`<p class="xz-ov">Overall band <b>${ov.toFixed(1)}</b></p>`:''}
+    <button class="btn red big" id="xzShare" type="button">Ulashish</button></div>`,[{t:'Yopish'}],()=>{if(n===XZ.n)xzStop();if(b&&b.isConnected)b.focus()});
+  const s=$('#xzShare');if(s)s.onclick=()=>xzShare(r,x);
+  SND.chime();xz3D(x,n);
+}
+/* the 3D, as on the result screen (test.html rv3D): over the big SVG once it is built; a lost context → Lite, and so does a slow phone
+   (its first 3D on the page under 30 frames a second for 2 s; checked once, not in every dialog) */
+function xz3D(x,n){
+  if(LITE.on)return;
+  crystalMod().then(m=>{
+    const v=document.querySelector('.modal-bg .xz-big');
+    if(!v||n!==XZ.n||LITE.on||XZ.h)return;
+    let h;try{h=m.mountCrystal(v,x.sc,x.seed,{hot:x.hot})}catch(e){liteSwitch('lost');return}
+    XZ.h=h;
+    const c=v.querySelector('canvas.cry-gl'),s=v.querySelector('svg.cry');
+    if(c){c.setAttribute('role','img');c.setAttribute('aria-label',s?s.getAttribute('aria-label'):'Band kristali');c.addEventListener('webglcontextlost',()=>liteSwitch('lost'))}
+    v.classList.add('gl-on');
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{if(c)c.classList.add('on')}));
+    if(LITE.probe&&!XZ.probed){XZ.probed=true;fpsProbe(2000).then(f=>{if(f<30)liteSwitch('fps')})}
+  }).catch(()=>{});   // no files: the big SVG stays
+}
+function xzStop(){const h=XZ.h;XZ.h=null;if(h)try{h.stop()}catch(e){}}
+addEventListener('lite',()=>{xzStop();const v=document.querySelector('.xz-big');if(v)v.classList.remove('gl-on')});
+addEventListener('hashchange',()=>{if(XZ.io&&!/^#\/me\/xazina/.test(location.hash)){XZ.io.disconnect();XZ.io=null}});
+async function xzShare(r,x){
+  const b=$('#xzShare');if(!b)return;b.disabled=true;
+  try{let img=null;if(XZ.h)try{img=await XZ.h.png()}catch(e){}
+    const u=(P&&P.user)||{};
+    const blob=await shareCard({sc:x.sc,seed:x.seed,hot:x.hot,name:u.name||S.name,tgu:u.tgu||S.tgu,band:r.band,test:TN(r.test),img});
+    await shareOut(blob,'EDUNEST-IELTS-'+String(r.test).replace(/[^a-z0-9]/gi,'')+'-kristall.png')}
+  catch(e){toast('Rasm tayyorlanmadi. Qayta urinib ko‘ring.')}
+  finally{b.disabled=false}
+}
+VIEWS.xazina={html:xazinaHTML,bind:xazinaBind,cls:'xz',night:true};
 /* ===== Ustoz paneli (IELTS 2.0, 02.12.2026; was in body.html). The users table with km (all time) and this week's km from api-ielts v2's
    ilist, search, CSV; a student's page #/teacher/u/<uid>: activity (joined, last visit, visits, test days of the last 5 weeks), every
    result with its parts, and per result "Xatolar" (idet: the saved answers + the IELTS key → the wrong ones with the right answers, the
@@ -1489,6 +2551,10 @@ const tgLink=u=>u.tgu?`<a href="https://t.me/${esc(u.tgu.slice(1))}" target="_bl
 const telLink=u=>u.phone?`<a href="tel:${esc(u.phone)}">${esc(phoneNice(u.phone))}</a>`:'—';
 /* km from ilist (api-ielts v2): T all time, w this week; the old server sends none: "—" */
 const kmc=(u,k)=>u.km&&isFinite(u.km[k])?String(u.km[k]):'—';
+/* redesign Task 16: the student's target band (api-ielts v10's goal: 5–9 in halves, or null; the old server sends none): "7.5", or "" */
+const goalc=u=>{const g=u.goal==null||u.goal===''?NaN:+u.goal;return GOALS.includes(g)?g.toFixed(1):''};
+/* how many times the student left the test page during this attempt (v10's lv; null = not counted: an old attempt or an old page) */
+const lvLab=r=>r.lv==null||r.lv===''||!isFinite(+r.lv)?'':` <em class="ie-lv${+r.lv>0?' on':''}" title="Test vaqtida sahifadan necha marta chiqqan">Chiqishlar: ${+r.lv}</em> `;
 /* one skill column: the latest result of that skill, which test it was, and how many different tests were done */
 function bandOf(u,k){const r=(u.results||[]).filter(x=>String(x.test)[0]===k[0]).sort((a,b)=>b.at-a.at);if(!r.length)return '<i>—</i>';
   const n=new Set(r.map(x=>x.test)).size;return `<b class="ie-bd sm">${(+r[0].band).toFixed(1)}</b><i>T${esc(String(NUM(r[0].test)))} ·${r[0].raw}/${QN(r[0].test)}${n>1?' · '+n+' test':''}</i>`}
@@ -1499,16 +2565,17 @@ function tdraw(q){
   $('#view').innerHTML=`<div class="ie-wrap ie-tw"><div class="ie-thead"><h1>Foydalanuvchilar</h1><div class="ie-tact"><a class="lp-btn lp-btn-sm lp-btn-line" id="tai" href="#/teacher/ai">🎙️ AI</a><button class="lp-btn lp-btn-sm lp-btn-line" id="csv" type="button">CSV yuklab olish</button><button class="lp-btn lp-btn-sm lp-btn-line" id="tout" type="button">Chiqish</button></div></div>
     <div class="ie-kpis">${kp.map(([l,v])=>`<div class="ie-kpi"><b>${v}</b><small>${l}</small></div>`).join('')}</div>
     <input class="ie-search" id="tq" type="search" placeholder="Ism, @username yoki telefon bo‘yicha qidirish" value="${esc(q)}" aria-label="Qidirish">
-    ${f.length?`<div class="ie-table" role="table"><div class="ie-tr ie-trh" role="row"><span>Ism</span><span>Telegram</span><span>Telefon</span><span>Listening</span><span>Reading</span><span>km</span><span>Bu hafta</span><span>Qo‘shilgan</span><span>Oxirgi kirish</span></div>
+    ${f.length?`<div class="ie-table ie-ut" role="table"><div class="ie-tr ie-trh" role="row"><span>Ism</span><span>Telegram</span><span>Telefon</span><span>Listening</span><span>Reading</span><span>Maqsad</span><span>km</span><span>Bu hafta</span><span>Qo‘shilgan</span><span>Oxirgi kirish</span></div>
     ${f.map(u=>`<div class="ie-tr" role="row"><span class="nm"><a class="ie-nmb" href="#/teacher/u/${encodeURIComponent(u.uid)}" title="O‘quvchi sahifasi">${esc(u.name)}${(u.results||[]).length?` <em>${u.results.length}</em>`:''}</a></span><span>${tgLink(u)}</span>
-      <span>${telLink(u)}</span><span class="dl" data-l="Listening:">${bandOf(u,'listening')}</span><span class="dl" data-l="Reading:">${bandOf(u,'reading')}</span><span class="km" data-l="Jami km:">${kmc(u,'T')}</span><span class="kw" data-l="Bu hafta km:">${kmc(u,'w')}</span><span class="dl" data-l="Qo‘shilgan:">${dt(u.joined)}</span><span class="dl" data-l="Oxirgi kirish:">${dt(u.seen)}</span></div>`).join('')}</div>`
+      <span>${telLink(u)}</span><span class="dl" data-l="Listening:">${bandOf(u,'listening')}</span><span class="dl" data-l="Reading:">${bandOf(u,'reading')}</span><span class="dl gl" data-l="Maqsad:">${goalc(u)||'—'}</span><span class="km" data-l="Jami km:">${kmc(u,'T')}</span><span class="kw" data-l="Bu hafta km:">${kmc(u,'w')}</span><span class="dl" data-l="Qo‘shilgan:">${dt(u.joined)}</span><span class="dl" data-l="Oxirgi kirish:">${dt(u.seen)}</span></div>`).join('')}</div>`
     :`<div class="ie-empty"><b>${q?'Hech kim topilmadi':'Hali hech kim ro‘yxatdan o‘tmagan'}</b><p>${q?'Boshqa so‘z bilan qidirib ko‘ring.':'Sayt havolasini ulashing: foydalanuvchilar Telegram orqali kirgach, shu yerda paydo bo‘ladi.'}</p></div>`}</div>`;
   const tq=$('#tq');tq.oninput=()=>{const v=tq.value,pos=tq.selectionStart;tdraw(v);const n=$('#tq');n.focus();n.setSelectionRange(pos,pos)};
   $('#tout').onclick=()=>{ss.set('tk',null);location.hash='#/'};
-  /* CSV: the latest result of every test (one column per test), how many times each user took a test, km (all time, this week) */
+  /* CSV: the latest result of every test (one column per test), how many times each user took a test, km (all time, this week);
+     redesign Task 16: the target band (Maqsad) as the last column, so the old columns keep their places */
   $('#csv').onclick=()=>{const lb=(u,t)=>{const r=(u.results||[]).filter(x=>x.test===t).sort((a,b)=>b.at-a.at)[0];return r?r.band+' ('+r.raw+'/'+QN(t)+')':''};
-    const rows=[['Ism','Telegram','Telefon',...TESTS.map(x=>TN(x.id)),'Testlar soni','km','Bu hafta km','Qo‘shilgan','Oxirgi kirish','Kirishlar'],
-      ...TD.map(u=>[u.name,u.tgu,u.phone,...TESTS.map(x=>lb(u,x.id)),(u.results||[]).length,u.km?u.km.T:'',u.km?u.km.w:'',dt(u.joined),dt(u.seen),u.visits])];
+    const rows=[['Ism','Telegram','Telefon',...TESTS.map(x=>TN(x.id)),'Testlar soni','km','Bu hafta km','Qo‘shilgan','Oxirgi kirish','Kirishlar','Maqsad'],
+      ...TD.map(u=>[u.name,u.tgu,u.phone,...TESTS.map(x=>lb(u,x.id)),(u.results||[]).length,u.km?u.km.T:'',u.km?u.km.w:'',dt(u.joined),dt(u.seen),u.visits,goalc(u)])];
     const csv='﻿'+rows.map(r=>r.map(c=>'"'+String(c==null?'':c).replace(/"/g,'""')+'"').join(',')).join('\n');
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='edunest-ielts-foydalanuvchilar.csv';a.click()};
 }
@@ -1523,7 +2590,7 @@ function tStudent(uid){
   const tryLab=r=>{const L=TRY[r.test]||[],i=L.indexOf(r);if(i<=0)return '<em class="ie-try first">1-urinish · baholangan</em>';
     return `<em class="ie-try">${i===L.length-1?'So‘nggi qayta urinish':'Qayta urinish'} · ${i+1}-urinish</em>`};
   const rs=r=>{const k=skOf(r.test),sz=pszOf(r.test)||[];
-    return `<div class="ie-rs" data-test="${esc(r.test)}" data-at="${+r.at}"><div class="ie-rs-h"><b class="ie-bd sm">${(+r.band).toFixed(1)}</b><span><b>${esc(TN(r.test))}</b>${tryLab(r)}<i>${r.raw}/${QN(r.test)}${r.mins?' · '+r.mins+' daq.':''} · qabul qilindi ${dt(r.at)}</i></span>
+    return `<div class="ie-rs" data-test="${esc(r.test)}" data-at="${+r.at}"><div class="ie-rs-h"><b class="ie-bd sm">${(+r.band).toFixed(1)}</b><span><b>${esc(TN(r.test))}</b>${tryLab(r)}${lvLab(r)}<i>${r.raw}/${QN(r.test)}${r.mins?' · '+r.mins+' daq.':''} · qabul qilindi ${dt(r.at)}</i></span>
       ${+r.raw>=QN(r.test)?'<em class="ie-ok">Xatosiz ✓</em>':'<button class="lp-btn lp-btn-sm lp-btn-line ie-xbtn" type="button" aria-expanded="false">Xatolar</button>'}</div>
       <div class="ie-rs-p">${(r.parts||[]).map((n,i)=>`<span>${PNM[k]} ${i+1} <b>${n}${sz[i]!=null?'/'+sz[i]:''}</b></span>`).join('')}</div><div class="ie-rs-x hide"></div></div>`};
   $('#view').innerHTML=`<div class="ie-wrap ie-tw">${back}
