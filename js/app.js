@@ -387,7 +387,7 @@ function route(){
   clearTimeout(ui.poll);ui.flow++;
   if(h[0]==='guide'||h[0]==='c1'){show('#guide');document.title='Listening qo‘llanmasi · A\'zamjon Toxirov · EDUNEST IELTS';return}
   document.title='EDUNEST IELTS · A\'zamjon Toxirov';
-  if(h[0]==='teacher'){let id='';try{id=h[1]==='u'?decodeURIComponent(h[2]||''):''}catch(e){id=h[2]||''}teacher(id,h[1]==='ai');return}   /* #/teacher, #/teacher/u/<uid>, #/teacher/ai */
+  if(h[0]==='teacher'){let id='';try{id=h[1]==='u'?decodeURIComponent(h[2]||''):''}catch(e){id=h[2]||''}teacher(id,h[1]==='ai'||h[1]==='lenta'?h[1]:'');return}   /* #/teacher, #/teacher/u/<uid>, #/teacher/ai, #/teacher/lenta */
   /* V2 (IEL-04): #/login/listening and #/login/reading keep the chosen skill through the Telegram sign-in (this tab only) */
   if(h[0]==='login'){if(SK[h[1]])ss.set('want',h[1]);S?location.replace('#/me'):login();return}
   if(h[0]==='me'){S?me(h):location.replace('#/login');return}
@@ -2557,6 +2557,7 @@ function teacher(uid,ai){
       <p class="ie-err hide" id="terr">Parol noto‘g‘ri.</p><a class="ie-tlink" href="#/">← Bosh sahifa</a></div></div>`;
     $('#tf').onsubmit=async e=>{e.preventDefault();const p=$('#tp').value.trim();let j=null;try{j=await cpost({action:'tauth',key:p})}catch(x){}
       if(j&&j.ok){ss.set('tk',p);teacher(uid,ai)}else $('#terr').classList.remove('hide')};return}
+  if(ai==='lenta'){tLB();return}   /* #/teacher/lenta: the Lenta bot card (17.12.2026) */
   if(ai){tAI();return}   /* #/teacher/ai: the Speaking AI box (06.12.2026) */
   if(uid&&TD){tStudent(uid);return}   /* a student's page uses the list the table loaded; the table itself always loads it fresh */
   $('#view').innerHTML='<div class="ie-wrap"><div class="ie-wait"><span class="ie-spin"></span>Yuklanmoqda…</div></div>';
@@ -2583,7 +2584,7 @@ function tdraw(q){
   TQ=q;const now=Date.now(),day=864e5,U=TD;
   const kp=[['Jami foydalanuvchi',U.length],['Bugun qo‘shilgan',U.filter(u=>now-u.joined<day).length],['So‘nggi 7 kunda',U.filter(u=>now-u.joined<7*day).length],['Test ishlaganlar',U.filter(u=>(u.results||[]).length).length]];
   const f=q?U.filter(u=>(u.name+' '+u.tgu+' '+u.phone).toLowerCase().includes(q.toLowerCase())):U;
-  $('#view').innerHTML=`<div class="ie-wrap ie-tw"><div class="ie-thead"><h1>Foydalanuvchilar</h1><div class="ie-tact"><a class="lp-btn lp-btn-sm lp-btn-line" id="tai" href="#/teacher/ai">🎙️ AI</a><button class="lp-btn lp-btn-sm lp-btn-line" id="csv" type="button">CSV yuklab olish</button><button class="lp-btn lp-btn-sm lp-btn-line" id="tout" type="button">Chiqish</button></div></div>
+  $('#view').innerHTML=`<div class="ie-wrap ie-tw"><div class="ie-thead"><h1>Foydalanuvchilar</h1><div class="ie-tact"><a class="lp-btn lp-btn-sm lp-btn-line" id="tai" href="#/teacher/ai">🎙️ AI</a><a class="lp-btn lp-btn-sm lp-btn-line" id="tlb" href="#/teacher/lenta">📰 Lenta boti</a><button class="lp-btn lp-btn-sm lp-btn-line" id="csv" type="button">CSV yuklab olish</button><button class="lp-btn lp-btn-sm lp-btn-line" id="tout" type="button">Chiqish</button></div></div>
     <div class="ie-kpis">${kp.map(([l,v])=>`<div class="ie-kpi"><b>${v}</b><small>${l}</small></div>`).join('')}</div>
     <input class="ie-search" id="tq" type="search" placeholder="Ism, @username yoki telefon bo‘yicha qidirish" value="${esc(q)}" aria-label="Qidirish">
     ${f.length?`<div class="ie-table ie-ut" role="table"><div class="ie-tr ie-trh" role="row"><span>Ism</span><span>Telegram</span><span>Telefon</span><span>Listening</span><span>Reading</span><span>Maqsad</span><span>km</span><span>Bu hafta</span><span>Qo‘shilgan</span><span>Oxirgi kirish</span></div>
@@ -2640,6 +2641,52 @@ async function tWrong(uid,at,test,box){
     if(m==='wrong teacher key'){ss.set('tk',null);teacher(uid);return}
     box.dataset.done='';
     box.innerHTML=m==='bad request'?'<p class="ie-muted">Xatolar hozircha ko‘rinmaydi: serverning yangi versiyasi kerak.</p>':'<p class="ie-err">Yuklab bo‘lmadi. Internetni tekshiring.</p>'}
+}
+/* ===== Lenta boti (17.12.2026, plan docs/superpowers/plans/2026-12-16-ielts-lenta.md, IELTS work): the teacher's OWN feed bot (a new bot
+   from BotFather, never the login bot). GET ifcfg = the card's state {set, bot, code, admin, channel, views30}, never the token; POST
+   isetfeed {key, token}: the server tests the token with Telegram before it saves it. The token is typed once, sent once and cleared:
+   it is never kept in the page (no storage, not in the markup). ===== */
+function tLB(msg){
+  const back='<a class="ie-back" href="#/teacher">← Foydalanuvchilar</a>',k=ss.get('tk'),flow=ui.flow;
+  $('#view').innerHTML=`<div class="ie-wrap ie-tw">${back}<div class="ie-wait"><span class="ie-spin"></span>Yuklanmoqda…</div></div>`;
+  cget({action:'ifcfg',key:k}).then(j=>{if(flow!==ui.flow)return;
+    if(!j||!j.ok){if(j&&j.error==='wrong teacher key'){ss.set('tk',null);teacher('','lenta');return}
+      $('#view').innerHTML=`<div class="ie-wrap ie-tw">${back}<div class="ie-empty"><b>Lenta boti hozircha ulanmagan</b><p>Serverning yangi versiyasi kerak.</p></div></div>`;return}
+    tLBdraw(j.cfg||{},msg)})
+    .catch(()=>{if(flow===ui.flow)$('#view').innerHTML=`<div class="ie-wrap ie-tw">${back}<p class="ie-err">Yuklab bo‘lmadi. Internetni tekshiring.</p></div>`});
+}
+function tLBdraw(C,msg){
+  const bot=String(C.bot||'').replace(/^@/,''),on=!!(C.set&&C.admin&&C.channel);
+  const stp=(done,h)=>`<li${done?' class="done"':''}>${h}</li>`;
+  const s2=!C.set?'<b>Botni oching va kodni yuboring.</b> <span class="ie-muted">Avval tokenni saqlang.</span>'
+    :`<b>Botni oching va kodni yuboring:</b> <a href="https://t.me/${esc(bot)}" target="_blank" rel="noopener">@${esc(bot)}</a>`
+      +(C.admin?' <span class="lb-ok">✓ admin</span>':C.code?` → <code id="lbCode">/start ${esc(C.code)}</code>`:'');
+  $('#view').innerHTML=`<div class="ie-wrap ie-tw"><a class="ie-back" href="#/teacher">← Foydalanuvchilar</a>
+    <div class="ie-thead"><h1>Lenta boti</h1><span class="ai-st ${on?'on':''}" id="lbSt">${on?'Ulangan':'Ulanmagan'}</span></div>
+    ${msg?`<p class="ai-msg ${msg[0]}" id="lbMsg">${esc(msg[1])}</p>`:''}
+    <div class="ai-grid">
+      <form class="ie-tcard" id="lbF" autocomplete="off"><h3>Bot tokeni <small id="lbKs">${C.set?'o‘rnatilgan ✓ @'+esc(bot):'o‘rnatilmagan'}</small></h3>
+        <p class="ie-muted ai-p">Token faqat serverda saqlanadi va bu yerda qayta ko‘rsatilmaydi. Saqlashdan oldin server uni Telegram bilan tekshiradi.</p>
+        <input class="ai-in" id="lbTok" type="password" autocomplete="new-password" spellcheck="false" placeholder="${C.set?'Yangi token bilan almashtirish':'Tokenni shu yerga qo‘ying'}" aria-label="Lenta boti tokeni">
+        <button class="lp-btn lp-btn-sm" type="submit" id="lbB">Tekshirib saqlash</button></form>
+      <div class="ie-tcard"><h3>Qadamlar</h3>
+        <ol class="lb-steps">
+          ${stp(!!C.set,'<b>Yangi bot yarating:</b> Telegram’da @BotFather → <code>/newbot</code> → tokenni nusxalab, shu yerga qo‘ying.')}
+          ${stp(!!C.admin,s2)}
+          ${stp(!!C.channel,'<b>Yopiq kanal yarating,</b> botni kanalga admin qiling va kanaldagi bitta xabarni botga forward qiling.')}
+        </ol>
+        <p class="lb-chk" id="lbChk"><span class="${C.admin?'lb-ok':'lb-no'}">${C.admin?'✓':'—'} admin</span> <span class="${C.channel?'lb-ok':'lb-no'}">${C.channel?'✓':'—'} kanal</span></p>
+        <p class="ie-muted ai-p" id="lbViews">30 kunda ${+C.views30||0} ko‘rish</p>
+        <button class="lp-btn lp-btn-sm lp-btn-line" type="button" id="lbRe">Holatni yangilash</button></div>
+    </div></div>`;
+  $('#lbRe').onclick=()=>tLB();
+  $('#lbF').onsubmit=async e=>{e.preventDefault();const inp=$('#lbTok'),v=inp.value.trim();if(!v){inp.value='';inp.focus();return}
+    const b=$('#lbB');b.disabled=true;b.classList.add('ie-busy');b.textContent='Tekshirilmoqda…';inp.value='';
+    let r=null;try{r=await cpost({action:'isetfeed',key:ss.get('tk'),token:v})}catch(x){}
+    b.disabled=false;b.classList.remove('ie-busy');
+    if(r&&r.error==='wrong teacher key'){ss.set('tk',null);teacher('','lenta');return}
+    if(r&&r.ok){tLBdraw(r.cfg||{},['ok','Token tekshirildi va saqlandi. Endi botni oching va kodni yuboring.']);return}
+    tLBdraw(C,['er',r&&r.error==='badtoken'?'Token noto‘g‘ri: Telegram uni qabul qilmadi. Eski token o‘zgarmadi.':'Saqlab bo‘lmadi. Internetni tekshiring.'])};
 }
 /* ===== AI (06.12.2026, his "Yes, connect it" typed in session 5): IELTS Speaking AI (session 8's speaking.html, api-ielts v5 iai.ts).
    The Gemini key is sent once as "aikey" (isetai); the server tests it with Google before it saves it and never sends it back: the page

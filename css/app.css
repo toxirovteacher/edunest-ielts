@@ -2416,7 +2416,24 @@ span.pfav{cursor:default}
 .ai-lims input{width:100%;box-sizing:border-box;min-height:42px;border:1.5px solid var(--line);border-radius:10px;padding:0 8px;font:inherit;font-size:16px;color:var(--ink,#111)}
 .ai-tbl .ie-tr{grid-template-columns:1.6fr 1.2fr .7fr 1.1fr}
 .ai-mk{font-style:normal;font-size:12px;font-weight:800;background:#F1EAFF;color:#5B21B6;padding:2px 8px;border-radius:999px;margin-left:4px}
-@media(max-width:900px){.ai-grid{grid-template-columns:1fr}.ai-tbl .ie-tr{grid-template-columns:1fr 1fr}}
+/* Lenta boti (#/teacher/lenta, 17.12.2026, IELTS work's f697762): two cards (token | steps), the numbered steps inside the card's
+   padding (li.done = a green tick), the admin/kanal chips; the header buttons wrap on a phone */
+.ie-tact{flex-wrap:wrap}
+.ai-grid:has(#lbF){grid-template-columns:1fr 1.25fr}
+.lb-steps{list-style:none;counter-reset:lb;margin:0 0 14px;padding:0;display:grid;gap:10px}
+.lb-steps>li{counter-increment:lb;position:relative;padding:10px 12px 10px 50px;border-radius:14px;background:#F6F7FB;font-size:14.5px;line-height:1.5;overflow-wrap:anywhere}
+.lb-steps>li::before{content:counter(lb);position:absolute;left:12px;top:9px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;
+  background:#fff;border:1.5px solid var(--line);color:var(--slate);font:800 14px/1 Onest,sans-serif}
+.lb-steps>li.done{background:#EEF9F2}
+.lb-steps>li.done::before{content:"\2713";background:#067647;border-color:#067647;color:#fff}
+.lb-steps b{font-weight:800}
+.lb-steps a{font-weight:700;color:#B42318}
+.lb-steps code{display:inline-block;padding:1px 7px;border-radius:7px;background:#fff;border:1px solid var(--line);font:700 13.5px ui-monospace,Consolas,monospace;white-space:nowrap}
+.lb-chk{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.lb-ok,.lb-no{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:800;white-space:nowrap}
+.lb-ok{background:#E7F7EE;color:#067647}.lb-no{background:#F1F2F6;color:#5A6378}
+.lb-steps .lb-ok{padding:1px 8px}
+@media(max-width:900px){.ai-grid{grid-template-columns:1fr}.ai-tbl .ie-tr{grid-template-columns:1fr 1fr}.ai-grid:has(#lbF){grid-template-columns:1fr}}
 /* ===== V2 (local, not live; 06.12.2026) ===== */
 .lp-btn small.v2-k{font-weight:600;opacity:.8;font-size:.82em;margin-left:4px}
 .ie-mode{margin:14px 0 8px;font-size:13.5px;font-weight:800;letter-spacing:.01em;color:var(--slate,#5A6378)}
