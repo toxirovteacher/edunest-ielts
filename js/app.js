@@ -794,11 +794,12 @@ addEventListener('click',e=>{const t=e.target;
    Plain: test.html, reading-tahlil.html and speaking.html (never into or inside a test: their links are not #/ routes), any other page,
    a second change while one runs, and reduced motion. The page's #/ links go through it (one listener, after the links' own handlers);
    go() and everything else navigate as before.
-   The small touches, for a mouse only ((hover: hover) and (pointer: fine), checked when the page loads) and never under reduced motion:
-   the ice-dot (.icedot: a small dot that follows the pointer, red over anything clickable, gone over his photo and when the pointer
-   leaves the page) and the magnetic buttons (.lpx-btn, the app's .btn.big: they lean toward the pointer, at most 6 px, with the CSS
-   translate property, so their own transform stays theirs). The red underline that draws on a link's hover is CSS (next/landing.css). */
-const FR={busy:false,dot:null};
+   The small touch, for a mouse only ((hover: hover) and (pointer: fine), checked when the page loads) and never under reduced motion:
+   the magnetic buttons (.lpx-btn, the app's .btn.big: they lean toward the pointer, at most 6 px, with the CSS translate property, so
+   their own transform stays theirs). The red underline that draws on a link's hover is CSS (next/landing.css).
+   18.12.2026: the ice-dot that followed the pointer is gone, at his word («I DONT LIKE THE REDDISH SQUARE APPEARING? DOT LIKE
+   SOMETHING»): no .icedot element, no FR.dot. */
+const FR={busy:false};
 const FR_PLAIN=/(^|\/)(test|reading-tahlil|speaking)\.html/i;
 const frMotion=()=>!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
 /* the hash change, and the route drawn under it: after hashchange (the route's own listener runs first), or 250 ms at most; no
@@ -838,23 +839,14 @@ addEventListener('click',e=>{
   const h=a.getAttribute('href');if(h===location.hash)return;
   e.preventDefault();frostGo(h,a);
 });
-/* the ice-dot and the magnetic buttons */
+/* the magnetic buttons */
 (function frTouches(){
   if(!window.matchMedia||!matchMedia('(hover: hover) and (pointer: fine)').matches||!frMotion())return;
-  const d=document.createElement('div');d.className='icedot gone';d.setAttribute('aria-hidden','true');document.body.appendChild(d);FR.dot=d;
-  const CLICK='a[href],button,[role="button"],[role="tab"],[role="switch"],label,select,summary,[data-go],input[type="checkbox"],input[type="radio"]';
-  let x=-40,y=-40,tx=-40,ty=-40,raf=0,mag=null;
-  const step=()=>{x+=(tx-x)*.4;y+=(ty-y)*.4;if(Math.abs(tx-x)+Math.abs(ty-y)<.4){x=tx;y=ty}
-    d.style.transform='translate3d('+x.toFixed(1)+'px,'+y.toFixed(1)+'px,0)';raf=x===tx&&y===ty?0:requestAnimationFrame(step)};
+  let mag=null;
   const unlean=()=>{if(mag){mag.style.translate='';mag=null}};
   addEventListener('pointermove',e=>{
     if(e.pointerType&&e.pointerType!=='mouse')return;
     const t=e.target&&e.target.closest?e.target:null;
-    if(d.classList.contains('gone')&&!(t&&t.closest('#lpPortrait'))){x=tx=e.clientX;y=ty=e.clientY}   // back on the page: from here, not from far away
-    tx=e.clientX;ty=e.clientY;
-    d.classList.toggle('on',!!(t&&t.closest(CLICK)));
-    d.classList.toggle('gone',!!(t&&t.closest('#lpPortrait')));
-    if(!raf)raf=requestAnimationFrame(step);
     const m=t&&t.closest('.lpx-btn,#app .btn.big');
     if(mag&&mag!==m)unlean();
     if(m&&!m.disabled){const b=m.getBoundingClientRect(),tr=(m.style.translate||'0px 0px').split(' ').map(parseFloat),
@@ -862,8 +854,8 @@ addEventListener('click',e=>{
         lx=Math.max(-1,Math.min(1,(e.clientX-cx)/(b.width/2)))*6,ly=Math.max(-1,Math.min(1,(e.clientY-cy)/(b.height/2)))*6;
       m.style.translate=lx.toFixed(2)+'px '+ly.toFixed(2)+'px';mag=m}
   },{passive:true});
-  document.documentElement.addEventListener('mouseleave',()=>{d.classList.add('gone');unlean()});
-  addEventListener('blur',()=>{d.classList.add('gone');unlean()});
+  document.documentElement.addEventListener('mouseleave',unlean);
+  addEventListener('blur',unlean);
 })();
 /* ---- Kinetic type (redesign "Break the Ice", 10.12.2026, plan Task 8) ----
    kineticInit(root): every [data-kt] headline inside root rises line by line as it scrolls in (GSAP SplitText, masked lines, with
