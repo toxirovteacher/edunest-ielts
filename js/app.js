@@ -1573,7 +1573,7 @@ async function me(h){
   const tab=VIEWS[h[1]]?h[1]:'home';ui.stab=tab;ui.sub=h[2]?decodeURIComponent(h[2]):'';
   stShow(VIEWS[tab].night);setBack(VIEWS[tab].back||null,VIEWS[tab].backLabel);
   if(!P||P.user.uid!==S.uid){P=pCached();lastFetch=0}
-  ui.meHtml=null;
+  ui.meHtml=null;ui.xsDone=0;   /* Imtihon xonasi lands on the tapped skill once per visit (xona.js xonaBind) */
   if(P)drawMe();else view().innerHTML='<div class="wrap"><div class="loading" style="margin-top:60px"><div class="spin"></div>Yuklanmoqda…</div></div>';
   /* every imy / ime the server answers adds 1 to the teacher's "Kirishlar" (visits): a page load asks once, tab changes within 10 minutes reuse the data */
   if(P&&P.ik&&Date.now()-lastFetch<600000)return;
@@ -2073,9 +2073,11 @@ function homeBind(){asRoll();voiceBind();   /* upgrade U6: the voice cards' butt
 VIEWS.home={html:homeHTML,bind:homeBind,night:true};   /* Orbita: always the night look */
 
 /* ================= Imtihon xonasi: every test (redesign "Break the Ice", 10.12.2026, plan Task 15) =================
-   The test library moved here from the home page (Asosiy keeps the one next step): the globe ("Sayyora", globe.js) or the list
-   ("Ro‘yxat"), the student's choice kept on this device under the key the home page used (ST+'hv:'+uid, homeView), so it carries
-   over; then the AI Speaking card (IELTS AI's speaking.html, never changed here). */
+   The test library moved here from the home page (Asosiy keeps the one next step): the list of every test, then the AI Speaking card
+   (IELTS AI's speaking.html, never changed here).
+   19.12.2026 (his «AFTER CLICKING WE DON'T NEED ANOTHER PLANET»): no second planet here and no Sayyora/Ro‘yxat switch; the list only,
+   whatever an old 'hv' key says. The Orbita home keeps its own planet. A tap on Listening or Reading there (the menu, or a place on its
+   planet: ui.gsec) lands on that skill's list, under the top bar, its heading focused; the tab alone shows the list from the top. */
 /* one test tile (the same tile as before 02.12.2026: in the globe's panel and in the list) */
 /* V2 (local): the tile also says the mode (40 = exam format; more = extra practice) and the state on this device (in progress / not sent) */
 /* 09.12.2026 (one flow): a test taken in Tahlil olami shows that page's exam (tRun), not this player's run state */
@@ -2093,17 +2095,24 @@ function tileHTML(x,res){const b=bestOf(res,x.id),q=QN(x.id),st=tileState(x.id),
    and, since 13.12.2026, the globe's panel (globe.js gpanelHTML) show the same groups */
 function libHTML(g,res){const ex=g.filter(x=>QN(x.id)===40),px=g.filter(x=>QN(x.id)!==40);
   return `<h3 class="ie-mode">Imtihon formati · 40 savol · vaqt bilan</h3><div class="ie-lib">${ex.map(x=>tileHTML(x,res)).join('')}</div>${px.length?`<h3 class="ie-mode">Qo‘shimcha mashq · ${Math.min(...px.map(x=>QN(x.id)))}–${Math.max(...px.map(x=>QN(x.id)))} savol · band rasmiy jadvalga to‘g‘ri kelmaydi</h3><div class="ie-lib">${px.map(x=>tileHTML(x,res)).join('')}</div>`:''}`}
-/* the list view ("Ro‘yxat"): every test, by skill */
+/* the list: every test, by skill; each skill's heading (#xs-<skill>) takes the focus when a tap on that skill opened the room */
 function listHTML(p){const done=doneSet(p.res);
-  return `<div class="vtogrow"><h2 class="sech">Barcha testlar</h2>${viewTog('list')}</div>`+['listening','reading'].map(k=>{const g=TESTS.filter(x=>x.k===k),d=g.filter(x=>done.has(x.id)).length;
-    return `<section class="ie-skill"><div class="ie-sh"><h2 class="ie-h2">${SK[k]}</h2><span>${d} / ${g.length} ishlangan</span></div>${libHTML(g,p.res)}</section>`}).join('')}
+  return `<div class="vtogrow"><h2 class="sech">Barcha testlar</h2></div>`+['listening','reading'].map(k=>{const g=TESTS.filter(x=>x.k===k),d=g.filter(x=>done.has(x.id)).length;
+    return `<section class="ie-skill"><div class="ie-sh"><h2 class="ie-h2" id="xs-${k}" tabindex="-1">${SK[k]}</h2><span>${d} / ${g.length} ishlangan</span></div>${libHTML(g,p.res)}</section>`}).join('')}
 
 function xonaHTML(p){return `<section class="xona" aria-labelledby="xnH"><header class="xn-h"><h1 class="pgh" id="xnH">Imtihon xonasi</h1>
   <p class="muted">Listening va Reading testlari: imtihon formatida va qo‘shimcha mashq. Natija test tugashi bilan chiqadi.</p></header>
-  ${homeView()==='list'?listHTML(p):globeHTML(p)}${speakHTML()}</section>`}
-function xonaBind(){
-  document.querySelectorAll('#view [data-hv]').forEach(b=>b.onclick=()=>{if(b.classList.contains('on'))return;sfx('tap');store(ST+'hv:'+S.uid,b.dataset.hv);ui.meHtml=null;drawMe()});
-  if(homeView()==='globe')globeInit()}
+  ${listHTML(p)}${speakHTML()}</section>`}
+/* once per visit (shell.js me() clears ui.xsDone): the tapped skill's list under the sticky top bar, or the top; a redraw with fresh
+   data in the same visit only gives the heading its focus back */
+function xonaBind(){const h=SK[ui.gsec]?$('#xs-'+ui.gsec):null;
+  if(ui.xsDone){if(h&&(!document.activeElement||document.activeElement===document.body))h.focus({preventScroll:true});return}
+  ui.xsDone=1;const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(!h){scrollTo(0,0);return}
+  const b=$('#stBar'),bh=b&&/sticky|fixed/.test(getComputedStyle(b).position)?b.offsetHeight:0;   /* the bar sits at the top once the page has scrolled */
+  let y=0;for(let e=h;e;e=e.offsetParent)y+=e.offsetTop;   /* offsets, not the box: the page's entrance slide (.anim) is still moving it */
+  scrollTo({top:Math.max(0,y-bh-12),behavior:RM?'auto':'smooth'});
+  h.focus({preventScroll:true})}
 VIEWS.xona={html:xonaHTML,bind:xonaBind};
 
 /* ================= IELTS 2.0: Reyting — the race (Multi-Level's, 30.11.2026; on IELTS since 02.12.2026) =================
