@@ -82,7 +82,115 @@ const OB={
       this.set(uid,a.aid,{st:'fail'});return 'fail'}
     finally{delete this.busy[a.aid]}}
 };
-/* var/unlocks.js (IELTS work's): the game variant, in both pages; empty until it is built */
+/* var/unlocks.js (IELTS work's, 17.12.2026; run-and-return plan section 4 = Game P3, departure-board plan 8B.0 = Board P13): the unlock
+   engine, in both pages. The SAME file in /game/ and /board/ but for the UL_VAR line (unit/unlocks_test.mjs checks it).
+   Unlocks are extras only: nothing on the site is ever locked behind them. Pure functions, no page; the only input is the student's
+   results (p.res: test, band, raw, at, parts, auto) and the page's helpers (o = {qn, psz, sk}; left out: QN, pszOf, skOf).
+   - all(res,o) → every earned unlock, oldest first (then by id): {id, kind, at, skill?, test?, band?, part?}; at = the attempt that earned it.
+       t:<test>            the first attempt of a test (Game: a key on the map room; Board: a passport stamp)
+       n:1|3|5|10|25|50    completed attempts reach the number
+       b:<skill>:<band>    5.5 … 8.5: the first exam-format attempt of the skill at or above that band (band written 7.0)
+       s:3|7|14            a run of 3 / 7 / 14 days with a test (Tashkent days, UTC+5)
+       p:<skill>:<part>    the first exam-format attempt with every answer right in that part (part from 1)
+       u:<skill>           the first exam-format attempt 0.5+ above the skill's previous exam-format attempt ("sakrash")
+       a:<skill>           the 3rd exam-format attempt of the skill (opens its tip card)
+       c:<class>           Board only: the pass class rises: biznes at 3 attempts, birinchi at 10, kapitan at 25 (passClass)
+     Exam-format = 40 questions, not in EXT (= test.html's EXT), the first attempt of that test: repeats and practice sets never give a
+     band, part, jump or tip card. The same history (in any order) always gives the same list.
+   - newSince(res,seen,o): those whose id is not in seen (an array or a Set: ST+'seen:'+uid, the page's job).
+   - line(r,res,o) → the teacher's line key for attempt r, first match wins: first · timeout (r.auto) · jump / drop (±0.5 against the
+     skill's previous exam-format attempt; r itself exam-format) · perfect_part · weak_part:<skill>:<part> (the part with the most wrong
+     answers, 40 %+ wrong) · band:low (< 5.5) | band:mid (5.5–6.5) | band:high (7.0+).
+   - say(r,res,o) → {key, text}: one of that key's LINES, picked by a stable hash of test + at (the same on every reload).
+   - LINES and TIPS hold PLACEHOLDERS "[A'zamjon yozadi: …]": the plans say he writes every line and tip himself (Game P7, Board P16);
+     the pages must not show a placeholder to students (they show nothing until his words are in). tipFor(id) → the tip an unlock opens.
+   - draft(t): true for a placeholder ("yozadi:" or "[A'" in it) or empty text. say() picks only among a key's written lines
+     ({text:'', ready:false} while it has none) and tipFor() gives null for a tip still a placeholder: no placeholder ever reaches a
+     student's screen (17.12, his "DONT … MAKE MISINFORMATION"), and each line or tip appears by itself once his words are in. */
+const UL_VAR='game';
+const Unlocks=(()=>{
+  const EXT=['lp1','lp2','lp3','lp4','lp5','lp6','lp7','lp8','lp9','lp10','rp1','rp2','rp3','rp4','rp5','rp7','rp8','rp9','rp14'];
+  const TZO=5*36e5,DAY=864e5,NS=[1,3,5,10,25,50],BANDS=[5.5,6,6.5,7,7.5,8,8.5],SS=[3,7,14];
+  const CLASSES=[[25,'kapitan','Kapitan'],[10,'birinchi','Birinchi'],[3,'biznes','Biznes'],[0,'ekonom','Ekonom']];
+  const LINES={
+    first:["[A'zamjon yozadi: o‘quvchining birinchi testi tugadi — xush kelibsiz]","[A'zamjon yozadi: birinchi test — boshlanish shu, davom eting]"],
+    timeout:["[A'zamjon yozadi: vaqt tugab qoldi — vaqtni taqsimlash haqida]","[A'zamjon yozadi: vaqt yetmadi — keyingi safar qaysi qismda tezlashish kerak]"],
+    jump:["[A'zamjon yozadi: band oldingi testdan 0.5+ ko‘tarildi — maqtov]","[A'zamjon yozadi: sakrash bo‘ldi — shu usulni davom ettiring]"],
+    drop:["[A'zamjon yozadi: band oldingi testdan 0.5+ tushdi — tushkunlikka tushmang]","[A'zamjon yozadi: bugun qiyin bo‘ldi — xatolarni ko‘rib chiqing]"],
+    perfect_part:["[A'zamjon yozadi: bir qism 100% to‘g‘ri — toza qism]","[A'zamjon yozadi: bitta qismda xato yo‘q — shu darajani boshqa qismlarga]"],
+    weak_part:["[A'zamjon yozadi: {skill} {part}-qismda eng ko‘p xato (40%+) — shu qism ustida ishlash]","[A'zamjon yozadi: {part}-qism qiyin bo‘ldi — maslahat]"],
+    'band:low':["[A'zamjon yozadi: band 5.5 dan past — kichik qadamlar bilan]","[A'zamjon yozadi: past natija — har kuni bitta qism]"],
+    'band:mid':["[A'zamjon yozadi: band 5.5–6.5 — o‘rta daraja, keyingi qadam]","[A'zamjon yozadi: yaxshi asos — 7.0 sari]"],
+    'band:high':["[A'zamjon yozadi: band 7.0+ — yuqori natija]","[A'zamjon yozadi: zo‘r natija — barqarorlikni saqlang]"]};
+  const TIPS=[
+    {topic:'transcript',text:"[A'zamjon yozadi: transkript usuli (Listening)]"},
+    {topic:'questions',text:"[A'zamjon yozadi: audio boshlanishidan oldin savollarni o‘qish]"},
+    {topic:'tfng',text:"[A'zamjon yozadi: TRUE / FALSE / NOT GIVEN]"},
+    {topic:'time',text:"[A'zamjon yozadi: Reading’da har bir passage uchun vaqt]"},
+    {topic:'spelling',text:"[A'zamjon yozadi: Listening javoblarida imlo]"},
+    {topic:'plural',text:"[A'zamjon yozadi: ko‘plik -s ni tekshirish]"}];
+  const TIP_OF={'n:1':'transcript','n:3':'questions','n:5':'tfng','n:10':'plural','a:listening':'spelling','a:reading':'time'};
+  const opt=o=>{o=o||{};const g=typeof window!=='undefined'?window:globalThis;return {qn:o.qn||g.QN,psz:o.psz||g.pszOf,sk:o.sk||g.skOf}};
+  const dnum=ms=>Math.floor((ms+TZO)/DAY);
+  const b1=b=>(+b).toFixed(1);
+  const sorted=res=>(res||[]).filter(r=>r&&r.test&&isFinite(+r.at)).slice().sort((a,b)=>a.at-b.at||(a.test<b.test?-1:a.test>b.test?1:0));
+  const examOf=(L,O)=>{const seen=new Set(),E=new Set();for(const r of L){if(!seen.has(r.test)){seen.add(r.test);if(O.qn(r.test)===40&&!EXT.includes(r.test))E.add(r)}}return E};
+  const full=(r,i,O)=>{const P=O.psz(r.test)||[];return Array.isArray(r.parts)&&r.parts.length===P.length&&+r.parts[i]===P[i]};
+  const passClass=n=>CLASSES.find(c=>n>=c[0])[2];
+  function all(res,o){const O=opt(o),L=sorted(res),E=examOf(L,O),out=[],has=new Set();
+    const add=(u)=>{if(!has.has(u.id)){has.add(u.id);out.push(u)}};
+    const last={},cnt={},days=[];let run=0,prevDay=null;
+    L.forEach((r,k)=>{const at=+r.at,n=k+1,s=O.sk(r.test);
+      add({id:'t:'+r.test,kind:'t',at,skill:s,test:r.test});
+      if(NS.includes(n))add({id:'n:'+n,kind:'n',at});
+      if(UL_VAR==='board')for(const c of CLASSES)if(c[0]>0&&n===c[0])add({id:'c:'+c[1],kind:'c',at});
+      const d=dnum(at);if(d!==prevDay){run=prevDay!=null&&d===prevDay+1?run+1:1;prevDay=d;if(SS.includes(run))add({id:'s:'+run,kind:'s',at})}
+      if(!E.has(r))return;
+      const b=+r.band;for(const B of BANDS)if(b>=B)add({id:'b:'+s+':'+b1(B),kind:'b',at,skill:s,test:r.test,band:B});
+      const P=O.psz(r.test)||[];for(let i=0;i<P.length;i++)if(full(r,i,O))add({id:'p:'+s+':'+(i+1),kind:'p',at,skill:s,test:r.test,part:i+1});
+      if(last[s]!=null&&b-last[s]>=.5)add({id:'u:'+s,kind:'u',at,skill:s,test:r.test,band:b});
+      last[s]=b;cnt[s]=(cnt[s]||0)+1;if(cnt[s]===3)add({id:'a:'+s,kind:'a',at,skill:s});
+    });
+    return out.sort((a,b)=>a.at-b.at||(a.id<b.id?-1:a.id>b.id?1:0))}
+  function newSince(res,seen,o){const S=seen instanceof Set?seen:new Set(seen||[]);return all(res,o).filter(u=>!S.has(u.id))}
+  function line(r,res,o){const O=opt(o),L=sorted([...(res||[]).filter(x=>x!==r&&!(x&&r&&x.test===r.test&&+x.at===+r.at)),r]);
+    const k=L.indexOf(r);if(k<=0)return 'first';
+    if(r.auto)return 'timeout';
+    const E=examOf(L,O),s=O.sk(r.test);
+    if(E.has(r)){const pv=L.slice(0,k).filter(x=>E.has(x)&&O.sk(x.test)===s).pop();
+      if(pv){const d=+r.band-(+pv.band);if(d>=.5)return 'jump';if(d<=-.5)return 'drop'}}
+    const P=O.psz(r.test)||[],ok=Array.isArray(r.parts)&&r.parts.length===P.length;
+    if(ok&&P.some((_,i)=>full(r,i,O)))return 'perfect_part';
+    if(ok){let w=-1,wi=-1;P.forEach((n,i)=>{const x=n-(+r.parts[i]||0);if(x>w){w=x;wi=i}});if(wi>=0&&w/P[wi]>=.4)return 'weak_part:'+s+':'+(wi+1)}
+    const b=+r.band;return b<5.5?'band:low':b>=7?'band:high':'band:mid'}
+  const draft=t=>typeof t!=='string'||!t.trim()||/yozadi:|\[A['’‘]/.test(t);
+  const hash=t=>{let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))>>>0;return h};
+  /* say(): the key's line as written; vars = what a weak_part line may name ({skill}, {part}: the page fills them once his words are in) */
+  function say(r,res,o){const key=line(r,res,o),p=key.split(':'),base=p[0]==='weak_part'?'weak_part':key,V=(LINES[base]||[]).filter(t=>!draft(t));
+    return {key,ready:V.length>0,text:V.length?V[hash(String(r.test)+'|'+(+r.at))%V.length]:'',vars:base==='weak_part'?{skill:p[1]==='reading'?'Reading':'Listening',part:p[2]}:{}}}
+  const tipFor=id=>{const t=TIP_OF[id],x=t?TIPS.find(y=>y.topic===t):null;return x&&!draft(x.text)?x:null};
+  /* 18.12.2026 (Board P14-P15): label(u,o,off) → a stamp's words {b: the big word, s: the small line, t: the caption}; off = not earned yet,
+     t says how to earn it. o adds code(test) (the flight code), name(test) and date(ms) to the helpers. next(res,o) → the next unearned one
+     of each series (a band per skill, the streak, the milestone, Board: the class), for the faint outlines; nothing is ever locked. */
+  const SKN=s=>s==='reading'?'Reading':'Listening';
+  function label(u,o,off){const q=String(u.id).split(':'),k=u.kind||q[0],sk=u.skill||q[1],n=+q[1];
+    if(k==='t'){const t=u.test||q[1];return {b:o.code(t),s:o.date(+u.at),t:o.name(t)}}
+    if(k==='b'){const b=b1(u.band!=null?u.band:q[2]);return {b,s:'Band',t:SKN(sk)+' '+b+(off?' ga erishing':'')}}
+    if(k==='s')return {b:n+' KUN',s:'Ketma-ket',t:n+' kun ketma-ket'+(off?' test ishlang':'')};
+    if(k==='n')return {b:n+' TA',s:'Test',t:n+' ta test'+(off?' ishlang':'')};
+    if(k==='p')return {b:'100%',s:'Toza qism',t:SKN(sk)+' '+(u.part||+q[2])+'-qism'};
+    if(k==='u')return {b:'+0.5',s:'Sakrash',t:SKN(sk)+' sakrash'};
+    if(k==='a')return {b:SKN(sk)[0],s:'Maslahat',t:SKN(sk)+' maslahati'};
+    if(k==='c'){const c=CLASSES.find(x=>x[1]===q[1])||CLASSES[3];return {b:c[2].toUpperCase(),s:'Sinf',t:off?c[2]+': '+c[0]+' ta test':c[2]+' sinf'}}
+    return null}
+  function next(res,o){const has=new Set(all(res,o).map(u=>u.id)),out=[];
+    for(const sk of ['listening','reading']){const b=BANDS.find(x=>!has.has('b:'+sk+':'+b1(x)));if(b!=null)out.push({id:'b:'+sk+':'+b1(b),kind:'b',skill:sk,band:b})}
+    const s=SS.find(x=>!has.has('s:'+x));if(s)out.push({id:'s:'+s,kind:'s'});
+    const n=NS.find(x=>!has.has('n:'+x));if(n)out.push({id:'n:'+n,kind:'n'});
+    if(UL_VAR==='board'){const c=CLASSES.slice().reverse().find(x=>x[0]>0&&!has.has('c:'+x[1]));if(c)out.push({id:'c:'+c[1],kind:'c'})}
+    return out}
+  return {EXT,LINES,TIPS,all,newSince,line,say,tipFor,passClass,draft,label,next};
+})();
 
 /* ===== HL · text highlighter for tests and exercises (Multi-Level test player) =====
    v2 (27.11.2026 evening): works like the highlighter of the computer-delivered IELTS test, ONE colour (yellow). It replaces the
@@ -440,7 +548,7 @@ let ALL=[],V2=false,FL={},LAST=null,OPEN=new Set(),RST='local';   /* V2: RST = w
 
 function toast(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),ms||2600)}
 function screen(html){$('#exam').classList.add('hide');const s=$('#screen');s.classList.remove('hide');s.innerHTML=`<div class="card">${html}</div>`}
-function brandHTML(){return `<a class="brand" href="./#/me"><img src="${LOGO}" alt=""><span>EDUNEST<small>IELTS platformasi</small></span></a>`}
+function brandHTML(){return `<a class="brand" href="./#/me"><img src="${LOGO}" alt="" width="40" height="40"><span>EDUNEST<small>IELTS platformasi</small></span></a>`}
 function fail(h,p,link,lt){screen(`${brandHTML()}<h1>${esc(h)}</h1><p class="muted">${esc(p)}</p><a class="btn" href="${link||'./#/login'}">${esc(lt||'Kirish')}</a>`)}
 
 /* decrypt(buf, ik), fetchBin(name, onp): shared/crypt.js */
@@ -513,6 +621,8 @@ function intro(saved){
    <button class="btn wide" id="go" ${L?'disabled':''}>${DEMO?'Demoni boshlash':saved?'Testni davom ettirish':'Testni boshlash'}</button>
    ${saved?'<button class="btn line wide" id="restart" style="margin-top:10px">Boshidan boshlash</button>':''}
    ${DEMO?'<a class="btn line wide" href="./" style="margin-top:10px">Bosh sahifa</a>':''}`);
+  /* Game P8 (plan 6.7; markup: IELTS design's var/unlocks.css): the lobby card in the room ("Xona eshigi"), a placeholder band until his art */
+  if(!DEMO){const c=$('#screen>.card'),x=document.createElement('div');x.className='xe';x.dataset.sk=T.kind;x.innerHTML=`<div class="xe-room" aria-hidden="true"><span>room-${T.kind}.webp</span></div>`;c.before(x);x.appendChild(c)}
   $('#go').onclick=()=>L?startL(saved):start(saved);
   if(saved)$('#restart').onclick=()=>confirmRestart(saved);
   if(L)loadAudio();
@@ -827,7 +937,7 @@ function results2(){
   const demoNext=!DEMO?'':`<div class="v2-fix"><span class="tag">Yangi savol · xuddi shu ko‘nikma (TRUE / FALSE / NOT GIVEN)</span><h3>Yana bitta savol</h3><p>Xatoni ko‘rib chiqqach, shu ko‘nikmani boshqa savolda sinab ko‘ring.</p><button class="btn ink" type="button" id="fresh">Yangi savolni ochish</button></div>
     <div class="v2-fix"><h3>To‘liq testni tanlang</h3><p>Kirish Telegram orqali — taxminan 10 soniya, parol kerak emas. Kirgach, tanlagan bo‘limingiz ochiladi.</p><div class="v2-pick"><a href="./#/login/listening">Listening<small>40 savollik testlar · audio bilan</small></a><a href="./#/login/reading">Reading<small>40 savollik testlar · 60 daqiqa</small></a></div></div>`;
   screen(`${brandHTML()}${lab}<h1>${esc(DOC.title)} — natija</h1>
-    <div class="v2-hero"><div class="v2-main"><span class="v2-raw">${r.raw}<small> / ${N}</small></span><small>to‘g‘ri javob${r.auto?' · vaqt tugadi':''}</small>${pv?'<br>'+pv:''}<p class="v2-est">${est}</p></div>${bd}</div>
+    ${yyHTML()}<div class="v2-hero"><div class="v2-main"><span class="v2-raw">${r.raw}<small> / ${N}</small></span><small>to‘g‘ri javob${r.auto?' · vaqt tugadi':''}</small>${pv?'<br>'+pv:''}<p class="v2-est">${est}</p></div>${bd}</div>
     ${rcptHTML()}
     <p class="x2-tm">⏱ Sarflangan vaqt: <b>${Math.floor(r.secs/60)} daqiqa ${r.secs%60} soniya</b>${r.free&&!DEMO?' · vaqt cheklanmagan urinish':''}${r.free&&!DEMO&&firstMins()?` · 1-urinish: ${firstMins()} daqiqa`:''}</p>
     ${EX?`<p class="x2-nx">${nb?`Band ${nb.b.toFixed(1)} uchun yana <b>${nb.n} ta</b> to‘g‘ri javob kerak.`:'Eng yuqori band: 9.0. Barakalla!'}</p>`:''}
@@ -844,8 +954,59 @@ function results2(){
   const f=$('#fix1');if(f){if(DOC.shim)f.hidden=true;else f.onclick=()=>review(partOf(n0),n0)}
   const fr=$('#fresh');if(fr)fr.onclick=fresh;
   $$('#screen .x2-pr').forEach(b=>{if(DOC.shim)b.disabled=true;else b.onclick=()=>review(+b.dataset.p)});
-  paintSaved();
+  paintSaved();yyRun();
 }
+/* Game P6 (18.12.2026, run-and-return plan 4, 5.2, 5.3, 6.6; look and markup: IELTS design's var/unlocks.css): "Yurish yakunlandi" above
+   the result (.v2-hero and everything below stay as they are). ULO = the engine's helpers on this page (as Board's: only "is it a
+   40-question test" matters, the practice sets EXT are the only tests that are not; PSZ40 = the exam-format tests with other part sizes).
+   The plain result first (raw, band or "mashq bahosi", the change against the last exam-format result of the skill, the next band), the
+   teacher line (only once his words for its key are written), then THIS attempt's new unlocks this device has not seen (at most 5, marked
+   seen at once: a reveal plays once per device; one at a time, "Keyingisi", the last "Hammasini ko'rish" opens Kolleksiya), else the
+   room's key counter. Confetti (the page's own, silent under reduced motion) only for a band badge. The demo earns nothing. Seen ids:
+   ST+'gseen:'+uid (the index page's Kolleksiya). */
+const PSZ40={r27:[14,13,13],rp19:[14,13,13],rp23:[13,14,13],rp24:[14,13,13],rp25:[14,13,13],rp26:[14,13,13]};
+const ULO={qn:id=>EXT.includes(id)?-1:40,psz:id=>PSZ40[id]||(ULO.sk(id)==='reading'?[13,13,14]:[10,10,10,10]),
+  sk:id=>TESTS[id]?TESTS[id].kind:String(id)[0]==='r'?'reading':'listening',
+  code:id=>{const x=TESTS[id],k=ULO.sk(id),n=x&&x.name?(String(x.name).match(/\d+$/)||[''])[0]:Object.keys(TESTS).filter(q=>TESTS[q].kind===k).indexOf(id)+1;return (k==='listening'?'L':'R')+'-'+String(n).padStart(2,'0')},
+  name:id=>{const x=TESTS[id];return x&&x.name?x.name:(ULO.sk(id)==='reading'?'Reading':'Listening')+' Test '+(+ULO.code(id).slice(2))},
+  date:t=>{const d=new Date(+t+5*36e5).toISOString();return d.slice(8,10)+'.'+d.slice(5,7)}};
+const yyAtt=()=>{const a=RESULT&&RESULT.a;return a?{test:a.test,band:+a.band,raw:+a.raw,at:+a.at,parts:a.parts,auto:!!RESULT.auto}:null};
+const yyRes=()=>{const a=yyAtt();return a?ALL.filter(x=>!(x.test===a.test&&+x.at===a.at)).concat([a]):ALL.slice()};
+const gsKey=()=>ST+'gseen:'+(S&&S.uid);
+const gsSeen=()=>{try{const a=JSON.parse(localStorage.getItem(gsKey())||'[]');return Array.isArray(a)?a:[]}catch(e){return []}};
+function gsMark(ids){const s=new Set(gsSeen());ids.forEach(i=>s.add(i));try{localStorage.setItem(gsKey(),JSON.stringify([...s]))}catch(e){}}
+const YICO={t:'M8 14a4 4 0 1 1 3.5-6H21v3h-2v2h-3v-2h-4.5A4 4 0 0 1 8 14z',b:'m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z',
+  s:'M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-7 2 1 3 3 3 5',p:'m5 12 4 4 10-10',u:'M5 19 19 5M9 5h10v10',a:'M6 3h9l3 3v15H6z M9 9h6M9 13h6M9 17h4'};
+const ySvg=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${YICO[k]||YICO.b}"/></svg>`;
+/* what this result reveals, worked out once per result (RESULT.yy) */
+function yyList(){const r=RESULT;if(r.yy)return r.yy;const a=yyAtt();if(DEMO||!a||typeof Unlocks==='undefined')return r.yy={show:[],keys:0};
+  let A=[];try{A=Unlocks.all(yyRes(),ULO)}catch(e){}
+  const seen=new Set(gsSeen()),nw=A.filter(u=>u.at===a.at&&!seen.has(u.id)).slice(0,5);if(nw.length)gsMark(nw.map(u=>u.id));
+  return r.yy={show:nw,keys:A.filter(u=>u.kind==='t'&&u.skill===T.kind).length}}
+function yyTl(){const a=yyAtt();if(!a||typeof Unlocks==='undefined')return '';let s=null;try{s=Unlocks.say(a,yyRes(),ULO)}catch(e){}
+  if(!s||!s.ready||Unlocks.draft(s.text))return '';const v=s.vars||{},t=s.text.replace(/\{skill\}/g,v.skill||'').replace(/\{part\}/g,v.part||'');
+  const pose={jump:'cheer',drop:'calm',first:'wave',perfect_part:'point','band:high':'point'}[s.key]||'think';
+  return `<figure class="tl" data-pose="${pose}"><img class="tl-pose" src="img/photo.jpg" alt="" width="120" height="150"><blockquote class="tl-say">${esc(t)}</blockquote><figcaption>A'zamjon Toxirov</figcaption></figure>`}
+function yyHTML(){if(DEMO||!RESULT.a)return '';const r=RESULT,N=QT(),EX=N===40,v=yyList();
+  let pv='';if(EX&&r.prev&&r.prev.test!==undefined&&!EXT.includes(r.prev.test)&&isFinite(+r.prev.band)){const d=Math.round((r.band-+r.prev.band)*10)/10;
+    if(d)pv=`<span class="yy-pv" data-d="${d>0?'up':'dn'}">${d>0?'+':'−'}${Math.abs(d).toFixed(1)}</span>`}
+  const nb=EX?nextBand(T.kind,r.raw):null;
+  const ur=v.show.map((u,i)=>{const w=Unlocks.label(u,ULO)||{t:u.id,s:''};return `<div class="ur" data-k="${u.kind==='b'?'band':'other'}"${i?' hidden':''}><div class="ur-in"><div class="ur-b" aria-hidden="true"></div>
+      <div class="ur-f" role="status"><span class="bg-c">${ySvg(u.kind)}</span><b>${esc(w.t)}</b><span>${u.kind==='b'||u.kind==='t'?'birinchi marta!':esc(w.s)}</span></div></div>
+      <button class="btn line ur-nx" type="button">${i===v.show.length-1?'Hammasini ko‘rish':'Keyingisi'}</button></div>`}).join('');
+  return `<section class="yy" data-sk="${T.kind}" aria-labelledby="yyH"><p class="yy-k" id="yyH">Yurish yakunlandi</p>
+    <div class="yy-res"><b class="yy-raw">${r.raw}<i>/${N}</i></b>${EX?`<span class="yy-band">Band ${r.band.toFixed(1)}</span>`:'<span class="yy-px">mashq bahosi · rasmiy emas</span>'}${pv}${EX?`<span class="yy-nx">${nb?`${nb.b.toFixed(1)} uchun yana ${nb.n} ta to‘g‘ri javob`:'Eng yuqori band: 9.0'}</span>`:''}</div>
+    ${yyTl()}${ur}${v.show.length?'':`<p class="ur-ky">Bu xona uchun ${v.keys}-kalit</p>`}
+    <div class="yy-go">${DOC.shim?'':'<a class="btn red" href="#rv">Xatolarni ko‘rish</a>'}<a class="btn line" href="./#/me/profil">Kolleksiya</a></div></section>`}
+/* the reveal: the first turns 150 ms after it shows (the CSS waits too); "Keyingisi" shows the next and moves the focus to it. Reduced
+   motion and every later drawing of this result (back from the review): turned at once. */
+function yyRun(){const s=$('#screen section.yy');if(!s)return;const U=[...s.querySelectorAll('.ur')],rm=matchMedia('(prefers-reduced-motion: reduce)').matches,again=!!RESULT.yyDone;RESULT.yyDone=1;
+  const show=(u,f)=>{u.hidden=false;if(rm||again)u.classList.add('go');else setTimeout(()=>{if(u.isConnected)u.classList.add('go')},150);if(f){const b=u.querySelector('button');if(b)b.focus()}};
+  if(again)U.forEach(u=>u.classList.add('go'));
+  U.forEach((u,i)=>{u.querySelector('.ur-nx').onclick=()=>{if(i<U.length-1){u.hidden=true;show(U[i+1],1)}else location.href='./#/me/profil'}});
+  if(U[0])show(U[0]);
+  if(!again&&RESULT.yy&&RESULT.yy.show.some(u=>u.kind==='b'))confetti();
+  const g=s.querySelector('.yy-go a.btn.red');if(g)g.onclick=e=>{e.preventDefault();review(0)}}
 /* V2 (I2-04): one next step from this attempt's own evidence, said to be a suggestion from one attempt (no trend from other formats) */
 function nextStep(r,wrong){
   const per=DOC.parts.map((p,i)=>({i,t:p.title,w:wrong.filter(n=>n>=p.from&&n<=p.to).length})).sort((a,b)=>b.w-a.w)[0];

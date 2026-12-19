@@ -235,7 +235,7 @@ const OB={
 };
 /* var/story.js (IELTS work's; /wrapped/ plan 3.1, P2 13.12.2026): the story player, one engine for the result story, the monthly recap
    and the landing sample. In both pages, after the shared helpers.
-   Story.open({screens:[{bg, html, light, sound, onShow(section, i)}], label, opener, onClose}) shows the screens side by side in a modal
+   Story.open({screens:[{bg, html, light, sound, onShow(section, i)}], label, opener, onClose, feel}) shows the screens side by side in a modal
    dialog (the track scrolls with CSS scroll-snap: story.css, IELTS design's); Story.close(); Story.go(i), next(), prev(), now().
    - Moves: a tap on the left third of the frame goes back, anywhere else on it goes on; never a tap on a, button, input, label or
      .story-scroll (a screen's own vertical scroll, e.g. the receipt). A swipe is the track's own scroll; ←/→ keys; Esc and × close.
@@ -244,7 +244,9 @@ const OB={
      numbers count up from 0 to their final value in 800 ms, ease-out ("6.5", "28", "32:10"; anything else is left as it is). The final
      value is their accessible name (role img), from the start, and its length sets --count-w (in ch: story.css keeps that min-width,
      so the line does not jump while the digits count).
-   - Sound and haptic (FEEL): pop on every change of screen, or the screen's own sound (the band screen's success).
+   - Sound and haptic (FEEL): pop on every change of screen, or the screen's own sound (the band screen's success). {feel: FEEL.init's
+     options} (the test page's result story, 13.12.2026): FEEL is on only while this story is open, switched on after the task that
+     opened it (so the opening tap plays nothing) and off when it closes; without it (the home page) Story never calls FEEL.init/off.
    - Modal: focus trap, the focus goes back to the opener; the screens not shown are inert and hidden from screen readers; the track is
      polite, so a screen reader hears the new screen; "Oldingisi" / "Keyingisi" buttons for screen readers (visible when focused).
    - Reduced motion: no counting, moves at once (story.css shows [data-in] at once).
@@ -275,7 +277,7 @@ const Story=(()=>{
       +'<button type="button" class="story-sr story-prev">Oldingisi</button><button type="button" class="story-sr story-next">Keyingisi</button>'
       +'</div></div>'}
 
-  let root=null,frame=null,track=null,secs=[],bars=[],scr=[],pv=null,nx=null,cur=-1,opener=null,onClose=null,lockTo=-1,lockT=0,settleT=0,END=false;
+  let root=null,frame=null,track=null,secs=[],bars=[],scr=[],pv=null,nx=null,cur=-1,opener=null,onClose=null,lockTo=-1,lockT=0,settleT=0,END=false,feel=null;
   function count(e){
     const v=e.getAttribute('data-count');if(countAt(v,0)===v)return;
     const t0=performance.now(),f=ts=>{if(!root||!e.isConnected)return;const t=Math.min(1,(ts-t0)/800);e.textContent=countAt(v,t);if(t<1)requestAnimationFrame(f)};
@@ -340,9 +342,11 @@ const Story=(()=>{
     addEventListener('keydown',onKey,true);document.addEventListener('focusin',onFocus);addEventListener('resize',onResize);
     document.body.appendChild(root);document.body.classList.add('story-open');
     setCur(0,false);root.focus({preventScroll:true});
+    feel=o.feel||null;if(feel){const r=root,f=feel;setTimeout(()=>{if(root===r&&feel===f)try{if(typeof FEEL!=='undefined'&&FEEL){FEEL.init(f);FEEL.off(false)}}catch(e){}},0)}
     return root}
   function close(){
-    if(!root)return;const r=root,op=opener,cb=onClose;
+    if(!root)return;const r=root,op=opener,cb=onClose,f=feel;feel=null;
+    if(f)try{if(typeof FEEL!=='undefined'&&FEEL)FEEL.off(true)}catch(e){}
     removeEventListener('keydown',onKey,true);document.removeEventListener('focusin',onFocus);removeEventListener('resize',onResize);clearTimeout(settleT);
     root=frame=track=pv=nx=opener=onClose=null;secs=[];bars=[];scr=[];cur=-1;lockTo=-1;
     r.remove();document.body.classList.remove('story-open');
@@ -350,7 +354,169 @@ const Story=(()=>{
     if(typeof cb==='function')try{cb()}catch(e){}}
   return {open,close,go,next,prev,now:()=>cur,_:{html,zone,idx,countAt}};
 })();
-/* var/cards.js (IELTS work's): the wrapped variant, in both pages; empty until it is built */
+/* var/cards.js (IELTS work's; /wrapped/ P3, 13.12.2026): in both pages, after story.js (build.py VAR_MODS).
+   MCQ: Xatolarim's question-text helpers, moved here unchanged from app/xato.js (which now takes them from MCQ, and teacher.js through
+   it), so that the test page's result story shows a mistake card the way Xatolarim does. They need the shared scoreAll and norm
+   (shared/score.js) when they run, and a document (an inert template parses a test part's questions once).
+   Cards: the markup of IELTS design's var/cards.css (its top comment is the contract); every text is escaped here. No network. */
+const MCQ=(()=>{
+const tidy=s=>String(s==null?'':s).replace(/\s+/g,' ').trim();
+/* a test part's questions, parsed once (an inert template: nothing runs or loads) */
+const QTPL={};
+function qRoot(doc,n){const i=doc.parts.findIndex(p=>n>=p.from&&n<=p.to);if(i<0)return null;const k=doc.id+':'+i;
+  if(!QTPL[k]){const t=document.createElement('template');t.innerHTML=doc.parts[i].questions;QTPL[k]=t.content}return QTPL[k]}
+const grpOfQ=(doc,n)=>(doc.groups||[]).find(g=>g.q.includes(n));
+const grpBox=(doc,R,g)=>[...R.querySelectorAll('[data-grp]')].find(x=>+String(x.dataset.grp).split('-')[0]===g.q[0]);
+/* a long text: the part around this question's gap */
+function around(s){if(s.length<=300)return s;const i=Math.max(0,s.indexOf('____'));const a=Math.max(0,i-140),b=Math.min(s.length,a+290);return (a?'… ':'')+s.slice(a,b).trim()+(b<s.length?' …':'')}
+/* an element's text with its answer boxes written as "____" (this question's own) or "…" (the others) */
+function qText(el,n){const c=el.cloneNode(true);
+  c.querySelectorAll('input.gap,select').forEach(x=>x.replaceWith(document.createTextNode(+x.dataset.q===n?' ____ ':' … ')));
+  return tidy(c.textContent)}
+const wds=s=>(String(s).match(/[A-Za-z]{2,}/g)||[]).length;   /* how many real words a text has */
+const lblOf=s=>s&&!s.querySelector('input,select,img')&&tidy(s.textContent).length<=90?tidy(s.textContent):'';   /* a form's label */
+/* the lines just before an element, up to its group title: the question or the instruction (another question stops it; pictures,
+   tables and a bare "Read the text and answer questions 11-20." line are skipped); its wrapper's lines when it has none of its own */
+const PRE=/^Read the text and answer questions [\d\s–-]+\.?$/i;
+function before(a){const t=[];let s=a&&a.previousElementSibling;
+  while(s&&s.dataset.k!=='gtitle'&&!s.querySelector('input,select')){if(s.tagName!=='IMG'&&s.tagName!=='TABLE'&&!s.querySelector('img,table')&&wds(s.textContent)&&!PRE.test(tidy(s.textContent)))t.unshift(tidy(s.textContent));s=s.previousElementSibling}
+  const r=t.filter(Boolean).join(' ');return r||!a||!a.parentElement||a.parentElement.dataset.k==='group'?r:before(a.parentElement)}
+const first=s=>{const m=String(s).match(/^.{20,}?[.?!:](?=\s|$)/);return m?m[0]:String(s).slice(0,140)};   /* an instruction's first sentence */
+const withQ=(q,t)=>q?q+' — '+t:t;
+const lead=n=>new RegExp('^'+n+'(?![\\d])[.)]?\\s*');   /* the question's own number at the start */
+/* a gap's or a dropdown's context: a table row (with its column's heading), else the sentence / row / list item around it, else the
+   smallest block around it that says something, with a form's label before it, else the instruction of its group */
+function gapCtx(el,n){const td=el.closest('td,th');
+  if(td){const tr=td.closest('tr'),tb=td.closest('table'),cells=tr?[...tr.children]:[td],i=cells.indexOf(td),hr=tb&&tb.querySelector('tr'),h=hr&&hr!==tr&&hr.children[i];
+    const hc=h&&(h.tagName==='TH'||hr.closest('thead'))&&!h.querySelector('input,select')?tidy(h.textContent):'',row=cells.map(c=>qText(c,n)).filter(Boolean).join(' · ');
+    return (hc&&wds(hc)?hc+': ':'')+row}
+  let b=el.closest('[data-k="row"],p,li');
+  if(!b){b=el.parentElement;while(b&&wds(qText(b,n))<3&&!lblOf(b.previousElementSibling)&&b.parentElement&&b.parentElement.dataset.k!=='group'&&tidy(b.parentElement.textContent).length<=260)b=b.parentElement}
+  if(!b)return '';let t=qText(b,n);
+  if(wds(t)<3){const l=lblOf(b.previousElementSibling);if(l&&wds(l))t=l+' — '+t}
+  /* a short list item: the list's own lead line ("Needs to bring warm clothes") */
+  if(wds(t)<3&&b.tagName==='LI'){const h=[...b.parentElement.children].find(x=>x!==b&&!x.querySelector('input,select')&&wds(x.textContent));if(h)t=tidy(h.textContent)+' — '+t}
+  if(wds(t)<3)t=withQ(first(before(b.closest('[data-k="match"],ul,ol')||b)),t);
+  return t}
+/* the question's own text: a "Choose TWO" set's question, a radio question's statement (with the instruction when it says little,
+   e.g. "First letter."), the context of a gap or a dropdown, a table row of radios (a map's place: with the instruction);
+   '' when none is found (the page then says "Savol N") */
+function snippet(doc,n){const R=qRoot(doc,n);if(!R)return '';let el;
+  const g=grpOfQ(doc,n),box=g&&grpBox(doc,R,g);
+  if(box)return around(before(box.parentElement&&box.parentElement.dataset.k==='q'?box.parentElement:box));
+  if((el=R.querySelector(`[data-k="q"][data-n="${n}"]`))){const q=el.querySelector('[data-k="qtext"]');let t=tidy(q?q.textContent:'').replace(lead(n),'');
+    /* "First letter." / "Second letter.": the lines before the first of these question blocks */
+    if(wds(t)<3){let f=el;while(f.previousElementSibling&&f.previousElementSibling.dataset.k==='q')f=f.previousElementSibling;t=withQ(before(f),t)}
+    return around(t)}
+  if((el=R.querySelector(`input.gap[data-q="${n}"],select[data-q="${n}"]`)))return around(gapCtx(el,n));
+  if((el=R.querySelector(`input[type="radio"][name="q${n}"]`))){const tr=el.closest('tr'),c=tr&&tr.querySelector('td,th');if(!c)return '';
+    let t=tidy(c.textContent);if(wds(t)<3)t=withQ(first(before(tr.closest('table')||tr)),t);return around(t)}
+  return ''}
+/* the text of an option (a radio's or a set's checkbox label) when it says more than the letter itself */
+function optLabel(doc,n,v){const R=qRoot(doc,n);if(!R||!v)return '';const g=grpOfQ(doc,n),box=g?grpBox(doc,R,g):R;if(!box)return '';
+  const inp=[...box.querySelectorAll(g?'input[type="checkbox"]':`input[type="radio"][name="q${n}"]`)].find(x=>x.value===v);const l=inp&&inp.closest('label');
+  const t=tidy(l?l.textContent:'');return t&&norm(t)!==norm(v)?t:''}
+/* a dropdown's key the way its option is written (Reading 2's keys are "VI", its options "vi"), as the player shows it */
+function pickOpt(doc,n,v){const R=qRoot(doc,n),s=R&&R.querySelector(`select[data-q="${n}"]`);if(!s)return v;return ([...s.options].find(o=>o.value&&norm(o.value)===norm(v))||{}).value||v}
+/* the wrong (or unanswered) questions of a result: [{n, yours, right, text, yoursT, rightT}]; a "Choose TWO" set: each mark it missed is
+   one item (a wrong letter chosen and a right letter not chosen, in order) */
+function wrongOf(doc,r){const A=Object.assign({},r.ans||{}),S=scoreAll(doc,A),out=[],seen=new Set();
+  for(let n=1;n<=doc.parts[doc.parts.length-1].to;n++){if(S.ok[n])continue;const g=grpOfQ(doc,n);
+    if(g){if(seen.has(g))continue;seen.add(g);const ch=String(A[g.q[0]]||'').split('').slice(0,g.q.length),bad=ch.filter(c=>!g.ans.includes(c)),miss=g.ans.filter(c=>!ch.includes(c));
+      g.q.filter(q=>!S.ok[q]).forEach((q,j)=>{const y=bad[j]||'',k=miss[j]||'';out.push({n:q,yours:y,right:k,text:snippet(doc,q),yoursT:optLabel(doc,q,y),rightT:optLabel(doc,q,k)})});continue}
+    const key=(doc.answers[n]||[]).map(String),R=qRoot(doc,n),pick=!!(R&&R.querySelector(`select[data-q="${n}"]`)),y=tidy(A[n]);
+    out.push({n,yours:y,right:key.join(' / '),text:snippet(doc,n),yoursT:pick?'':optLabel(doc,n,y),rightT:key.map(v=>pick?pickOpt(doc,n,v):optLabel(doc,n,v)||v).join(' / ')})}
+  return out.sort((a,b)=>a.n-b.n)}
+  return {tidy,qRoot,grpOfQ,grpBox,around,wds,lblOf,before,first,withQ,lead,gapCtx,qText,snippet,optLabel,pickOpt,wrongOf};
+})();
+const Cards=(()=>{
+  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+  /* a mistake card's front (plan 3.3): x = one item of MCQ.wrongOf ({n, yours, right, text, yoursT, rightT}), o = {c: the skill's colour
+     (--mc-c), part: the part's name}. The question's own gap "____" is read out as "bo‘sh joy"; no answer = "—" (read out as "javob
+     berilmagan"); no question text = "Savol N" (as Xatolarim). The result story shows this front only. P5 (16.12.2026), Xatolarim's
+     deck: o.deck = {fixed, back (the evidence HTML, escaped by xato.js), href (the review at that question), again ("Qayta tinglash" /
+     "Qayta o‘qish")}: data-n, the front's turn button "Dalilni ko‘rish", the back (inert until turned: the evidence, the review link,
+     "Orqaga"), a fixed card's "TUSHUNILDI" sticker. Turning and fixing are xato.js's */
+  function mc(x,o){o=o||{};const n=+x.n,k=o.deck;
+    const q=x.text?esc(x.text).replace('____','<span role="img" aria-label="bo‘sh joy">____</span>'):'Savol '+n;
+    const you=x.yours?esc(x.yoursT||x.yours):'—<span class="rc-sr">javob berilmagan</span>';
+    return '<article class="mc'+(k&&k.fixed?' is-fixed':'')+'"'+(k?' data-n="'+n+'"':'')+' style="--mc-c:'+esc(o.c)+'"><div class="mc-in"><div class="mc-f"><div class="mc-h"><b class="mc-n">'+n+'</b><span class="mc-part">'+esc(o.part)+'</span></div>'
+      +'<p class="mc-q">'+q+'</p><div class="mc-a"><p class="mc-you"><small>Sizning javobingiz</small><b>'+you+'</b></p>'
+      +'<p class="mc-ok"><small>To‘g‘ri javob</small><b>'+esc(x.rightT||x.right)+'</b></p></div>'
+      +(k?'<button class="mc-turn" type="button" aria-expanded="false">Dalilni ko‘rish</button></div><div class="mc-b" inert><div class="mc-ev">'+(k.back||'')+'</div>'
+        +'<div class="mc-acts"><a class="mc-btn" href="'+esc(k.href)+'">'+esc(k.again)+'</a><button class="mc-btn line" type="button" data-turn>Orqaga</button></div>':'')
+      +'</div></div>'+(k&&k.fixed?'<span class="w-stk mc-stk">TUSHUNILDI</span>':'')+'</article>'}
+  /* the receipt (plan 3.4): o = {parts: [{label, rows: [{n, a: the student's answer, ok}], sub}], tot, band ('' = no band row), go (a
+     wrong row is a button with data-q that opens the review there; false when the review cannot open)}; ✓ / ✗ with words for screen
+     readers, "—" for no answer */
+  function rc(o){o=o||{};let h='<div class="rc"><h3 class="rc-hd">Chek</h3>';
+    (o.parts||[]).forEach(p=>{(p.rows||[]).forEach(r=>{const n=+r.n,
+        b='<span class="rc-q">'+n+'</span><span class="rc-a">'+(r.a?esc(r.a):'—')+'</span><span class="rc-m" aria-hidden="true">'+(r.ok?'✓':'✗')+'</span><span class="rc-sr">'+(r.ok?'to‘g‘ri':'xato')+'</span>';
+        h+=r.ok?'<div class="rc-row rc-ok">'+b+'</div>':o.go?'<button class="rc-row rc-bad" type="button" data-q="'+n+'">'+b+'</button>':'<div class="rc-row rc-bad">'+b+'</div>'});
+      h+='<p class="rc-sub"><span>'+esc(p.label)+'</span><b>'+esc(p.sub)+'</b></p>'});
+    h+='<p class="rc-tot"><span>Jami</span><b>'+esc(o.tot)+'</b></p>';
+    if(o.band)h+='<p class="rc-tot"><span>Band</span><b>'+esc(o.band)+'</b></p>';
+    return h+'</div>'}
+  return {mc,rc};
+})();
+
+/* Share.card(kind, d) (plan 3.2, /wrapped/ P4, 16.12.2026): the result card as a canvas: kind 'story' 1080×1920 or 'post' 1080×1350 (the
+   same blocks, scaled to its height). d: {skill 'listening'|'reading', band (a 40-question exam set) or null, raw, total, time 'mm:ss',
+   strong '2-QISM', name ('' → "EDUNEST o‘quvchisi"), logo (an image src)}. Fonts first, like certificate(); a long name or a wide number
+   shrinks to fit with certificate()'s loop. Share.who('Aziza Testova') = 'Aziza T.' (first name + initial). P6: kind 'oy', the monthly recap */
+const Share=(()=>{
+  const DEEP={listening:'#5B27BF',reading:'#0F6B6E'},SK={listening:'LISTENING',reading:'READING'};
+  const img=src=>new Promise(z=>{if(!src)return z(null);const i=new Image();i.onload=()=>z(i);i.onerror=()=>z(null);i.src=src});
+  function who(n){const w=String(n||'').trim().split(/\s+/).filter(Boolean);return w.length?w[0]+(w[1]?' '+w[1].charAt(0).toUpperCase()+'.':''):''}
+  /* kind 'oy' (/wrapped/ P6, plan 4.7, 16.12.2026): the monthly recap, 1080×1920. d: {month 'Noyabr', year, n tests, run (the longest
+     run of test days), bands {listening, reading} (a 40-question set's best, or null), name, logo} */
+  async function oy(d){
+    const W=1080,H=1920,L=72,M=W-144,cv=document.createElement('canvas');cv.width=W;cv.height=H;
+    const x=cv.getContext('2d'),O=sz=>'700 '+Math.round(sz)+"px Oswald, 'Arial Narrow', Impact, sans-serif",I=(w,sz)=>w+' '+Math.round(sz)+'px Inter, system-ui, sans-serif';
+    try{await Promise.all(['700 260px Oswald','700 96px Oswald','800 40px Inter','700 34px Inter','600 26px Inter'].map(f=>document.fonts.load(f)))}catch(e){}
+    const lg=await img(d.logo);
+    x.fillStyle='#0B0D14';x.fillRect(0,0,W,H);x.fillStyle=DEEP.listening;x.fillRect(0,880,W,560);
+    if(lg)try{x.drawImage(lg,L,96,72,72)}catch(e){}
+    x.textBaseline='middle';x.textAlign='left';x.fillStyle='#fff';x.font=I(700,34);x.fillText('EDUNEST IELTS',L+92,132);
+    x.save();x.translate(W-L,250);x.rotate(-4*Math.PI/180);x.font=I(800,40);const sw=x.measureText('OY YAKUNI').width+48;
+    x.fillStyle='#FFE14D';x.fillRect(-sw,-38,sw,76);x.fillStyle='#15131A';x.textAlign='right';x.fillText('OY YAKUNI',-24,2);x.restore();
+    x.textBaseline='alphabetic';x.textAlign='left';x.fillStyle='#fff';
+    const mo=String(d.month||'').toUpperCase();let ms=260;x.font=O(ms);while(x.measureText(mo).width>M&&ms>100){ms-=10;x.font=O(ms)}
+    x.fillText(mo,L,620);x.globalAlpha=.8;x.font=O(96);x.fillText(String(d.year||''),L,760);x.globalAlpha=1;
+    const col=(f,i,y)=>{const fx=L+i*Math.round(M/2);x.font=O(120);x.fillText(f[0],fx,y);x.globalAlpha=.8;x.font=I(600,26);x.fillText(f[1],fx,y+50);x.globalAlpha=1};
+    [[String(+d.n||0),'TEST'],[String(+d.run||0)+' KUN','KETMA-KET']].forEach((f,i)=>col(f,i,1060));
+    const bd=v=>v!=null&&isFinite(v)?(+v).toFixed(1):'–',b=d.bands||{};
+    [[bd(b.listening),'LISTENING BAND'],[bd(b.reading),'READING BAND']].forEach((f,i)=>col(f,i,1300));
+    const nm=d.name||'EDUNEST o‘quvchisi';let ns=72;x.font=O(ns);while(x.measureText(nm).width>M&&ns>30){ns-=4;x.font=O(ns)}
+    x.fillText(nm,L,1600);
+    x.font=I(600,32);x.fillText('toxirovteacher.github.io/edunest-ielts',L,H-70);
+    x.globalAlpha=.7;x.font=I(600,26);x.fillText('Norasmiy mashq natijasi · rasmiy IELTS natijasi emas',L,H-24);x.globalAlpha=1;
+    cv.dataset.name=nm;return cv}
+  async function card(kind,d){d=d||{};if(kind==='oy')return oy(d);
+    const W=1080,H=kind==='post'?1350:1920,k=H/1920,Y=v=>Math.round(v*k),L=72,M=W-144,cv=document.createElement('canvas');cv.width=W;cv.height=H;
+    const x=cv.getContext('2d'),O=sz=>'700 '+Math.round(sz)+"px Oswald, 'Arial Narrow', Impact, sans-serif",I=(w,sz)=>w+' '+Math.round(sz*k)+'px Inter, system-ui, sans-serif';
+    try{await Promise.all(['700 420px Oswald','700 64px Oswald','800 40px Inter','700 34px Inter','600 26px Inter'].map(f=>document.fonts.load(f)))}catch(e){}
+    const lg=await img(d.logo);
+    x.fillStyle=DEEP[d.skill]||DEEP.reading;x.fillRect(0,0,W,H);x.fillStyle='#0B0D14';x.fillRect(0,H-Y(120),W,Y(120));
+    if(lg)try{x.drawImage(lg,L,Y(96),Y(72),Y(72))}catch(e){}
+    x.textBaseline='middle';x.textAlign='left';x.fillStyle='#fff';x.font=I(700,34);x.fillText('EDUNEST IELTS',L+Y(72)+20,Y(132));
+    x.save();x.translate(W-L,Y(250));x.rotate(-4*Math.PI/180);x.font=I(800,40);const sw=x.measureText('MENING NATIJAM').width+Y(48);
+    x.fillStyle='#FFE14D';x.fillRect(-sw,-Y(38),sw,Y(76));x.fillStyle='#15131A';x.textAlign='right';x.fillText('MENING NATIJAM',-Y(24),Y(2));x.restore();
+    x.textBaseline='alphabetic';x.textAlign='left';x.fillStyle='#fff';
+    const EX=+d.total===40&&d.band!=null&&isFinite(d.band),big=EX?(+d.band).toFixed(1):d.raw+'/'+d.total;
+    let bs=420*k;x.font=O(bs);while(x.measureText(big).width>M&&bs>120*k){bs-=10*k;x.font=O(bs)}
+    x.fillText(big,L,Y(800));
+    x.globalAlpha=.8;x.font=I(700,34);x.fillText(EX?SK[d.skill]+' BAND · TAXMINIY':'QO‘SHIMCHA MASHQ · '+d.total+' SAVOL',L,Y(880));x.globalAlpha=1;
+    [[d.raw+'/'+d.total,'TO‘G‘RI'],[d.time,'VAQT'],[d.strong,'KUCHLI']].filter(f=>f[0]).forEach((f,i)=>{const fx=L+i*Math.round(M/3);
+      x.font=O(64*k);x.fillText(f[0],fx,Y(1120));x.globalAlpha=.8;x.font=I(600,26);x.fillText(f[1],fx,Y(1166));x.globalAlpha=1});
+    const nm=d.name||'EDUNEST o‘quvchisi';let ns=72*k;x.font=O(ns);while(x.measureText(nm).width>M&&ns>30*k){ns-=4*k;x.font=O(ns)}
+    x.fillText(nm,L,Y(1420));
+    x.font=I(600,32);x.fillText('toxirovteacher.github.io/edunest-ielts',L,H-Y(70));
+    x.globalAlpha=.7;x.font=I(600,26);x.fillText('Norasmiy mashq natijasi · rasmiy IELTS natijasi emas',L,H-Y(24));x.globalAlpha=1;
+    cv.dataset.name=nm;cv.dataset.nameSize=String(Math.round(ns));cv.dataset.nameFont=O(ns);
+    return cv}
+  return {card,who};
+})();
 
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2600)}
 async function cget(p,ms){const c=new AbortController();const tm=setTimeout(()=>c.abort(),ms||20000);try{const r=await fetch(CLOUD_URL+'?'+new URLSearchParams(p),{signal:c.signal});return await r.json()}finally{clearTimeout(tm)}}
@@ -458,6 +624,52 @@ let S=null;try{S=JSON.parse(ls.get('session')||'null')}catch(e){}
 function show(id){['#landing','#guide','#app'].forEach(x=>$(x).classList.toggle('hide',x!==id));document.body.classList.remove('st-mode','dark');scrollTo(0,0)}
 function out(){if(S){store(ST+'p:'+S.uid,null);store(ST+'xato:s:'+S.uid,null)}ls.set('session',null);ss.set('tk',null);S=null;P=null;location.hash='#/'}
 
+/* ---------- Wrapped P7 (17.12.2026, plan 4.1, IELTS work): the landing's sample story and the result cards that turn over ----------
+   The sample sits under the hero text (his 13.12 answer «Under the hero text»: his photo stays alone). 4 screens with made-up numbers
+   (band 6.5, 28/40, 32:10, strongest part 2; Listening 28/40 is band 6.5 and 30/40 is 7.0), labelled "NAMUNA". It is the one place that
+   moves by itself: every 2.5 s, only while at least half of it is on screen and the tab is shown; it stops on hover and on focus; with
+   reduced motion it stays on the first screen. The look (the phone, the screens' entry) is IELTS design's: .lp-sample, .lp-ns, .lp-ph,
+   .lp-ph-bars i(.is-seen), .lp-ph-s(.is-now, --story-bg), the story's own .story-kick / .story-num / .story-h / .story-p / .w-stk. */
+const LPS=[
+  {bg:'#7B3FE4',html:'<p class="story-kick" data-in>Listening band · taxminiy</p><p class="story-num" data-in>6.5</p><p class="story-p" data-in>28/40</p>'},
+  {bg:'#0B0D14',html:'<p class="story-kick" data-in>Vaqt</p><p class="story-num" data-in>32:10</p><p class="story-p" data-in>Vaqt qoldi — javoblarni tekshirishga ishlating</p>'},
+  {bg:'#5B27BF',html:'<p class="story-kick" data-in>Eng kuchli qism</p><p class="story-num" data-in>90<small class="story-u">%</small></p><h2 class="story-h" data-in>2-qism</h2><p class="story-p" data-in>10 tadan 9 tasi to‘g‘ri</p>'},
+  {bg:'#0B0D14',html:'<p class="story-kick" data-in>Keyingi band</p><h2 class="story-h" data-in>Band 7.0 uchun yana 2 ta to‘g‘ri javob</h2>'}];
+function lpSample(){
+  if($('#lpSample'))return;const at=$('#landing .lp-copy .ie-bands');if(!at)return;
+  const f=document.createElement('figure');f.className='lp-sample';f.id='lpSample';f.tabIndex=0;f.dataset.i='0';f.dataset.run='0';
+  f.setAttribute('aria-label','Natija hikoyasi namunasi');
+  f.innerHTML='<span class="w-stk lp-ns">NAMUNA</span><div class="lp-ph"><div class="lp-ph-bars" aria-hidden="true">'+LPS.map(()=>'<i></i>').join('')+'</div>'
+    +LPS.map((x,i)=>`<div class="lp-ph-s" style="--story-bg:${x.bg}" aria-label="${i+1} / ${LPS.length}">${x.html}</div>`).join('')
+    +'</div><figcaption>Har bir testdan keyin shunday natija hikoyasi</figcaption>';
+  at.after(f);
+  const S=[...f.querySelectorAll('.lp-ph-s')],B=[...f.querySelectorAll('.lp-ph-bars i')],rm=matchMedia('(prefers-reduced-motion: reduce)');
+  let i=0,seen=false,hov=false,foc=false,tm=0;
+  const draw=()=>{f.dataset.i=String(i);S.forEach((x,k)=>{x.classList.toggle('is-now',k===i);if(k===i){x.removeAttribute('aria-hidden');x.classList.remove('is-in');void x.offsetWidth;x.classList.add('is-in')}else x.setAttribute('aria-hidden','true')});
+    B.forEach((b,k)=>b.classList.toggle('is-seen',k<=i))};
+  const run=()=>seen&&!hov&&!foc&&!document.hidden&&!rm.matches&&!$('#landing').classList.contains('hide');
+  const tick=()=>{const on=run();f.dataset.run=on?'1':'0';clearInterval(tm);tm=0;if(on)tm=setInterval(()=>{if(!run()){tick();return}i=(i+1)%S.length;draw()},2500)};
+  if(rm.matches){i=0}
+  draw();
+  new IntersectionObserver(es=>{for(const e of es)seen=e.isIntersecting&&e.intersectionRatio>=.5;tick()},{threshold:[0,.5,1]}).observe(f);
+  f.addEventListener('mouseenter',()=>{hov=true;tick()});f.addEventListener('mouseleave',()=>{hov=false;tick()});
+  f.addEventListener('focusin',()=>{foc=true;tick()});f.addEventListener('focusout',()=>{foc=false;tick()});
+  document.addEventListener('visibilitychange',tick);addEventListener('hashchange',tick);
+  (rm.addEventListener?rm.addEventListener('change',()=>{if(rm.matches){i=0;draw()}tick()}):0);
+}
+/* the students' result cards (results.json, made by the shared generator) as trading cards: a tap, Enter or Space turns one over
+   (.is-flip; the 420 ms turn and the back face are IELTS design's); the whole card is read out as one button */
+function ntFlip(){
+  const G=$('#lp-results .nt-grid');if(!G||G.dataset.flip)return;G.dataset.flip='1';
+  for(const c of G.querySelectorAll('.nt-c')){
+    const nm=(c.querySelector('.nt-who b')||{}).textContent||'',ov=(c.querySelector('.nt-ov b')||{}).textContent||'';
+    const sk=[...c.querySelectorAll('.nt-sk li')].map(l=>((l.querySelector('span')||{}).textContent||'')+' '+((l.querySelector('b')||{}).textContent||'')).join(', ');
+    c.setAttribute('role','button');c.tabIndex=0;c.setAttribute('aria-pressed','false');c.setAttribute('aria-label',`${nm}: Overall ${ov}. ${sk}`)}
+  const turn=c=>{const on=!c.classList.contains('is-flip');c.classList.toggle('is-flip',on);c.setAttribute('aria-pressed',on?'true':'false')};
+  G.addEventListener('click',e=>{const c=e.target.closest('.nt-c');if(c)turn(c)});
+  G.addEventListener('keydown',e=>{const c=e.target.closest('.nt-c');if(!c||e.target!==c||(e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();turn(c)});
+}
+
 /* ---------- routes ---------- */
 function route(){
   const h=location.hash.replace(/^#\/?/,'').split('/');
@@ -469,7 +681,7 @@ function route(){
   if(h[0]==='login'){if(SK[h[1]])ss.set('want',h[1]);S?location.replace('#/me'):login();return}
   if(h[0]==='me'){S?me(h):location.replace('#/login');return}
   if(S&&!h[0]){location.replace('#/me');return}
-  show('#landing');stkFx();shotZoom();
+  show('#landing');stkFx();shotZoom();lpSample();ntFlip();
 }
 const ui={flow:0,poll:0};
 addEventListener('hashchange',route);
@@ -797,328 +1009,10 @@ function drawMe(){
   if(V.bind)V.bind();
 }
 
-/* ================= KNOWLEDGE GLOBE (Multi-Level, 25.11.2026; on IELTS since 02.12.2026 with two places: Listening, Reading) =================
-   Copied from the Multi-Level page by src/ielts/tools/port_globe.py; only the places, the panel and the student id differ.
-   Feedback: the long list of sections made students forget what was at the top. Now every kind of task is a place on
-   a small planet: tap its pin (or its chip under the planet) and the planet turns, zooms in and that kind's tasks open
-   below. The real continents (Natural Earth map) on one 2D canvas, no library. "Ro‘yxat" brings the old list back (remembered per student, on this device only). */
-const GREG={listening:['🎧','#9B6BFF'],reading:['📖','#19B5BA']};
-const homeView=()=>store(ST+'hv:'+S.uid)==='list'?'list':'globe';
-const viewTog=cur=>`<div class="vtog" role="group" aria-label="Ko‘rinish">${[['globe','🌍','Sayyora'],['list','☰','Ro‘yxat']].map(([k,e,l])=>`<button data-hv="${k}" class="${cur===k?'on':''}" aria-pressed="${cur===k}"><i aria-hidden="true">${e}</i><span>${l}</span></button>`).join('')}</div>`;
-/*GAMES{*/
-/* 04.12.2026 (his "I WANT THE GAME TO BE ON MULTI LEVEL PLATFFORM, GLOBE, IN JAPAN, AS IT CALLED GAMES"): one more place on the globe,
-   "Games", for every signed-in Multi-Level student (also with no maps). It is always LAST in the list and has its own pin at Japan
-   (r.at), so every other place keeps the pin it had (ANC[i%ANC.length]). Its card is a plain link to game/ (Detective Passport): no km.
-   General English 3 never gets it: platform/build.py puts the old text back there (byte-identical). */
-const GAMES=()=>({k:'games',l:'Games',e:'🎮',c:'#FF8A3D',ts:[],d:0,n:0,open:false,game:true,at:[138.5,36.2]});
-const gameCardHTML=()=>`<a class="tcard gmcard" href="game/" style="text-decoration:none">${coverHTML('',0,'<span class="tnum" aria-hidden="true">🔍</span><span class="tbadge">Listening</span>',{k:'O‘yin',w:'GAMES',c1:'#2B1A5E',c2:'#FF8A3D',art:'dots'})}
-      <div class="tbody"><b>Detective Passport</b><small>Detektiv o‘yini · Listening</small><span class="tgo">O‘ynash →</span></div></a>`;
-const gamePanelHTML=r=>`<div class="glbp" style="--gc:${r.c}"><div class="glbp-h"><span class="glbp-e" aria-hidden="true">${r.e}</span><div><h2>Games</h2>
-    <small>1 ta o‘yin</small></div><button class="glbp-x" data-gx aria-label="Yopish">×</button></div>
-    <div class="tgrid">${gameCardHTML()}</div></div>`;
-/*}GAMES*/
-function globeRegions(p){const done=doneSet(p.res);
-  return ['listening','reading'].map(k=>{const ts=TESTS.filter(x=>x.k===k),d=ts.filter(x=>done.has(x.id)).length;
-    return {k,l:SK[k],ts,e:GREG[k][0],c:GREG[k][1],d,n:ts.length,open:d<ts.length}})}
-function globeHTML(p){
-  const R=globeRegions(p);ui.greg=R;
-  return `<section class="glb" aria-label="Bilim sayyorasi">
-    <div class="glbh"><div><h2>🌍 Bilim sayyorasi 2.0</h2><small>Bo‘limni bosing: sayyora yaqinlashadi va testlar ochiladi</small></div>${viewTog('globe')}</div>
-    <div class="glb-layout"><div class="glb-stage"><div class="glbc"><canvas id="glbCv" tabindex="0" role="img" aria-label="Bo‘limlar sayyorasi. Strelkalar bilan aylantiring, + yoki − bilan masofani o‘zgartiring. Bo‘limni pastdagi tugmalar orqali oching."></canvas>
-      <button class="glbback" id="glbBack">↺ Butun sayyora</button>
-      <div class="glbz"><button data-gz="1" aria-label="Yaqinlashtirish">+</button><button data-gz="-1" aria-label="Uzoqlashtirish">−</button></div>
-      <span class="glbhint" aria-hidden="true">👆 Har tomonga aylantiring, belgini bosing</span></div>
-    <div id="glbPanel"></div></div><nav class="glb-nav" aria-labelledby="glbNavTitle"><h3 id="glbNavTitle">Bo‘limlar</h3><div class="glbchips">${R.map((r,i)=>`<button class="glbchip" data-gi="${i}" style="--gc:${r.c}" aria-pressed="false"><i aria-hidden="true">${r.e}</i>${esc(r.l)}<small>${r.d}/${r.n}</small></button>`).join('')}</div>
-  </nav></div></section>`}   /* 06.12.2026: Knowledge Planet 2.0 layout (ML dda1099): the panel opens under the globe, the places in a side list */
-function gpanelHTML(r){
-  return `<div class="glbp" style="--gc:${r.c}"><div class="glbp-h"><span class="glbp-e" aria-hidden="true">${r.e}</span><div><h2>${esc(r.l)}</h2>
-    <small>${r.ts.length} ta test · ${r.d}/${r.n} ishlangan</small></div><button class="glbp-x" data-gx aria-label="Yopish">×</button></div>
-    <div class="ie-lib">${r.ts.map(x=>tileHTML(x,P.res)).join('')}</div></div>`}
-/* ===== Earth globe (26.11.2026): a green hologram of the real continents (Natural Earth 1:110m land): the land as a fine grid
-   of light, glowing coasts, light orbits round it. One 2D canvas, no WebGL, no library.
-   Spins freely in every direction (trackball + inertia), pinch / ctrl+wheel / +− zoom. A tapped section flies to the front
-   with north up; left alone, the globe settles upright and turns slowly on its own axis. ===== */
-const GEO_LAND='nlB_xBFJFJpBCrBAXGACLEuBAqBBQIKI.vjD1xBlBBZGLIBALGMImBDUFOF.nc3wBaJILCHCJfFfFlBDpBDvBAZIEIqBGSGMIKIMGMKKAeE.3rC9tBaDYELFRFbCTGEI.vuC9tBgBHLCZCbEOG.79B9sBWDWCMJPCXBXCbBTEJIMEaD.5qBrsBEHDHFHXBVDZAKIXBVDPGAIWIOCWAGKCIAQKKSCMHEFIJIH.vwD90BCAQMkBHECECICGCCAEACAcHaIEA6BEUDKBeH4BDuBFsCF6BG2CDwBF0BG4BGEItCChCEPI1BEEKIIGGDKfEPIdGwBBuBEeFiBGiBGQIHIZEbGpBCjBClBCNIZGPIFWKBSFiBCgBCQHgBCaEaGWGeCAIHIGGaEMFeEYEcAaCcGWEYEQBOAcCcDaAcEaBeBcAcAeAcAUGYEaDYCWIMFIHMFUGYHcBWFeCYEeBcBcDKINIJGXCLIDGHQQDaAaAYBUFIHcAaCaEaCUDaCSOQHWDaCQHaAYBYFQIIIUHcCUDOHaCUEWGYCcEaCSEMGGKDIFIFGFIFIAICIIGIKEGDKBIIIMGMIOGQGIIMGMGUAMGOEQCOGMGQCMDHHTFHDPEPBNDNFJFBHAHKFNDRBLFLFLJDHIHKFQDQFIHEHGHKFGHCRGHCHGHBJLHLFZDHFNHdFZDXDbDPHfBjBCfBfAGHeDWFMFVFhBCbFBHAHYFEHYHsBBkBFcFkBFyBDwBDiBFmBHUHKHYGgBGkBGqBGiBGyBAyBBoBFMIcG0BCmBEmBEqBCsBEeGNGHIAGlBApBDlBAFICQKEcEiBEYGYGSIcEaCOCgBCcCaEYEWGcGSGSGGIVEIIOIUCWGUGQIKKOEYAKHYAAIKIWBGHYBaEYCWAKHWGUEWCWCWGWCQGMGQDUCQJKFYEIIUEaAIHQIWCYAWAWBWBIFOFWEWAYAWAUEWCQGUCUCQGKMMGUDIFSDUAOFOFWGGISEWGSCYEQEQGQESBSGOGSASECISGQCUESCSBUBQDCJQFMFYBOFQFUAQESISDUBSDUAUAQVADBJTDPHCHYADHJFJJQFYBWEMIGIMGMGEGMKMCWCUCUCKIGIOIUEQEMIMCOEUBSCUCWAOEKOIFIJSBSBUCUBSAOCQBQDSEWASCUBOGKGOGYOOBOFOFaLUBSAWEUCSGMGYAOEQDKFOFWAODYFYBWCQGMGSCSBWBSCSASBSBSEWEUAWAUCSCEKCIMFEHGHIHSDWCaASCaAUAaAWBOFDHMFWDWFaDcBUDWAOGSDOFSFYBYBKHWDQHWBWAWBYAYAWDWDUDOFBHJFJJFFJJZBLHZDJHLFPHHHDFBJAHMHEFIHmBBIJjBBdDlBBRJDJHHJFaHKHSHYFcFeFuBFKJ6BDEBOF4BEuBF.rqBzhBaNcDHJTAJGFHPFVCPGTCZMTKbYSDcNaHKKGOUIOBGJ.xkB9fQHFHbFHIRJJKYKQD.-rBhffBAMEIAEOFSDCD.86CvZUFKCQEMBCXHFBPFGNNDANCLQBOLQAK.ksDxZEHQIEHAJFHNPJHIJPAPFFNLTPJJDRALGVCDGKQaUMEQGQMMKKOIGCKOK.ktDzWOTCOIFEPQFMBMIKBDRFLPCFFCJBDHJJNPHBGHCKQFMVICIOGCQAMHOAEJINSJOIAMJOF.uoD7NHDJGNINMLODGKAKHKFGFQL.wvD5KGFBLNBJCBKIGIB.vwDrK0gHDNDBIKEGAzgHGECBJ.8oDpKFBFIAG.uoDpJEPFCDBBGBQ.qfvICXGHBJDFFMDFEPBHFDBRHVJbLlBHbHVPFRHLGPGDKBSHQAOCQKCAIKOCOFIDOASGKCOKAMEIEIAMMQMGKBIIBKOCMGKGJGH.45CzIGNOGGHKHBHERCJGBGRBJGNWJOJMHBDMNITIEIJEEEVOLKHQPEPCJBNKPBRDJDRAJDNJTNHHPFJFRHJDNDNCFLHVARHJHLHPILECKJDRNRGJCLCTGLMDQDKJITCGKDOJNRDMMCMIKBOPRLFHPPIAMLOJIEEZMNATKjBBZFVHTCTJRFDJFHRALBRENBNBLJFAJDJHNCNATMLEAMKCEEAICOBMJUDMAKHOAGHIDQJQDIKHHSKFGHAKJQBGDGCMEECKBMIOCNIOSGIIQIKCEBQGMCEGGAKAWGKKGKKKCIAKOSIRKEHKGKKDCOKKGIKEAGIBAEKCKEOJMLMAMBDMKQIEBGIMMGKBSEAKPGMEMFMHQDGCMFMEIAECKJFJHHFACHFJHJCFQLQFKFOLGAKFEFSFOGEMEICMGQBIAGBMEQCEBGEKEMAGIGGJCLEBCHGJCL.qlDxGGFNAHMMD.urCrGHBZOSEKFIF.ykDlGHALCFECIODGD.ilD_FDDNSDMGAIP.4tCpGPFBECGIMUICEQGOAICGBFFVHPF.2pChFIFMCEHVDNBLAIKKC.6sChFBLdDbCAIQEMFOA.-jDlFADPIJGHIECIFQH.uiDxEDBHEHIAEMH.8jCnEmBBGIkBHINeDYLVHVKRBVCREXINCHDjBIDKRAOUYBQFIB.m0C7DJNBQEGEIEF.uhDnEFBHIJMDQECCFGFILKF.g_CtDJBDDJFLDJAPGLGCGSDKCEKCACJMAGIKGBMMCEDAL.wvClCFFNEDIUC.yxC9BGPPKPALANAEMaA.2_C5CFFDMDIHGLKNGEEMFGDIDIJIF.6zCXGfWLQWWMSASHOFWDiBNmBLOJKJELgBLGJRBENSLMVMAAHODFDWHBFNBDGRCTEPMJMLQZKPFLFCPPFJCVCRQTEDFZAIQOGFWJQlBSPAdUFJHBDIAIPKWGOABGdAHMREHKcEKGgBH.ouCcPTNDTEfARDDNSRMIkBIAJJEHLRHUZDFSXALLFHGKQTHDGCINMCUNFCXAbLDHGGSDUHAFOIOCOKgBEISOQFYBYAUO.uwCWBPJCBNIJFBHMFaEQGICLMB.kiC1DVAPSZQHMPQJOPcPSFQHQROJQPMTWBKMBgBDSRONMHSVWAQNMPOJHPMHIACNIJOBKNDX.2pCkBWRXBFNARRNBTHdBGVHHMNCJGXHHKNAPCBaJGJQBSCSMOOFQEEQIEYEOQKMIISKOOKQIAKJCHMFSFBHNAEJNHLROR.gvCoFCLALFRHUHJGPFHXMFOGKLIFHJCNLDGIQMGMIGJQGEKOABQQJCJ.4yB8DRDHQDcIgBOJKNKVDT.hmBqGRBDCGGAIMCEA.wtCuGHHFLFFLOEGEGCMMADLQS.iqC6FZRKOOMMOKUEPNL.msCuHMFMAAHJJLFAKAK.uuC0HGXPGAFGLJFAOFCDMMBAILQSB.-rCmIDRJKJQSB.6rCyLMFGGCFBHGNDPLHDPEPMBICaJBLGDBJPKHMDHNMRDJGCIGEFGBHJMDIAUIHCgBGS._oBsLDDPALBAKCCQAKB.hwBmLFDLEJGCGIAEAOBKDEF.rtBuMSDCEQAMFEAEFMABFKAKHHHJEHAHABDHADEFBHNFEAENEHBNCHDLGCIUDOBIGJIAILCEG.-kC2LPJPGBSKIWGMAEHHH.lhD-LDDDEAEDICCCEAEACCBIBEBCBGHHF.xhD8MFADEBCCCGBGB._hDoNABJAAC.xiDqNBAFADEACGCCA.xjD4NDBFECACCEA.5xBoOIHUCGDSLMJGAMDBFQAOHBDNDLANCdBOKHGLAHGDMLAREFEZEHEIETCNJHADFHBJCMGEIIEKEQCECSBQA.twB8OFBDMHGEMGAIR.4rCoOJPJQBQMSQQKFDL.zwB0QVDBIKCOB.jwB0QDNDCCKJIAC.k0CqVEFLLHGJDFLLGAKKMMDIK.0VqWNJCBABTHJCDIIACACGQA.6OqWKFQAQABDMCBFdBAEXE.2J8XFPCFDJPIJCbKEKWBWC.4F4ZMNBZJAHFHGAYDMKB.k4CmXHPEJJNZHjBBbVNGAQjBDVJXAUPNfLJJIESLGHOUGKMUMOMoBGWDUkBOJeUKIOYDYIMWEKbAPRT.gGsaHPHEFOEGOI.-5C0bODOIEVbFRTfOJVVADUKOWCGcGQWV.5nBidQBSAJHHAXIFGIG.zmB2eJAZGRKGCaFWH.ltCqeJBhBIFIPGDGVEFKAGWDMDSBIHKHUH.hjB2fNROGMDFFSFIGUHFNOECJINJPHBNEEQDEXRLAOKTETAnBABGMIHEQMUgBOMQGKADF.9yC4hBUCHVSPHALIHKJGBKAG.45C2fWhBdGLbSVANPMLNDQCUBWEOCcLSCcSKHIKEENITBR.nE2gBjBLbCQWJUcQOISCULJNEN.-H4iBLPVMBIeG.z_C2jBTHJGDKSGMEMBKF.7B0kBVTUCWADPRRUBUZOBMXGHYDBLLFIJRJZAhBFJELJRCNFLEeUSEfEFIWGLKEOeBEMNMXEFGIIFGLJAULKIUQQQA.vnDulBLBLCNGUEQB.xxB8mBHLHCFGCCIGIA.lzBmnBXJNADGQIaA.prD8nBMDMCQFUBBBNDPEHERBDC.n1BipBEJKEMFWFYFAJQCOHRFdGLITJbJHKZBQKEQGS.hJypBDNWNZN5BNRDZC3BIUIrBKkBEAGpBEMOgBCeNeMaFgBK.tvB-pBVADKIKSEQFAHBD.vwDkrByBP0BTBLOFFQ2BDoBRTJfBBRHDRAPGZGDKTCXBJGEIXDKJLHghHAZJZCSJMPKFCHFFjBE3BNRBfPbLHHbOzBPJIRJbEFNXTCHWDBbTBHPIHhBLHVdDFVbRHOHeLsBKcSMAIgBGiBYkBUkBQQeXBLRzBVPazBHxBfQNrBDdBAOdEZJ7BChCF_BlBtCvBgBBKLUDMKWBcVCRPTBXHfdbHNZXbVLLbLLALKbNBHHCHHFFANJDDDHFLDJDAJBBIBMJQXGLAXHJRDPHRBBKEQJUQENQJEBBFBBEDAFEGIEEBCGMBELCHEbFPHTFKKDIQMLKPFXNLLTBJJMLQDAJQDWOSHOACLbDJLRJJNUJITMROPAPLDELMFDPDPLBNTPbRXbRbPVBLJHGLHbJTDHVJAFOGIbGJBZRPRDNOVUZSLMPIlBBhBPNXLPRXRHMGOPMPCHMJURIRAEQRABVJdFPAPOAIRERKJMDKJGBMLILANBJCFCLIFGRAFNBRQXQBKLMBSHKCODKHGDKJMJKDLDKEOGSBQGOHMCWHKFYDaHQNJVNLCLEGaDSPYEGLENQFKBKDKHMRACHFLJEBBFCHCBHNAXDAPJJbNXXNLTNAHJFRFJBFPEZCPHRAhBLBHPGFRFHLHFRSJcHUFKJSFaDMRcHmBFaAYDUbLNCZYIIFGVSPEFQNOlBDfAbBlBGVEVCHaJCPBTJXGTQTGLSPaJBNGFHLCEJBDGNIRKDEHOHAHBHCFGFEFCDBOGKGCGFALDLEHECAFQEQAMBOOOMOOGGCBBHBDCPINMFODMBKLEFIDADHLBFHFHNJCDFBJCLBDJALFBJDDLAHFAHJFLCLFJANFDJAFTHfJRNJBFCJHNDPBFADFFABFJAFBNAFMCMDGDOFIECBICEAIBKHGAIJGLSFQNOHCNUBOCMLWJIJEFMAEFKFEFQNQJOJAEKAIEIBCFHDPDJFDFIJINeBBIVMTQfIJGLSVDBANYREDGTDDCTIXIDKHMXGRKJcRKLMLGFKFEFAHLFIDIDEHIJKAUGUCSGKCIEKAIAIEMCIGIAAFBJALDFDVJVLZRdRVVZTRdRTPVXDJDFNHFHFBDNFHDLHHJXCLMFCFFLCFBJGLKTGDEJBTEPAfEJFNHNLLTHVJVVHBNPHDBNKPEJAFEABTBHEDBHJHPFXLHFCHEBBJDPBPFJNJDBHJFJJNXVNLNHVHJBBDLCJDVELBHAVHPBLHJAHGFCJIABDECMHOGEAOLUJQPaNQHODUFOFeAYBMHIJQLYDOPSBQBMESGSCKGSEIMMGKCOAMFGFMDMAEGIFUDOJMCEBGFQPUTUNSLUAGEGGQEODEGWEQHMJEDKDCAGTHHCHFPCJMHONONARAPDPDfLLFRFRGHANELAXDNFTHDCFATIRQRKLOFCNIJKDIBOJMHIDCFEBKBEFCLKHADGAEFEBEBQCIHQJGIEKOEKBMGKESDUBKCKDKLICIAKIGGKAGGOMOGCGMAKIOMGOUKISCQOKGQQDaIQCMMMUKQIOUGOOAMJUCUDIAUKWEMIUGiBEgBCKDUIUAIDOAWKODAJQICDJJAJGDBRLJCJMAEJIDYFICQDaHKRSDcHWJKEKKFQGIQKMCcDGHIAGDUBGFaAUFSFKBQGIGSCODGJEIQFQAKEGGBCGKEOCGIQKOBQEIFKIILBRENLdBPKVCDHNDTMVALUNKKQLKWSeCIOmBBYMYGiBAiBNcHYESBYKCKDMLILCFGZSXIPKOEQQJIcIAGRDPBLFTBPFALKFUCDHVDZJLEEITGCEUIFEfEAITBFLPNAFJDFCDXLHFNGLCHSFDDXBHFPJHICENCJAXDOLJBLAJKDDGLKJHDKJKFAJREGJLBIRNAPIHQDOHKJKAGDCAELIBICOCGBEDCFGJERGLIRGPOECJIAILCFHFGAIECPCPFCJBFGJSJKPWPQAGFFDSFOFSJCDDHLKPCHLOHBJJBJPHBAGEMEEHKFKHEFILEJINCPIRONKFUJCPIJDLHHBRLlBGdFBLALRNZDBFLLHPILLHDNNDNNZATALHHHJCFIFKTEHFJEJBEQBMJCDGCOIIAIEMAIDGAIAOHIcOYBcAWDQCgBBKMEoBTWPKdIBOaEiBFFYSJuBQGQSEQEKGSecIQAEEQAEDOKDIBMHKAUEGEGSCIEQGBJDFCFKBDHFCPNGJAHUDAHWEKGWHKFOGgBIYIUDCFUAEKcGDQAQKMSIQPQAEQCMFBNGBMaGaCUDWCWKTKjBBjBFfFLMTGEUHSIMSMuBWOEBIbKhBFTNELfPnBRNbONUJRVVFHhBJRXCLPXAFSPWPeLMnBXZDbKHWFuBSM2BSmBUmBcwBmBgBQ4BYsBKgBBeQmBAkBE-BNZFWLUGiBL2BDsCXQHANVJfF5CQNDgBNCdaFQDCILKOGwBLQGLOuBUSBUFKOPMKMNM4BHKJXBALOFgBEEMqBKmCSQBTLYBOGmBCeIWLYMVMMI6BHcFoCVOKTKBGXCIILQAGkBSOSOE2BDELTPOFGNDbWLJNlBbWBIGWGGKSKLKIOVCDKQUZQkBODOKCKLHTWBJOiBIqBAkBLRSBUkBGwBBqBCPMYMWAoBK0BEGE2BCQDsBKmBAEKUIwBIiBFbFuBBEJUE6BAsBJQHDJVFzBJPFYDeDSEKNKGgBEgCDEJ0CBCOqBBgBAgBLKLLHYPgBHUUgBHiBGmBHOGiBBPScI0FLSL0BPwCEoBBQHBPYFcEkBCkBDmBCkBRYGPOKI-BFqBC6BJ.2e6ZKNKBGDPBDPDHFDAJGNSDOJeDeGCEDOEWPGGONAESUFQINMFKPDBPFOBEGIDIXGHSLGAGUBAOSEQBESDOTBPEXHRDJLRDTTSRBNWX.37BmrBNFZGPBbISGOIUDMDGD.vwD2sBghHNVADG.vwD2sBCCSAcFBDTDZB.x4BurBATaQYNFNUNUOOSCWcBeBaJCJPLOJBJlBNbBVGFJRRFHXNbBPHBLVDZPTVHPBXeBITKNcEmBHUHOJYFWHgBBWBBPGTOVeTQGKWJeNMgBIWOMOBONSXOYWJSFeOGiBFUBSESFYLGHkBAARGXSDOLeMUWMIQRaXWXHNaJSLgBFOFIPODIFCXNFNHhBFXRhBBrBEdATBPNZHdbVRQEgBaqBQeCSJRLGVGPaJiBEUWANOHXLtBLRHXPNCBSkBQfAVDCFTJVFTFLNBBALGJIABGGDBFLBJAPDHALBPFeEGDbFNAAEFFGBDNNPBGDAFGEJEDAHFHJPBCGMJIDQBHELNCOFARGBCFETNPTFNLJAJHBFVNLJHLDNENGPKNAJIVANAHFLFBJCBIHGJQJQDIEODKPQHETJDCJKLEVBRCPBHBEFAHEDDBHCHDNANMRBNELBRDRPTHJJFHANCJEFHRDNBbBJEJGJEPONELIJWDIJSGOCQEMEMIGMAQEGOGWEQAMAGDAJLJDNEBDJDNFEDAABEBADDJCBBHCBDJDDBBDFGDCEGDCAEEGACBCAKAKAGCCCGAGBEAECKBCBGDGDIBGFBBBDCHDFBHBJCDAJBBBHAFDDCFCDGJIHKHGHADIACAGDKCIEMEGGMABBMBIDIFGDMBOOICAIEQMKMACEQBQKIGIIIAGFDFBFJBGHALJJIPIAGQHGAQYIBIIIGNOBOJAFSBWCKHQBMGAEYCYAPFGJQAQJCPKAIDOHMNAJIAMJIFYDCEQAUDIDODWPCHIAELMhBKDCNPPGFkBBATQMYFiBNKJDLYGmBJeAePaVOFSAIHGXELHhBJLbbNXNPFBFNClBFdBNFHDZTZBTRJDLVAdHPHVFVPRTBNCLDTDJNJVjBRPNHHTNLHLVLPEJBRKNBLMBJaRDNOHBJRZdJnBDVCELDPEJLFVDRIHFCTOFKIGLRFPLBTFJRAPLFNUNUDHRXLLXRHHHGVMLHCRAHDRHDRHBXIVOXKHOGMJMBiBIUWQdGSQGiBYHKqBNGFZLEGcGmBKMFUBWICMgBOgBKeFeGQBYMaEmBGqBGsBBgBDeTKBIlBUjBWPOHQCGPaTkBRoBHKHONOPIIIJUGOQMKODKHJLKEEBSGEEMIOBIMEMIBGICBKGGKCIMIKHGEMDSEEDSHKFGDMEEDCDGJGJBDFHFDABDKLFBBBJBDMBDFCDIHCFCHAADDCJEDGCCAGFEHEFCBGFECFDDDEHCBEAGCIDCEEHGHIDGJIJICEEDCCDGFCBFLCFCJEJAFEJELAJEJIXWJGPGLBPFJBNENERKPCVKRIDGLCTGHIVMJMDKGCBGEGAGFKBIFKRUTOJORIBECMJGLKDOLALMHKBGJOHQCIPIFBLGBHCJCNIHONEFCAEHCAELGFGFMJGTGHGJAJKAIJIHADJHBAFMNMNKJEAQBKJGNKBDDGNELMCCIBIIAKNOLGHMHMHQHSDKLMJCBGLCFETCDEBMTUPcAEJGNSDQJKEQASFQISEkBDcFQFKCEeHKRGGDQFQDAlBUNIjBILSEMZKDQXOAKLIRGDSZQLSRCfAXGpBUREjBIbBlBKXIVDENLBVDRFVDDKKUWGFGZLNLbNOJRPVHTFFHdJFJXHNARDTHRFhBFBEWISGWMYCKIcMEEQICOMMXFFELHLKFFHKTHLABMEGLIZDRKLEBMNIIMQKGKQCOBQIQAOGDIJEOILAVDFFNGdDbGHIZMcIsBKQABJqBAPMXINKTIbIMKkBAYKGKUIUCmBKSBeMeFQHIEiBBBDgBDUCqBFmBBQBaEeFWDmBDgBJUBSIYGeBeIgBGOHOEGKOBgBRcOCPYEIGYBgBHuBHcDUCaJbJkBD2BCSEULWKTIMIYASCQDULWCiBJgBEeADMSEgBHARMQQAKUVMXICWYOaBUJcVRJ.rnC2tBJHuBGaJYKSHQRKINUSCUBWHMTGNiBJkBJBHfBMHFFjBCjBGVBlBF7BDZBLKZGRBXQMCgBCcAaElBErBBbAJIuBIfAhBGQOOI2BM.phC8tBRLdOGCaA.1vB2tBAFTCVAVDFCVKCIICuBB.j2B4tBQNSQ0BKiBVDLoBGUIsBLcHCJmBGUNwBHSHSRjBJuBLgBFeReAFNhBXXIfUZBBLULcJIDMTFNZExBQcPWLCH1BIpBMXKGGdKbKAF5BDRIOOmBAoBEFGIKYUDIHIdKpBGOEVORAPIJFjBDnCGrBGfCPIUIbAFUQSUI0BG.3-BkuBYDkBEGFTJgBHDRhBHRCNGxBQAGqBBVO.45C4tBdApBCBCSIaCcH.n6BwtBVPVCLQAKKKUEqBAmBDdR.prC0sBzBJJItBMGGQQSOTMkCCcDyBAUFWHZFvBNZN.m-C-uBVHfClBIGGkBD.v6B8uBLHbCXEKKcESF.26CovBPPpCAfDnBOKMaE2BA.x9B-vBQHALJNfBVEAKfABOWAeGcA.zjC0vBIHSEUAEJLJjCBxBJdADGqBK5CDbEcUSG4BHkBLiBAbSSIUB.-jBmsBLB_BEFIjBGBKUEBMoBQREwBQFKuBKiCOiCCiBIoBCOHNFnCJ7BH9BTdTfRER.l7BmwBWFoBASFFHYFMDcAcBgBEoBCiBBUHGHNDbFZE5BDnBAhBCzBGHMBKTIpBCVIII.zoCwwBBNPHRAlBHfDbEiBQqBMeA.z6BuwBJAlBCDEoBAOD.7kCywBlBFbGQIcCcD.uP2wBrBJjBGOELIqBEIH.xkCkxBXDfAAEUGKB.77B6wBdFPGJIAIaBKAYH.x-B-wBIHfCfGtBCUGXEBIoBB2BH.2hC-wBxDHmBaQCOA0BL.uL6xBgCNxBHJPRDJPXApBMSGdGnBSPQ4BGKFcAIGeC.8PoyBoBFdL5BB5BEDEbCVI-BGcDUG.-fqyBZBRBBBXDVEMItBAoBEeAEFMGSCeD.u-BqxBpBB3BEhBIPOZE0BOqBGoBLuBR.r2B6xBYHbFjBNjBBpBCVKCGQGlBAVGLKOIOGUCHEuBCaLiBDgBD.5qB-zB2BBqBBkBFADvBJxBDRDsBAtBLhBFhBPnBDND7BBcBNDQJRFfFJHbFEDiBAAD1BLzBG5BDdClBCBKkBEJOOC0BJZOhBEQIkBEGGbIHM2BBQBgBItBClCBjBIPIXGDGeEYAmBEeIYBWFQMaCkBC8BCMB6BCqBA.9Qm0B-DPlBHrCArDBKDmCC-BFmBGQHVJ0BGgDI8BDMHxCNJF_BBuBBXNPLAXYLdBhBFmBJERVAaRrBBYHHFbDbAaNAHnBIJFcDaLGPhBDPIXKGLXL2BAcB1BP1BP7BHVATHbTrBNLBbDbDRNANJLfPIPJPJTbBdSnBARKNUhBYJODSbSIONIUYeGIIEQVFLDRBXGBOIKUAoBDhBMRGTBPGWSLIPOXUZIAI1BMpBC1BBvBAXGhBM0BGoBCzCEtBICIsCKqCKII1BGSIkCOeCHKuBE-BE-BAWF0BKwBFcBqBFvBKCIkCMmCAaGmCC';   /* land outlines: Natural Earth 1:110m (public domain) via world-atlas@2.0.2; 0.1° steps, delta-coded */
-const GEO={};   /* decoded once per page: coastlines, the land mask and the dot grid */
-function geoData(){
-  if(GEO.coast)return GEO;
-  const rad=Math.PI/180,A='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_',T=new Uint8Array(128);
-  for(let i=0;i<64;i++)T[A.charCodeAt(i)]=i;
-  const rings=GEO_LAND.split('.').map(s=>{let i=0,x=0,y=0;const r=[];
-    const rd=()=>{let v=0,sh=0,c;do{c=T[s.charCodeAt(i++)];v|=(c&31)<<sh;sh+=5}while(c&32);return v&1?-((v+1)>>1):v>>1};
-    while(i<s.length){x+=rd();y+=rd();r.push(x/10,y/10)}return r});
-  const V=(lo,la)=>[Math.cos(la*rad)*Math.sin(lo*rad),Math.sin(la*rad),Math.cos(la*rad)*Math.cos(lo*rad)];
-  /* coastlines as one flat list of unit vectors; b[k]=1 where a new line starts */
-  const p=[],b=[];
-  for(const r of rings){const n=r.length/2;let on=false;
-    for(let k=1;k<=n;k++){const i=2*(k-1),j=2*(k%n),a0=r[i],a1=r[i+1],c0=r[j],c1=r[j+1];
-      if(Math.abs(a0)>179.95&&Math.abs(c0)>179.95){on=false;continue}   /* the map is cut along 180° (Wrangel Island): not a coast */
-      if(!on){p.push(...V(a0,a1));b.push(1);on=true}p.push(...V(c0,c1));b.push(0)}}
-  GEO.coast={p:new Float32Array(p),b:new Uint8Array(b)};
-  /* land mask (equirectangular, 0.25°): rings unwrapped across 180°, Antarctica closed round the pole, the Caspian left as water */
-  const mw=1440,mh=720,mc=document.createElement('canvas');mc.width=mw;mc.height=mh;const mx=mc.getContext('2d');
-  mx.beginPath();
-  for(const r of rings){const n=r.length/2,L=[r[0]];let sl=r[1];
-    for(let k=1;k<n;k++){let lo=r[2*k];const p=L[k-1];while(lo-p>180)lo-=360;while(lo-p<-180)lo+=360;L.push(lo);sl+=r[2*k+1]}
-    let d=r[0]-L[n-1];while(d>180)d-=360;while(d<-180)d+=360;const sw=L[n-1]+d-L[0],pole=sl<0?-90:90;
-    for(const o of[-360,0,360]){const X=lo=>(lo+o+180)/360*mw,Y=la=>(90-la)/180*mh;
-      mx.moveTo(X(L[0]),Y(r[1]));for(let k=1;k<n;k++)mx.lineTo(X(L[k]),Y(r[2*k+1]));
-      if(Math.abs(sw)>180){mx.lineTo(X(L[0]+sw),Y(r[1]));mx.lineTo(X(L[0]+sw),Y(pole));mx.lineTo(X(L[0]),Y(pole))}
-      mx.closePath()}}
-  mx.fillStyle='#fff';mx.fill('evenodd');
-  const im=mx.getImageData(0,0,mw,mh).data,mask=new Uint8Array(mw*mh);for(let i=0;i<mask.length;i++)mask[i]=im[4*i+3]>127?1:0;
-  GEO.land=(lo,la)=>mask[Math.min(mh-1,Math.max(0,Math.floor((90-la)/180*mh)))*mw+((Math.floor((lo+180)/360*mw)%mw+mw)%mw)];
-  GEO.dc={};
-  return GEO}
-function geoDots(n){   /* an even grid of dots over the land (Fibonacci sphere), as unit vectors */
-  const G=geoData();if(G.dc[n])return G.dc[n];
-  const o=[],ga=Math.PI*(3-Math.sqrt(5)),dg=180/Math.PI;
-  for(let i=0;i<n;i++){const y=1-2*(i+.5)/n,r=Math.sqrt(1-y*y),t=ga*i,x=Math.cos(t)*r,z=Math.sin(t)*r;
-    if(G.land(Math.atan2(x,z)*dg,Math.asin(y)*dg))o.push(x,y,z)}
-  return G.dc[n]=new Float32Array(o)}
-function globeInit(){
-  const cv=$('#glbCv'),R=ui.greg||[];if(!cv||!R.length)return;
-  const box=cv.parentNode,panel=$('#glbPanel'),back=$('#glbBack'),RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const chips=[...box.closest('.glb').querySelectorAll('.glbchip')];
-  let closeRegion=()=>showRegion(-1);
-  function showRegion(i){
-    const region=R[i];
-    ui.gsec=region?.k??null;
-    chips.forEach((chip,index)=>{
-      chip.classList.toggle('on',index===i);
-      chip.setAttribute('aria-pressed',index===i);
-    });
-    panel.innerHTML=region?gpanelHTML(region):'';
-    if(region){
-      panel.querySelector('[data-gx]').onclick=()=>{sfx('tap');closeRegion();chips[i].focus()};
-    }
-  }
-  const ctx=cv.getContext('2d');
-  if(!ctx||typeof Path2D!=='function'){
-    box.hidden=true;
-    const reset=()=>showRegion(-1);
-    chips.forEach((chip,i)=>chip.onclick=()=>{
-      if(ui.gsec===R[i].k)reset();
-      else showRegion(i);
-    });
-    showRegion(R.findIndex(r=>r.k===ui.gsec));
-    return;
-  }
-  const rad=Math.PI/180,TAU=Math.PI*2;
-  const TAN=.5,DH=3.15,DSEL=2.45,DMIN=2.05,DMAX=5,GR=1.25,HM=1.13,AUTO=.0001;
-  /* quaternion helpers: the globe's turn is one quaternion, so it can spin in any direction without locking */
-  const qm=(a,b)=>[a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3],a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2],a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1],a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0]];
-  const qa=(x,y,z,g)=>{const s=Math.sin(g/2);return[Math.cos(g/2),x*s,y*s,z*s]};
-  const qn=q=>{const l=Math.hypot(q[0],q[1],q[2],q[3])||1;return[q[0]/l,q[1]/l,q[2]/l,q[3]/l]};
-  const qs=(a,b,t)=>{let d=a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3];if(d<0){b=b.map(v=>-v);d=-d}
-    if(d>.9995)return qn(a.map((v,i)=>v+(b[i]-v)*t));const th=Math.acos(d),s=Math.sin(th),wa=Math.sin((1-t)*th)/s,wb=Math.sin(t*th)/s;return a.map((v,i)=>v*wa+b[i]*wb)};
-  const qmat=q=>{const[w,x,y,z]=q;return[1-2*(y*y+z*z),2*(x*y-w*z),2*(x*z+w*y),2*(x*y+w*z),1-2*(x*x+z*z),2*(y*z-w*x),2*(x*z-w*y),2*(y*z+w*x),1-2*(x*x+y*y)]};
-  const ease=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
-  const G=geoData();
-  /* the places stand on real land: Listening in Tashkent, Reading in Britain */
-  const ANC=[[69.3,41.3],[-1.3,52.4]];
-  const C=R.map((r,i)=>{const a=r.at||ANC[i%ANC.length],lo=a[0]*rad,la=a[1]*rad;return{lo,la,v:[Math.cos(la)*Math.sin(lo),Math.sin(la),Math.cos(la)*Math.cos(lo)]}});
-  let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
-  const STARS=Array.from({length:300},()=>{const z=rnd()*2-1,t=rnd()*TAU,r=Math.sqrt(1-z*z);return[r*Math.cos(t),z,r*Math.sin(t),rnd()*TAU,.6+rnd()*.9]});
-  const NDOT=22000;   /* dots over the whole sphere; the land keeps about 29% of them */
-  const homeQ=qm(qa(1,0,0,.38),qa(0,1,0,-55*rad));
-  const S={q:homeQ,w:[0,0,0],sp:0,D:DH,Dt:DH,sel:-1,tw:null,drag:null,pinch:null,hover:false,vis:true,
-    hit:[],time:0,pf:[],warm:20,lq:0,rel:0};
-  const DPRQ=[2,1.5,1];
-  let W=0,H=0,dpr=1,last=performance.now(),M=qmat(S.q);
-  const size=()=>{const b=box.getBoundingClientRect(),w=Math.round(b.width),h=Math.round(b.height),d=Math.min(DPRQ[S.lq],devicePixelRatio||1);
-    if(w===W&&h===H&&d===dpr)return;W=w;H=h;dpr=d;cv.width=Math.max(1,Math.round(W*dpr));cv.height=Math.max(1,Math.round(H*dpr));
-    if(W&&H)draw(last)};   /* redraw at once: a resized canvas is blank until drawn */
-  const ro=window.ResizeObserver?new ResizeObserver(size):null;if(ro)ro.observe(box);
-  const io=window.IntersectionObserver?new IntersectionObserver(es=>{S.vis=es[es.length-1].isIntersecting;S.pf=[];S.warm=10}):null;if(io)io.observe(box);
-  const rv=v=>[M[0]*v[0]+M[1]*v[1]+M[2]*v[2],M[3]*v[0]+M[4]*v[1]+M[5]*v[2],M[6]*v[0]+M[7]*v[1]+M[8]*v[2]];
-  const pill=(x,y,w,h,r)=>{ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()};
-  const BUF={};
-  function draw(t){
-    if(!W||!H)return;
-    const cx=W/2,cy=H/2,F=Math.min(W,H)/2/TAN,D=S.D,Rs=F*GR/Math.sqrt(Math.max(.05,D*D-GR*GR)),zc=GR*GR/D,k0=F/DH;
-    const zp=S.sel>=0?Math.max(0,Math.min(1,(DH-D)/(DH-DSEL))):0,lo=S.lq>=2,sc=Math.sqrt(Rs/(F*GR/Math.sqrt(DH*DH-GR*GR)));
-    const m=M.map(v=>v*GR),pj=q=>{const k=F/Math.max(.2,D-q[2]);return[cx+q[0]*k,cy-q[1]*k,k]};
-    const proj=(src,key)=>{let b=BUF[key];if(!b||b.length!==src.length)b=BUF[key]=new Float32Array(src.length);
-      for(let i=0,n=src.length;i<n;i+=3){const x=src[i],y=src[i+1],z=src[i+2],X=m[0]*x+m[1]*y+m[2]*z,Y=m[3]*x+m[4]*y+m[5]*z,Z=m[6]*x+m[7]*y+m[8]*z,k=F/Math.max(.2,D-Z);
-        b[i]=cx+X*k;b[i+1]=cy-Y*k;b[i+2]=Z}return b};
-    const path=(L,b,front)=>{ctx.beginPath();let on=false;const f=L.b;
-      for(let k=1,n=f.length;k<n;k++){if(f[k]){on=false;continue}const i=3*k-3,j=3*k,z=(b[i+2]+b[j+2])/2;
-        if(front?z>zc:z<=zc){if(!on){ctx.moveTo(b[i],b[i+1]);on=true}ctx.lineTo(b[j],b[j+1])}else on=false}};
-    const dots=(b,front,sz,col,a0,a1)=>{const nb=front?4:1,span=GR-zc,P=[];for(let q=0;q<nb;q++)P.push(new Path2D());
-      for(let i=0,n=b.length;i<n;i+=3){const z=b[i+2];if(front?z<=zc:z>zc)continue;
-        const q=front?Math.min(nb-1,((z-zc)/span*nb)|0):0,s=sz*(front?.55+.45*(q+.5)/nb:.8);P[q].rect(b[i]-s/2,b[i+1]-s/2,s,s)}
-      ctx.fillStyle=col;for(let q=0;q<nb;q++){ctx.globalAlpha=a0+(a1-a0)*(q+.5)/nb;ctx.fill(P[q])}ctx.globalAlpha=1};
-    const disc=r=>{ctx.beginPath();ctx.arc(cx,cy,r,0,TAU)};
-    const glow=(r0,r1,st,ox,oy)=>{const g=ctx.createRadialGradient(cx+(ox||0),cy+(oy||0),r0,cx,cy,r1);st.forEach(s=>g.addColorStop(s[0],s[1]));ctx.fillStyle=g;disc(r1);ctx.fill()};
-    const ORB=[[1.3,1.2,.4,1],[1.5,-.45,2.2,-1],[1.72,.18,4.1,1]];   /* [radius, tilt, phase, direction] of the light orbits (hologram) */
-    const orbits=front=>{const fa=1-.75*zp;ctx.lineCap='round';
-      for(const[r0,tl,a0,dr]of ORB){const ph=a0+(RM?0:S.time*.00003*dr),cp=Math.cos(ph),sp=Math.sin(ph),ct=Math.cos(tl),st=Math.sin(tl),r=r0*GR;
-        const at=th=>{const x=Math.cos(th)*r,z0=Math.sin(th)*r,z1=z0*ct;return[x*cp+z1*sp,-z0*st,-x*sp+z1*cp]};
-        ctx.strokeStyle='#BB9CFF';ctx.lineWidth=1;ctx.globalAlpha=fa*.26;ctx.beginPath();
-        let p=at(0),ps=pj(p);
-        for(let n=1;n<=96;n++){const q=at(n/96*TAU),s=pj(q);if((p[2]+q[2]<0)!==front){ctx.moveTo(ps[0],ps[1]);ctx.lineTo(s[0],s[1])}p=q;ps=s}
-        ctx.stroke();
-        if(!RM){const h=a0*3+S.time*.00055*dr;ctx.lineWidth=2;
-          for(let n=0;n<18;n++){const q0=at(h-dr*n*.035),q1=at(h-dr*(n+1)*.035);if((q0[2]+q1[2]<0)===front)continue;const s0=pj(q0),s1=pj(q1);
-            ctx.globalAlpha=fa*(1-n/18)*.9;ctx.strokeStyle=n<3?'#E6FFF8':'#BB9CFF';ctx.beginPath();ctx.moveTo(s0[0],s0[1]);ctx.lineTo(s1[0],s1[1]);ctx.stroke()}}}
-      ctx.globalAlpha=1};
-    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
-    /* stars far away: they turn with the globe, hidden behind it */
-    ctx.fillStyle='#B9FFEA';
-    for(const s of STARS){const q=rv(s);if(q[2]>-.25)continue;const k=F/-q[2],x=cx+q[0]*k,y=cy-q[1]*k;
-      if(x<0||y<0||x>W||y>H||Math.hypot(x-cx,y-cy)<Rs*1.04)continue;ctx.globalAlpha=RM?.35:.12+.3*Math.abs(Math.sin(t/1700+s[3]));ctx.fillRect(x,y,s[4],s[4])}
-    ctx.globalAlpha=1;
-    /* the hologram: a glass globe, the land as a fine grid of light, glowing coasts, light orbits; the far side shows faintly through */
-    glow(Rs*.9,Rs*1.4,[[0,'rgba(164,112,245,.22)'],[1,'rgba(164,112,245,0)']]);
-    orbits(false);
-    const bd=proj(geoDots(lo?Math.round(NDOT*.6):NDOT),'d'),bc=proj(G.coast.p,'c');
-    dots(bd,false,1.1*sc,'#BB9CFF',.1,.1);
-    path(G.coast,bc,false);ctx.strokeStyle='rgba(180,142,255,.16)';ctx.lineWidth=1;ctx.stroke();
-    glow(0,Rs,[[0,'rgba(25,13,72,.98)'],[.75,'rgba(53,34,108,.96)'],[1,'rgba(99,69,164,.98)']]);
-    glow(Rs*.7,Rs,[[0,'rgba(180,142,255,0)'],[1,'rgba(180,142,255,.3)']]);
-    dots(bd,true,1.5*sc,'#BB9CFF',.3,.95);
-    path(G.coast,bc,true);ctx.globalCompositeOperation='lighter';
-    if(!lo){ctx.strokeStyle='rgba(180,142,255,.28)';ctx.lineWidth=3.2;ctx.stroke()}
-    ctx.strokeStyle='rgba(236,219,255,.85)';ctx.lineWidth=1.1;ctx.stroke();ctx.globalCompositeOperation='source-over';
-    ctx.strokeStyle='rgba(208,175,255,.55)';ctx.lineWidth=1.4;disc(Rs);ctx.stroke();
-    orbits(true);
-    /* the sections: a glass badge on a thin stem above its place, back to front */
-    S.hit=[];const zt=GR/D;
-    const pins=C.map((c,i)=>{const v=rv(c.v),b0=[v[0]*GR,v[1]*GR,v[2]*GR],q=[b0[0]*HM,b0[1]*HM,b0[2]*HM];return{i,fz:v[2],b:pj(b0),q,s:pj(q)}}).sort((a,b)=>a.q[2]-b.q[2]);
-    for(const o of pins){const r=R[o.i],sel=o.i===S.sel,x=o.s[0],y=o.s[1];
-      let al=Math.max(0,Math.min(1,(o.fz-zt+.1)/.28));if(S.sel>=0&&!sel)al*=1-.8*zp;if(sel)al=1;
-      if(al<.03)continue;
-      const pr=20*Math.min(1.25,Math.max(.8,o.s[2]/k0))*(sel?1.08:1);
-      ctx.globalAlpha=al*.85;ctx.strokeStyle=r.c;ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(o.b[0],o.b[1]);ctx.lineTo(x,y);ctx.stroke();
-      ctx.globalCompositeOperation='lighter';
-      let g=ctx.createRadialGradient(o.b[0],o.b[1],0,o.b[0],o.b[1],7);g.addColorStop(0,r.c);g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(o.b[0],o.b[1],7,0,TAU);ctx.fill();
-      g=ctx.createRadialGradient(x,y,pr*.7,x,y,pr*2.1);g.addColorStop(0,r.c);g.addColorStop(1,'rgba(0,0,0,0)');ctx.globalAlpha=al*.4;ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,pr*2.1,0,TAU);ctx.fill();
-      ctx.globalCompositeOperation='source-over';
-      if((r.open||sel)&&!RM){const ph=(t/1500+o.i*.27)%1;ctx.strokeStyle=r.c;ctx.globalAlpha=al*(1-ph)*.8;ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(x,y,pr+ph*14,0,TAU);ctx.stroke()}
-      ctx.globalAlpha=al;ctx.fillStyle='rgba(7,13,30,.9)';ctx.beginPath();ctx.arc(x,y,pr,0,TAU);ctx.fill();ctx.lineWidth=sel?3:2;ctx.strokeStyle=r.c;ctx.stroke();
-      ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.font=Math.round(pr*1.02)+'px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';ctx.fillText(r.e,x,y+1);
-      const la=sel?1:al*Math.max(0,Math.min(1,(o.fz-zt)/.25));
-      if(la>.05){const sub=r.game?'':r.d+'/'+r.n;ctx.font='700 13px Inter,system-ui,sans-serif';
-        const w1=ctx.measureText(r.l).width;ctx.font='600 12px Inter,system-ui,sans-serif';const w2=ctx.measureText(sub).width,w=w1+(sub?w2+26:20),ly=Math.min(y+pr+7,H-26);
-        const lx=Math.max(4,Math.min(W-4-w,x-w/2));   /* keep the whole label inside the frame */
-        ctx.globalAlpha=la;ctx.fillStyle='rgba(8,13,32,.86)';pill(lx,ly,w,23,11.5);ctx.fill();
-        ctx.strokeStyle=r.c;ctx.lineWidth=1.5;ctx.stroke();ctx.textAlign='left';ctx.fillStyle='#fff';ctx.font='700 13px Inter,system-ui,sans-serif';ctx.fillText(r.l,lx+10,ly+12);
-        ctx.fillStyle=r.c;ctx.font='600 12px Inter,system-ui,sans-serif';ctx.fillText(sub,lx+16+w1,ly+12)}
-      ctx.globalAlpha=1;
-      if(al>.5)S.hit.push({i:o.i,x,y:y+6,r:pr+14})}
-  }
-  /* left alone, the globe comes back upright (north up, tilted at most a little) */
-  function upright(dt){
-    const Q=qmat(S.q),n=[Q[1],Q[4],Q[7]];let a=Math.atan2(n[2],n[1]);a=Math.max(-.35,Math.min(.55,a));
-    const nt=[0,Math.cos(a),Math.sin(a)],c=[n[1]*nt[2]-n[2]*nt[1],n[2]*nt[0]-n[0]*nt[2],n[0]*nt[1]-n[1]*nt[0]],l=Math.hypot(c[0],c[1],c[2]),d=n[0]*nt[0]+n[1]*nt[1]+n[2]*nt[2];
-    const g=Math.atan2(l,d);if(g<1e-4)return;const ax=l>1e-6?[c[0]/l,c[1]/l,c[2]/l]:[1,0,0];
-    S.q=qn(qm(qa(ax[0],ax[1],ax[2],g*(1-Math.exp(-dt/700))),S.q))}
-  function frame(t){
-    if(!cv.isConnected){if(ro)ro.disconnect();if(io)io.disconnect();return}
-    requestAnimationFrame(frame);
-    const raw=t-last,dt=Math.min(50,raw);last=t;if(!S.vis||!W)return;
-    /* motion: a flight to a place, or the free spin (finger speed after a swipe), then the slow turn on the globe's own axis */
-    if(S.tw){const k=Math.min(1,(t-S.tw.t0)/S.tw.d);S.q=qs(S.tw.q0,S.tw.q1,ease(k));if(k>=1)S.tw=null}
-    else if(!S.drag){const wm=Math.hypot(S.w[0],S.w[1],S.w[2]),kk=1-Math.exp(-dt/(wm>AUTO*1.5?1100:500));
-      S.w=S.w.map(v=>v*(1-kk));const m=wm*(1-kk);
-      if(m>1e-8)S.q=qn(qm(qa(S.w[0]/m,S.w[1]/m,S.w[2]/m,m*dt),S.q));
-      const ts=S.sel<0&&!RM&&!S.pinch?(S.hover?.3:1)*AUTO:0;S.sp+=(ts-S.sp)*(1-Math.exp(-dt/900));
-      if(S.sp>1e-7)S.q=qn(qm(S.q,qa(0,1,0,S.sp*dt)));
-      if(S.sel<0&&!S.pinch&&m<AUTO*3&&t-S.rel>1500)upright(dt)}
-    const dD=S.Dt-S.D;S.D=Math.abs(dD)<1e-4||RM?S.Dt:S.D+dD*(1-Math.exp(-dt/240));
-    M=qmat(S.q);
-    if(!RM)S.time+=dt;
-    const t0=performance.now();draw(t);const cost=performance.now()-t0;
-    /* adaptive quality: when drawing is slow or frames come slower than ~25 fps, draw fewer pixels, then fewer dots and no glow
-       (a steady 30 fps alone is not slow: phones in power saving mode cap the frame rate there) */
-    if(raw<400){if(S.warm>0)S.warm--;else S.pf.push([raw,cost])}   /* a long gap = tab was hidden, not a slow frame */
-    if(S.pf.length>=40){let a=0,c=0;S.pf.forEach(p=>{a+=p[0];c+=p[1]});a/=S.pf.length;c/=S.pf.length;S.pf=[];box.dataset.ms=c.toFixed(1);
-      if((a>40||c>14)&&S.lq<2){S.lq++;S.warm=15;box.dataset.q='q'+S.lq;size()}}}
-  const DIRF=(()=>{const l=Math.hypot(0,.2,1);return[0,.2/l,1/l]})();
-  let scrollTimer;
-  function mark(i){
-    clearTimeout(scrollTimer);
-    showRegion(i);
-    box.classList.toggle('zoomed',i>=0);
-  }
-  closeRegion=unpick;
-  /* fly to the place: it comes to the front, north up, and the globe zooms in */
-  function pick(i,anim){
-    if(i===S.sel&&anim){unpick();return}
-    const q1=qn(qm(qa(1,0,0,C[i].la-Math.asin(DIRF[1])),qa(0,1,0,-C[i].lo)));
-    S.sel=i;ui.gsec=R[i].k;S.w=[0,0,0];S.Dt=DSEL;
-    if(!anim||RM){S.q=q1;S.tw=null;S.D=DSEL}else S.tw={t0:performance.now(),d:1100,q0:S.q.slice(),q1};
-    mark(i);
-    if(anim){sfx('open');scrollTimer=setTimeout(()=>{if(!panel.isConnected)return;const b=panel.getBoundingClientRect();
-      if(b.top>innerHeight*.8)scrollTo({top:scrollY+b.top-innerHeight*.5,behavior:RM?'auto':'smooth'})},RM?0:750)}}
-  function unpick(){S.sel=-1;S.tw=null;S.Dt=DH;S.w=[0,0,0];S.rel=performance.now();mark(-1)}
-  function resetView(){
-    unpick();
-    S.sp=0;
-    if(RM){S.q=homeQ;S.D=DH}
-    else S.tw={t0:performance.now(),d:550,q0:S.q.slice(),q1:homeQ};
-  }
-  /* pointers: one finger/mouse turns the globe in any direction (it follows the finger), two fingers pinch-zoom, a tap opens a place */
-  const pts=new Map(),clampD=v=>Math.max(DMIN,Math.min(DMAX,v));
-  const begin=(x,y)=>{S.drag={sx:x,sy:y,x,y,t:performance.now(),moved:false,tap:true};S.w=[0,0,0]};
-  cv.addEventListener('pointerdown',e=>{if(pts.size>=2||(e.pointerType==='mouse'&&e.button!==0))return;pts.set(e.pointerId,[e.clientX,e.clientY]);try{cv.setPointerCapture(e.pointerId)}catch(_){}
-    if(pts.size===1)begin(e.clientX,e.clientY);
-    else if(pts.size===2){S.tw=null;const[a,b]=[...pts.values()];S.pinch={d0:Math.hypot(a[0]-b[0],a[1]-b[1])||1,D0:S.Dt};if(S.drag)S.drag.tap=false;box.classList.add('used')}});
-  cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
-    if(S.pinch&&pts.size>=2){const[a,b]=[...pts.values()];S.Dt=clampD(S.pinch.D0*S.pinch.d0/(Math.hypot(a[0]-b[0],a[1]-b[1])||1));return}
-    const d=S.drag;if(!d)return;
-    if(!d.moved&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)>7){d.moved=true;d.tap=false;S.tw=null;box.classList.add('used')}
-    if(!d.moved)return;
-    const dx=e.clientX-d.x,dy=e.clientY-d.y,l=Math.hypot(dx,dy),now=performance.now();if(l<.01)return;
-    const F=Math.min(W,H)/2/TAN,g=l*S.D/(F*1.3),ax=dy/l,ay=dx/l;
-    S.q=qn(qm(qa(ax,ay,0,g),S.q));
-    const it=g/Math.max(8,now-d.t),wi=[ax*it,ay*it,0];S.w=S.w.map((v,i)=>v*.4+wi[i]*.6);
-    const wm=Math.hypot(S.w[0],S.w[1],S.w[2]);if(wm>.012)S.w=S.w.map(v=>v*.012/wm);
-    d.x=e.clientX;d.y=e.clientY;d.t=now});
-  const end=e=>{const had=pts.delete(e.pointerId);if(!had)return;S.rel=performance.now();
-    if(S.pinch){if(pts.size<2)S.pinch=null;if(pts.size===1){const[p]=[...pts.values()];begin(p[0],p[1]);S.drag.tap=false;S.drag.moved=true}else S.drag=null;return}
-    const d=S.drag;S.drag=null;if(!d)return;
-    if(d.moved){if(RM||performance.now()-d.t>90)S.w=[0,0,0];return}
-    if(!d.tap||e.type!=='pointerup')return;
-    box.classList.add('used');const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;let best=null,bd=1e9;
-    S.hit.forEach(h=>{const q=Math.hypot(h.x-x,h.y-y);if(q<h.r&&q<bd){bd=q;best=h}});
-    if(best)pick(best.i,true);else if(S.sel>=0)unpick()};
-  cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);cv.addEventListener('lostpointercapture',end);
-  cv.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')S.hover=true});
-  cv.addEventListener('pointerleave',()=>{S.hover=false});
-  cv.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();S.Dt=clampD(S.Dt*Math.exp(e.deltaY*.002));box.classList.add('used')},{passive:false});
-  function zoom(inward){
-    S.Dt=clampD(S.Dt*(inward?.8:1.25));
-    box.classList.add('used');
-  }
-  const turns={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1]};
-  cv.addEventListener('keydown',e=>{
-    if(e.ctrlKey||e.metaKey||e.altKey)return;
-    const turn=turns[e.key];
-    if(turn){
-      S.tw=null;S.w=[0,0,0];S.rel=performance.now();
-      S.q=qn(qm(qa(turn[0],turn[1],0,12*rad),S.q));
-      box.classList.add('used');
-    }else if(e.key==='+'||e.key==='=')zoom(true);
-    else if(e.key==='-')zoom(false);
-    else if(e.key==='Home')resetView();
-    else return;
-    e.preventDefault();
-  });
-  box.querySelectorAll('[data-gz]').forEach(b=>b.onclick=()=>{sfx('tap');zoom(b.dataset.gz==='1')});
-  chips.forEach((chip,i)=>chip.onclick=()=>pick(i,true));
-  back.onclick=()=>{sfx('tap');resetView()};
-  box.dataset.q='q0';
-  size();
-  const k0=R.findIndex(r=>r.k===ui.gsec);if(k0>=0)pick(k0,false);
-  setTimeout(()=>box.classList.add('hinted'),5000);   /* the hint fades by itself so it never covers a label for long */
-  requestAnimationFrame(frame)}
-
 /* ================= IELTS 2.0: the home ("Testlar" tab), Multi-Level's home with IELTS data (02.12.2026) =================
    Every number comes from the student's own saved results; the race numbers (place, km) only from the server's board (api-ielts v2):
    without a board (the old server) they show "–" and there is no race line. */
-/* one test tile (the same tile as before 02.12.2026: in the globe's panel and in the list) */
+/* one test tile (the same tile as before 02.12.2026, in the list) */
 /* V2 (local): the tile also says the mode (40 = exam format; more = extra practice) and the state on this device (in progress / not sent) */
 /* 09.12.2026 (one flow): a test taken in Tahlil olami shows that page's exam (tRun), not this player's run state */
 const tileState=id=>{if(!S)return '';if(OB.list(S.uid).some(a=>a.test===id))return 'Natija yuborilmagan';
@@ -1200,7 +1094,7 @@ const skillsHTML=p=>`<section class="dsk" aria-label="Ko‘nikmalarim"><div clas
 
 /* the list view ("Ro‘yxat"): every test, by skill */
 function listHTML(p){const done=doneSet(p.res);
-  return `<div class="vtogrow"><h2 class="sech">Barcha testlar</h2>${viewTog('list')}</div>`+['listening','reading'].map(k=>{const g=TESTS.filter(x=>x.k===k),d=g.filter(x=>done.has(x.id)).length;
+  return `<div class="vtogrow"><h2 class="sech">Barcha testlar</h2></div>`+['listening','reading'].map(k=>{const g=TESTS.filter(x=>x.k===k),d=g.filter(x=>done.has(x.id)).length;
     /* V2 (I2-01): by mode — the 40-question exam-format mocks first, then the longer sets as extra practice */
     const ex=g.filter(x=>QN(x.id)===40),px=g.filter(x=>QN(x.id)!==40);
     return `<section class="ie-skill"><div class="ie-sh"><h2 class="ie-h2">${SK[k]}</h2><span>${d} / ${g.length} ishlangan</span></div><h3 class="ie-mode">Imtihon formati · 40 savol · vaqt bilan</h3><div class="ie-lib">${ex.map(x=>tileHTML(x,p.res)).join('')}</div>${px.length?`<h3 class="ie-mode">Qo‘shimcha mashq · ${Math.min(...px.map(x=>QN(x.id)))}–${Math.max(...px.map(x=>QN(x.id)))} savol · band rasmiy jadvalga to‘g‘ri kelmaydi</h3><div class="ie-lib">${px.map(x=>tileHTML(x,p.res)).join('')}</div>`:''}</section>`}).join('')}
@@ -1210,8 +1104,8 @@ const speakHTML=()=>`<a class="card dxato iesp" id="spCard" href="speaking.html"
 
 /* the free guide and the teacher (as on the home before 02.12.2026) */
 const extrasHTML=()=>`<div class="ie-duo">
-  <a class="ie-guidecard" href="#/guide"><img src="../c1-guide.png" alt="" loading="lazy"><div><small>Bepul qo‘llanma</small><b>Listening’ni 1.5 oyda 7.5–8.0 ga chiqargan usul</b><span>O‘qish →</span></div></a>
-  <div class="ie-teach"><img class="tph" alt="A'zamjon Toxirov"><div><b>A'zamjon Toxirov</b><span>C1 o‘qituvchi, EDUNEST Academy</span>
+  <a class="ie-guidecard" href="#/guide"><img src="../c1-guide.png" alt="" width="96" height="120" loading="lazy"><div><small>Bepul qo‘llanma</small><b>Listening’ni 1.5 oyda 7.5–8.0 ga chiqargan usul</b><span>O‘qish →</span></div></a>
+  <div class="ie-teach"><img class="tph" alt="A'zamjon Toxirov" width="68" height="68" loading="lazy" decoding="async"><div><b>A'zamjon Toxirov</b><span>C1 o‘qituvchi, EDUNEST Academy</span>
     <div class="ie-tlinks"><a href="https://t.me/teachertx" target="_blank" rel="noopener">Telegram’da yozish</a><a href="tel:+998507178400">Qo‘ng‘iroq</a></div></div></div>
 </div>`;
 
@@ -1222,11 +1116,87 @@ function obHTML(){if(!S)return '';const L=OB.list(S.uid);if(!L.length)return '';
 async function flushOB(){if(!S||!OB.can)return;const uid=S.uid,res=(P&&P.res)||[];OB.list(uid).filter(a=>OB.seen(a,res)).forEach(a=>OB.drop(uid,a.aid));
   const L=OB.list(uid);if(!L.length)return;let sent=0;for(const a of L){const r=await OB.send(uid,S.t,a,CLOUD_URL);if(r==='ok')sent++;if(r==='auth')break}
   if(!S||S.uid!==uid)return;if(sent){toast(sent+' ta natija ustozga yuborildi ✓');lastFetch=0;route()}else{ui.meHtml=null;drawMe()}}
-function homeHTML(p){return heroHTML(p)+obHTML()+nextHTML(p)+(homeView()==='list'?listHTML(p):globeHTML(p))+speakHTML()+extrasHTML()}
+/* /wrapped/ P6 (16.12.2026, plan 4.7): the monthly recap "Oy yakuni", from the results alone (p.res: test, band, raw, at, parts), in
+   Tashkent months (tday). oyData(res, ym): one month's numbers, or null (no results, or ym is not a month): n tests, q questions
+   (QN), the best band per skill from 40-question tests only (with the month before's, prev), the weekday with the most test days (a tie:
+   more tests, then the earlier day), the longest run of test days inside the month, and imp: the part (40-question tests of one skill,
+   each with its parts) whose average % grew most from days 1–15 to days 16–end, only when each half has 2 such tests or more, else
+   null. oyMonths(res): the months with results, newest first. oyDue(res, now): on the 1st–7th, the month before when it has results */
+const OY_M=['Yanvar','Fevral','Mart','Aprel','May','Iyun','Iyul','Avgust','Sentabr','Oktabr','Noyabr','Dekabr'];
+const OY_WD=['Dushanba','Seshanba','Chorshanba','Payshanba','Juma','Shanba','Yakshanba'];
+const oyYm=ms=>tday(ms).slice(0,7);
+const oyPrev=ym=>{const y=+ym.slice(0,4),m=+ym.slice(5,7);return m===1?(y-1)+'-12':y+'-'+String(m-1).padStart(2,'0')};
+function oyMonths(res){return [...new Set((res||[]).filter(r=>r.at).map(r=>oyYm(r.at)))].sort().reverse()}
+function oyData(res,ym){ym=String(ym||'');if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(ym))return null;
+  const A=(res||[]).filter(r=>r.at),M=A.filter(r=>oyYm(r.at)===ym);if(!M.length)return null;
+  const P=A.filter(r=>oyYm(r.at)===oyPrev(ym)),ex=r=>QN(r.test)===40&&r.band!=null&&isFinite(+r.band);
+  const top=(L,k)=>{const b=L.filter(r=>ex(r)&&skOf(r.test)===k).map(r=>+r.band);return b.length?Math.max(...b):null};
+  const best={};['listening','reading'].forEach(k=>{const b=top(M,k);best[k]=b==null?null:{b,prev:top(P,k)}});
+  const days=testDays(M),wdOf=d=>(new Date(d+'T12:00:00Z').getUTCDay()+6)%7,cd=[0,0,0,0,0,0,0],ct=[0,0,0,0,0,0,0];
+  days.forEach(d=>cd[wdOf(d)]++);M.forEach(r=>ct[wdOf(tday(r.at))]++);
+  let wi=0;for(let i=1;i<7;i++)if(cd[i]>cd[wi]||(cd[i]===cd[wi]&&ct[i]>ct[wi]))wi=i;
+  let run=0,c=0,pv=null;days.map(dnum).forEach(d=>{c=pv!=null&&d===pv+1?c+1:1;if(c>run)run=c;pv=d});
+  let imp=null;['listening','reading'].forEach(k=>{const W=M.filter(r=>ex(r)&&skOf(r.test)===k&&Array.isArray(r.parts)),h1=r=>+tday(r.at).slice(8)<=15;
+    const a=W.filter(h1),b=W.filter(r=>!h1(r));if(a.length<2||b.length<2)return;
+    const pc=(L,i)=>L.reduce((s,r)=>s+(+r.parts[i]||0)/(pszOf(r.test)[i]||1)*100,0)/L.length;
+    for(let i=0;i<pszOf(W[0].test).length;i++){const x=pc(a,i),y=pc(b,i);if(y-x>0&&(!imp||y-x>imp.d))imp={k,part:i+1,a:Math.round(x),b:Math.round(y),d:y-x}}});
+  const mi=+ym.slice(5)-1;
+  return {ym,y:+ym.slice(0,4),mi,name:OY_M[mi],n:M.length,q:M.reduce((s,r)=>s+QN(r.test),0),best,wd:{i:wi,name:OY_WD[wi],days:cd[wi]},run,
+    imp:imp&&{k:imp.k,part:imp.part,a:imp.a,b:imp.b}}}
+function oyDue(res,now){const t=tday(now||Date.now());if(+t.slice(8)>7)return '';const ym=oyPrev(t.slice(0,7));return oyData(res,ym)?ym:''}
+/* the home card (1st–7th, the month before) and the recap story on #/me/oy/YYYY-MM (VIEWS.oy: the home with the story over it; closing it
+   goes back to #/me, and leaving the route closes it). Screen 6: the share card (Share.card 'oy', story size), "Ulashish" only where
+   navigator.share exists, "Yuklab olish", "Ismimni ko‘rsatish" off by default and not saved, as the result story's */
+function oyCardHTML(p){const ym=oyDue(p.res);if(!ym)return '';const d=oyData(p.res,ym);
+  return `<a class="card dxato oyc" href="#/me/oy/${ym}"><span class="dx-ic" aria-hidden="true">🗓️</span><span class="dx-t"><b>${d.name} yakuni tayyor</b><small>${d.n} ta test · oyingiz hikoyasi</small></span><span class="dx-go"><i aria-hidden="true">→</i></span></a>`}
+const OY_BG={night:'#0B0D14',listening:'#5B27BF',reading:'#0F6B6E'};
+let oyCur='';
+addEventListener('hashchange',()=>{if(oyCur&&location.hash!=='#/me/oy/'+oyCur){oyCur='';if(typeof Story!=='undefined')Story.close()}});
+function oyOpen(ym){const d=oyData(P&&P.res,ym);if(!d||typeof Story==='undefined'||typeof Share==='undefined'){location.hash='#/me';return}
+  if(oyCur===ym&&document.querySelector('.story'))return;
+  const kick=t=>`<p class="story-kick" data-in>${t}</p>`,hh=t=>`<h2 class="story-h" data-in>${t}</h2>`,pp=t=>`<p class="story-p" data-in>${t}</p>`,stk=t=>`<p data-in><span class="w-stk">${t}</span></p>`;
+  const num=v=>`<p class="story-num" data-in data-count="${v}">${v}</p>`,SK={listening:'Listening',reading:'Reading'};
+  const dif=(b,pv)=>{if(pv==null)return '';const x=Math.round((b-pv)*10)/10;return ` <em class="oy-d ${x>0?'up':x<0?'dn':'eq'}"><span aria-hidden="true">${x>0?'▲':x<0?'▼':'='}</span> ${x>0?'+'+x.toFixed(1):x<0?'−'+(-x).toFixed(1):'0'}</em>`};
+  const B=['listening','reading'].filter(k=>d.best[k]);
+  const s3=kick('Eng yaxshi band · taxminiy')+(B.length?B.map(k=>`<p class="oy-b" data-in><b>${SK[k]}</b> <span>${band1(d.best[k].b)}</span>${dif(d.best[k].b,d.best[k].prev)}</p>`).join('')
+      +(B.some(k=>d.best[k].prev!=null)?pp('o‘tgan oyning eng yaxshisiga nisbatan'):'')
+    :hh('Band hali yo‘q')+pp('40 savollik to‘liq test ishlang: band shu yerda chiqadi'));
+  const SC=[
+    {bg:OY_BG.night,html:kick('Oy yakuni')+`<h2 class="story-h oy-m" data-in>${d.name}</h2>`+stk(String(d.y))+pp('Sizning oyingiz')},
+    {bg:OY_BG.listening,html:kick('Shu oyda')+num(d.n)+pp('ta test ishladingiz')+stk(d.q+' ta savol')+pp('javob berildi'),sound:'success'},
+    {bg:OY_BG.night,html:s3},
+    {bg:OY_BG.reading,html:kick('Eng faol kun')+hh(d.wd.name)+pp(d.wd.days+' kun test ishladingiz')+stk(d.run+' kun ketma-ket')+pp('oydagi eng uzun seriya')},
+    d.imp&&{bg:OY_BG.listening,html:kick('Eng ko‘p o‘sish')+stk(SK[d.imp.k])+hh(d.imp.part+'-qism')+`<p class="story-num" data-in>${d.imp.a}<small class="story-u">%</small> → ${d.imp.b}<small class="story-u">%</small></p>`+pp('oyning birinchi yarmi → ikkinchi yarmi'),sound:'complete'},
+    {bg:OY_BG.night,html:kick('Ulashing')+hh(d.name+' yakuni')
+      +`<div class="sh" data-in><div class="sh-prev"></div><div class="sh-acts">${navigator.share?'<button class="sh-btn" type="button" data-oy-share>Ulashish</button>':''}<button class="sh-btn line" type="button" data-oy-dl>Yuklab olish</button></div><label class="sh-tg"><input type="checkbox" data-oy-name>Ismimni ko‘rsatish</label></div>`}];
+  oyCur=ym;
+  Story.open({label:'Oy yakuni',opener:document.querySelector('#view a.oyc'),screens:SC,onClose:()=>{oyCur='';if(location.hash.startsWith('#/me/oy'))location.hash='#/me'}});
+  const st=document.querySelector('.story');if(!st)return;
+  const fn=`EDUNEST-IELTS-oy-${ym}.png`,nm=String((P&&P.user&&P.user.name)||(S&&S.name)||'');let shN=false;
+  const paint=()=>Share.card('oy',{month:d.name,year:d.y,n:d.n,run:d.run,bands:{listening:d.best.listening&&d.best.listening.b,reading:d.best.reading&&d.best.reading.b},name:shN?Share.who(nm):'',logo:typeof LOGO==='string'?LOGO:''})
+    .then(cv=>{const b=st.querySelector('.sh-prev');if(b){cv.setAttribute('role','img');cv.setAttribute('aria-label',d.name+' yakuni');b.replaceChildren(cv)}return cv});
+  let shP=paint();
+  const dl=cv=>{const a=document.createElement('a');a.href=cv.toDataURL('image/png');a.download=fn;document.body.appendChild(a);a.click();a.remove()};
+  st.addEventListener('change',e=>{if(e.target.matches('[data-oy-name]')){shN=e.target.checked;shP=paint()}});
+  st.addEventListener('click',async e=>{if(e.target.closest('[data-oy-dl]')){dl(await shP);return}
+    if(e.target.closest('[data-oy-share]')){const cv=await shP;try{const b=await new Promise(z=>cv.toBlob(z,'image/png')),f=new File([b],fn,{type:'image/png'});
+      if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:'EDUNEST IELTS · '+d.name+' yakuni'});else dl(cv)}catch(er){}}})}
+/* Profil: every past month with results (not the month still running), newest first */
+function oyListHTML(res){const cur=tday(Date.now()).slice(0,7),M=oyMonths(res).filter(ym=>ym<cur);if(!M.length)return '';
+  return `<div class="card pfc oyl"><h3>Oy yakunlari <small>har oyning hikoyasi</small></h3><div class="oyl-g">${M.map(ym=>`<a href="#/me/oy/${ym}">${OY_M[+ym.slice(5)-1]} ${ym.slice(0,4)}</a>`).join('')}</div></div>`}
+/* Wrapped P8 (17.12.2026, plan 4.6): "Oxirgi hikoya", the newest attempt as a small story cover (skill colour, the band of a 40-question
+   test or the score of a practice set, the test's name, its day); it opens that attempt's result story again (test.html#<id>/story
+   rebuilds the newest saved attempt of that test). The look is IELTS design's: a.card.oxh, .oxh-k, .oxh-b, .oxh-t. */
+function oxHTML(p){const r=(p.res||[]).filter(x=>x&&x.test&&x.at).sort((a,b)=>b.at-a.at)[0];if(!r)return '';
+  const k=skOf(r.test),ex=QN(r.test)===40,sc=ex?band1(r.band):`${+r.raw||0}/${QN(r.test)}`,d=tday(r.at).split('-').reverse().join('.');
+  return `<a class="card oxh" href="test.html#${encodeURIComponent(r.test)}/story" style="--sc:${SKC[k]}" aria-label="Oxirgi hikoya: ${esc(NM(r.test))}, ${ex?'band '+sc:sc+' to‘g‘ri'}">`
+    +`<span class="oxh-k">Oxirgi hikoya</span><b class="oxh-b">${sc}</b><span class="oxh-t">${SK[k]} · ${esc(NM(r.test))} · ${d}</span></a>`}
+function homeHTML(p){return heroHTML(p)+obHTML()+oyCardHTML(p)+oxHTML(p)+nextHTML(p)+listHTML(p)+speakHTML()+extrasHTML()}
 function homeBind(){ringAnim();fitCov();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitCov);
-  document.querySelectorAll('#view [data-hv]').forEach(b=>b.onclick=()=>{if(b.classList.contains('on'))return;sfx('tap');store(ST+'hv:'+S.uid,b.dataset.hv);ui.meHtml=null;drawMe()});
-  if(homeView()==='globe')globeInit()}
+  /* 18.12.2026: no planet and no Sayyora / Ro‘yxat switch here: the globe is Orbita's (/next/) alone (his «make these 5 as separate»);
+     globe.js is out of this build, the hv: key (shared with /next/) is no longer read */}
 VIEWS.home={html:homeHTML,bind:homeBind};
+VIEWS.oy={html:homeHTML,bind:()=>{homeBind();oyOpen(ui.sub)},nav:'home'};
 
 /* ================= IELTS 2.0: Reyting — the race (Multi-Level's, 30.11.2026; on IELTS since 02.12.2026) =================
    "Hafta poygasi" (this week, a red running track) and "Umumiy marafon" (all time, a blue one), the "Siz" card, last week's winners and
@@ -1436,6 +1406,7 @@ function profHTML(p){const u=p.user||{},nm=u.name||(S&&S.name)||'',R=p.res,days=
   </div>
   <div class="card pfc"><h3>Band natijalari <small>barcha testlar, vaqt bo‘yicha</small></h3>${pts.length>1?`<div class="cwrap" style="--cc:#E3101F">${lineChart(pts,bandC(pts,'Band natijalari'))}</div>`:`<p class="muted empty">${pts.length?'Yana bitta test ishlasangiz,':'Test ishlaganingiz sari'} natijalaringiz shu yerda chiziq bo‘lib chiqadi.</p>`}</div>
   <div class="card pfc"><h3>Test kunlari <small>oxirgi 12 hafta</small></h3>${heatHTML(days,12)}</div>
+  ${oyListHTML(R)}
   <h2 class="sech">Barcha natijalar</h2>
   ${R.length?`<div class="card rlist">${rows}</div>`:'<div class="card sec"><p class="muted" style="margin:0">Hali natija yo‘q. Birinchi testni ishlang: natijangiz shu yerda chiqadi.</p></div>'}
   ${fxHTML()}
@@ -1450,73 +1421,9 @@ VIEWS.profil={html:profHTML,bind:bindProf};
    Needs the saved answers, which only api-ielts v2 sends (imy); the test files are decrypted here with the student's IELTS key. */
 const DOCS={};   /* decrypted test files: this visit only, in memory */
 function docOf(id,ik){if(!DOCS[id])DOCS[id]=loadDoc('ielts-'+id,ik).catch(e=>{delete DOCS[id];throw e});return DOCS[id]}
-const tidy=s=>String(s==null?'':s).replace(/\s+/g,' ').trim();
-/* a test part's questions, parsed once (an inert template: nothing runs or loads) */
-const QTPL={};
-function qRoot(doc,n){const i=doc.parts.findIndex(p=>n>=p.from&&n<=p.to);if(i<0)return null;const k=doc.id+':'+i;
-  if(!QTPL[k]){const t=document.createElement('template');t.innerHTML=doc.parts[i].questions;QTPL[k]=t.content}return QTPL[k]}
-const grpOfQ=(doc,n)=>(doc.groups||[]).find(g=>g.q.includes(n));
-const grpBox=(doc,R,g)=>[...R.querySelectorAll('[data-grp]')].find(x=>+String(x.dataset.grp).split('-')[0]===g.q[0]);
-/* a long text: the part around this question's gap */
-function around(s){if(s.length<=300)return s;const i=Math.max(0,s.indexOf('____'));const a=Math.max(0,i-140),b=Math.min(s.length,a+290);return (a?'… ':'')+s.slice(a,b).trim()+(b<s.length?' …':'')}
-/* an element's text with its answer boxes written as "____" (this question's own) or "…" (the others) */
-function qText(el,n){const c=el.cloneNode(true);
-  c.querySelectorAll('input.gap,select').forEach(x=>x.replaceWith(document.createTextNode(+x.dataset.q===n?' ____ ':' … ')));
-  return tidy(c.textContent)}
-const wds=s=>(String(s).match(/[A-Za-z]{2,}/g)||[]).length;   /* how many real words a text has */
-const lblOf=s=>s&&!s.querySelector('input,select,img')&&tidy(s.textContent).length<=90?tidy(s.textContent):'';   /* a form's label */
-/* the lines just before an element, up to its group title: the question or the instruction (another question stops it; pictures,
-   tables and a bare "Read the text and answer questions 11-20." line are skipped); its wrapper's lines when it has none of its own */
-const PRE=/^Read the text and answer questions [\d\s–-]+\.?$/i;
-function before(a){const t=[];let s=a&&a.previousElementSibling;
-  while(s&&s.dataset.k!=='gtitle'&&!s.querySelector('input,select')){if(s.tagName!=='IMG'&&s.tagName!=='TABLE'&&!s.querySelector('img,table')&&wds(s.textContent)&&!PRE.test(tidy(s.textContent)))t.unshift(tidy(s.textContent));s=s.previousElementSibling}
-  const r=t.filter(Boolean).join(' ');return r||!a||!a.parentElement||a.parentElement.dataset.k==='group'?r:before(a.parentElement)}
-const first=s=>{const m=String(s).match(/^.{20,}?[.?!:](?=\s|$)/);return m?m[0]:String(s).slice(0,140)};   /* an instruction's first sentence */
-const withQ=(q,t)=>q?q+' — '+t:t;
-const lead=n=>new RegExp('^'+n+'(?![\\d])[.)]?\\s*');   /* the question's own number at the start */
-/* a gap's or a dropdown's context: a table row (with its column's heading), else the sentence / row / list item around it, else the
-   smallest block around it that says something, with a form's label before it, else the instruction of its group */
-function gapCtx(el,n){const td=el.closest('td,th');
-  if(td){const tr=td.closest('tr'),tb=td.closest('table'),cells=tr?[...tr.children]:[td],i=cells.indexOf(td),hr=tb&&tb.querySelector('tr'),h=hr&&hr!==tr&&hr.children[i];
-    const hc=h&&(h.tagName==='TH'||hr.closest('thead'))&&!h.querySelector('input,select')?tidy(h.textContent):'',row=cells.map(c=>qText(c,n)).filter(Boolean).join(' · ');
-    return (hc&&wds(hc)?hc+': ':'')+row}
-  let b=el.closest('[data-k="row"],p,li');
-  if(!b){b=el.parentElement;while(b&&wds(qText(b,n))<3&&!lblOf(b.previousElementSibling)&&b.parentElement&&b.parentElement.dataset.k!=='group'&&tidy(b.parentElement.textContent).length<=260)b=b.parentElement}
-  if(!b)return '';let t=qText(b,n);
-  if(wds(t)<3){const l=lblOf(b.previousElementSibling);if(l&&wds(l))t=l+' — '+t}
-  /* a short list item: the list's own lead line ("Needs to bring warm clothes") */
-  if(wds(t)<3&&b.tagName==='LI'){const h=[...b.parentElement.children].find(x=>x!==b&&!x.querySelector('input,select')&&wds(x.textContent));if(h)t=tidy(h.textContent)+' — '+t}
-  if(wds(t)<3)t=withQ(first(before(b.closest('[data-k="match"],ul,ol')||b)),t);
-  return t}
-/* the question's own text: a "Choose TWO" set's question, a radio question's statement (with the instruction when it says little,
-   e.g. "First letter."), the context of a gap or a dropdown, a table row of radios (a map's place: with the instruction);
-   '' when none is found (the page then says "Savol N") */
-function snippet(doc,n){const R=qRoot(doc,n);if(!R)return '';let el;
-  const g=grpOfQ(doc,n),box=g&&grpBox(doc,R,g);
-  if(box)return around(before(box.parentElement&&box.parentElement.dataset.k==='q'?box.parentElement:box));
-  if((el=R.querySelector(`[data-k="q"][data-n="${n}"]`))){const q=el.querySelector('[data-k="qtext"]');let t=tidy(q?q.textContent:'').replace(lead(n),'');
-    /* "First letter." / "Second letter.": the lines before the first of these question blocks */
-    if(wds(t)<3){let f=el;while(f.previousElementSibling&&f.previousElementSibling.dataset.k==='q')f=f.previousElementSibling;t=withQ(before(f),t)}
-    return around(t)}
-  if((el=R.querySelector(`input.gap[data-q="${n}"],select[data-q="${n}"]`)))return around(gapCtx(el,n));
-  if((el=R.querySelector(`input[type="radio"][name="q${n}"]`))){const tr=el.closest('tr'),c=tr&&tr.querySelector('td,th');if(!c)return '';
-    let t=tidy(c.textContent);if(wds(t)<3)t=withQ(first(before(tr.closest('table')||tr)),t);return around(t)}
-  return ''}
-/* the text of an option (a radio's or a set's checkbox label) when it says more than the letter itself */
-function optLabel(doc,n,v){const R=qRoot(doc,n);if(!R||!v)return '';const g=grpOfQ(doc,n),box=g?grpBox(doc,R,g):R;if(!box)return '';
-  const inp=[...box.querySelectorAll(g?'input[type="checkbox"]':`input[type="radio"][name="q${n}"]`)].find(x=>x.value===v);const l=inp&&inp.closest('label');
-  const t=tidy(l?l.textContent:'');return t&&norm(t)!==norm(v)?t:''}
-/* a dropdown's key the way its option is written (Reading 2's keys are "VI", its options "vi"), as the player shows it */
-function pickOpt(doc,n,v){const R=qRoot(doc,n),s=R&&R.querySelector(`select[data-q="${n}"]`);if(!s)return v;return ([...s.options].find(o=>o.value&&norm(o.value)===norm(v))||{}).value||v}
-/* the wrong (or unanswered) questions of a result: [{n, yours, right, text, yoursT, rightT}]; a "Choose TWO" set: each mark it missed is
-   one item (a wrong letter chosen and a right letter not chosen, in order) */
-function wrongOf(doc,r){const A=Object.assign({},r.ans||{}),S=scoreAll(doc,A),out=[],seen=new Set();
-  for(let n=1;n<=doc.parts[doc.parts.length-1].to;n++){if(S.ok[n])continue;const g=grpOfQ(doc,n);
-    if(g){if(seen.has(g))continue;seen.add(g);const ch=String(A[g.q[0]]||'').split('').slice(0,g.q.length),bad=ch.filter(c=>!g.ans.includes(c)),miss=g.ans.filter(c=>!ch.includes(c));
-      g.q.filter(q=>!S.ok[q]).forEach((q,j)=>{const y=bad[j]||'',k=miss[j]||'';out.push({n:q,yours:y,right:k,text:snippet(doc,q),yoursT:optLabel(doc,q,y),rightT:optLabel(doc,q,k)})});continue}
-    const key=(doc.answers[n]||[]).map(String),R=qRoot(doc,n),pick=!!(R&&R.querySelector(`select[data-q="${n}"]`)),y=tidy(A[n]);
-    out.push({n,yours:y,right:key.join(' / '),text:snippet(doc,n),yoursT:pick?'':optLabel(doc,n,y),rightT:key.map(v=>pick?pickOpt(doc,n,v):optLabel(doc,n,v)||v).join(' / ')})}
-  return out.sort((a,b)=>a.n-b.n)}
+/* the question-text helpers (tidy ... wrongOf) live in var/cards.js since 13.12.2026 (/wrapped/ P3: the test page's result story
+   shows a mistake card with them too); teacher.js uses them through these names as before */
+const {tidy,qRoot,grpOfQ,grpBox,around,wds,lblOf,before,first,withQ,lead,gapCtx,qText,snippet,optLabel,pickOpt,wrongOf}=MCQ;
 
 /* the latest attempt of each test (P.res is newest first) */
 function xLatest(p){const s=new Set();return p.res.filter(r=>{if(!TESTS.some(x=>x.id===r.test)||s.has(r.test))return false;s.add(r.test);return true})}
@@ -1534,6 +1441,35 @@ function xcHTML(id,x,fx,yl){const k=skOf(id),i=partNo(id,x.n)-1;
   return `<div class="xc${fx?' fx':''}" data-n="${x.n}"><div class="xc-h"><span class="num">${x.n}</span><span class="xc-p">${PNM[k]} ${i+1}</span>${fx?'<i class="xc-f">✓ Tuzatildi</i>':''}</div>
     <p class="xc-q">${q}</p>
     <div class="xc-a"><p class="w"><small>${yl||'Sizning javobingiz'}</small><b>${x.yours?esc(x.yoursT||x.yours):'—'}</b>${x.yours?'':'<em class="xc-em">javob berilmagan</em>'}</p><p class="r"><small>To‘g‘ri javob</small><b>${esc(x.rightT||x.right)}</b></p></div></div>`}
+/* /wrapped/ P5 (16.12.2026, plan 3.3 + 4.5): the mistake deck, Xatolarim's default view here; "Ro‘yxat" = the list, as it was. The
+   choice: ST+'xv:'+uid ('deck' | 'list'), the one new key. Same data and order as the list (xLatest, wrongOf, xFix): per test one card
+   at a time, the fixed ones at the bottom with "TUSHUNILDI"; "Tushundim" (or a swipe right) adds the card to the same fixed list the redo
+   fills (fixKey); a swipe left = "Keyingi". The back: the evidence of the decrypted test (g.ev, in memory only), as the review shows it.
+   Markup: Cards.mc (var/cards.js) in .mdk > p.mdk-c + .mdk-s + .mdk-nav (IELTS design's look) */
+const xView=uid=>store(ST+'xv:'+uid)==='list'?'list':'deck';
+const xvTog=cur=>`<div class="vtog" role="group" aria-label="Ko‘rinish">${[['deck','🃏','Kartalar'],['list','☰','Ro‘yxat']].map(([k,e,l])=>`<button type="button" data-xv="${k}" class="${cur===k?'on':''}" aria-pressed="${cur===k}"><i aria-hidden="true">${e}</i><span>${l}</span></button>`).join('')}</div>`;
+function xEv(id,x,e){if(!e)return `<p>${skOf(id)==='listening'?'Audioni qayta tinglab, javob aytilgan joyni toping.':'Matndan javob yozilgan joyni toping.'}</p>`;
+  return `<b>Dalil (matndan)</b>${(e.ev||[]).map(t=>`<q>${esc(t)}</q>`).join(' … ')}<b>Nega «${esc(x.right)}»</b>${esc(e.why)}${e.trap?`<b>Chalg‘ituvchi javob</b>${esc(e.trap)}`:''}<br><span class="draft">Izoh qoralama — ustoz hali tekshirmagan.</span>`}
+const xOrder=its=>[...its.filter(x=>!x.fx),...its.filter(x=>x.fx)];
+function xDeck(g,its){const id=g.id,k=skOf(id),D=xOrder(its);if(!D.length)return '';
+  const st=ui.xDk||(ui.xDk={}),i=Math.min(st[id]||0,D.length-1);st[id]=i;
+  return `<div class="mdk" data-g="${id}"><p class="mdk-c">${D.length} tadan ${D.filter(x=>x.fx).length} tasi tushunildi</p>
+    <div class="mdk-s">${D.map((x,j)=>{const c=Cards.mc(x,{c:SKC[k],part:PNM[k]+' '+partNo(id,x.n),deck:{fixed:x.fx,back:xEv(id,x,(g.ev||{})[x.n]),href:`test.html#${id}/review/${x.n}`,again:k==='listening'?'Qayta tinglash':'Qayta o‘qish'}});
+      return j===i?c:c.replace('<article ','<article hidden ')}).join('')}</div>
+    <div class="mdk-nav"><button class="mc-btn line" type="button" data-dk="prev">Oldingi</button><button class="mc-btn" type="button" data-dk="fix"${D[i].fx?' disabled':''}>Tushundim</button><button class="mc-btn line" type="button" data-dk="next">Keyingi</button></div></div>`}
+function xDeckHTML(p,X){const uid=p.user.uid;let due=0,fix=0;
+  const V=X.G.map(g=>{const F=xFix(uid,g.r),its=(g.items||[]).map(x=>Object.assign({fx:F.has(x.n)},x));due+=its.filter(x=>!x.fx).length;fix+=its.filter(x=>x.fx).length;return {g,its}})
+    .filter(v=>v.its.length||v.g.err||v.g.none);
+  if(!ui.xOpen||ui.xOpen.sig!==X.sig+'deck')ui.xOpen={sig:X.sig+'deck',s:new Set(V.length?[V[0].g.id]:[])};
+  const grp=({g,its})=>{const id=g.id,k=skOf(id),r=g.r,open=ui.xOpen.s.has(id),n=its.filter(x=>!x.fx).length;
+    const sub=g.err?'Test faylini ochib bo‘lmadi. Internetni tekshirib, qayta urinib ko‘ring.':`${dmyT(r.at)} · Band ${band1(r.band)} · ${+r.raw||0}/${QN(r.test)}`;
+    return `<section class="xg" data-id="${id}" style="--sc:${SKC[k]}"><button class="xg-h" type="button" aria-expanded="${open}" data-g="${id}"><span class="xg-ic">${k==='reading'?'R':'L'}${NUM(id)}</span><span class="xg-t"><b>${esc(TN(id))}</b><small>${sub}</small></span>${g.err||g.none?'':`<span class="xg-n${n?'':' z'}">${n}</span>`}</button>
+      <div class="xg-b"${open?'':' hidden'}>${g.err?'<button class="btn red" type="button" data-rt>Qayta urinish</button>':g.none?'<p class="xg-w">Bu urinishning javoblari saqlanmagan, shuning uchun xatolarni ko‘rsatib bo‘lmaydi.</p>'
+        :(g.cut?'<p class="xg-w">Bu urinishning ba’zi javoblari saqlanmagan: ular “javob berilmagan” bo‘lib ko‘rinadi.</p>':'')+xDeck(g,its)+
+        `<div class="xc-l">${inTahlil(id)?`<a href="${testHref(id)}">Xatolarni Tahlil olamida ko‘rish →</a>`:`<a href="test.html#${id}/redo">Faqat xatolarni qayta ishlash →</a><a href="test.html#${id}/review">Ko‘rib chiqish →</a>`}</div>`}</div></section>`};
+  return `<div class="xb" data-ready="1">${xHero(due,fix,X.G.length)}${xvTog('deck')}
+    ${V.length?V.map(grp).join(''):'<div class="xb-e"><b>Xato yo‘q 👏</b>Barcha savollarga to‘g‘ri javob berdingiz.</div>'}
+    <p class="xb-note">“Faqat xatolarni qayta ishlash” natijani va kilometrlarni o‘zgartirmaydi: u faqat mashq uchun.</p></div>`}
 function xatoHTML(p){
   if(!p.v2)return `<div class="xb" data-ready="1"><div class="xb-e"><b>Xatolar hozircha ko‘rinmaydi</b>Javoblaringiz yuklanmadi. Birozdan keyin qayta oching.</div></div>`;
   const L=xLatest(p);
@@ -1541,6 +1477,7 @@ function xatoHTML(p){
   const X=XS&&XS.sig===xSig(p)?XS:null;
   /* data-ik: the page changes when the key arrives with the fresh data, so it is drawn (and bound: the loading starts) again */
   if(!X||!X.ready)return `<div class="xb" data-ready="0" data-ik="${p.ik?1:0}">${xHero('…','…',L.length)}<div class="xb-e"><div class="spin"></div>Xatolar tekshirilmoqda… <b id="xbN">${X?X.n:0} / ${L.length}</b></div></div>`;
+  if(xView(p.user.uid)==='deck')return xDeckHTML(p,X);
   const uid=p.user.uid,tab=ui.xt==='fix'?'fix':'due';let due=0,fix=0;
   const V=X.G.map(g=>{const F=xFix(uid,g.r),its=(g.items||[]).map(x=>Object.assign({fx:F.has(x.n)},x));due+=its.filter(x=>!x.fx).length;fix+=its.filter(x=>x.fx).length;return {g,its:its.filter(x=>x.fx===(tab==='fix'))}})
     .filter(v=>v.its.length||(tab==='due'&&(v.g.err||v.g.none)));
@@ -1551,10 +1488,12 @@ function xatoHTML(p){
       <div class="xg-b"${open?'':' hidden'}>${g.err?'<button class="btn red" type="button" data-rt>Qayta urinish</button>':g.none?'<p class="xg-w">Bu urinishning javoblari saqlanmagan, shuning uchun xatolarni ko‘rsatib bo‘lmaydi.</p>'
         :(g.cut?'<p class="xg-w">Bu urinishning ba’zi javoblari saqlanmagan: ular “javob berilmagan” bo‘lib ko‘rinadi.</p>':'')+its.map(x=>xcHTML(id,x,x.fx)).join('')+
         `<div class="xc-l">${inTahlil(id)?`<a href="${testHref(id)}">Xatolarni Tahlil olamida ko‘rish →</a>`:`<a href="test.html#${id}/redo">Faqat xatolarni qayta ishlash →</a><a href="test.html#${id}/review">Ko‘rib chiqish →</a>`}</div>`}</div></section>`};
-  return `<div class="xb" data-ready="1">${xHero(due,fix,X.G.length)}
+  return `<div class="xb" data-ready="1">${xHero(due,fix,X.G.length)}${xvTog('list')}
     <div class="xb-t" role="group" aria-label="Xatolar"><button type="button" data-t="due" aria-pressed="${tab==='due'}">Tuzatish kerak <small>${due}</small></button><button type="button" data-t="fix" aria-pressed="${tab==='fix'}">Tuzatildi <small>${fix}</small></button></div>
     ${V.length?V.map(grp).join(''):tab==='due'?'<div class="xb-e"><b>Xato yo‘q 👏</b>Barcha xatolar tuzatilgan.</div>':'<div class="xb-e"><b>Hali tuzatilgan xato yo‘q</b>“Faqat xatolarni qayta ishlash”ni oching: to‘g‘ri ishlagan savollaringiz shu yerga o‘tadi.</div>'}
     <p class="xb-note">“Faqat xatolarni qayta ishlash” natijani va kilometrlarni o‘zgartirmaydi: u faqat mashq uchun.</p></div>`}
+/* the home card's summary (how many to fix), once every test file opened */
+function xSum(uid,X){if(!X.G.some(g=>g.err))store(ST+'xato:s:'+uid,JSON.stringify({due:X.G.reduce((s,g)=>{const F=xFix(uid,g.r);return s+(g.items||[]).filter(x=>!F.has(x.n)).length},0),at:Date.now()}))}
 function xRedraw(){if(ui.stab==='xato'&&location.hash.startsWith('#/me/xato')){ui.meHtml=null;drawMe()}}
 function bindXato(){if(!P||!P.v2)return;const uid=P.user.uid,L=xLatest(P);
   if(!L.length){store(ST+'xato:s:'+uid,JSON.stringify({due:0,at:Date.now()}));return}
@@ -1564,16 +1503,37 @@ function bindXato(){if(!P||!P.v2)return;const uid=P.user.uid,L=xLatest(P);
     document.querySelectorAll('#view .xg-h').forEach(b=>b.onclick=()=>{const id=b.dataset.g,on=b.getAttribute('aria-expanded')!=='true';
       b.setAttribute('aria-expanded',String(on));const body=b.nextElementSibling;if(body)body.hidden=!on;if(on)ui.xOpen.s.add(id);else ui.xOpen.s.delete(id)});
     document.querySelectorAll('#view [data-rt]').forEach(b=>b.onclick=()=>{XS=null;xRedraw()});
+    document.querySelectorAll('#view [data-xv]').forEach(b=>b.onclick=()=>{if(b.getAttribute('aria-pressed')==='true')return;store(ST+'xv:'+uid,b.dataset.xv);xRedraw()});
+    document.querySelectorAll('#view .mdk').forEach(k=>bindDeck(k,uid));
+    if(ui.xFoc){const b=document.querySelector(`#view .mdk[data-g="${ui.xFoc}"] [data-dk="fix"]`);ui.xFoc=null;if(b)(b.disabled?b.parentNode.querySelector('[data-dk="next"]'):b).focus()}
     return}
   if(!P.ik||(XS&&XS.sig===sig&&XS.busy))return;   /* no key yet: me() draws again with the fresh data */
   const X=XS={sig,G:L.map(r=>({r,id:r.test})),n:0,busy:true,ready:false},ik=P.ik;
   Promise.all(X.G.map(g=>{const A=g.r.ans&&typeof g.r.ans==='object'?g.r.ans:{};
     const job=!Object.keys(A).length&&+g.r.raw>0?Promise.resolve(g.none=true)
-      :docOf(g.id,ik).then(d=>{g.items=wrongOf(d,g.r);g.cut=scoreAll(d,A).raw<+g.r.raw}).catch(()=>{g.err=true});
+      :docOf(g.id,ik).then(d=>{g.items=wrongOf(d,g.r);g.ev=d.evid||null;g.cut=scoreAll(d,A).raw<+g.r.raw}).catch(()=>{g.err=true});
     return job.then(()=>{X.n++;const b=$('#xbN');if(b&&XS===X)b.textContent=X.n+' / '+X.G.length})})).then(()=>{
     X.busy=false;X.ready=true;if(XS!==X)return;
-    if(!X.G.some(g=>g.err))store(ST+'xato:s:'+uid,JSON.stringify({due:X.G.reduce((s,g)=>{const F=xFix(uid,g.r);return s+(g.items||[]).filter(x=>!F.has(x.n)).length},0),at:Date.now()}));
+    xSum(uid,X);
     xRedraw()})}
+/* the deck's buttons, turning and swipes (P5) */
+function xTurn(c,on,quiet){const f=c.querySelector('.mc-f'),b=c.querySelector('.mc-b');if(!f||!b)return;
+  c.classList.toggle('is-flip',on);c.querySelector('.mc-turn').setAttribute('aria-expanded',String(on));
+  if(on){b.inert=false;if(!quiet)b.querySelector('.mc-btn').focus();f.inert=true}else{f.inert=false;if(!quiet)c.querySelector('.mc-turn').focus();b.inert=true}}
+function bindDeck(k,uid){const id=k.dataset.g,cs=[...k.querySelectorAll('.mdk-s > .mc')],fb=k.querySelector('[data-dk="fix"]');
+  const cur=()=>Math.max(0,cs.findIndex(c=>!c.hidden));
+  const show=i=>{i=(i+cs.length)%cs.length;cs.forEach((c,j)=>{if(j!==i&&c.classList.contains('is-flip'))xTurn(c,false,true);c.hidden=j!==i});ui.xDk[id]=i;fb.disabled=cs[i].classList.contains('is-fixed')};
+  const fix=()=>{const c=cs[cur()];if(!c||c.classList.contains('is-fixed'))return;const g=XS&&XS.G.find(v=>v.id===id);if(!g)return;
+    const F=xFix(uid,g.r);F.add(+c.dataset.n);store(fixKey(uid,g.r),JSON.stringify([...F]));xSum(uid,XS);
+    const open=(g.items||[]).filter(x=>!F.has(x.n)).length;if(ui.xDk[id]>=open)ui.xDk[id]=0;ui.xFoc=id;xRedraw()};
+  k.querySelector('[data-dk="prev"]').onclick=()=>show(cur()-1);k.querySelector('[data-dk="next"]').onclick=()=>show(cur()+1);fb.onclick=fix;
+  let sw=null,moved=false;
+  cs.forEach(c=>{c.querySelector('.mc-turn').onclick=()=>xTurn(c,true);c.querySelector('[data-turn]').onclick=()=>xTurn(c,false);
+    c.addEventListener('click',e=>{if(moved){moved=false;return}if(!e.target.closest('a,button'))xTurn(c,!c.classList.contains('is-flip'))});
+    c.addEventListener('pointerdown',e=>{if(e.target.closest('a,button'))return;sw={x:e.clientX,y:e.clientY}});
+    c.addEventListener('pointerup',e=>{const s=sw;sw=null;if(!s)return;const dx=e.clientX-s.x,dy=e.clientY-s.y;if(Math.abs(dx)<80||Math.abs(dx)<2*Math.abs(dy))return;
+      moved=true;setTimeout(()=>{moved=false},400);if(dx>0)fix();else show(cur()+1)});
+    c.addEventListener('pointercancel',()=>{sw=null})})}
 VIEWS.xato={html:xatoHTML,bind:bindXato,back:'#/me',backLabel:'Orqaga'};
 /* ===== Ustoz paneli (IELTS 2.0, 02.12.2026; was in body.html). The users table with km (all time) and this week's km from api-ielts v2's
    ilist, search, CSV; a student's page #/teacher/u/<uid>: activity (joined, last visit, visits, test days of the last 5 weeks), every

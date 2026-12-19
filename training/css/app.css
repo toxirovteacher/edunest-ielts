@@ -1738,46 +1738,11 @@ body.dark .pfed{background:#E8ECF5}
 .cf-ver-go:hover{text-decoration-color:currentColor}
 .cf-lb-cap a{color:#fff!important;font-weight:700;text-decoration:underline;text-decoration-color:rgba(255,255,255,.4);text-underline-offset:3px}
 .cf-lb-cap a:hover{text-decoration-color:#fff}.cf-lb-cap a:focus-visible{outline:3px solid #F5B700;outline-offset:2px}
-/* ===== KNOWLEDGE GLOBE (25.11.2026): the Multi-Level home shows the sections as places on a planet ===== */
-.glb{position:relative;overflow:hidden;margin-top:18px;border-radius:26px;padding:16px 16px 14px;color:#fff;
-  background:radial-gradient(120% 85% at 50% 0%,#1E2E62 0%,#0D1430 62%,#080C1D 100%);box-shadow:0 14px 34px rgba(8,12,29,.28)}
-.glbh{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-.glbh h2{font-size:22px;color:#fff;margin:0}
-.glbh small{display:block;margin-top:4px;font-size:13.5px;color:#B8C3DC;line-height:1.35}
 .vtog{display:inline-flex;flex:none;gap:2px;padding:3px;border-radius:12px;background:var(--track,#EFEBE5);border:1px solid var(--line)}
 .vtog button{display:flex;align-items:center;gap:6px;border:0;background:none;color:var(--mute);font:700 13px/1 var(--body);padding:8px 10px;border-radius:9px;cursor:pointer}
 .vtog button i{font-style:normal;font-size:14px}
 .vtog button.on{background:var(--card);color:var(--head);box-shadow:0 1px 4px rgba(0,0,0,.12)}
-.glb .vtog{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.14)}
-.glb .vtog button{color:#C7D0E4}.glb .vtog button.on{background:#fff;color:#141B2D}
 .vtogrow{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:10px}.vtogrow .sech{margin-bottom:12px}.vtogrow .vtog{margin-bottom:12px}
-.glbc{position:relative;height:clamp(320px,86vw,450px);margin:6px -6px 4px}
-.glbc canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
-.glbc #glbCv{touch-action:none;cursor:grab;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
-.glbc #glbCv:active{cursor:grabbing}
-.glbz{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
-.glbz button{width:36px;height:36px;border-radius:11px;border:1px solid rgba(255,255,255,.22);background:rgba(8,13,32,.66);color:#fff;font:700 20px/1 var(--body);cursor:pointer;backdrop-filter:blur(6px);transition:transform .15s,background .2s}
-.glbz button:hover{background:rgba(40,56,110,.8)}
-.glbback{position:absolute;left:8px;top:8px;border:1px solid rgba(255,255,255,.22);background:rgba(8,13,32,.72);color:#fff;font:700 13.5px/1 var(--body);padding:9px 12px;border-radius:11px;cursor:pointer;backdrop-filter:blur(6px)}
-.glbhint{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);font-size:12.5px;font-weight:700;color:#C7D0E4;background:rgba(8,13,32,.6);padding:6px 11px;border-radius:999px;white-space:nowrap;pointer-events:none;transition:opacity .4s}
-.glbc.used .glbhint,.glbc.zoomed .glbhint,.glbc.hinted .glbhint{opacity:0}
-.glbchips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.glbchips::-webkit-scrollbar{display:none}
-.glbchip{flex:none;display:flex;align-items:center;gap:7px;border:1.5px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#fff;font:700 14px/1 var(--body);padding:9px 12px;border-radius:999px;cursor:pointer;transition:background .2s,border-color .2s,transform .15s}
-.glbchip i{font-style:normal;font-size:16px}
-.glbchip small{font-size:12px;font-weight:700;color:var(--gc);background:rgba(255,255,255,.08);padding:3px 7px;border-radius:999px}
-.glbchip:hover{border-color:var(--gc)}
-.glbchip.on{background:var(--gc);border-color:var(--gc);color:#0B1022}.glbchip.on small{color:#0B1022;background:rgba(255,255,255,.45)}
-.glbp{margin-top:16px;animation:glbIn .55s cubic-bezier(.2,.8,.2,1) both}
-.glbp-h{display:flex;align-items:center;gap:12px;margin:0 0 12px}
-.glbp-h>div{flex:1;min-width:0}
-.glbp-h h2{font-size:22px;margin:0}
-.glbp-h small{display:block;color:var(--mute);font-size:13.5px;margin-top:3px}
-.glbp-e{flex:none;width:48px;height:48px;border-radius:16px;display:grid;place-items:center;font-size:24px;background:var(--card);border:2.5px solid var(--gc);box-shadow:0 6px 16px rgba(0,0,0,.08)}
-.glbp-x{flex:none;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:24px;line-height:1;cursor:pointer}
-@keyframes glbIn{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:none}}
-@media (max-width:560px){.glb{padding:14px 12px 12px;border-radius:22px}.glbh{flex-direction:column;gap:10px}.glbh h2{font-size:20px}.glbc{margin:4px -4px 2px}}
-@media (prefers-reduced-motion:reduce){.glbp{animation:none}}
 
 /* ===== v29 landing (27.11.2026): phone/tablet menu, zoomable screenshots, pictures in "Qanday boshlanadi", 8 material cards, quiz review ===== */
 /* menu: below 980px the bar keeps logo + Kirish + a menu button; the same links open in a panel under the bar */
@@ -2282,7 +2247,6 @@ body.st-mode .ie-main{background:transparent;min-height:0}
 .sth-bb b{font:800 22px/1 Onest,sans-serif}
 .dsk-g{grid-template-columns:repeat(2,minmax(0,1fr))}
 .dsk-t strong small{font-size:13px;font-weight:700;opacity:.7}
-.glbp .ie-lib{margin-top:14px}
 /* the landing's .lp colours stay on the sign-in and teacher pages; on the student pages .lp takes Multi-Level's colours from body
    (light, or dark with body.dark) — otherwise the landing's dark ink sits on the dark cards */
 body.st-mode #app>.lp{--ink:inherit;--red:inherit;--red-d:inherit;--line:inherit;--paper:inherit;--mist:#EEF1F6;--slate:#5A6378;background:var(--paper);color:var(--ink);font-family:inherit}
@@ -2387,26 +2351,411 @@ span.pfav{cursor:default}
 /* ===== 09.12.2026 (one flow): a Reading test with Tahlil olami: its analysis opens after a finished attempt (home.js tileHTML) ===== */
 .ie-tan{font-size:12.5px;font-weight:700;letter-spacing:.01em;color:var(--slate,#5A6378)}.ie-tan.on{color:#0E8A4F}
 body.dark .ie-tan.on{color:#4ADE80}
-/* Knowledge Planet 2.0 on IELTS (06.12.2026): Multi-Level's platform/planet2.css (his ChatGPT redesign dda1099, ML §45) as it is, plus its two
-   focus lines from ML plat.css (IELTS keeps its own 21.11 plat.css). Loaded last, as on Multi-Level. */
-.glb :focus-visible{outline:2px solid #F5B700;outline-offset:3px}
-.glbc #glbCv:focus-visible{outline-offset:-3px;border-radius:12px}
-/* Knowledge Planet 2.0 */
-.glb{padding:clamp(16px,3vw,28px);background:#19122e;border:1px solid #594476}
-.glbh{margin-bottom:18px}.glbh h2{font-size:clamp(26px,4vw,38px);letter-spacing:-.04em}
-.glb-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,.4fr);gap:16px;align-items:start}
-.glb-stage{min-width:0}
-.glbc{height:clamp(340px,57vw,580px);margin:0;overflow:hidden;border:1px solid #594476;border-radius:22px;background:radial-gradient(ellipse at 50% 45%,#38265c,#100c1e 72%)}
-.glb-nav{padding:14px;border:1px solid #594476;border-radius:20px;background:#251a3a}
-.glb-nav h3{margin:0 0 12px;color:#f1eaff;font-size:17px}
-.glbchips{display:grid;gap:7px;overflow:visible;padding:0}
-.glbchip{width:100%;min-height:43px;border-radius:10px;text-align:left;background:#302347;border-color:#58476d}
-.glbchip small{margin-left:auto}
-.glb-stage .glbp{color:var(--ink);padding:16px;border-radius:16px;background:var(--card)}
-.glb-stage .glbp-h h2{color:var(--head)}
-@media(max-width:620px){.glb-layout{grid-template-columns:1fr}.glbchips{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}.glbc{height:clamp(300px,85vw,420px)}}
+/* Polish (18.12.2026, IELTS design; each plan's accessibility checklist, suite pages/vpol.mjs): every Tab stop gets a 2 px red ring
+   2 px out (Chrome's own thin ring showed on the links and icon buttons the root never styled); tap targets at least 44 x 44 px */
+:focus-visible{outline:2px solid var(--red,#E3101F);outline-offset:2px}
+.lp-brand,.lp-nav a,.c1back,.ie-tlink,.ie-tlinks a,.lp-plate>a,.lp-plate a.hx-cred,.cf-ver-go,.cf-copy,.stkc,.tl-ai,.dw-r,.xb-t button,.xc-l a,.rrow a,.iconbtn,.backbtn{min-height:44px}
+.c1back,.ie-tlink,.ie-tlinks a,.lp-plate>a,.cf-ver-go,.cf-copy,.stkc,.xc-l a,.rrow a{display:inline-flex;align-items:center}
+.stk-zoom{min-width:44px;min-height:44px}
+.rtx .rlk a{min-height:44px}
+/* a table hidden for screen readers keeps its 1 px box (a table grows to its words and pushed the Tahlil page sideways); white skill
+   letters on the Xatolar badges: the skill colour under a 28% dark layer (white was 4.2:1 on the Listening violet, 3.0:1 on teal) */
+table.sr-only{display:block}
+.xg-ic{background:linear-gradient(rgba(0,0,0,.28),rgba(0,0,0,.28)),var(--sc,#2B3A67)}
 
 .ie-bands .lp-fill{width:66.66%}.ie-bands .lp-dot{left:66.66%}@keyframes lpDot{from{left:0}to{left:66.66%}}
 .lp-plate a.hx-cred{display:block;margin:2px 0 0;padding:0;background:none;border:0;border-radius:0;box-shadow:none;font-size:13px;font-weight:600;color:#475069!important;text-decoration:underline;text-decoration-color:#C3CAD7;text-underline-offset:3px}.lp-plate a.hx-cred:hover{text-decoration-color:currentColor}
-/* var/metrics.css (IELTS design's): the training variant, in both pages; empty until it is built */
+/* var/metrics.css (IELTS design's): the training variant, in BOTH pages; the index look is var/look.css. ASCII only, kept small
+   (test.html must stay within +5%). Everything here sits under .tr-res / .trl-seg, so the index page and the test screens are untouched.
+   P6 (18.12.2026) = plan 5.5, the top of results2(). MARKUP (IELTS work's test.html script, above .v2-hero; demo: none of it):
+   <section class="tr-res" data-sk="listening|reading" aria-label="Natija">
+     <div class="trr-big"><span class="trr-k">Listening band</span>        "Listening band" | practice set: "Listening mashq"
+       <b class="trr-v">7.0</b>                                           practice set: <b class="trr-v">28<i>/32</i></b>
+       <span class="trr-px">mashq bahosi &middot; rasmiy emas</span>       practice set only
+       <span class="trr-chip" data-st="ok|yaqin|ish|kam">Maqsadda</span>   Metrics.STATUS, exam format only
+       <p class="trr-est">Taxminiy daraja: 6.5 &rarr; 7.0</p></div>       only when the estimate moved
+     <div class="trr-pb" role="status"><b>Yangi rekord</b><span>Listening 2-qism: 90%</span></div>   only on a real record (newPB)
+     <div class="trr-sg"> one row per part:
+       <div class="trr-r" style="--v:72;--pb:90"><span>2-qism</span><span class="trr-b" role="img" aria-label="72%, rekord 90%"><i></i></span>
+         <b>72%</b><em>PB</em></div> ...                                   em only on the part that set a record </div>
+     <p class="trr-wk"><span class="trr-ring" style="--v:67" role="img" aria-label="Bu hafta 2 / 3 test"></span>Bu haftadagi 3-mashg&lsquo;ulot</p>
+     <p class="trr-co">Metrics.coach(...).text</p>                         empty when a placeholder: hidden
+   </section>
+   The old result content stays below in its order. Sound "celebrate" once on .trr-pb; confetti() only for a new best band (JS).
+   P7 = plan 5.8-5.9: the lobby gets <p class="trl-seg">Bu test segment rekordlaringizga qo&lsquo;shiladi</p> (first exam-format attempt
+   only); the timer keeps its .warn at 5:00 (no animation, fixed width). Checks: server/test/pages/tres.mjs (--var training). */
+.tr-res{--t-good:#0B7F48;--t-near:#8A5A00;--t-sk:#7B3FE4;margin:0 0 16px;padding:20px;border-radius:20px;background:var(--paper);
+  border:1px solid var(--line);color:var(--ink);font-family:'Inter',system-ui,sans-serif}
+.tr-res[data-sk=reading]{--t-sk:#178A8E}
+body.dark .tr-res{--t-good:#34C46A;--t-near:#F3C03A}
+.trr-big{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
+.trr-k{flex:1 0 100%;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--slate)}
+.trr-v{font:600 clamp(80px,22vw,144px)/.9 'Oswald','Arial Narrow',Impact,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.trr-v i{font-style:normal;font-size:.4em;color:var(--slate)}
+.trr-px{font-size:14px;color:var(--slate)}
+.trr-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;border:1.5px solid currentColor;font-size:13px;
+  font-weight:600;color:var(--slate);white-space:nowrap}
+.trr-chip:before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.trr-chip[data-st=ok]{color:var(--t-good)}.trr-chip[data-st=yaqin],.trr-chip[data-st=ish]{color:var(--t-near)}
+.trr-est{flex:1 0 100%;margin:4px 0 0;font-size:16px;font-weight:600}
+.trr-pb{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin:16px 0 0;padding:12px 14px;border-radius:14px;
+  box-shadow:inset 4px 0 0 var(--t-good);background:var(--mist)}
+.trr-pb b{font:600 24px/1.1 'Oswald','Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--t-good)}
+.trr-pb span{font-weight:600}
+.trr-sg{display:grid;gap:4px;margin:16px 0 0}
+.trr-r{display:grid;grid-template-columns:64px 1fr 44px 32px;align-items:center;gap:10px;min-height:36px;font-size:14px}
+.trr-b{position:relative;height:8px;border-radius:999px;background:var(--line)}
+.trr-b i{position:absolute;left:0;top:0;bottom:0;width:calc(var(--v)*1%);border-radius:inherit;background:var(--t-sk)}
+.trr-b:after{content:"";position:absolute;top:-4px;bottom:-4px;left:calc(var(--pb)*1% - 1px);width:2px;background:var(--ink)}
+.trr-r b{text-align:right;font-variant-numeric:tabular-nums}
+.trr-r em{font-style:normal;font-size:11px;font-weight:700;color:var(--t-good)}
+.trr-wk{display:flex;align-items:center;gap:12px;margin:16px 0 0;font-weight:600}
+.trr-ring{width:40px;height:40px;flex:none;border-radius:50%;background:conic-gradient(var(--t-good) calc(var(--v)*1%),var(--line) 0);
+  -webkit-mask:radial-gradient(circle,#0000 13px,#000 14px);mask:radial-gradient(circle,#0000 13px,#000 14px)}
+.trr-co{margin:12px 0 0;padding:12px 14px;border-radius:14px;background:var(--mist);line-height:1.5}
+.trr-co:empty{display:none}
+@media (prefers-reduced-motion:no-preference){.trr-pb{animation:trr-in .3s cubic-bezier(.2,.9,.3,1.2)}}
+@keyframes trr-in{from{opacity:0;transform:translateY(-16px)}}
+@media (max-width:379px){.tr-res{padding:16px}.trr-r{grid-template-columns:56px 1fr 40px 28px;gap:8px}}
+.trl-seg{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--mist);font-size:14px;font-weight:600;color:var(--ink)}
+.timer{min-width:5.6em;justify-content:center}.timer.warn{animation:none}
+body.dark .timer.warn{color:#FF8A8F}   /* the live dark timer at 5:00 was 2.7:1 */
+/* var/look.css (IELTS design's): the Training Log page look, LAST in the index page's CSS only (test.html keeps its plain look; the
+   results and lobby looks are in var/metrics.css). Plan: C:\Users\User\Downloads\training-log-build-plan.md. ASCII only.
+   P1 (18.12.2026) = section 2: tokens, Inter for text, Oswald 600 tabular numbers for display, buttons 48 px / 14 px, tiles 20 px,
+   the dark student area (IELTS work: dark is the default on /training/ - darkPref() true when nothing is stored - and the moon button
+   stays the light toggle). EDUNEST red only for the logo and the primary button, never a status.
+   P3 (18.12.2026) = sections 4.1-4.3 and 5.3, the student home.
+
+   MARKUP (IELTS work's JS builds it; P3, the home hero keeps its section.sth so every other screen and check still finds it):
+   <section class="sth tlog">                                     heroHTML(p) on /training/; the old .sth-ring, .sth-bb, .sth-cta go
+     <div class="sth-top"> a.sthav + div > small greeting, h1 name, div.st-meta (as today) </div>
+     <div class="tbs-row">                                       Listening and Reading side by side; stacked under 380 px
+       <a class="tbs" href="#/me/tahlil/listening" data-sk="listening" data-st="ok|yaqin|ish|kam"
+          aria-label="Listening, taxminiy daraja 6.5, Maqsadda">
+         <span class="tbs-k">Listening</span>                    CSS adds " . taxminiy"
+         <span class="tbs-n"><b class="tbs-v" aria-hidden="true">6.5</b>   the number counts from the last shown value (700 ms, JS)
+           <span class="tbs-tr" data-d="up|dn" aria-hidden="true">0.5</span></span>   only with a trend (6+ attempts); CSS draws the arrow
+         <span class="chip" data-st="ok">Maqsadda</span>         Metrics.STATUS word, always written
+       </a>
+       <a class="tbs is-few" ... data-st="kam">                  under 3 exam-format attempts: no number, a small ring and the line
+         <span class="tbs-k">Reading</span>
+         <span class="rg sm" role="img" aria-label="3 tadan 1 ta test">ring(1,3,'var(--t-r)')<b>1<i>/3</i></b></span>
+         <span class="tbs-why">3 ta testdan keyin taxminiy daraja chiqadi</span>
+         <span class="chip" data-st="kam">Ma&rsquo;lumot kam</span>
+       </a>
+     </div>
+     <p class="tbs-note">Taxminiy &middot; rasmiy IELTS emas</p>
+     <p class="tr-coach">Metrics.coach(m).text</p>           left empty when the sentence is a placeholder: :empty hides it
+     <div class="tr-week">
+       <span class="rg" role="img" aria-label="Bu hafta 2 / 3 test">ring(2,3,colour)<b>2<i>/3</i></b><small>bu hafta</small></span>
+       <span class="tr-stk"><b>5</b><small>kun ketma-ket</small></span>                     streak(res).cur
+       <a class="btn red tr-next" href="test.html#...">Keyingi test</a>                     "Davom ettirish" when running()
+     </div>
+     <ul class="tr-pbs" aria-label="Oxirgi rekordlar">                                      up to 3, newest first; omit when none
+       <li class="pb" data-sk="reading"><b>Reading 2-passage</b><span>85%</span><small>10.12</small></li>
+     </ul>
+     <div class="sth-stats"> as today (Reyting o'rni, km jami, test ishlandi) </div>
+   </section>
+   No Writing tile: the plan's dimmed "Tez kunda" tile breaks the site rule (no "Tez kunda" anywhere), so it is left out.
+   The ring is shell.js's ring(v,max,col) inside span.rg (120 px; .rg.sm 72 px); ringAnim() fills it (900 ms here, none when reduced).
+   Checks: server/test/pages/tlook.mjs (--var training). */
+
+/* ---- P1: tokens (plan 2) ---- */
+:root{--t-bg:#0A0D12;--t-panel:#12161E;--t-panel-2:#181D27;--t-line:#232A36;--t-text:#E8ECF2;--t-mute:#8B95A7;
+  --t-good:#34C46A;--t-near:#F3C03A;--t-none:#4A5366;--t-navy:#3B5B8C;--t-olive:#7C8B4F;
+  --t-l:#7B3FE4;--t-r:#178A8E;--t-w:#1E9A56;--t-s:#D8336A;--t-ld:#5B27BF;--t-rd:#0F6B6E;
+  --t-disp:'Oswald','Arial Narrow',Impact,sans-serif;--t-body:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+/* the student area: light (the toggle) and dark (the default) over the platform's own names, so every live screen follows */
+body.st-mode{--paper:#F5F6F8;--card:#FFFFFF;--hover:#F0F2F5;--zebra:#F0F2F5;--line:#E1E5EC;--ink:#141B2D;--head:#141B2D;--mute:#5A6378;
+  --track:#E1E5EC;--t-good:#0B7F48;--t-near:#8A5A00;--t-st-none:#5A6378;
+  --shadow:0 1px 2px rgba(20,27,45,.06),0 8px 24px -12px rgba(20,27,45,.18);background:var(--paper)}
+body.st-mode.dark{--paper:#0A0D12;--card:#12161E;--hover:#181D27;--zebra:#181D27;--line:#232A36;--ink:#E8ECF2;--head:#E8ECF2;
+  --mute:#8B95A7;--ink2:#C3CAD8;--track:#4A5366;--input:#0F131A;--green:#34C46A;--amber:#F3C03A;--t-good:#34C46A;--t-near:#F3C03A;
+  --t-st-none:#8B95A7;--shadow:none;--barbg:rgba(10,13,18,.92)}
+
+/* ---- P1: type (plan 2.1). ~80 live rules name Onest in font shorthands, so the switch is body-wide at id weight (#t-x matches nothing) ---- */
+body *:not(#t-x){font-family:var(--t-body)}
+body :is(.lp-h1,.lp-h2,h1,h2,.pgh,.sech,.tbs-v,.rg>b,.tr-stk b,.sth-stats b,.ie-kpi b):not(#t-x){font-family:var(--t-disp);font-weight:600;
+  font-variant-numeric:tabular-nums}
+body :is(.lp-h1,.lp-h2,h1,h2,.pgh) *:not(#t-x){font-family:inherit}
+.lp-h1{line-height:1}.lp-h2{line-height:1.1}
+
+/* ---- P1: buttons (plan 4.7): 48 px, 14 px corners; primary red, secondary a 1.5 px line ---- */
+.lp-btn,.btn{min-height:48px;border-radius:14px;font-weight:600}
+.lp-btn{font-size:16px}
+.lp-btn.lp-btn-line,.btn.line{box-shadow:inset 0 0 0 1.5px var(--line);background:transparent;color:var(--ink)}
+.lp-btn:active,.btn:active{transform:translateY(1px)}
+/* primary = red, the Telegram button too (white on Telegram blue was 3.0:1), keeping its icon */
+.lp-btn.ie-tgbtn{background:var(--red)}.lp-btn.ie-tgbtn:hover{background:var(--red-d)}
+/* focus ring (plan 8): 2 px red, 2 px off */
+body.st-mode :is(a,button,input,select,summary):focus-visible{outline:2px solid var(--red);outline-offset:2px}
+
+/* ---- P1: tiles (plan 2.2): 20 px, no shadow on dark, the one shadow on light ---- */
+body.st-mode :is(.card,.tcard,.ie-tile,.ie-empty,.ie-teach,.ie-guidecard,.dnext){border-radius:20px;box-shadow:var(--shadow)}
+body.st-mode.dark :is(.card,.tcard,.ie-tile,.ie-empty,.ie-teach,.ie-guidecard,.dnext){background:var(--card);border-color:var(--line)}
+
+/* the test list tiles (the home shows the list since 18.12): their skill-colour words get a darker mix on light and a lighter one on
+   dark (fixed values: color-mix output is not read by the AA checks), so purple and teal keep 4.5:1 on both (#7B3FE4 on #12161E was 3.2:1, #178A8E on white 4.2:1) */
+body.st-mode .ie-tile :is(.ie-tn small,.ie-tgo){color:#6230C2}body.st-mode .ie-tile.ie-reading :is(.ie-tn small,.ie-tgo){color:#0F6B6E}
+body.st-mode.dark .ie-tile :is(.ie-tn small,.ie-tgo){color:#B79BF2}body.st-mode.dark .ie-tile.ie-reading :is(.ie-tn small,.ie-tgo){color:#5FC4C7}
+/* ---- P3: the home hero (plan 5.3) is a quiet panel, not the red banner ---- */
+body.st-mode .sth.tlog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:20px}
+.sth.tlog:before,.sth.tlog:after{content:none}
+.sth.tlog h1{color:var(--head)}
+.sth.tlog .sth-top small{opacity:1;color:var(--mute)}
+.sth.tlog .pav{background:var(--hover);border-color:var(--line);color:var(--ink);backdrop-filter:none}
+.sth.tlog .st-meta span{background:var(--hover);color:var(--mute)}
+.sth.tlog .stkc{color:var(--ink)!important;background:var(--hover)}
+/* red is only the logo and the primary button: the "Keyingi qadam" label goes quiet */
+body.st-mode .dn-k{color:var(--mute)}
+
+/* big scores (plan 4.1) */
+.tbs-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0 0}
+@media (max-width:379px){.tbs-row{grid-template-columns:1fr}}
+.tbs{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0;padding:16px 16px 16px 20px;
+  border-radius:16px;background:var(--hover);color:var(--ink);text-decoration:none;transition:background-color .12s ease;overflow:hidden}
+.tbs:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--t-l)}
+.tbs[data-sk=reading]:before{background:var(--t-r)}
+.tbs:hover{background:var(--line)}
+.tbs-k{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.tbs-k:after{content:" \00B7  taxminiy"}
+.tbs-n{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px 6px;max-width:100%}
+.tbs-v{font-size:clamp(88px,24vw,168px);line-height:.9;color:var(--ink);letter-spacing:-.01em}
+.tbs-tr{margin-top:.4em;font-size:15px;font-weight:600;white-space:nowrap;color:var(--t-good)}
+.tbs-tr:before{content:"\25B2  "}
+.tbs-tr[data-d=dn]{color:var(--t-near)}.tbs-tr[data-d=dn]:before{content:"\25BC  "}
+.tbs-why{font-size:14px;line-height:1.4;color:var(--mute)}
+.tbs-note{margin:10px 0 0;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+
+/* status chip (plan 3.3): the word in the status colour, a dot before it; never red */
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:26px;padding:3px 10px;border-radius:999px;border:1.5px solid currentColor;
+  font-size:13px;font-weight:600;line-height:1.2;color:var(--t-st-none);white-space:nowrap}
+.chip:before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.chip[data-st=ok]{color:var(--t-good)}.chip[data-st=yaqin],.chip[data-st=ish]{color:var(--t-near)}
+.chip[data-st=ish]:before{border-radius:2px}
+
+/* rings (plan 4.2): shell.js's ring() inside .rg; 10 px stroke, round caps, the number in the middle */
+.rg{position:relative;display:inline-grid;place-items:center;width:120px;height:120px;flex:none}
+.rg.sm{width:72px;height:72px}
+.rg svg{position:absolute;inset:0;width:100%;height:100%}
+.rg circle{stroke-width:10px}
+.rg circle:first-child{stroke:var(--track)}
+.rg .bx-rg{transition:stroke-dashoffset .9s cubic-bezier(.2,.8,.2,1)}
+.rg>b{position:relative;font-size:30px;line-height:1;color:var(--ink)}
+.rg.sm>b{font-size:20px}
+.rg>b i{font-style:normal;font-size:.55em;color:var(--mute)}
+.rg>small{position:absolute;left:0;right:0;bottom:22px;text-align:center;font-size:11px;font-weight:600;color:var(--mute)}
+.rg:has(small)>b{margin-top:-10px}
+
+/* coaching line (plan 3.6) */
+.tr-coach{margin:16px 0 0;padding:12px 14px;border-radius:14px;background:var(--hover);font-size:16px;line-height:1.5;color:var(--ink)}
+.tr-coach:empty{display:none}
+
+/* this week (plan 5.3 item 3): ring + streak + the next test */
+.tr-week{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:16px 0 0}
+.tr-stk{display:flex;flex-direction:column;min-width:72px}
+.tr-stk b{font-size:40px;line-height:1;color:var(--ink)}
+.tr-stk small{font-size:12px;font-weight:600;color:var(--mute)}
+.tr-next{flex:1 1 180px;justify-content:center}
+
+/* recent records (plan 5.3 item 4) */
+.tr-pbs{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0;padding:0}
+.pb{display:inline-flex;align-items:baseline;gap:8px;min-height:36px;padding:7px 12px 7px 14px;border-radius:999px;background:var(--hover);
+  box-shadow:inset 4px 0 0 var(--t-l);font-size:13px;color:var(--ink)}
+.pb[data-sk=reading]{box-shadow:inset 4px 0 0 var(--t-r)}
+.pb b{font-weight:600}.pb span{font-family:var(--t-disp);font-weight:600;font-size:16px}.pb small{color:var(--mute)}
+.pb:before{content:"PB";font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--t-good)}
+
+/* the old three stats, quiet */
+.sth.tlog .sth-stats{margin:16px 0 0}
+.sth.tlog .sth-stats>*{background:var(--hover);border-color:var(--line);color:var(--ink)!important;backdrop-filter:none}
+.sth.tlog .sth-stats span,.sth.tlog .sth-stats b i{opacity:1;color:var(--mute)}
+@media (max-width:379px){.sth.tlog{padding:16px}.tr-week{gap:12px}}
+
+/* motion (plan 6): nothing moves when the student asked for less */
+@media (prefers-reduced-motion:reduce){.rg .bx-rg,.tbs{transition:none}}
+
+/* ---- P4 (18.12.2026): sign-in onboarding and the Profil goals (plan 5.2, 5.6). MARKUP (IELTS work):
+   after the FIRST sign-in only, on the home:
+   <div class="onb" role="dialog" aria-modal="true" aria-labelledby="onbH">            focus trap, Esc = "Keyinroq", focus back after
+     <div class="onb-c"><p class="onb-k">1 / 2</p><h2 id="onbH">Maqsadingiz qaysi band?</h2>
+       <div class="opts" role="radiogroup" aria-labelledby="onbH">
+         <button class="opt" type="button" role="radio" aria-checked="false">5.5</button> ... 6.0 6.5 [7.0 aria-checked="true"] 7.5 8.0 8.5</div>
+       <div class="onb-go"><button class="btn red" type="button">Keyingisi</button><button class="btn line" type="button">Keyinroq</button></div></div></div>
+   step 2: "2 / 2", "Haftasiga nechta test?", opts 2 [3] 5, buttons "Saqlash" and "Keyinroq".
+   Profil (profHTML), a card after the profile card:
+   <section class="card pfc tr-set" aria-labelledby="trsH"><h2 class="sech" id="trsH">Maqsad</h2>
+     <div class="set-r"><span id="gL">Listening</span><div class="opts" role="radiogroup" aria-labelledby="gL"> 5.5 ... 8.5 </div></div>
+     <div class="set-r"><span id="gR">Reading</span><div class="opts" ...> 5.5 ... 8.5 </div></div>
+     <div class="set-r"><span id="gW">Haftalik maqsad</span><div class="opts" ...> 2 3 5 </div></div></section>
+   The sign-in page itself (.ie-login with the Telegram button) becomes a dark card; its texts and STAT lines stay. ---- */
+.onb{position:fixed;inset:0;z-index:90;display:grid;align-items:end;justify-items:center;padding:16px;background:rgba(5,7,10,.72)}
+@media (min-width:600px){.onb{align-items:center}}
+.onb-c{width:min(100%,480px);padding:24px 20px 20px;border-radius:20px;background:var(--card,#12161E);color:var(--ink,#E8ECF2);border:1px solid var(--line,#232A36)}
+.onb-k{margin:0 0 6px;font-size:12px;font-weight:600;letter-spacing:.08em;color:var(--mute)}
+.onb-c h2{margin:0 0 16px;font-size:clamp(24px,6vw,32px);line-height:1.1;color:var(--head)}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{min-width:56px;min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--ink);
+  font:600 16px/1 var(--t-disp);font-variant-numeric:tabular-nums;cursor:pointer;transition:background-color .12s ease}
+.opt:hover{background:var(--hover)}
+.opt[aria-checked=true]{background:var(--ink);border-color:var(--ink);color:var(--card)}
+.onb-go{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}.onb-go .btn{flex:1 1 140px;justify-content:center}
+@media (prefers-reduced-motion:no-preference){.onb-c{animation:t-up .28s cubic-bezier(.2,.8,.2,1)}}
+@keyframes t-up{from{opacity:0;transform:translateY(12px)}}
+.tr-set .set-r{display:grid;gap:8px;padding:12px 0;border-top:1px solid var(--line)}
+.tr-set .set-r:first-of-type{border-top:0}
+.tr-set .set-r>span{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+body:not(.st-mode) .ie-login:has(.ie-tgbtn){background:var(--t-bg)}
+body:not(.st-mode) .ie-login:has(.ie-tgbtn) .ie-lcard{background:var(--t-panel);color:var(--t-text);border:1px solid var(--t-line);border-radius:20px;box-shadow:none}
+body:not(.st-mode) .ie-login:has(.ie-tgbtn) :is(h1,h2){color:var(--t-text)}
+body:not(.st-mode) .ie-login:has(.ie-tgbtn) :is(.ie-muted,.muted,p,small,li){color:var(--t-mute)}
+
+/* ---- P5 (18.12.2026): Tahlil -> "Mashg'ulot jurnali" (plan 4.4-4.6, 5.4). MARKUP (IELTS work; the route and tab stay "tahlil"):
+   <h1 class="pgh">Mashg&lsquo;ulot jurnali</h1> then, in this order, each a section.card.tj:
+   1 trend:   <div class="fchips" role="tablist"><button role="tab" aria-selected="true">Hammasi</button> Listening Reading</div>
+              lineChart(...) per skill (style="--cc:var(--t-l)" / var(--t-r)); the goal as o.bands [[goal,'maqsad']] (dashed);
+              a visually hidden table of the same numbers: <table class="sr-only">...</table>
+   2 segments: per skill <h2 class="sech">Listening</h2> then rows
+              <div class="sg" data-sk="listening" style="--v:72;--pb:90"><span class="sg-n">2-qism</span>
+                <span class="sg-b" role="img" aria-label="Oxirgi 72%, rekord 90%"><i></i></span><b class="sg-pb">90%</b>
+                <span class="sg-new">PB</span></div>                                         .sg-new only when the last attempt set it
+   3 records: <ul class="trec"><li><span>Eng yaxshi band &middot; Listening</span><b>7.5</b><small>12.11 &middot; Test 7</small></li>...</ul>
+   4 heat:    heatHTML(days,16) as today (colours here)
+   5 log:     <ol class="tlg"><li><a href="#/me/saved/..."><time>12.11</time><span class="tlg-t">Listening &middot; Test 7</span>
+                <span class="tlg-r">28/40</span><b class="tlg-b">6.5</b><span class="tlg-m">32:10</span>
+                <span class="tlg-c"><em data-c="pb">PB</em><em data-c="re">Takror</em><em data-c="px">Mashq</em></span></a></li></ol>
+              <button class="btn line lg-more">Yana ko&lsquo;rsatish</button>                 20 per page
+   Everything the old Tahlil shows (tlSkill, partsHTML, weak parts) moves into these sections. ---- */
+.sr-only{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.tj{padding:20px}
+.fchips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.fchips button{min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font-weight:600;cursor:pointer}
+.fchips button[aria-selected=true]{background:var(--ink);border-color:var(--ink);color:var(--card)}
+/* charts (4.5): lines, dots, strips and circles only - no gradient area */
+.lchart path[fill^="url"]{display:none}
+.lchart .cgl{stroke:var(--line)}.lchart .ctx,.lchart .cbl{fill:var(--mute)}
+.lchart .cln{stroke:var(--cc,var(--t-l));stroke-width:2.5px;fill:none}
+.lchart .cdot{fill:var(--card);stroke:var(--cc,var(--t-l));stroke-width:2px}
+.lchart .cbd{stroke:var(--mute);stroke-dasharray:5 5}
+.lchart .cval{fill:var(--ink);font-family:var(--t-disp);font-weight:600}
+@media (prefers-reduced-motion:no-preference){.lchart .cln{animation:t-draw .6s ease-out both}}
+@keyframes t-draw{from{opacity:0;transform:translateY(8px)}}   /* P10: transform + opacity only (the stroke draw repainted the chart) */
+/* segment bars (4.4): the last attempt as a bar, the record as a tick */
+.sg{display:grid;grid-template-columns:72px 1fr 48px auto;align-items:center;gap:10px;min-height:40px}
+.sg-n{font-size:14px;font-weight:600;color:var(--ink)}
+.sg-b{position:relative;height:8px;border-radius:999px;background:var(--track)}
+.sg-b i{position:absolute;left:0;top:0;bottom:0;width:calc(var(--v)*1%);border-radius:inherit;background:var(--t-l)}
+.sg[data-sk=reading] .sg-b i{background:var(--t-r)}
+.sg-b:after{content:"";position:absolute;top:-4px;bottom:-4px;left:calc(var(--pb)*1% - 1px);width:2px;border-radius:1px;background:var(--ink)}
+.sg-pb{font:600 16px/1 var(--t-disp);font-variant-numeric:tabular-nums;text-align:right;color:var(--ink)}
+.sg-new{padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;color:var(--t-good);box-shadow:inset 0 0 0 1.5px currentColor}
+.sg:not(:has(.sg-new)){grid-template-columns:72px 1fr 48px}
+/* records */
+.trec{list-style:none;margin:0;padding:0;display:grid;gap:1px;background:var(--line);border-radius:14px;overflow:hidden}
+.trec li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:12px 14px;background:var(--card)}
+.trec span{font-size:14px;color:var(--ink)}.trec b{grid-row:span 2;align-self:center;font:600 28px/1 var(--t-disp);color:var(--ink)}
+.trec small{font-size:12px;color:var(--mute)}
+/* heat map (4.5): green on the dark grid */
+body.st-mode .heat i{background:var(--line)}body.st-mode .heat i.on{background:#26894D}body.st-mode.dark .heat i.on{background:#34C46A}
+body.st-mode .heat i.fu{background:transparent}
+body.st-mode .heatk i{background:var(--line)}body.st-mode .heatk i.on{background:#26894D}body.st-mode.dark .heatk i.on{background:#34C46A}
+/* log rows (4.6) */
+.tlg{list-style:none;margin:0;padding:0}
+.tlg li+li{border-top:1px solid var(--line)}
+.tlg :is(a,.tlg-a){display:grid;grid-template-columns:48px 1fr auto auto;grid-template-areas:"d t r b" ". c m m";gap:4px 12px;align-items:center;
+  min-height:56px;padding:10px 4px;color:var(--ink);text-decoration:none;transition:background-color .12s ease}
+.tlg a:hover{background:var(--hover)}
+.tlg time{grid-area:d;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.tlg-t{grid-area:t;min-width:0;font-weight:600;overflow-wrap:anywhere}
+.tlg-r{grid-area:r;font-variant-numeric:tabular-nums;color:var(--mute)}
+.tlg-b{grid-area:b;font:600 22px/1 var(--t-disp);text-align:right}
+.tlg-m{grid-area:m;justify-self:end;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.tlg-c{grid-area:c;display:flex;gap:6px;flex-wrap:wrap}
+.tlg-c em{font-style:normal;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:700;color:var(--mute);box-shadow:inset 0 0 0 1.5px currentColor}
+.tlg-c em[data-c=pb]{color:var(--t-good)}
+.tlg-c:empty{display:none}
+.tlg-more{width:100%;margin-top:12px;justify-content:center}
+@media (prefers-reduced-motion:reduce){.opt,.tlg :is(a,.tlg-a),.fchips button{transition:none}}
+
+/* ---- P8 (18.12.2026): the landing, dark (plan 5.1). Markup is in body.html (no JS needed): the sample home section.tl-demo comes
+   AFTER the hero, so nothing stands beside his photo (the plan's phone in the hero would); the teacher's story gets figure.tl-2p with
+   only the two real points (start and result, 6-week axis, "1.5 oy"). Every section and Uzbek text stays; new lines (his to approve):
+   "Namuna", "Har hafta o'z darajangizni ko'rasiz", "Har bir test taxminiy band ballingizni, haftalik maqsadingizni va shaxsiy
+   rekordlaringizni yangilaydi." The drawn product windows and the certificate paper stay light, like a screen on a dark desk. ---- */
+#landing>.lp{--ink:#E8ECF2;--paper:#0A0D12;--mist:#12161E;--slate:#8B95A7;--line:#232A36;background:#0A0D12;color:#E8ECF2}
+#landing .lp-bar{background:rgba(10,13,18,.94);border-color:#232A36;box-shadow:none}
+#landing .lp-nav a:hover{background:#181D27}
+#landing .ie-note{background:#12161E;border-color:#232A36;color:#C3CAD8}
+#landing .lp-brand small{color:#8B95A7}
+/* red stays on buttons (and the contact rows' action pills): kickers and the @teachertx link go light; the C1 pills flip */
+#landing .hx-kick{color:#8B95A7}#landing .lp-plate a{color:#E8ECF2}#landing a.hx-cred{color:#C3CAD8!important}
+#landing .cf-tt em{background:#E8ECF2;color:#0A0D12}
+#landing .cf-ver{background:#12161E;border-color:#3A4352}#landing .cf-ver-row{color:#8B95A7}#landing .cf-ver-go{color:#E8ECF2!important;text-decoration-color:#3A4352}#landing .lp-nav a{color:#C3CAD8}
+#landing .lp-btn-line:hover{background:#E8ECF2;color:#0A0D12!important}
+#landing :is(.lp-navy,.lp-c1,.lp-mist,.nt-sec,.cf-sec){background:#0A0D12;color:#E8ECF2}
+#landing .lp-sec+.lp-sec,#landing .tl-demo{border-top:1px solid #232A36}
+#landing :is(.lp-sub,.lp-lead,.ie-note,figcaption,.lp-steps p){color:#8B95A7}
+#landing .lp-h1 span:nth-child(2){color:#E8ECF2}
+/* goal track (5.1 item 2): the rail on the dark, the goal 7.5 marked, the dot in green */
+#landing .lp-rail{background:#232A36}#landing .lp-fill{background:#34C46A}#landing .lp-dot{background:#34C46A;box-shadow:0 0 0 4px #0A0D12}
+#landing .lp-rail span{color:#8B95A7}#landing .lp-rail span.goal{color:#E8ECF2;font-weight:700}
+#landing .lp-rail span.goal:after{content:" maqsad";font-weight:600;color:#34C46A}
+/* light islands: drawn windows, certificate paper, guide picture */
+#landing :is(.stk-win,.cf-paper,.cf-stage,.lp-sc){--ink:#141B2D;--paper:#fff;--mist:#EEF1F6;--slate:#5A6378;--line:#DCE1EA;color:#141B2D}
+/* gate-like skill cards (5.1 item 4) as dark tiles with the skill strip */
+#landing .stk-c{background:#12161E;border:1px solid #232A36;border-radius:20px;box-shadow:inset 4px 0 0 var(--t-l)}
+#landing .stk-c.sk-r{box-shadow:inset 4px 0 0 var(--t-r)}#landing .stk-c.sk-x{box-shadow:inset 4px 0 0 #8B95A7}
+#landing .stk-go,#landing .stk-ai{background:#E8ECF2;color:#0A0D12!important}
+/* student results (5.1 item 5) as training cards: Overall big, the four skills as thin bars */
+#landing .nt-panel,#landing .nt-c{background:#12161E;border:1px solid #232A36;color:#E8ECF2;box-shadow:none}
+#landing .nt-c{border-radius:20px}
+#landing .nt-ov{font-family:var(--t-disp);font-weight:600;color:#E8ECF2}
+#landing :is(.nt-who small,.nt-facts,.nt-foot,.nt-head p){color:#8B95A7}
+/* certificates (5.1 item 6): kept, framed on the panel */
+#landing .cf-tile{background:#12161E;border:1px solid #232A36;color:#E8ECF2}
+/* how it works (5.1 item 7): three tiles with big step numbers */
+#landing .lp-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;padding:0}
+#landing .lp-steps li{position:relative;padding:20px 20px 20px 76px;min-height:96px;border-radius:20px;background:#12161E;border:1px solid #232A36}
+#landing .lp-steps li:before{top:20px;left:20px;background:transparent;color:#E8ECF2;box-shadow:inset 0 0 0 1.5px #232A36;font-family:var(--t-disp);font-weight:600;font-size:22px}
+#landing .lp-steps b{color:#E8ECF2}
+/* enrol (5.1 item 8): a panel, the red button stays the one red */
+@media (max-width:599px){#landing .lp-split{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:360px){#landing .cf-sks{grid-template-columns:max-content}#landing .lp-way b{white-space:normal;overflow-wrap:anywhere}}
+@media (min-width:600px){#landing .lp-navy .lp-split{padding:24px;border-radius:20px;background:#12161E;border:1px solid #232A36}}
+#landing .lp-way{background:#181D27;border-color:#232A36}
+#landing .lp-foot{background:#0A0D12;color:#8B95A7;border-top:1px solid #232A36}
+/* the sample home (tl-demo) */
+.tl-dg{display:grid;gap:32px;align-items:center}
+@media (min-width:860px){.tl-dg{grid-template-columns:1fr 360px}}
+.tl-k{margin:0 0 10px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#8B95A7}
+.tl-phone{box-sizing:border-box;justify-self:center;width:min(100%,320px);padding:12px;border-radius:40px;background:#181D27;border:1px solid #2E3644}
+.tl-scr{padding:24px 20px;border-radius:30px;background:#0A0D12;color:#E8ECF2}
+.tl-l{margin:0;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#8B95A7}
+.tl-big{margin:4px 0 10px;font:600 96px/.9 var(--t-disp);font-variant-numeric:tabular-nums}
+.tl-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;border:1.5px solid #34C46A;color:#34C46A;font-size:12px;font-weight:600}
+.tl-chip:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.tl-wk{display:flex;align-items:center;gap:16px;margin:20px 0}
+.tl-ring{position:relative;display:grid;place-items:center;width:72px;height:72px;border-radius:50%;background:conic-gradient(#34C46A calc(var(--v)*1%),#4A5366 0)}
+.tl-ring:before{content:"";position:absolute;inset:8px;border-radius:50%;background:#0A0D12}
+.tl-ring b{position:relative;font:600 20px/1 var(--t-disp)}.tl-ring i{font-style:normal;font-size:.6em;color:#8B95A7}
+.tl-stk b{display:block;font:600 36px/1 var(--t-disp)}.tl-stk small{font-size:11px;color:#8B95A7}
+.tl-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tl-tiles span{padding:10px;border-radius:14px;background:#12161E}
+.tl-tiles small{display:block;font-size:10px;color:#8B95A7}.tl-tiles b{font:600 22px/1.1 var(--t-disp)}
+/* the teacher's story: two real points only */
+.tl-2p{margin:20px 0 0;max-width:420px}
+.tl-2p svg{display:block;width:100%;height:auto;overflow:visible}
+.tl-2p .tl-ax,.tl-2p .tl-tk{stroke:#3A4352;stroke-width:1.5}
+.tl-2p .tl-ln{stroke:#8B95A7;stroke-width:2.5;stroke-dasharray:6 6}
+.tl-2p .tl-p{fill:#0A0D12;stroke:#E8ECF2;stroke-width:3}.tl-2p .tl-p.hi{fill:#F5B700;stroke:#F5B700}
+.tl-2p text{fill:#E8ECF2;font:600 16px var(--t-disp)}.tl-2p text.hi{fill:#F5B700}.tl-2p text.tl-ft{fill:#8B95A7;font:500 12px var(--t-body)}
+.tl-2p figcaption{margin-top:6px;font-size:13px;font-weight:600}
+/* load motion (6): tiles rise once; none when reduced */
+@media (prefers-reduced-motion:no-preference){#landing :is(.lp-steps li,.stk-c,.nt-c,.tl-phone){animation:t-up .28s cubic-bezier(.2,.8,.2,1) both}
+  #landing .lp-steps li:nth-child(2){animation-delay:60ms}#landing .lp-steps li:nth-child(3){animation-delay:120ms}}
+
+/* ===== Training P10 polish (18.12.2026, plan sections 7-8; suite pages/vpol.mjs --var training): the guide card stays a night card on
+   the home, so its small red label takes the light red (#E3101F was 3.8:1 on it) */
+body.st-mode .ie-guidecard small:not(#x){color:#FF8A8F}
 

@@ -163,7 +163,7 @@ const FEEL=(()=>{
 </script>
 <script>/* var/story.js (IELTS work's; /wrapped/ plan 3.1, P2 13.12.2026): the story player, one engine for the result story, the monthly recap
    and the landing sample. In both pages, after the shared helpers.
-   Story.open({screens:[{bg, html, light, sound, onShow(section, i)}], label, opener, onClose}) shows the screens side by side in a modal
+   Story.open({screens:[{bg, html, light, sound, onShow(section, i)}], label, opener, onClose, feel}) shows the screens side by side in a modal
    dialog (the track scrolls with CSS scroll-snap: story.css, IELTS design's); Story.close(); Story.go(i), next(), prev(), now().
    - Moves: a tap on the left third of the frame goes back, anywhere else on it goes on; never a tap on a, button, input, label or
      .story-scroll (a screen's own vertical scroll, e.g. the receipt). A swipe is the track's own scroll; ←/→ keys; Esc and × close.
@@ -172,7 +172,9 @@ const FEEL=(()=>{
      numbers count up from 0 to their final value in 800 ms, ease-out ("6.5", "28", "32:10"; anything else is left as it is). The final
      value is their accessible name (role img), from the start, and its length sets --count-w (in ch: story.css keeps that min-width,
      so the line does not jump while the digits count).
-   - Sound and haptic (FEEL): pop on every change of screen, or the screen's own sound (the band screen's success).
+   - Sound and haptic (FEEL): pop on every change of screen, or the screen's own sound (the band screen's success). {feel: FEEL.init's
+     options} (the test page's result story, 13.12.2026): FEEL is on only while this story is open, switched on after the task that
+     opened it (so the opening tap plays nothing) and off when it closes; without it (the home page) Story never calls FEEL.init/off.
    - Modal: focus trap, the focus goes back to the opener; the screens not shown are inert and hidden from screen readers; the track is
      polite, so a screen reader hears the new screen; "Oldingisi" / "Keyingisi" buttons for screen readers (visible when focused).
    - Reduced motion: no counting, moves at once (story.css shows [data-in] at once).
@@ -203,7 +205,7 @@ const Story=(()=>{
       +'<button type="button" class="story-sr story-prev">Oldingisi</button><button type="button" class="story-sr story-next">Keyingisi</button>'
       +'</div></div>'}
 
-  let root=null,frame=null,track=null,secs=[],bars=[],scr=[],pv=null,nx=null,cur=-1,opener=null,onClose=null,lockTo=-1,lockT=0,settleT=0,END=false;
+  let root=null,frame=null,track=null,secs=[],bars=[],scr=[],pv=null,nx=null,cur=-1,opener=null,onClose=null,lockTo=-1,lockT=0,settleT=0,END=false,feel=null;
   function count(e){
     const v=e.getAttribute('data-count');if(countAt(v,0)===v)return;
     const t0=performance.now(),f=ts=>{if(!root||!e.isConnected)return;const t=Math.min(1,(ts-t0)/800);e.textContent=countAt(v,t);if(t<1)requestAnimationFrame(f)};
@@ -268,9 +270,11 @@ const Story=(()=>{
     addEventListener('keydown',onKey,true);document.addEventListener('focusin',onFocus);addEventListener('resize',onResize);
     document.body.appendChild(root);document.body.classList.add('story-open');
     setCur(0,false);root.focus({preventScroll:true});
+    feel=o.feel||null;if(feel){const r=root,f=feel;setTimeout(()=>{if(root===r&&feel===f)try{if(typeof FEEL!=='undefined'&&FEEL){FEEL.init(f);FEEL.off(false)}}catch(e){}},0)}
     return root}
   function close(){
-    if(!root)return;const r=root,op=opener,cb=onClose;
+    if(!root)return;const r=root,op=opener,cb=onClose,f=feel;feel=null;
+    if(f)try{if(typeof FEEL!=='undefined'&&FEEL)FEEL.off(true)}catch(e){}
     removeEventListener('keydown',onKey,true);document.removeEventListener('focusin',onFocus);removeEventListener('resize',onResize);clearTimeout(settleT);
     root=frame=track=pv=nx=opener=onClose=null;secs=[];bars=[];scr=[];cur=-1;lockTo=-1;
     r.remove();document.body.classList.remove('story-open');

@@ -82,7 +82,97 @@ const OB={
       this.set(uid,a.aid,{st:'fail'});return 'fail'}
     finally{delete this.busy[a.aid]}}
 };
-/* var/metrics.js (IELTS work's): the training variant, in both pages; empty until it is built */
+/* var/metrics.js (IELTS work's, 17.12.2026; training-log plan section 3 = Training P2): the numbers of the training log, in both pages.
+   Pure functions, no page: every input comes in (the student's results p.res and the page's helpers), nothing is stored.
+   o = {qn:id=>questions, psz:id=>[part sizes], sk:id=>'listening'|'reading', now:ms, goal:{listening,reading} (default 7.0),
+        wk: tests per week (default 3), pb: newPB()'s list for coach()}; left out, qn/psz/sk are the page's QN/pszOf/skOf.
+   - exam(r,res): 40 questions, not in EXT (= test.html's EXT, checked by metrics_test), and the student's FIRST attempt of that test.
+     Repeats and practice sets show in the log but never feed the estimate, the records or the PBs.
+   - compute(res,o) → {listening, reading, week:{done,goal,start}, streak:{best}, maxWeek, last}; per skill: n (exam attempts),
+     est = the median band of the last 3 (null under 3), trend {prev,d} against the 3 before (6+), status ok|yaqin|ish|kam (STATUS),
+     best {band,test,at}, segs[i] {pct,test,at} (the part's highest % = right ÷ part size, the first attempt to reach it),
+     fastest {secs,test,at} (the quickest test that scored at or above est).
+   - Weeks start on Monday 00:00 Tashkent (UTC+5). streak.best = the longest run of days with a test; maxWeek = most tests in one week.
+   - newPB(r,res,o): what r beats among every earlier exam attempt (band, then parts); a repeat or a first-ever attempt: [].
+   - coach(m,o) → {k,text}: one sentence from COACH, by rules (no AI), in this order: start, pb, idle (4+ days), week (goal reached),
+     more (no estimate yet), weak (a part under 60 % in the last 3), up (estimate rose), ongoal; else the weakest part.
+     COACH's wording is for him to approve (plan 3.6) and IELTS design's to change. A sentence that is a placeholder ("yozadi:" or
+     "[A'", or empty) is never said: coach() gives text '' and the page shows no coach line (17.12, no placeholder on a student's screen). */
+const Metrics=(()=>{
+  const EXT=['lp1','lp2','lp3','lp4','lp5','lp6','lp7','lp8','lp9','lp10','rp1','rp2','rp3','rp4','rp5','rp7','rp8','rp9','rp14'];
+  const TZO=5*36e5,DAY=864e5,SKS=['listening','reading'],NAME={listening:'Listening',reading:'Reading'};
+  const STATUS={ok:'Maqsadda',yaqin:'Yaqin',ish:'Ishlash kerak',kam:'Ma’lumot kam'};
+  const COACH={
+    start:'Birinchi testdan boshlang: 40 savol, imtihondagi vaqt.',
+    pb:'Yangi rekord! {what}.',
+    idle:'{n} kundan beri test yo‘q. Bugun bitta qisqa test yetadi.',
+    week:'Haftalik maqsad bajarildi: {n} ta test. Zo‘r!',
+    more:'Yana {n} ta test — va taxminiy darajangiz chiqadi.',
+    weak:'Bu hafta {seg} ustida ishlang: oxirgi 3 urinishda o‘rtacha {v}%.',
+    up:'{skill} ko‘tarilmoqda: +{d} oldingi 3 testga nisbatan.',
+    ongoal:'{skill} maqsadda: taxminiy {est}. Shu sur’atni saqlang.'};
+  const draft=t=>typeof t!=='string'||!t.trim()||/yozadi:|\[A['’‘]/.test(t);
+  const fill=(k,v)=>({k,text:draft(COACH[k])?'':COACH[k].replace(/\{(\w+)\}/g,(_,x)=>v[x])});
+  /* 18.12.2026: the page's QN/pszOf/skOf are top-level const (not window properties): read them by name */
+  const opt=o=>{o=o||{};const g=typeof window!=='undefined'?window:globalThis;
+    return {qn:o.qn||(typeof QN==='function'?QN:g.QN),psz:o.psz||(typeof pszOf==='function'?pszOf:g.pszOf),sk:o.sk||(typeof skOf==='function'?skOf:g.skOf),now:o.now==null?Date.now():o.now,
+      goal:Object.assign({listening:7,reading:7},o.goal||{}),wk:+o.wk||3,pb:o.pb||[]}};
+  const dnum=ms=>Math.floor((ms+TZO)/DAY);                              /* the Tashkent day number */
+  const weekStart=ms=>{const d=dnum(ms);return (d-((d+3)%7))*DAY-TZO};  /* day 0 (1.1.1970) was a Thursday: (d+3)%7 = days since Monday */
+  const median=a=>{const s=a.slice().sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+  const r1=x=>Math.round(x*10)/10;
+  const segName=(k,i)=>NAME[k]+' '+(i+1)+(k==='reading'?'-passage':'-qism');
+  /* the first attempt of each test: test id → at */
+  const firsts=res=>{const f={};for(const r of res||[])if(r&&r.test&&(f[r.test]==null||+r.at<f[r.test]))f[r.test]=+r.at;return f};
+  const examF=(r,f,O)=>!!r&&O.qn(r.test)===40&&!EXT.includes(r.test)&&f[r.test]===+r.at;
+  function exam(r,res,o){const O=opt(o);return examF(r,firsts(res),O)}
+  const pctOf=(r,i,O)=>{const P=O.psz(r.test)||[];return Array.isArray(r.parts)&&r.parts.length===P.length&&P[i]?r.parts[i]/P[i]*100:null};
+  const secsOf=r=>+r.secs||(+r.mins||0)*60;
+  function skill(E,k,O){
+    const n=E.length,last=E.slice(-3),est=n>=3?median(last.map(r=>+r.band)):null;
+    const trend=n>=6?(()=>{const prev=median(E.slice(-6,-3).map(r=>+r.band));return {prev,d:r1(est-prev)}})():null;
+    const goal=+O.goal[k];const status=est==null?'kam':est>=goal?'ok':goal-est<=.5?'yaqin':'ish';
+    let best=null,fastest=null;const segs=[];
+    for(const r of E){
+      if(!best||+r.band>best.band)best={band:+r.band,test:r.test,at:+r.at};
+      const P=O.psz(r.test)||[];for(let i=0;i<P.length;i++){const p=pctOf(r,i,O);if(p==null)continue;const v=Math.round(p);
+        if(!segs[i]||v>segs[i].pct)segs[i]={pct:v,test:r.test,at:+r.at}}
+      const s=secsOf(r);if(est!=null&&+r.band>=est&&s>0&&(!fastest||s<fastest.secs))fastest={secs:s,test:r.test,at:+r.at};
+    }
+    /* the last 3 attempts' average per part (right ÷ asked), for the coach */
+    const avg=[];const P0=last.length?O.psz(last[0].test)||[]:[];
+    for(let i=0;i<P0.length;i++){let a=0,b=0;for(const r of last){const P=O.psz(r.test)||[];if(Array.isArray(r.parts)&&r.parts.length===P.length){a+=+r.parts[i]||0;b+=P[i]}}if(b)avg[i]=a/b*100}
+    return {n,est,trend,status,best,segs,fastest,avg}}
+  function compute(res,o){const O=opt(o);res=(res||[]).filter(r=>r&&r.test&&isFinite(+r.at));
+    const f=firsts(res),byAt=res.slice().sort((a,b)=>a.at-b.at),out={};
+    for(const k of SKS)out[k]=skill(byAt.filter(r=>O.sk(r.test)===k&&examF(r,f,O)),k,O);
+    const ws=weekStart(O.now);out.week={done:res.filter(r=>+r.at>=ws&&+r.at<ws+7*DAY).length,goal:O.wk,start:ws};
+    const days=[...new Set(res.map(r=>dnum(+r.at)))].sort((a,b)=>a-b);let best=0,run=0;
+    days.forEach((d,i)=>{run=i&&d===days[i-1]+1?run+1:1;if(run>best)best=run});out.streak={best};
+    const W={};for(const r of res){const w=weekStart(+r.at);W[w]=(W[w]||0)+1}out.maxWeek=Math.max(0,...Object.values(W));
+    out.last=byAt.length?+byAt[byAt.length-1].at:null;return out}
+  function newPB(r,res,o){const O=opt(o);if(!r||!r.test)return [];
+    const all=(res||[]).filter(x=>x&&x.test&&x!==r),f=firsts([...all,r]);if(!examF(r,f,O))return [];
+    const k=O.sk(r.test),E=all.filter(x=>+x.at<+r.at&&O.sk(x.test)===k&&examF(x,f,O));if(!E.length)return [];
+    const out=[],bb=Math.max(...E.map(x=>+x.band));if(+r.band>bb)out.push({kind:'band',skill:k,v:+r.band});
+    const P=O.psz(r.test)||[];
+    for(let i=0;i<P.length;i++){const p=pctOf(r,i,O);if(p==null)continue;const v=Math.round(p);
+      const was=E.map(x=>pctOf(x,i,O)).filter(x=>x!=null).map(Math.round);if(was.length&&v>Math.max(...was))out.push({kind:'seg',skill:k,i,v})}
+    return out}
+  function coach(m,o){const O=opt(o);
+    if(!m||m.last==null)return fill('start',{});
+    if(O.pb.length){const p=O.pb[0];return fill('pb',{what:p.kind==='seg'?segName(p.skill,p.i)+': '+p.v+'%':NAME[p.skill]+' band '+(+p.v).toFixed(1)})}
+    const idle=Math.floor((O.now-m.last)/DAY);if(idle>=4)return fill('idle',{n:idle});
+    const goal=o&&o.wk?+o.wk:m.week?m.week.goal:3;if(m.week&&m.week.done>=goal)return fill('week',{n:m.week.done});
+    if(SKS.every(k=>m[k].est==null))return fill('more',{n:3-Math.max(...SKS.map(k=>m[k].n))});
+    let w=null;for(const k of SKS)(m[k].avg||[]).forEach((v,i)=>{if(v!=null&&(!w||v<w.v))w={k,i,v}});
+    const weak=()=>fill('weak',{seg:segName(w.k,w.i),v:Math.round(w.v)});
+    if(w&&w.v<60)return weak();
+    const up=SKS.find(k=>m[k].trend&&m[k].trend.d>0);if(up)return fill('up',{skill:NAME[up],d:m[up].trend.d.toFixed(1)});
+    const on=SKS.find(k=>m[k].status==='ok');if(on)return fill('ongoal',{skill:NAME[on],est:m[on].est.toFixed(1)});
+    return w?weak():fill('more',{n:3-Math.max(...SKS.map(k=>m[k].n))})}
+  return {EXT,STATUS,COACH,exam,median,compute,newPB,coach,weekStart};
+})();
 
 /* ===== HL · text highlighter for tests and exercises (Multi-Level test player) =====
    v2 (27.11.2026 evening): works like the highlighter of the computer-delivered IELTS test, ONE colour (yellow). It replaces the
@@ -440,7 +530,7 @@ let ALL=[],V2=false,FL={},LAST=null,OPEN=new Set(),RST='local';   /* V2: RST = w
 
 function toast(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),ms||2600)}
 function screen(html){$('#exam').classList.add('hide');const s=$('#screen');s.classList.remove('hide');s.innerHTML=`<div class="card">${html}</div>`}
-function brandHTML(){return `<a class="brand" href="./#/me"><img src="${LOGO}" alt=""><span>EDUNEST<small>IELTS platformasi</small></span></a>`}
+function brandHTML(){return `<a class="brand" href="./#/me"><img src="${LOGO}" alt="" width="40" height="40"><span>EDUNEST<small>IELTS platformasi</small></span></a>`}
 function fail(h,p,link,lt){screen(`${brandHTML()}<h1>${esc(h)}</h1><p class="muted">${esc(p)}</p><a class="btn" href="${link||'./#/login'}">${esc(lt||'Kirish')}</a>`)}
 
 /* decrypt(buf, ik), fetchBin(name, onp): shared/crypt.js */
@@ -508,6 +598,7 @@ function intro(saved){
      `Natija darhol chiqadi: to‘g‘ri javoblar soni${EX?', taxminiy band':''} va har bir savolning to‘g‘ri javobi. Natija avval shu qurilmada saqlanadi, keyin ustozga yuboriladi.`];
   screen(`${brandHTML()}${lab}<h1>${esc(DOC.title)}</h1><p class="muted">${DEMO?'Haqiqiy Reading testidan olingan parcha va 3 ta savol. Telefon raqami yoki kirish shart emas.':L?'Kompyuterdagi IELTS formatida: audio faqat bir marta eshittiriladi.':'Kompyuterdagi IELTS formatida: matn va savollar yonma-yon.'}</p>
    <div class="facts">${DEMO?'<div><b>1</b><small>matn (parcha)</small></div><div><b>3</b><small>savol</small></div><div><b>∞</b><small>vaqt cheklanmagan</small></div>':`<div><b>${DOC.parts.length}</b><small>${L?'qism':'matn'}</small></div><div><b>${QT()}</b><small>savol</small></div>${fr?'<div><b>∞</b><small>vaqt cheklanmagan</small></div>':`<div><b>${L?'~'+(T.min||35):'60'}</b><small>daqiqa</small></div>`}`}</div>
+   ${!DEMO&&QT()===40&&!EXT.includes(TID)&&!ALL.some(x=>x.test===TID)?'<p class="trl-seg">Bu test segment rekordlaringizga qo‘shiladi</p>':''}
    <ul class="rules">${rules.map(x=>`<li>${x}</li>`).join('')}</ul>
    ${L?'<div id="aload"><small class="muted" id="apct">Audio yuklanmoqda… 0%</small><div class="prog"><i id="abar"></i></div></div><div class="schk hide" id="schk"><button class="btn line" id="sbtn" type="button">🔊 Ovozni tekshirish</button><span>Qisqa signal chalinadi. Vaqtga kirmaydi.</span></div><p class="aerr hide" id="aerr" role="alert"></p>':''}
    <button class="btn wide" id="go" ${L?'disabled':''}>${DEMO?'Demoni boshlash':saved?'Testni davom ettirish':'Testni boshlash'}</button>
@@ -827,7 +918,7 @@ function results2(){
   const demoNext=!DEMO?'':`<div class="v2-fix"><span class="tag">Yangi savol · xuddi shu ko‘nikma (TRUE / FALSE / NOT GIVEN)</span><h3>Yana bitta savol</h3><p>Xatoni ko‘rib chiqqach, shu ko‘nikmani boshqa savolda sinab ko‘ring.</p><button class="btn ink" type="button" id="fresh">Yangi savolni ochish</button></div>
     <div class="v2-fix"><h3>To‘liq testni tanlang</h3><p>Kirish Telegram orqali — taxminan 10 soniya, parol kerak emas. Kirgach, tanlagan bo‘limingiz ochiladi.</p><div class="v2-pick"><a href="./#/login/listening">Listening<small>40 savollik testlar · audio bilan</small></a><a href="./#/login/reading">Reading<small>40 savollik testlar · 60 daqiqa</small></a></div></div>`;
   screen(`${brandHTML()}${lab}<h1>${esc(DOC.title)} — natija</h1>
-    <div class="v2-hero"><div class="v2-main"><span class="v2-raw">${r.raw}<small> / ${N}</small></span><small>to‘g‘ri javob${r.auto?' · vaqt tugadi':''}</small>${pv?'<br>'+pv:''}<p class="v2-est">${est}</p></div>${bd}</div>
+    ${trHTML()}<div class="v2-hero"><div class="v2-main"><span class="v2-raw">${r.raw}<small> / ${N}</small></span><small>to‘g‘ri javob${r.auto?' · vaqt tugadi':''}</small>${pv?'<br>'+pv:''}<p class="v2-est">${est}</p></div>${bd}</div>
     ${rcptHTML()}
     <p class="x2-tm">⏱ Sarflangan vaqt: <b>${Math.floor(r.secs/60)} daqiqa ${r.secs%60} soniya</b>${r.free&&!DEMO?' · vaqt cheklanmagan urinish':''}${r.free&&!DEMO&&firstMins()?` · 1-urinish: ${firstMins()} daqiqa`:''}</p>
     ${EX?`<p class="x2-nx">${nb?`Band ${nb.b.toFixed(1)} uchun yana <b>${nb.n} ta</b> to‘g‘ri javob kerak.`:'Eng yuqori band: 9.0. Barakalla!'}</p>`:''}
@@ -839,13 +930,39 @@ function results2(){
     ${DOC.shim?'<p class="x2-msg">Javoblarni ko‘rib chiqish uchun internet kerak: internet qaytgach sahifani yangilang.</p>':''}
     <div class="row2"${DOC.shim?' hidden':''}><button class="btn ink" id="rv">Javoblarni ko‘rib chiqish</button>${V2&&!DEMO?'<a class="btn line" href="./#/me/xato">Xatolarim</a>':''}</div>
     ${DEMO?'<a class="btn line wide" href="./">Bosh sahifa</a>':`<button class="btn wide certb" id="cert">Sertifikatni olish</button><a class="btn line wide" href="./#/me">Bosh sahifa</a>`}`);
-  $('#screen .card').classList.add('res');
+  $('#screen .card').classList.add('res');trRun();
   $('#rv').onclick=()=>review(0);const c=$('#cert');if(c)c.onclick=certificate;
   const f=$('#fix1');if(f){if(DOC.shim)f.hidden=true;else f.onclick=()=>review(partOf(n0),n0)}
   const fr=$('#fresh');if(fr)fr.onclick=fresh;
   $$('#screen .x2-pr').forEach(b=>{if(DOC.shim)b.disabled=true;else b.onclick=()=>review(+b.dataset.p)});
   paintSaved();
 }
+/* Training P6 (18.12.2026, training-log plan 5.5; look and markup: IELTS design's var/metrics.css): the top of the result, from Metrics
+   (var/metrics.js) over the student's results with this attempt (once: the server's copy may already be in ALL). TMO = Metrics' helpers
+   here (the index page has QN/pszOf/skOf): the practice sets (EXT) are the only tests without 40 questions; PSZ40 = the exam-format tests
+   whose parts are not the usual sizes (data.js PSZT). The goals are the index page's (ST+'tgoal:'+uid, ST+'wk:'+uid). The page stays
+   silent (no sound engine here); confetti() once for a new best band. Demo: none of it. */
+const PSZ40={r27:[14,13,13],rp19:[14,13,13],rp23:[13,14,13],rp24:[14,13,13],rp25:[14,13,13],rp26:[14,13,13]};
+const TMO={qn:id=>EXT.includes(id)?-1:40,psz:id=>PSZ40[id]||(TMO.sk(id)==='reading'?[13,13,14]:[10,10,10,10]),
+  sk:id=>TESTS[id]?TESTS[id].kind:String(id)[0]==='r'?'reading':'listening'};
+function trOpt(){const uid=S&&S.uid,G=[5.5,6,6.5,7,7.5,8,8.5],o=Object.assign({},TMO,{goal:{listening:7,reading:7},wk:3});
+  try{const g=JSON.parse(localStorage.getItem(ST+'tgoal:'+uid)||'null');if(g)for(const k in o.goal)if(G.includes(+g[k]))o.goal[k]=+g[k]}catch(e){}
+  const w=+localStorage.getItem(ST+'wk:'+uid);if([2,3,5].includes(w))o.wk=w;return o}
+const trAtt=()=>{const a=RESULT&&RESULT.a;return a?{test:a.test,band:+a.band,raw:+a.raw,at:+a.at,parts:a.parts,mins:+a.mins,secs:+a.secs}:null};
+function trHTML(){const a=trAtt();if(DEMO||!a||typeof Metrics==='undefined')return '';
+  const r=RESULT,k=T.kind,N=QT(),EX=N===40,o=trOpt(),SKL=k==='listening'?'Listening':'Reading',before=ALL.filter(x=>!(x.test===a.test&&+x.at===a.at)),res=before.concat([a]);
+  const m=Metrics.compute(res,o),m0=Metrics.compute(before,o),s=m[k],e0=m0[k].est,pb=Metrics.newPB(a,res,o),seg=new Set(pb.filter(x=>x.kind==='seg').map(x=>x.i));
+  const pn=i=>(i+1)+(k==='reading'?'-passage':'-qism'),pbT=x=>x.kind==='band'?SKL+' band '+(+x.v).toFixed(1):SKL+' '+pn(x.i)+': '+x.v+'%';
+  const est=EX&&s.est!=null&&s.est!==e0?`<p class="trr-est">Taxminiy daraja: ${e0!=null?e0.toFixed(1)+' → ':''}${s.est.toFixed(1)}</p>`:'';
+  const big=`<div class="trr-big"><span class="trr-k">${SKL} ${EX?'band':'mashq'}</span>${EX?`<b class="trr-v">${r.band.toFixed(1)}</b><span class="trr-chip" data-st="${s.status}">${Metrics.STATUS[s.status]}</span>${est}`
+    :`<b class="trr-v">${r.raw}<i>/${N}</i></b><span class="trr-px">mashq bahosi · rasmiy emas</span>`}</div>`;
+  const rows=DOC.parts.map((pt,i)=>{const of=pt.to-pt.from+1,v=Math.round((r.parts[i]||0)/of*100),mx=s.segs[i]?s.segs[i].pct:v;
+    return `<div class="trr-r" style="--v:${v};--pb:${mx}"><span>${pn(i)}</span><span class="trr-b" role="img" aria-label="${v}%, rekord ${mx}%"><i></i></span><b>${v}%</b>${seg.has(i)?'<em>PB</em>':''}</div>`}).join('');
+  const w=m.week,co=Metrics.coach(m,Object.assign({},o,{pb})).text;
+  return `<section class="tr-res" data-sk="${k}" aria-label="Natija">${big}${pb.length?`<div class="trr-pb" role="status"><b>Yangi rekord</b><span>${pb.map(pbT).join(' · ')}</span></div>`:''}<div class="trr-sg">${rows}</div>`
+    +`<p class="trr-wk"><span class="trr-ring" style="--v:${Math.round(Math.min(1,w.done/w.goal)*100)}" role="img" aria-label="Bu hafta ${w.done} / ${w.goal} test"></span>Bu haftadagi ${w.done}-mashg‘ulot</p><p class="trr-co">${esc(co)}</p></section>`}
+function trRun(){const a=trAtt();if(DEMO||!a||RESULT.trDone||typeof Metrics==='undefined')return;RESULT.trDone=1;
+  const res=ALL.filter(x=>!(x.test===a.test&&+x.at===a.at)).concat([a]);if(Metrics.newPB(a,res,trOpt()).some(x=>x.kind==='band'))setTimeout(confetti,300)}
 /* V2 (I2-04): one next step from this attempt's own evidence, said to be a suggestion from one attempt (no trend from other formats) */
 function nextStep(r,wrong){
   const per=DOC.parts.map((p,i)=>({i,t:p.title,w:wrong.filter(n=>n>=p.from&&n<=p.to).length})).sort((a,b)=>b.w-a.w)[0];

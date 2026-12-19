@@ -231,7 +231,7 @@ const OB={
 };
 /* var/story.js (IELTS work's; /wrapped/ plan 3.1, P2 13.12.2026): the story player, one engine for the result story, the monthly recap
    and the landing sample. In both pages, after the shared helpers.
-   Story.open({screens:[{bg, html, light, sound, onShow(section, i)}], label, opener, onClose}) shows the screens side by side in a modal
+   Story.open({screens:[{bg, html, light, sound, onShow(section, i)}], label, opener, onClose, feel}) shows the screens side by side in a modal
    dialog (the track scrolls with CSS scroll-snap: story.css, IELTS design's); Story.close(); Story.go(i), next(), prev(), now().
    - Moves: a tap on the left third of the frame goes back, anywhere else on it goes on; never a tap on a, button, input, label or
      .story-scroll (a screen's own vertical scroll, e.g. the receipt). A swipe is the track's own scroll; ←/→ keys; Esc and × close.
@@ -240,7 +240,9 @@ const OB={
      numbers count up from 0 to their final value in 800 ms, ease-out ("6.5", "28", "32:10"; anything else is left as it is). The final
      value is their accessible name (role img), from the start, and its length sets --count-w (in ch: story.css keeps that min-width,
      so the line does not jump while the digits count).
-   - Sound and haptic (FEEL): pop on every change of screen, or the screen's own sound (the band screen's success).
+   - Sound and haptic (FEEL): pop on every change of screen, or the screen's own sound (the band screen's success). {feel: FEEL.init's
+     options} (the test page's result story, 13.12.2026): FEEL is on only while this story is open, switched on after the task that
+     opened it (so the opening tap plays nothing) and off when it closes; without it (the home page) Story never calls FEEL.init/off.
    - Modal: focus trap, the focus goes back to the opener; the screens not shown are inert and hidden from screen readers; the track is
      polite, so a screen reader hears the new screen; "Oldingisi" / "Keyingisi" buttons for screen readers (visible when focused).
    - Reduced motion: no counting, moves at once (story.css shows [data-in] at once).
@@ -271,7 +273,7 @@ const Story=(()=>{
       +'<button type="button" class="story-sr story-prev">Oldingisi</button><button type="button" class="story-sr story-next">Keyingisi</button>'
       +'</div></div>'}
 
-  let root=null,frame=null,track=null,secs=[],bars=[],scr=[],pv=null,nx=null,cur=-1,opener=null,onClose=null,lockTo=-1,lockT=0,settleT=0,END=false;
+  let root=null,frame=null,track=null,secs=[],bars=[],scr=[],pv=null,nx=null,cur=-1,opener=null,onClose=null,lockTo=-1,lockT=0,settleT=0,END=false,feel=null;
   function count(e){
     const v=e.getAttribute('data-count');if(countAt(v,0)===v)return;
     const t0=performance.now(),f=ts=>{if(!root||!e.isConnected)return;const t=Math.min(1,(ts-t0)/800);e.textContent=countAt(v,t);if(t<1)requestAnimationFrame(f)};
@@ -336,9 +338,11 @@ const Story=(()=>{
     addEventListener('keydown',onKey,true);document.addEventListener('focusin',onFocus);addEventListener('resize',onResize);
     document.body.appendChild(root);document.body.classList.add('story-open');
     setCur(0,false);root.focus({preventScroll:true});
+    feel=o.feel||null;if(feel){const r=root,f=feel;setTimeout(()=>{if(root===r&&feel===f)try{if(typeof FEEL!=='undefined'&&FEEL){FEEL.init(f);FEEL.off(false)}}catch(e){}},0)}
     return root}
   function close(){
-    if(!root)return;const r=root,op=opener,cb=onClose;
+    if(!root)return;const r=root,op=opener,cb=onClose,f=feel;feel=null;
+    if(f)try{if(typeof FEEL!=='undefined'&&FEEL)FEEL.off(true)}catch(e){}
     removeEventListener('keydown',onKey,true);document.removeEventListener('focusin',onFocus);removeEventListener('resize',onResize);clearTimeout(settleT);
     root=frame=track=pv=nx=opener=onClose=null;secs=[];bars=[];scr=[];cur=-1;lockTo=-1;
     r.remove();document.body.classList.remove('story-open');
@@ -346,7 +350,169 @@ const Story=(()=>{
     if(typeof cb==='function')try{cb()}catch(e){}}
   return {open,close,go,next,prev,now:()=>cur,_:{html,zone,idx,countAt}};
 })();
-/* var/cards.js (IELTS work's): the wrapped variant, in both pages; empty until it is built */
+/* var/cards.js (IELTS work's; /wrapped/ P3, 13.12.2026): in both pages, after story.js (build.py VAR_MODS).
+   MCQ: Xatolarim's question-text helpers, moved here unchanged from app/xato.js (which now takes them from MCQ, and teacher.js through
+   it), so that the test page's result story shows a mistake card the way Xatolarim does. They need the shared scoreAll and norm
+   (shared/score.js) when they run, and a document (an inert template parses a test part's questions once).
+   Cards: the markup of IELTS design's var/cards.css (its top comment is the contract); every text is escaped here. No network. */
+const MCQ=(()=>{
+const tidy=s=>String(s==null?'':s).replace(/\s+/g,' ').trim();
+/* a test part's questions, parsed once (an inert template: nothing runs or loads) */
+const QTPL={};
+function qRoot(doc,n){const i=doc.parts.findIndex(p=>n>=p.from&&n<=p.to);if(i<0)return null;const k=doc.id+':'+i;
+  if(!QTPL[k]){const t=document.createElement('template');t.innerHTML=doc.parts[i].questions;QTPL[k]=t.content}return QTPL[k]}
+const grpOfQ=(doc,n)=>(doc.groups||[]).find(g=>g.q.includes(n));
+const grpBox=(doc,R,g)=>[...R.querySelectorAll('[data-grp]')].find(x=>+String(x.dataset.grp).split('-')[0]===g.q[0]);
+/* a long text: the part around this question's gap */
+function around(s){if(s.length<=300)return s;const i=Math.max(0,s.indexOf('____'));const a=Math.max(0,i-140),b=Math.min(s.length,a+290);return (a?'… ':'')+s.slice(a,b).trim()+(b<s.length?' …':'')}
+/* an element's text with its answer boxes written as "____" (this question's own) or "…" (the others) */
+function qText(el,n){const c=el.cloneNode(true);
+  c.querySelectorAll('input.gap,select').forEach(x=>x.replaceWith(document.createTextNode(+x.dataset.q===n?' ____ ':' … ')));
+  return tidy(c.textContent)}
+const wds=s=>(String(s).match(/[A-Za-z]{2,}/g)||[]).length;   /* how many real words a text has */
+const lblOf=s=>s&&!s.querySelector('input,select,img')&&tidy(s.textContent).length<=90?tidy(s.textContent):'';   /* a form's label */
+/* the lines just before an element, up to its group title: the question or the instruction (another question stops it; pictures,
+   tables and a bare "Read the text and answer questions 11-20." line are skipped); its wrapper's lines when it has none of its own */
+const PRE=/^Read the text and answer questions [\d\s–-]+\.?$/i;
+function before(a){const t=[];let s=a&&a.previousElementSibling;
+  while(s&&s.dataset.k!=='gtitle'&&!s.querySelector('input,select')){if(s.tagName!=='IMG'&&s.tagName!=='TABLE'&&!s.querySelector('img,table')&&wds(s.textContent)&&!PRE.test(tidy(s.textContent)))t.unshift(tidy(s.textContent));s=s.previousElementSibling}
+  const r=t.filter(Boolean).join(' ');return r||!a||!a.parentElement||a.parentElement.dataset.k==='group'?r:before(a.parentElement)}
+const first=s=>{const m=String(s).match(/^.{20,}?[.?!:](?=\s|$)/);return m?m[0]:String(s).slice(0,140)};   /* an instruction's first sentence */
+const withQ=(q,t)=>q?q+' — '+t:t;
+const lead=n=>new RegExp('^'+n+'(?![\\d])[.)]?\\s*');   /* the question's own number at the start */
+/* a gap's or a dropdown's context: a table row (with its column's heading), else the sentence / row / list item around it, else the
+   smallest block around it that says something, with a form's label before it, else the instruction of its group */
+function gapCtx(el,n){const td=el.closest('td,th');
+  if(td){const tr=td.closest('tr'),tb=td.closest('table'),cells=tr?[...tr.children]:[td],i=cells.indexOf(td),hr=tb&&tb.querySelector('tr'),h=hr&&hr!==tr&&hr.children[i];
+    const hc=h&&(h.tagName==='TH'||hr.closest('thead'))&&!h.querySelector('input,select')?tidy(h.textContent):'',row=cells.map(c=>qText(c,n)).filter(Boolean).join(' · ');
+    return (hc&&wds(hc)?hc+': ':'')+row}
+  let b=el.closest('[data-k="row"],p,li');
+  if(!b){b=el.parentElement;while(b&&wds(qText(b,n))<3&&!lblOf(b.previousElementSibling)&&b.parentElement&&b.parentElement.dataset.k!=='group'&&tidy(b.parentElement.textContent).length<=260)b=b.parentElement}
+  if(!b)return '';let t=qText(b,n);
+  if(wds(t)<3){const l=lblOf(b.previousElementSibling);if(l&&wds(l))t=l+' — '+t}
+  /* a short list item: the list's own lead line ("Needs to bring warm clothes") */
+  if(wds(t)<3&&b.tagName==='LI'){const h=[...b.parentElement.children].find(x=>x!==b&&!x.querySelector('input,select')&&wds(x.textContent));if(h)t=tidy(h.textContent)+' — '+t}
+  if(wds(t)<3)t=withQ(first(before(b.closest('[data-k="match"],ul,ol')||b)),t);
+  return t}
+/* the question's own text: a "Choose TWO" set's question, a radio question's statement (with the instruction when it says little,
+   e.g. "First letter."), the context of a gap or a dropdown, a table row of radios (a map's place: with the instruction);
+   '' when none is found (the page then says "Savol N") */
+function snippet(doc,n){const R=qRoot(doc,n);if(!R)return '';let el;
+  const g=grpOfQ(doc,n),box=g&&grpBox(doc,R,g);
+  if(box)return around(before(box.parentElement&&box.parentElement.dataset.k==='q'?box.parentElement:box));
+  if((el=R.querySelector(`[data-k="q"][data-n="${n}"]`))){const q=el.querySelector('[data-k="qtext"]');let t=tidy(q?q.textContent:'').replace(lead(n),'');
+    /* "First letter." / "Second letter.": the lines before the first of these question blocks */
+    if(wds(t)<3){let f=el;while(f.previousElementSibling&&f.previousElementSibling.dataset.k==='q')f=f.previousElementSibling;t=withQ(before(f),t)}
+    return around(t)}
+  if((el=R.querySelector(`input.gap[data-q="${n}"],select[data-q="${n}"]`)))return around(gapCtx(el,n));
+  if((el=R.querySelector(`input[type="radio"][name="q${n}"]`))){const tr=el.closest('tr'),c=tr&&tr.querySelector('td,th');if(!c)return '';
+    let t=tidy(c.textContent);if(wds(t)<3)t=withQ(first(before(tr.closest('table')||tr)),t);return around(t)}
+  return ''}
+/* the text of an option (a radio's or a set's checkbox label) when it says more than the letter itself */
+function optLabel(doc,n,v){const R=qRoot(doc,n);if(!R||!v)return '';const g=grpOfQ(doc,n),box=g?grpBox(doc,R,g):R;if(!box)return '';
+  const inp=[...box.querySelectorAll(g?'input[type="checkbox"]':`input[type="radio"][name="q${n}"]`)].find(x=>x.value===v);const l=inp&&inp.closest('label');
+  const t=tidy(l?l.textContent:'');return t&&norm(t)!==norm(v)?t:''}
+/* a dropdown's key the way its option is written (Reading 2's keys are "VI", its options "vi"), as the player shows it */
+function pickOpt(doc,n,v){const R=qRoot(doc,n),s=R&&R.querySelector(`select[data-q="${n}"]`);if(!s)return v;return ([...s.options].find(o=>o.value&&norm(o.value)===norm(v))||{}).value||v}
+/* the wrong (or unanswered) questions of a result: [{n, yours, right, text, yoursT, rightT}]; a "Choose TWO" set: each mark it missed is
+   one item (a wrong letter chosen and a right letter not chosen, in order) */
+function wrongOf(doc,r){const A=Object.assign({},r.ans||{}),S=scoreAll(doc,A),out=[],seen=new Set();
+  for(let n=1;n<=doc.parts[doc.parts.length-1].to;n++){if(S.ok[n])continue;const g=grpOfQ(doc,n);
+    if(g){if(seen.has(g))continue;seen.add(g);const ch=String(A[g.q[0]]||'').split('').slice(0,g.q.length),bad=ch.filter(c=>!g.ans.includes(c)),miss=g.ans.filter(c=>!ch.includes(c));
+      g.q.filter(q=>!S.ok[q]).forEach((q,j)=>{const y=bad[j]||'',k=miss[j]||'';out.push({n:q,yours:y,right:k,text:snippet(doc,q),yoursT:optLabel(doc,q,y),rightT:optLabel(doc,q,k)})});continue}
+    const key=(doc.answers[n]||[]).map(String),R=qRoot(doc,n),pick=!!(R&&R.querySelector(`select[data-q="${n}"]`)),y=tidy(A[n]);
+    out.push({n,yours:y,right:key.join(' / '),text:snippet(doc,n),yoursT:pick?'':optLabel(doc,n,y),rightT:key.map(v=>pick?pickOpt(doc,n,v):optLabel(doc,n,v)||v).join(' / ')})}
+  return out.sort((a,b)=>a.n-b.n)}
+  return {tidy,qRoot,grpOfQ,grpBox,around,wds,lblOf,before,first,withQ,lead,gapCtx,qText,snippet,optLabel,pickOpt,wrongOf};
+})();
+const Cards=(()=>{
+  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+  /* a mistake card's front (plan 3.3): x = one item of MCQ.wrongOf ({n, yours, right, text, yoursT, rightT}), o = {c: the skill's colour
+     (--mc-c), part: the part's name}. The question's own gap "____" is read out as "bo‘sh joy"; no answer = "—" (read out as "javob
+     berilmagan"); no question text = "Savol N" (as Xatolarim). The result story shows this front only. P5 (16.12.2026), Xatolarim's
+     deck: o.deck = {fixed, back (the evidence HTML, escaped by xato.js), href (the review at that question), again ("Qayta tinglash" /
+     "Qayta o‘qish")}: data-n, the front's turn button "Dalilni ko‘rish", the back (inert until turned: the evidence, the review link,
+     "Orqaga"), a fixed card's "TUSHUNILDI" sticker. Turning and fixing are xato.js's */
+  function mc(x,o){o=o||{};const n=+x.n,k=o.deck;
+    const q=x.text?esc(x.text).replace('____','<span role="img" aria-label="bo‘sh joy">____</span>'):'Savol '+n;
+    const you=x.yours?esc(x.yoursT||x.yours):'—<span class="rc-sr">javob berilmagan</span>';
+    return '<article class="mc'+(k&&k.fixed?' is-fixed':'')+'"'+(k?' data-n="'+n+'"':'')+' style="--mc-c:'+esc(o.c)+'"><div class="mc-in"><div class="mc-f"><div class="mc-h"><b class="mc-n">'+n+'</b><span class="mc-part">'+esc(o.part)+'</span></div>'
+      +'<p class="mc-q">'+q+'</p><div class="mc-a"><p class="mc-you"><small>Sizning javobingiz</small><b>'+you+'</b></p>'
+      +'<p class="mc-ok"><small>To‘g‘ri javob</small><b>'+esc(x.rightT||x.right)+'</b></p></div>'
+      +(k?'<button class="mc-turn" type="button" aria-expanded="false">Dalilni ko‘rish</button></div><div class="mc-b" inert><div class="mc-ev">'+(k.back||'')+'</div>'
+        +'<div class="mc-acts"><a class="mc-btn" href="'+esc(k.href)+'">'+esc(k.again)+'</a><button class="mc-btn line" type="button" data-turn>Orqaga</button></div>':'')
+      +'</div></div>'+(k&&k.fixed?'<span class="w-stk mc-stk">TUSHUNILDI</span>':'')+'</article>'}
+  /* the receipt (plan 3.4): o = {parts: [{label, rows: [{n, a: the student's answer, ok}], sub}], tot, band ('' = no band row), go (a
+     wrong row is a button with data-q that opens the review there; false when the review cannot open)}; ✓ / ✗ with words for screen
+     readers, "—" for no answer */
+  function rc(o){o=o||{};let h='<div class="rc"><h3 class="rc-hd">Chek</h3>';
+    (o.parts||[]).forEach(p=>{(p.rows||[]).forEach(r=>{const n=+r.n,
+        b='<span class="rc-q">'+n+'</span><span class="rc-a">'+(r.a?esc(r.a):'—')+'</span><span class="rc-m" aria-hidden="true">'+(r.ok?'✓':'✗')+'</span><span class="rc-sr">'+(r.ok?'to‘g‘ri':'xato')+'</span>';
+        h+=r.ok?'<div class="rc-row rc-ok">'+b+'</div>':o.go?'<button class="rc-row rc-bad" type="button" data-q="'+n+'">'+b+'</button>':'<div class="rc-row rc-bad">'+b+'</div>'});
+      h+='<p class="rc-sub"><span>'+esc(p.label)+'</span><b>'+esc(p.sub)+'</b></p>'});
+    h+='<p class="rc-tot"><span>Jami</span><b>'+esc(o.tot)+'</b></p>';
+    if(o.band)h+='<p class="rc-tot"><span>Band</span><b>'+esc(o.band)+'</b></p>';
+    return h+'</div>'}
+  return {mc,rc};
+})();
+
+/* Share.card(kind, d) (plan 3.2, /wrapped/ P4, 16.12.2026): the result card as a canvas: kind 'story' 1080×1920 or 'post' 1080×1350 (the
+   same blocks, scaled to its height). d: {skill 'listening'|'reading', band (a 40-question exam set) or null, raw, total, time 'mm:ss',
+   strong '2-QISM', name ('' → "EDUNEST o‘quvchisi"), logo (an image src)}. Fonts first, like certificate(); a long name or a wide number
+   shrinks to fit with certificate()'s loop. Share.who('Aziza Testova') = 'Aziza T.' (first name + initial). P6: kind 'oy', the monthly recap */
+const Share=(()=>{
+  const DEEP={listening:'#5B27BF',reading:'#0F6B6E'},SK={listening:'LISTENING',reading:'READING'};
+  const img=src=>new Promise(z=>{if(!src)return z(null);const i=new Image();i.onload=()=>z(i);i.onerror=()=>z(null);i.src=src});
+  function who(n){const w=String(n||'').trim().split(/\s+/).filter(Boolean);return w.length?w[0]+(w[1]?' '+w[1].charAt(0).toUpperCase()+'.':''):''}
+  /* kind 'oy' (/wrapped/ P6, plan 4.7, 16.12.2026): the monthly recap, 1080×1920. d: {month 'Noyabr', year, n tests, run (the longest
+     run of test days), bands {listening, reading} (a 40-question set's best, or null), name, logo} */
+  async function oy(d){
+    const W=1080,H=1920,L=72,M=W-144,cv=document.createElement('canvas');cv.width=W;cv.height=H;
+    const x=cv.getContext('2d'),O=sz=>'700 '+Math.round(sz)+"px Oswald, 'Arial Narrow', Impact, sans-serif",I=(w,sz)=>w+' '+Math.round(sz)+'px Inter, system-ui, sans-serif';
+    try{await Promise.all(['700 260px Oswald','700 96px Oswald','800 40px Inter','700 34px Inter','600 26px Inter'].map(f=>document.fonts.load(f)))}catch(e){}
+    const lg=await img(d.logo);
+    x.fillStyle='#0B0D14';x.fillRect(0,0,W,H);x.fillStyle=DEEP.listening;x.fillRect(0,880,W,560);
+    if(lg)try{x.drawImage(lg,L,96,72,72)}catch(e){}
+    x.textBaseline='middle';x.textAlign='left';x.fillStyle='#fff';x.font=I(700,34);x.fillText('EDUNEST IELTS',L+92,132);
+    x.save();x.translate(W-L,250);x.rotate(-4*Math.PI/180);x.font=I(800,40);const sw=x.measureText('OY YAKUNI').width+48;
+    x.fillStyle='#FFE14D';x.fillRect(-sw,-38,sw,76);x.fillStyle='#15131A';x.textAlign='right';x.fillText('OY YAKUNI',-24,2);x.restore();
+    x.textBaseline='alphabetic';x.textAlign='left';x.fillStyle='#fff';
+    const mo=String(d.month||'').toUpperCase();let ms=260;x.font=O(ms);while(x.measureText(mo).width>M&&ms>100){ms-=10;x.font=O(ms)}
+    x.fillText(mo,L,620);x.globalAlpha=.8;x.font=O(96);x.fillText(String(d.year||''),L,760);x.globalAlpha=1;
+    const col=(f,i,y)=>{const fx=L+i*Math.round(M/2);x.font=O(120);x.fillText(f[0],fx,y);x.globalAlpha=.8;x.font=I(600,26);x.fillText(f[1],fx,y+50);x.globalAlpha=1};
+    [[String(+d.n||0),'TEST'],[String(+d.run||0)+' KUN','KETMA-KET']].forEach((f,i)=>col(f,i,1060));
+    const bd=v=>v!=null&&isFinite(v)?(+v).toFixed(1):'–',b=d.bands||{};
+    [[bd(b.listening),'LISTENING BAND'],[bd(b.reading),'READING BAND']].forEach((f,i)=>col(f,i,1300));
+    const nm=d.name||'EDUNEST o‘quvchisi';let ns=72;x.font=O(ns);while(x.measureText(nm).width>M&&ns>30){ns-=4;x.font=O(ns)}
+    x.fillText(nm,L,1600);
+    x.font=I(600,32);x.fillText('toxirovteacher.github.io/edunest-ielts',L,H-70);
+    x.globalAlpha=.7;x.font=I(600,26);x.fillText('Norasmiy mashq natijasi · rasmiy IELTS natijasi emas',L,H-24);x.globalAlpha=1;
+    cv.dataset.name=nm;return cv}
+  async function card(kind,d){d=d||{};if(kind==='oy')return oy(d);
+    const W=1080,H=kind==='post'?1350:1920,k=H/1920,Y=v=>Math.round(v*k),L=72,M=W-144,cv=document.createElement('canvas');cv.width=W;cv.height=H;
+    const x=cv.getContext('2d'),O=sz=>'700 '+Math.round(sz)+"px Oswald, 'Arial Narrow', Impact, sans-serif",I=(w,sz)=>w+' '+Math.round(sz*k)+'px Inter, system-ui, sans-serif';
+    try{await Promise.all(['700 420px Oswald','700 64px Oswald','800 40px Inter','700 34px Inter','600 26px Inter'].map(f=>document.fonts.load(f)))}catch(e){}
+    const lg=await img(d.logo);
+    x.fillStyle=DEEP[d.skill]||DEEP.reading;x.fillRect(0,0,W,H);x.fillStyle='#0B0D14';x.fillRect(0,H-Y(120),W,Y(120));
+    if(lg)try{x.drawImage(lg,L,Y(96),Y(72),Y(72))}catch(e){}
+    x.textBaseline='middle';x.textAlign='left';x.fillStyle='#fff';x.font=I(700,34);x.fillText('EDUNEST IELTS',L+Y(72)+20,Y(132));
+    x.save();x.translate(W-L,Y(250));x.rotate(-4*Math.PI/180);x.font=I(800,40);const sw=x.measureText('MENING NATIJAM').width+Y(48);
+    x.fillStyle='#FFE14D';x.fillRect(-sw,-Y(38),sw,Y(76));x.fillStyle='#15131A';x.textAlign='right';x.fillText('MENING NATIJAM',-Y(24),Y(2));x.restore();
+    x.textBaseline='alphabetic';x.textAlign='left';x.fillStyle='#fff';
+    const EX=+d.total===40&&d.band!=null&&isFinite(d.band),big=EX?(+d.band).toFixed(1):d.raw+'/'+d.total;
+    let bs=420*k;x.font=O(bs);while(x.measureText(big).width>M&&bs>120*k){bs-=10*k;x.font=O(bs)}
+    x.fillText(big,L,Y(800));
+    x.globalAlpha=.8;x.font=I(700,34);x.fillText(EX?SK[d.skill]+' BAND · TAXMINIY':'QO‘SHIMCHA MASHQ · '+d.total+' SAVOL',L,Y(880));x.globalAlpha=1;
+    [[d.raw+'/'+d.total,'TO‘G‘RI'],[d.time,'VAQT'],[d.strong,'KUCHLI']].filter(f=>f[0]).forEach((f,i)=>{const fx=L+i*Math.round(M/3);
+      x.font=O(64*k);x.fillText(f[0],fx,Y(1120));x.globalAlpha=.8;x.font=I(600,26);x.fillText(f[1],fx,Y(1166));x.globalAlpha=1});
+    const nm=d.name||'EDUNEST o‘quvchisi';let ns=72*k;x.font=O(ns);while(x.measureText(nm).width>M&&ns>30*k){ns-=4*k;x.font=O(ns)}
+    x.fillText(nm,L,Y(1420));
+    x.font=I(600,32);x.fillText('toxirovteacher.github.io/edunest-ielts',L,H-Y(70));
+    x.globalAlpha=.7;x.font=I(600,26);x.fillText('Norasmiy mashq natijasi · rasmiy IELTS natijasi emas',L,H-Y(24));x.globalAlpha=1;
+    cv.dataset.name=nm;cv.dataset.nameSize=String(Math.round(ns));cv.dataset.nameFont=O(ns);
+    return cv}
+  return {card,who};
+})();
 
 /* ===== HL · text highlighter for tests and exercises (Multi-Level test player) =====
    v2 (27.11.2026 evening): works like the highlighter of the computer-delivered IELTS test, ONE colour (yellow). It replaces the
@@ -673,7 +839,7 @@ let S=null;try{S=JSON.parse(ls.get('session')||'null')}catch(e){}
 /* test.html#l2 = the test; #l2/review = its latest saved attempt, read-only; #l2/redo = only that attempt's wrong questions (02.12.2026);
    #l2/cert = the certificate of its latest saved attempt (09.12.2026, one flow: Tahlil olami's "Sertifikatni olish" links here, as its
    tests never reach this player's result screen) */
-const HP=location.hash.replace('#','').split('/'),TID=HP[0],MODE=['review','redo','cert'].includes(HP[1])?HP[1]:'';
+const HP=location.hash.replace('#','').split('/'),TID=HP[0],MODE=['review','redo','cert','story'].includes(HP[1])?HP[1]:'';
 /* V2 (local, not live): test.html#demo = the public 3-question demo (demo.json, plain, no sign-in, nothing sent or kept) */
 /* V2: the public demo. 09.12.2026 his "Show it anyway": ON, knowing demo.json is a plain public file with 4 Reading 27 answers and their
    explanations (every other test's evidence stays inside its encrypted file) */
@@ -704,7 +870,7 @@ let ALL=[],V2=false,FL={},LAST=null,OPEN=new Set(),RST='local';   /* V2: RST = w
 
 function toast(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),ms||2600)}
 function screen(html){$('#exam').classList.add('hide');const s=$('#screen');s.classList.remove('hide');s.innerHTML=`<div class="card">${html}</div>`}
-function brandHTML(){return `<a class="brand" href="./#/me"><img src="${LOGO}" alt=""><span>EDUNEST<small>IELTS platformasi</small></span></a>`}
+function brandHTML(){return `<a class="brand" href="./#/me"><img src="${LOGO}" alt="" width="40" height="40"><span>EDUNEST<small>IELTS platformasi</small></span></a>`}
 function fail(h,p,link,lt){screen(`${brandHTML()}<h1>${esc(h)}</h1><p class="muted">${esc(p)}</p><a class="btn" href="${link||'./#/login'}">${esc(lt||'Kirish')}</a>`)}
 
 /* decrypt(buf, ik), fetchBin(name, onp): shared/crypt.js */
@@ -1023,6 +1189,7 @@ function submit(auto){
   let an=0;for(let q=1;q<=40;q++)if(A[q]!=null&&String(A[q]).trim()!=='')an++;
   RESULT={raw,band:b,ok,parts,mins,auto,an,secs:Math.round((endT-ui.start)/1000),free:!!ui.free,first:!ALL.some(x=>x.test===TID),prev:ALL.find(x=>TESTS[x.test]&&TESTS[x.test].kind===T.kind)||null,F:Object.keys(FL).map(Number)};
   if(DEMO){RST='demo';results2();return}
+  RESULT.story=1;   /* /wrapped/ P3: a new result opens its story once (results2 → rstory) */
   /* V2 (IEL-01): the finished attempt is frozen with its own id and kept on this device BEFORE the running state is cleared */
   const a={aid:OB.newId(S.uid,TID),test:TID,at:Date.now(),raw,band:b,parts,mins,ans:Object.assign({},A),ok:Object.keys(ok).filter(n=>ok[n]).map(Number),title:DOC.title,pt:DOC.parts.map(p=>[p.title,p.from,p.to]),secs:RESULT.secs,free:RESULT.free,first:RESULT.first,an,auto:!!auto,F:RESULT.F,st:'local',tries:0};
   RESULT.aid=a.aid;RESULT.a=a;
@@ -1061,6 +1228,14 @@ function paintSaved(){const s=$('#saved');if(!s)return;const f=s.contains(docume
   const b=$('#resend');if(b)b.onclick=()=>{b.disabled=true;sendNow()};const x=$('#nxAct');if(x)x.innerHTML=nxAct();const y=$('#anAct');if(y)y.innerHTML=anAct()}
 /* the next band up and how many more right answers it needs (null at the top band) */
 function nextBand(k,raw){const b=band(k,raw,QT());for(let r=raw+1;r<=QT();r++){const x=band(k,r,QT());if(x>b)return {b:x,n:r-raw}}return null}
+/* /wrapped/ P3: three pieces the result screen and its story (rstory) both use, so that they always say the same */
+/* the change against the last result of the same skill: only between two 40-question tests ({pb, d} or null) */
+function bandDiff(r){if(QT()!==40||DEMO||!r.prev||EXT.includes(r.prev.test)||r.prev.test===undefined||!isFinite(+r.prev.band))return null;
+  const pb=+r.prev.band;return {pb,d:Math.round((r.band-pb)*10)/10}}
+/* the result's one line of advice, by the share of right answers (pc, 0-100) */
+function rmsg(pc){return pc>=80?'Kuchli natija. Qolgan xatolarni dalil bilan tahlil qiling.':pc>=60?'Yaxshi asos. Eng ko‘p xato qilingan qismdan boshlang.':pc>=40?'Xatolarni javob va dalil bilan ko‘rib chiqing — eng tez o‘sish yo‘li shu.':'Boshlanish nuqtasi shu. Har bir xatoni javob bilan birga ko‘rib chiqing.'}
+/* the part with the most wrong answers (the first of equal ones): {i, t, w} */
+function worstPart(wrong){return DOC.parts.map((p,i)=>({i,t:p.title,w:wrong.filter(n=>n>=p.from&&n<=p.to).length})).sort((a,b)=>b.w-a.w)[0]}
 /* the result screen (as on Multi-Level): the band ring, what the next band needs, the parts (a tap opens that part's answers), the change
    against the last result of the same skill, km (api-ielts v2 only), then review / Xatolarim / certificate / home */
 /* V2 (I2-03): three layers — the summary (raw x/N first; a band only where the 40-question tables apply, said to be an estimate of
@@ -1068,20 +1243,21 @@ function nextBand(k,raw){const b=band(k,raw,QT());for(let r=raw+1;r<=QT();r++){c
 function results2(){
   const r=RESULT,L=T.kind==='listening',N=QT(),EX=N===40&&!DEMO,SKL=L?'Listening':'Reading',pc=Math.round(r.raw/N*100);
   const wrong=[];for(let n=1;n<=N;n++)if(!r.ok[n])wrong.push(n);
+  const RS=!DEMO&&typeof Story!=='undefined'&&typeof Cards!=='undefined';   /* /wrapped/ P3: the result story (rstory), never for the demo */
   const lab=DEMO?'<span class="v2-lab">Demo · 3 savol</span>':EX?'<span class="v2-lab">Imtihon formati · 40 savol</span>':`<span class="v2-lab px">Qo‘shimcha mashq · ${N} savol</span>`;
   const bd=DEMO?'':EX?`<div class="v2-bd"><b>${r.band.toFixed(1)}</b><small>${SKL} band<br>taxminiy</small></div>`:`<div class="v2-bd"><b>~${r.band.toFixed(1)}</b><small>mashq bahosi<br>rasmiy emas</small></div>`;
   const est=DEMO?'3 ta savol bilan band ball hisoblanmaydi — bu faqat pleer va tahlilni ko‘rsatish uchun.'
     :EX?`Taxminiy <b>${SKL} band</b> (40 savollik jadval bo‘yicha) — bu bitta ko‘nikma bahosi, Overall band emas va rasmiy IELTS natijasi emas.`
     :`Bu to‘plamda ${N} ta savol bor (imtihonda 40 ta). Asosiy natija — <b>${r.raw}/${N}</b>. Mashq bahosi 40 savolga moslab hisoblangan; u rasmiy band emas.`;
   /* the change against the last result: only between two 40-question tests of the same skill */
-  let pv='';if(EX&&r.prev&&!EXT.includes(r.prev.test)&&r.prev.test!==undefined&&isFinite(+r.prev.band)){const pb=+r.prev.band,d=Math.round((r.band-pb)*10)/10;
+  let pv='';const bdf=bandDiff(r);if(bdf){const {pb,d}=bdf;
     pv=`<span class="pv${d>0?' up':d<0?' dn':''}">${d>0?'▲ +'+d.toFixed(1):d<0?'▼ −'+(-d).toFixed(1):'= 0'} · oldingi ${SKL}: ${pb.toFixed(1)}</span>`}
   const nb=EX?nextBand(T.kind,r.raw):null;
   const rows=DOC.parts.map((p,i)=>{const of=p.to-p.from+1,k=r.parts[i]||0,q=Math.round(k/of*100),c=q>=80?'var(--ok)':q>=50?'#D99A00':'var(--bad)';
     let an=0,fl=0;for(let n=p.from;n<=p.to;n++){if(isAnswered(A,n))an++;if((r.F||[]).includes(n))fl++}
     return `<button type="button" class="x2-pr" data-p="${i}"><span><b>${esc(p.title)}</b><small>${p.from}–${p.to} · ${an}/${of} javob berilgan${fl?` · ⚑ ${fl}`:''}</small></span><span class="x2-pb"><i style="width:${q}%;background:${c}"></i></span><em>${k}/${of}<small>${q}%</small></em></button>`}).join('');
   const km=DEMO||!V2?'':r.first?(r.an>=20?`<b>+${r.raw} km</b> Hafta poygasi va Umumiy marafonga qo‘shiladi.`:`Bu urinish uchun km berilmaydi: kamida 20 ta savolga javob berish kerak (${r.an} ta javob berildi).`):'Bu test uchun km faqat birinchi urinishda beriladi.';
-  const msg=pc>=80?'Kuchli natija. Qolgan xatolarni dalil bilan tahlil qiling.':pc>=60?'Yaxshi asos. Eng ko‘p xato qilingan qismdan boshlang.':pc>=40?'Xatolarni javob va dalil bilan ko‘rib chiqing — eng tez o‘sish yo‘li shu.':'Boshlanish nuqtasi shu. Har bir xatoni javob bilan birga ko‘rib chiqing.';
+  const msg=rmsg(pc);
   const n0=wrong[0],ev=n0&&evOf(n0);
   const fix=!wrong.length?'<div class="v2-fix"><h3>Xato yo‘q</h3><p>Barcha savollarga to‘g‘ri javob berdingiz.</p></div>'
     :`<div class="v2-fix"><span class="tag">Birinchi tuzatiladigan xato</span><h3>${n0}-savol</h3><p>${ev?'Javobingiz, to‘g‘ri javob, matndagi dalil va chalg‘ituvchi javob izohi bilan.':'Javobingiz va to‘g‘ri javob bilan.'+(L?' Audioni qayta tinglab, javob aytilgan joyni toping.':' Matndan javob yozilgan joyni toping.')}</p><button class="btn ink" type="button" id="fix1">${n0}-savolni ko‘rish</button></div>`;
@@ -1090,7 +1266,7 @@ function results2(){
   const an=!DEMO&&V2&&AN.includes(TID)?`<div class="v2-fix"><span class="tag">Reading tahlili</span><h3>Tahlil olami</h3><p>Har bir xato alohida kartada: matndagi dalil gap, savol va matndagi so‘z juftlari, tuzoq va yana bir urinish. Oxirida — sinonim o‘yini.</p><span id="anAct">${anAct()}</span></div>`:'';
   const demoNext=!DEMO?'':`<div class="v2-fix"><span class="tag">Yangi savol · xuddi shu ko‘nikma (TRUE / FALSE / NOT GIVEN)</span><h3>Yana bitta savol</h3><p>Xatoni ko‘rib chiqqach, shu ko‘nikmani boshqa savolda sinab ko‘ring.</p><button class="btn ink" type="button" id="fresh">Yangi savolni ochish</button></div>
     <div class="v2-fix"><h3>To‘liq testni tanlang</h3><p>Kirish Telegram orqali — taxminan 10 soniya, parol kerak emas. Kirgach, tanlagan bo‘limingiz ochiladi.</p><div class="v2-pick"><a href="./#/login/listening">Listening<small>40 savollik testlar · audio bilan</small></a><a href="./#/login/reading">Reading<small>40 savollik testlar · 60 daqiqa</small></a></div></div>`;
-  screen(`${brandHTML()}${lab}<h1>${esc(DOC.title)} — natija</h1>
+  screen(`${brandHTML()}${lab}<h1>${esc(DOC.title)} — natija</h1>${RS?'<button class="btn line" type="button" id="rsAgain">Hikoyani qayta ko‘rish</button>':''}
     <div class="v2-hero"><div class="v2-main"><span class="v2-raw">${r.raw}<small> / ${N}</small></span><small>to‘g‘ri javob${r.auto?' · vaqt tugadi':''}</small>${pv?'<br>'+pv:''}<p class="v2-est">${est}</p></div>${bd}</div>
     ${rcptHTML()}
     <p class="x2-tm">⏱ Sarflangan vaqt: <b>${Math.floor(r.secs/60)} daqiqa ${r.secs%60} soniya</b>${r.free&&!DEMO?' · vaqt cheklanmagan urinish':''}${r.free&&!DEMO&&firstMins()?` · 1-urinish: ${firstMins()} daqiqa`:''}</p>
@@ -1109,10 +1285,14 @@ function results2(){
   const fr=$('#fresh');if(fr)fr.onclick=fresh;
   $$('#screen .x2-pr').forEach(b=>{if(DOC.shim)b.disabled=true;else b.onclick=()=>review(+b.dataset.p)});
   paintSaved();
+  /* /wrapped/ P3: "Hikoyani qayta ko‘rish", and the story by itself once per new result (submit's RESULT.story; never on the way back
+     from the review or for an attempt reopened from this device) */
+  const ra=$('#rsAgain');if(ra)ra.onclick=()=>rstory();
+  if(r.story){r.story=0;if(RS)rstory()}
 }
 /* V2 (I2-04): one next step from this attempt's own evidence, said to be a suggestion from one attempt (no trend from other formats) */
 function nextStep(r,wrong){
-  const per=DOC.parts.map((p,i)=>({i,t:p.title,w:wrong.filter(n=>n>=p.from&&n<=p.to).length})).sort((a,b)=>b.w-a.w)[0];
+  const per=worstPart(wrong);
   const ids=Object.keys(TESTS).filter(k=>TESTS[k].kind===T.kind&&k!==TID),done=new Set(ALL.map(x=>x.test));
   const nt=ids.find(k=>!done.has(k)&&!EXT.includes(k))||ids.find(k=>!done.has(k));
   let h,p,act;
@@ -1133,6 +1313,71 @@ function fresh(){const f=DOC.fresh,e=f.ev||null,back=document.activeElement;
   $('#modal input').focus();$('#mNo').onclick=()=>{closeModal();if(back&&back.focus)back.focus()};
   $('#mYes').onclick=()=>{const c=$(`#modal input[name="q${f.n}"]:checked`);if(!c){toast('Javobni tanlang');return}const ok=f.ans.some(a=>norm(a)===norm(c.value));
     $('#fres').innerHTML=`<div class="evbox"><b>${ok?'✓ To‘g‘ri':'✗ Noto‘g‘ri'} — to‘g‘ri javob: ${esc(f.ans[0])}</b>${e?`<b>Dalil (matndan)</b><q>${esc(e.ev[0])}</q><b>Nega</b>${esc(e.why)}<b>Chalg‘ituvchi javob</b>${esc(e.trap)}<span class="draft">Izoh qoralama — ustoz hali tekshirmagan.</span>`:''}</div>`}}
+/* ---------- /wrapped/ P3 (13.12.2026, plan 4.4): the result story ----------
+   7 screens on var/story.js over the result screen: Test tugadi · the band (a practice set: its raw score) · the time · the strongest part
+   · the part with the most mistakes and its first mistake card (var/cards.js) · the receipt · the next band. It opens by itself once per
+   new result and again with "Hikoyani qayta ko‘rish"; ×, Esc and "Batafsil natija" close it onto the result screen, whose numbers it
+   repeats (bandDiff, rmsg, worstPart, nextBand). Sound and vibration (FEEL) only while it is open: Story.open's feel option switches
+   FEEL on after the tap that opened it is over (so that tap plays nothing) and off when it closes, so a tap in a test never plays
+   anything (this page never starts FEEL itself: build.py refuses it) */
+const RS_BG={night:'#0B0D14',cream:'#F6F1E7',listening:['#7B3FE4','#5B27BF'],reading:['#0F6B6E','#0F6B6E']};   /* [screens 4 and 7,
+   screen 2 and the card]: Reading's own #178A8E is too light under small white text, so its deep colour on all three */
+function rstory(){if(DEMO||!RESULT||!DOC||typeof Story==='undefined'||typeof Cards==='undefined'||typeof MCQ==='undefined')return;
+  const r=RESULT,L=T.kind==='listening',N=QT(),EX=N===40,SKL=L?'Listening':'Reading',C=RS_BG[L?'listening':'reading'],pc=Math.round(r.raw/N*100);
+  const wrong=[];for(let n=1;n<=N;n++)if(!r.ok[n])wrong.push(n);
+  const kick=t=>`<p class="story-kick" data-in>${t}</p>`,hh=t=>`<h2 class="story-h" data-in>${t}</h2>`,pp=t=>`<p class="story-p" data-in>${t}</p>`,stk=t=>`<p data-in><span class="w-stk">${t}</span></p>`;
+  const dt=new Date(r.a&&r.a.at||Date.now()),day=String(dt.getDate()).padStart(2,'0')+'.'+String(dt.getMonth()+1).padStart(2,'0')+'.'+dt.getFullYear();
+  /* 2: the band and its change against the last result of the same skill; a practice set: its raw score, never a band */
+  let s2;
+  if(EX){const b=r.band.toFixed(1),bd=bandDiff(r);
+    s2=kick(SKL+' band · taxminiy')+`<p class="story-num" data-in data-count="${b}">${b}</p>`
+      +(bd?`<p data-in><span class="w-stk"><span aria-hidden="true">${bd.d>0?'▲':bd.d<0?'▼':'='}</span> ${bd.d>0?'+'+bd.d.toFixed(1):bd.d<0?'−'+(-bd.d).toFixed(1):'0'}</span></p>`+pp(`oldingi ${SKL}: ${bd.pb.toFixed(1)}`):'')}
+  else s2=kick(`Qo‘shimcha mashq · ${N} savol`)+`<p class="story-num" data-in data-count="${r.raw}/${N}">${r.raw}/${N}</p>`+pp('mashq bahosi · rasmiy emas');
+  /* 3: the time used against the time allowed (a retry has none) */
+  const lim=(+T.min||0)*60,used=mmss(r.secs);
+  let s3=kick('Vaqt')+`<p class="story-num" data-in data-count="${used}">${used}</p>`;
+  if(r.free)s3+=pp('Vaqt cheklanmagan urinish');
+  else if(lim>0)s3+=`<div class="rs-time" data-in role="img" aria-label="${used} / ${mmss(lim)}"><i style="width:${Math.min(100,Math.round(r.secs/lim*100))}%"></i><span>${mmss(lim)}</span></div>`;
+  if(r.auto)s3+=stk('Vaqt tugadi');
+  else if(!r.free&&lim>0&&lim-r.secs>=300)s3+=pp('Vaqt qoldi — javoblarni tekshirishga ishlating');
+  /* 4: the part with the highest share right (the first of equal ones) */
+  const best=DOC.parts.map((p,i)=>{const of=p.to-p.from+1,k=r.parts[i]||0;return {i,t:p.title,of,k,q:Math.round(k/of*100)}}).sort((a,b)=>b.q-a.q)[0];
+  const s4=kick('Eng kuchli qism')+`<p class="story-num" data-in><span data-count="${best.q}">${best.q}</span><small class="story-u">%</small></p>`+hh(esc(best.t))+pp(`${best.of} tadan ${best.k} tasi to‘g‘ri`);
+  /* 5: the part with the most mistakes, how many, and its first mistake as a card (the front) with the way to it in the review; no card
+     without the test file (an attempt reopened offline: DOC.shim) */
+  let s5,snd5='';
+  if(!wrong.length){s5=hh('Xato yo‘q')+stk('Mukammal')+pp('Barcha savollarga to‘g‘ri javob berdingiz.');snd5='celebrate'}
+  else{const w=worstPart(wrong),p=DOC.parts[w.i],n0=wrong.find(n=>n>=p.from&&n<=p.to);let x=null;
+    if(!DOC.shim)try{x=MCQ.wrongOf(DOC,{ans:A}).find(o=>o.n===n0)||null}catch(e){x=null}
+    s5=kick('Eng ko‘p xato')+hh(esc(p.title))+pp(w.w+' ta xato')
+      +(x?`<div data-in>${Cards.mc(x,{c:C[1],part:p.title})}</div><p data-in><button class="mc-btn" type="button" data-rs-q="${n0}">Shu savolni ko‘rish</button></p>`:'')}
+  /* 6: the receipt of every question (a "Choose TWO" set's letters on each of its questions); a wrong row opens the review there */
+  const parts=DOC.parts.map((p,i)=>{const rows=[];for(let n=p.from;n<=p.to;n++){const g=MCQ.grpOfQ(DOC,n);let a=A[n];if((a==null||a==='')&&g)a=A[g.q[0]];rows.push({n,a:MCQ.tidy(a),ok:!!r.ok[n]})}
+    return {label:(i+1)+'-qism',rows,sub:(r.parts[i]||0)+'/'+(p.to-p.from+1)}});
+  const s6=`<div class="story-scroll">${Cards.rc({parts,tot:r.raw+'/'+N,band:EX?r.band.toFixed(1):'',go:!DOC.shim})}</div>`;
+  /* 7: what the next band needs (or the top band), the result's advice and the share card (P4, plan 3.2/4.4: the story-size card at 55%,
+     "Ulashish" only where navigator.share exists, "Yuklab olish", "Ismimni ko‘rsatish" off by default and not saved) */
+  const nb=EX?nextBand(T.kind,r.raw):null;
+  const s7=kick(EX?'Keyingi band':'Keyingi qadam')+(EX?hh(nb?`Band ${nb.b.toFixed(1)} uchun yana ${nb.n} ta to‘g‘ri javob`:'Eng yuqori band: 9.0. Barakalla!'):'')+pp(rmsg(pc))
+    +`<div class="sh" data-in><div class="sh-prev"></div><div class="sh-acts">${navigator.share?'<button class="sh-btn" type="button" data-rs-share>Ulashish</button>':''}<button class="sh-btn line" type="button" data-rs-dl>Yuklab olish</button></div><label class="sh-tg"><input type="checkbox" data-rs-name>Ismimni ko‘rsatish</label></div>`
+    +'<p data-in><button class="sh-btn line" type="button" data-rs-close>Batafsil natija</button></p>';
+  Story.open({label:'Natija hikoyasi',opener:$('#rsAgain'),feel:{ns:ST},screens:[
+    {bg:RS_BG.night,html:kick('Test tugadi')+stk(SKL)+hh(esc(DOC.title))+pp(day)+pp('Keling, natijangizni ko‘ramiz')},
+    {bg:C[1],html:s2,sound:EX&&r.band>=7?'complete':'success'},{bg:RS_BG.night,html:s3},{bg:C[0],html:s4},
+    {bg:RS_BG.night,html:s5,sound:snd5},{bg:RS_BG.cream,html:s6,light:true},{bg:C[0],html:s7}]});
+  const st=document.querySelector('.story');if(!st)return;
+  const fn=`EDUNEST-IELTS-${TID}-natija.png`;let shN=false;
+  const paint=()=>Share.card('story',{skill:T.kind,band:EX?r.band:null,raw:r.raw,total:N,time:used,strong:best?(best.i+1)+'-QISM':'',name:shN?Share.who(USER.name):'',logo:LOGO})
+    .then(cv=>{const b=st.querySelector('.sh-prev');if(b){cv.setAttribute('role','img');cv.setAttribute('aria-label','Mening natijam');b.replaceChildren(cv)}return cv});
+  let shP=paint();
+  const dl=cv=>{const a=document.createElement('a');a.href=cv.toDataURL('image/png');a.download=fn;document.body.appendChild(a);a.click();a.remove()};
+  st.addEventListener('change',e=>{if(e.target.matches('[data-rs-name]')){shN=e.target.checked;shP=paint()}});
+  st.addEventListener('click',async e=>{if(e.target.closest('[data-rs-dl]')){dl(await shP);return}
+    if(e.target.closest('[data-rs-share]')){const cv=await shP;try{const b=await new Promise(z=>cv.toBlob(z,'image/png')),f=new File([b],fn,{type:'image/png'});
+      if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:'EDUNEST IELTS natijasi'});else dl(cv)}catch(er){}}});
+  st.addEventListener('click',e=>{const b=e.target.closest('[data-rs-q],button.rc-bad[data-q],[data-rs-close]');if(!b)return;
+    const n=+(b.dataset.rsQ||b.dataset.q||0);Story.close();if(n&&!DOC.shim)review(partOf(n),n)});
+}
 /* ---------- certificate (same layout as Multi-Level) ---------- */
 async function certificate(){
   const r=RESULT,W=2000,H=1414,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
@@ -1201,6 +1446,13 @@ function openSaved(){
   const ans=R.ans&&typeof R.ans==='object'?R.ans:{};
   if(!Object.keys(ans).length&&+R.raw>0){screen(`${top}<p class="muted">Bu urinishning javoblari saqlanmagan.</p>${home}`);return}
   LAST=R;A=Object.assign({},ans);const sc=scoreAll(DOC,A);
+  /* /wrapped/ P8 (17.12.2026): #<id>/story (the home's "Oxirgi hikoya") = this saved attempt's result screen with its story opened,
+     as reopen() rebuilds one; the server already has it (RST 'ok'), nothing is sent; the change is against the result of the same skill
+     before it */
+  if(MODE==='story'){const i=ALL.indexOf(R),pv=ALL.slice(i+1).find(x=>TESTS[x.test]&&TESTS[x.test].kind===T.kind)||null;
+    RESULT={raw:+R.raw||0,band:+R.band||0,ok:sc.ok,parts:Array.isArray(R.parts)?R.parts:sc.parts,mins:+R.mins||0,auto:!!R.auto,an:+R.an||0,
+      secs:+R.secs||Math.round((+R.mins||0)*60),free:!!R.free,first:!!R.first,prev:pv,F:[],aid:R.aid,a:R,story:1};
+    ui.mode='done';RST='ok';results2();return}
   if(MODE==='review'){
     RESULT={raw:+R.raw,band:+R.band,ok:sc.ok,parts:sc.parts};ui.mode='review';shell();
     $('#timer').textContent=R.raw+' / '+QT()+(QT()===40?' · Band '+(+R.band).toFixed(1):'');
@@ -1208,7 +1460,8 @@ function openSaved(){
     savedBar('Ko‘rib chiqish',sc.raw<+R.raw?'Bu urinishning ba’zi javoblari saqlanmagan: ular “javob berilmagan” bo‘lib ko‘rinadi.':'',true);
     /* 09.12.2026: the Reading analysis of this attempt (the same newest saved attempt reading-tahlil.html opens) */
     if(AN.includes(TID))$('#rbar .reviewbar').insertAdjacentHTML('beforeend',`<a class="btn ink" href="reading-tahlil.html#${TID}">Tahlil olami</a>`);
-    showPart(0);return}
+    /* /wrapped/ P5 (16.12.2026): #<id>/review/<n> (a mistake card's "Qayta tinglash/o‘qish") opens at question n */
+    const q=+HP[2]||0,qi=q?partOf(q):-1;showPart(qi>=0?qi:0);if(qi>=0)goQ(q,true);return}
   const wrong=[];for(let n=1;n<=QT();n++)if(!sc.ok[n])wrong.push(n);
   if(!wrong.length){screen(`${top}<p class="muted">Bu urinishda xato yo‘q. Barakalla!</p>${home}`);return}
   openRedo(wrong);

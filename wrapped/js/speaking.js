@@ -109,9 +109,18 @@ function p3Set(topic){const t=(topic&&BANK.p3.find(x=>x.t===topic))||pickIn(BANK
 /* ---------------- the microphone (copied from Multi-Level AI Speaking, mashq.html, with its iPhone and screen-lock fixes) ---------------- */
 let SPS=null;
 function spIOS(){const ua=navigator.userAgent||'';return /iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
+/* 16.12.2026: iPhone. The IELTS home's tap sounds put this tab in the 'ambient' sound type, and in 'ambient' an iPhone refuses the
+   microphone (InvalidStateError "AudioSession category is not compatible with audio capture"; WebKit 218815; Multi-Level §49).
+   This page uses the tab's normal type ('auto') and gives the old type back when the student leaves, so the home's sounds stay
+   as they were. No navigator.audioSession (Android, computers, older iPhones): nothing happens. */
+let SPAS=null;
+function spAS(on){try{const s=navigator.audioSession;if(!s)return;
+  if(on){if(s.type!=='auto'&&s.type!=='play-and-record'){if(SPAS===null)SPAS=s.type;s.type='auto'}}
+  else if(SPAS!==null){if(s.type==='auto')s.type=SPAS;SPAS=null}}catch(e){}}
+spAS(true);addEventListener('pageshow',()=>spAS(true));addEventListener('pagehide',()=>spAS(false));
 async function spMic(){if(SPS&&SPS.active&&!(spIOS()&&SPS.getAudioTracks().some(t=>t.muted)))return SPS;if(SPS)spMicOff();
   if(spIOS())try{speechSynthesis.cancel()}catch(e){}
-  SPS=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});return SPS}
+  spAS(true);SPS=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});return SPS}
 function spMicOff(){try{if(SPS)SPS.getTracks().forEach(t=>t.stop())}catch(e){}SPS=null}
 addEventListener('pagehide',spMicOff);
 let SPW=null,SPWon=false,SPhid=false;
@@ -192,9 +201,14 @@ function meter(stream,wave){try{const AC=window.AudioContext||window.webkitAudio
 
 /* ---------------- running a mode ---------------- */
 let RUN=null;   /* {mode, mockId, parts:[{set, items:[], res, err, sending}], k (part index), i (step index)} */
+/* 16.12.2026: iPhone, once: before Safari's first "Allow?" the student learns to press «Allow», and (Safari) how to make it stop asking */
+function micTip(mode){const ua=navigator.userAgent||'',saf=/Safari\//.test(ua)&&!/CriOS|FxiOS|EdgiOS/.test(ua);
+  view(`<div class="card"><h2>Mikrofon</h2><p>Boshlaganingizda telefon mikrofonga ruxsat so‘raydi: <b>«Allow»</b>ni bosing.</p>${saf?`<div class="note info">Har safar so‘ramasligi uchun bir marta sozlang: Settings → Apps → Safari → Microphone → <b>«Allow»</b> (eski iOS’da: Settings → Safari → Microphone).</div>`:''}<div class="btns"><button class="btn" id="tipok">Tushunarli</button><button class="btn line" onclick="home()">Orqaga</button></div></div>`);
+  $('#tipok').onclick=()=>{ls.set('sp:mictip','1');start(mode)}}
 async function start(mode){
   room(true);
   if(!navigator.mediaDevices||!window.MediaRecorder){view(`<div class="card"><h2>Brauzer mos emas</h2><p>Bu brauzer ovoz yozishni qo‘llamaydi. Telefoningizda Chrome yoki Safari’da oching.</p><div class="btns"><button class="btn" onclick="home()">Orqaga</button></div></div>`);return}
+  if(spIOS()&&ls.get('sp:mictip')!=='1'){micTip(mode);return}
   try{await spMic()}catch(e){view(`<div class="card"><h2>Mikrofon</h2><div class="note bad">${spMicErr(e)}</div><div class="btns"><button class="btn" onclick="start('${mode}')">Qayta urinish</button><button class="btn line" onclick="home()">Orqaga</button></div></div>`);return}
   let parts;
   if(mode==='full'){const p2=p2Set(true);parts=[p1Set(),p2,p3Set(p2.card.p3)]}
@@ -260,6 +274,9 @@ async function step(){
     if(say())await voice(...LINES.p2);   /* the examiner does not read the card: the student reads it */
     if(!RUN||RUN.stop)return;
     const w=$('#who');if(w)w.textContent='';
+    /* 16.12.2026, iPhone: the microphone opens again now, so Safari does not ask again after the preparation (it asks when nothing
+       was recorded for about a minute; Multi-Level §44). A failure here is not shown: the answer's own spMic() tries again. */
+    if(spIOS())spMic().then(()=>{if(!RUN||RUN.stop)spMicOff()}).catch(()=>{});
     if(!early)await countdown(s.prep,$('#ready'));
     if(!RUN||RUN.stop)return;
     const notes=($('#notes')||{}).value||'';
@@ -428,13 +445,13 @@ function partBody(r,mode){
   const bar=(l,v)=>v==null?'':`<div class="bar"><span>${l}</span><i><b style="width:${+v}%;background:${v>=80?'var(--ok)':v>=60?'var(--warn)':'var(--bad)'}"></b></i><span>${+v}</span></div>`;
   const ws=az?(az.answers||[]).map((a,i)=>a&&(a.words||[]).length?`<div class="ws"><small>${i+1}-javob · ${+a.pron}/100</small>${a.words.map(w=>{const v=+w[1];return `<span${v<60||w[2]==='Mispronunciation'?' class="w3"':v<80?' class="w2"':''}>${esc(w[0])}</span>`}).join(' ')}</div>`:'').join(''):'';
   const pa=az?`<div class="card pa"><h2>Talaffuz tahlili</h2><div class="bars">${bar('Talaffuz',az.pron)}${bar('Aniqlik',az.acc)}${bar('Ravonlik',az.flu)}${bar('Ohang',az.pros)}</div>
-    <p class="lg"><span class="w2">sariq</span> — biroz noaniq, <span class="w3">qizil</span> — noto‘g‘ri aytilgan so‘z</p>${ws}${pr?`<div class="pws" style="margin-top:12px">${pr}</div>`:''}</div>`:'';
+    <p class="lg"><span class="w2">och sariq</span> — biroz noaniq, <span class="w3">to‘q sariq</span> — noto‘g‘ri aytilgan so‘z</p>${ws}${pr?`<div class="pws" style="margin-top:12px">${pr}</div>`:''}</div>`:'';
   const snd=r.sounds_uz?`<p class="snd">${esc(r.sounds_uz)}</p>`:'';
   return `${r.summary_uz?`<div class="card"><h2>Ekzaminator xulosasi</h2><p style="margin:0">${esc(r.summary_uz)}</p></div>`:''}
     ${(r.strengths_uz||[]).length?`<div class="card"><h2>Yaxshi tomonlar</h2><ul class="li">${li(r.strengths_uz)}</ul></div>`:''}
     <div class="card"><h2>Savollar va javoblaringiz</h2>${qs}</div>
     ${ms?`<div class="card"><h2>Xatolar</h2><div class="mis">${ms}</div></div>`:''}
-    ${pa||(pr||snd?`<div class="card pa"><h2>Talaffuz tahlili</h2>${snd}${pr?`<p class="lg">Javoblaringizda <u class="pw" style="text-decoration:underline wavy var(--bad);color:var(--bad);font-weight:700">qizil</u> chizilgan so‘zlar:</p><div class="pws">${pr}</div>`:''}</div>`:'')}
+    ${pa||(pr||snd?`<div class="card pa"><h2>Talaffuz tahlili</h2>${snd}${pr?`<p class="lg">Javoblaringizda <u class="pw" style="text-decoration:underline wavy var(--wrong);color:var(--bad);font-weight:600">sariq</u> chizilgan so‘zlar:</p><div class="pws">${pr}</div>`:''}</div>`:'')}
     ${r.plan_uz?`<div class="card"><h2>Shu hafta nima qilish kerak</h2><p style="margin:0">${esc(r.plan_uz)}</p></div>`:''}
     <div class="btns" style="margin-top:16px"><button class="btn ink" onclick="home()">Bosh sahifa</button><button class="btn" onclick="again('${mode||esc(r.part)}')">Yana mashq</button></div>`;
 }

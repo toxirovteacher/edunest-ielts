@@ -230,7 +230,81 @@ body.uh-on,body.uh-on *{cursor:text!important}
 .uhm button{display:flex;align-items:center;gap:10px;height:42px;padding:0 14px;border:0;border-radius:8px;background:transparent;color:#141B2D;font:inherit;font-size:15px;font-weight:700;text-align:left;white-space:nowrap;cursor:pointer}
 .uhm button:hover,.uhm button:focus-visible{background:#EEF2F8;outline:none}
 .uhm .uhsw{flex:none;width:16px;height:16px;border-radius:4px;background:#FFEB3B;box-shadow:inset 0 0 0 1px rgba(20,27,45,.2)}
-/* var/unlocks.css (IELTS design's): the game variant, in both pages; empty until it is built */
+/* var/unlocks.css (IELTS design's): the game variant, in BOTH pages (the index page's looks are in var/look.css). ASCII only.
+   Plan: C:\Users\User\Downloads\run-and-return-build-plan.md. P6 (18.12.2026) = 5.2, 5.3, 6.6 the results top; P8 = 6.7 the lobby, 6.8
+   the timer. Test screens stay plain: no animation, no art, no gold there. Checks: server/test/pages/gres.mjs (--var game).
+
+   MARKUP (IELTS work, results2(); ABOVE the existing .v2-hero, which stays below with all its content; the demo gets none of this):
+   <section class="yy" data-sk="listening|reading" aria-labelledby="yyH">
+     <p class="yy-k" id="yyH">Yurish yakunlandi</p>
+     <div class="yy-res"><b class="yy-raw">30<i>/40</i></b><span class="yy-band">Band 7.0</span>        non-40: raw + span.yy-px
+       <span class="yy-px">mashq bahosi &middot; rasmiy emas</span> (instead of the band) <span class="yy-pv" data-d="up|dn">+0.5</span>
+       <span class="yy-nx">7.5 uchun yana 2 ta to'g'ri javob</span></div>                         nextBand line
+     <figure class="tl">...the index page's teacher line, same markup...</figure>                   only when say().text is real
+     <div class="ur" data-k="band|other">                                                           one per new unlock, max 5
+       <div class="ur-in"><div class="ur-b" aria-hidden="true"></div>
+         <div class="ur-f" role="status"><span class="bg-c">(svg)</span><b>Listening 6.5</b><span>birinchi marta!</span></div></div>
+       <button class="btn line ur-nx" type="button">Keyingisi</button>                              "Hammasini ko'rish" on the last
+     </div>
+     <p class="ur-ky">Bu xona uchun 4-kalit</p>                                                     when nothing is new
+     <div class="yy-go"><a class="btn red" href="#rv">Xatolarni ko'rish</a><a class="btn line" href="index.html#/me/profile">Kolleksiya</a></div>
+   </section>
+   The flip: add class "go" to .ur 150 ms after it is shown (the CSS waits too); reduced motion shows the front at once.
+
+   MARKUP (IELTS work, intro(); P8 lobby "Xona eshigi"): wrap the existing lobby card in <div class="xe" data-sk="listening|reading">
+   with a first child <div class="xe-room" aria-hidden="true"><span>room-listening.webp</span></div> (placeholder band, his art later). */
+
+/* ---- P6: results top ---- */
+.yy{--c:#7B3FE4;margin:0 0 18px;padding:20px;border-radius:18px;background:#FBF6EA;color:#2A2233;box-shadow:inset 0 0 0 2px #E8DBBC}
+.yy[data-sk=reading]{--c:#178A8E}
+body.dark .yy{background:#221F33;color:#EDE6D6;box-shadow:inset 0 0 0 2px #3A3552}
+.yy-k{margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--c)}
+body.dark .yy-k{color:#C9B8F5}body.dark .yy[data-sk=reading] .yy-k{color:#7FD3D6}
+.yy-res{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
+.yy-raw{font:700 clamp(44px,12vw,72px)/1 "Unbounded","Oswald",sans-serif;font-variant-numeric:tabular-nums}
+.yy-raw i{font-style:normal;font-size:.45em;opacity:.7}
+.yy-band{font-size:22px;font-weight:700}
+.yy-px{font-size:14px;font-weight:600;opacity:.8}
+.yy-pv{font-size:15px;font-weight:700;color:#0B7F48}.yy-pv[data-d=dn]{color:#A1121C}
+body.dark .yy-pv{color:#5FD68E}body.dark .yy-pv[data-d=dn]{color:#FF8A8F}
+.yy-nx{flex-basis:100%;font-size:14px;opacity:.85}
+.yy .tl{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:end;margin:16px 0 0}
+.yy .tl-pose{width:72px;height:90px;object-fit:cover;border-radius:14px 14px 36px 36px;background:#E8DBBC}
+.yy .tl>blockquote,.yy .tl>figcaption{grid-column:2}
+.yy .tl-say{margin:0;padding:12px 14px;border-radius:14px;background:rgba(232,219,188,.35);font:italic 400 18px/1.45 "Source Serif 4",Georgia,serif}
+.yy .tl figcaption{font-size:12px;opacity:.75}
+.yy .tl:has(.tl-say:empty){display:none}
+/* the unlock reveal (5.3): parchment back with a gold seal turns over to the badge */
+.ur{margin:16px 0 0;display:grid;justify-items:center;gap:10px;perspective:900px}
+.ur[hidden]{display:none}
+.ur-in{position:relative;width:min(100%,260px);height:180px;transform-style:preserve-3d;transform:rotateY(180deg)}
+.ur.go .ur-in{transform:none;transition:transform .48s cubic-bezier(.3,.7,.3,1) .15s}
+.ur-b,.ur-f{position:absolute;inset:0;border-radius:18px;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.ur-b{transform:rotateY(180deg);background:#F3E9D2 radial-gradient(circle at 50% 50%,#E8B04A 0 26px,transparent 27px);box-shadow:inset 0 0 0 2px #E8DBBC}
+.ur-f{display:grid;place-content:center;justify-items:center;gap:4px;padding:12px;background:#FBF6EA;color:#2A2233;box-shadow:inset 0 0 0 2px #E8DBBC;text-align:center}
+.ur-f b{font-size:15px}.ur-f span{font-size:13px}
+.ur .bg-c{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;border:3px solid var(--c);box-shadow:0 0 0 2px #E8B04A;color:var(--c)}
+.ur .bg-c svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ur.go .ur-f:after{content:"";position:absolute;inset:-12px;border-radius:24px;background:radial-gradient(circle,rgba(255,217,138,.9),transparent 70%);
+  opacity:0;z-index:-1;animation:ur-glow .6s .63s both}
+@keyframes ur-glow{40%{opacity:.35}to{opacity:.2}}
+@media (prefers-reduced-motion:reduce){.ur-in{transform:none}.ur.go .ur-in{transition:none}.ur.go .ur-f:after{animation:none;opacity:.2}}
+.ur-ky{margin:14px 0 0;font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px}
+.ur-ky:before{content:"";width:18px;height:18px;flex:none;background:#8A5A00;-webkit-mask:var(--ky) center/contain no-repeat;mask:var(--ky) center/contain no-repeat;
+  --ky:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 15a5 5 0 1 1 4.6-7H22v4h-2v3h-4v-3h-3.4A5 5 0 0 1 8 15zm0-3a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'/%3E%3C/svg%3E")}
+body.dark .ur-ky:before{background:#E8B04A}
+.yy-go{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.yy-go .btn{min-height:48px;border-radius:14px}
+
+/* ---- P8: the lobby "Xona eshigi" (6.7): a room band over the existing card, no animation ---- */
+.xe{--c:#7B3FE4}.xe[data-sk=reading]{--c:#178A8E}
+.xe-room{display:flex;align-items:flex-end;height:120px;margin:0 0 -18px;padding:12px 16px 30px;border-radius:18px 18px 0 0;
+  background:linear-gradient(180deg,#121129,#1B1A3A);box-shadow:inset 0 -4px 0 var(--c)}
+.xe-room span{font-size:12px;color:rgba(243,233,210,.6)}
+/* ---- P8: the timer (6.8): tabular, fixed width, no animation; red at 5:00 and under, one static change ---- */
+.timer{min-width:5.6em;justify-content:center;font-variant-numeric:tabular-nums}
+.timer.warn{animation:none}
+body.dark .timer.warn{color:#FF8A8F}
 
 /* ===== V2 (local, not live; 06.12.2026) ===== */
 /* receipt: what happened to the result (IEL-01) — words, not colour alone */
@@ -272,3 +346,7 @@ mark.ev{background:#C9F0DA;color:#0B3B22;border-radius:3px;padding:0 2px;box-sha
 .v2-pick a small{display:block;font-weight:600;color:var(--slate);font-size:13px;margin-top:3px}
 .v2-pick a:focus-visible,.rcpt .btn:focus-visible,.evbox .btn:focus-visible{outline:3px solid #2F6FEB;outline-offset:2px}
 @media(max-width:420px){.v2-pick{grid-template-columns:1fr}.v2-raw{font-size:34px}}
+/* Polish (18.12.2026, IELTS design, vpol.mjs): a 2 px red ring 2 px out on every Tab stop; the bar's brand link 44 px tall */
+:focus-visible{outline:2px solid var(--red,#E3101F);outline-offset:2px}
+.top a.brand,a.brand{min-height:44px}
+.x2-km b{color:var(--red-d,#B80C18)}body.dark .x2-km b{color:#FF8A8F}

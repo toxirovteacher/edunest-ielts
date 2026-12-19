@@ -288,7 +288,81 @@ body.uh-on,body.uh-on *{cursor:text!important}
 .bp-f small,.bp-note{color:#5A6378}
 .bp-f small{display:block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
 .bp-f b{font-size:20px}
-.bp-note{margin:10px 0 0;font-size:12px}/* var/unlocks.css (IELTS design's): the board variant, in both pages; empty until it is built */
+.bp-note{margin:10px 0 0;font-size:12px}/* var/unlocks.css (IELTS design's): the board variant's unlock look (plan 8B.1-8B.2), in BOTH pages (index + test). ASCII only.
+   Board P14 (18.12.2026): the pass class and Profil -> Pasport. Board P15: the captain's line, the stamp reveal on the result screen and
+   the story's 6th screen. Checks: server/test/pages/bpass.mjs. Texts come from IELTS work's JS (Unlocks); placeholders never show.
+   MARKUP (IELTS work's JS):
+   1. pass class (home .bp, the next-flight pass): .bp-top's right side becomes
+      <span class="bp-cr"><span class="bp-code">R-02</span><span class="bp-cls" data-c="ekonom|biznes|birinchi|kapitan">Biznes</span></span>
+   2. Profil -> Pasport (profile.js, a section after "Natijalarim"; no new route):
+      <section class="pp" aria-labelledby="ppH"><div class="pp-cv"><img src="LOGO" alt=""><h2 id="ppH">Pasport</h2><p class="pp-n"><b>12</b> muhr</p></div>
+       4x <div class="pp-pg" role="group" aria-label="Reyslar|Band|Odatlar|Maslahatlar"><h3 class="pp-h">Reyslar <small>8</small></h3><ul class="pp-st">
+        <li class="st" data-k="t|b|s|n|p|u|c" [data-sk="l|r"]><span class="st-i"><b>L-07</b><small>17.12</small></span><span class="st-t">Listening Test 7</span></li>
+        <li class="st is-off" ...><span class="st-i"><b>7.0</b><small>Band</small></span><span class="st-t">Listening 7.0 ga erishing</span></li>
+       </ul></div>  (st-i: b = the big word (flight code, band "7.0", "7 KUN", "10 TA"), small = date or kind; .is-off = not earned yet:
+       faint dashed outline + how to earn it, never a lock). Maslahatlar: <li class="st" data-k="a"><button class="st-i" type="button"
+       aria-haspopup="dialog"><b>L</b><small>Maslahat</small></button><span class="st-t">Listening maslahati</span></li> (only a tip that
+       tipFor() gives; opens a dialog). A dot on the Profil tab when something is unseen: <i class="pp-dot" aria-label="Yangi muhr"></i>.
+   3. Captain's line (result screen under .land; home under the big scores), only when Unlocks.say() is ready:
+      <div class="cap" role="note" aria-label="Kapitandan"><img class="cap-ph" src="img/photo.jpg" alt="" width="40" height="40">
+       <div><p class="cap-k">Kapitandan</p><p class="cap-t">(his line)</p></div>[<button class="cap-pl" type="button" aria-label="Tinglash">&#9654;</button>]</div>
+   4. Reveal (result screen, after the captain): <div class="rv" aria-live="polite"><div class="rv-pg"><p class="rv-h">Yangi muhrlar</p>
+       <ul class="pp-st">li.st x up to 5</ul><button class="btn ink" type="button">Pasportni ochish</button></div></div>; add .is-in to the
+       .rv (the page slides up, 320 ms), then to each li.st 400 ms apart (the stamp lands, sound "pop"). No new unlock: <p class="rv-h">
+       Bu reys pasportingizga qo&#8216;shildi</p> + the test stamp. Reduced motion: all at once (CSS shows them; skip the waits).
+   5. Story screen 6 (before the card, only when something is new): <section class="sty-s" data-bg="night"><p class="sty-k">Yangi muhrlar</p>
+       <ul class="pp-st">li.st ...</ul></section> */
+.bp-cr{display:grid;justify-items:end;gap:6px}
+.bp-cls{padding:3px 8px;border-radius:6px;font:600 11px/1.2 var(--bd-body);letter-spacing:.1em;text-transform:uppercase;box-shadow:inset 0 0 0 1.5px currentColor;color:#5A6378}
+.bp-cls[data-c=biznes]{background:#141B2D;color:#fff;box-shadow:none}
+.bp-cls[data-c=birinchi]{background:var(--bd-amber);color:#141B2D;box-shadow:none}
+.bp-cls[data-c=kapitan]{background:#141B2D;color:var(--bd-amber);box-shadow:inset 0 0 0 1.5px var(--bd-amber)}
+/* the pass stays paper in dark mode (P6), so the class pills keep their light colours */
+/* the passport book */
+.pp{margin:8px 0 18px;border-radius:18px;overflow:hidden;background:var(--pass);color:#15131A;box-shadow:var(--bd-shadow)}
+.pp-cv{display:flex;align-items:center;gap:12px;padding:18px 20px;background:#141B2D;color:#fff}
+.pp-cv img{width:40px;height:40px;border-radius:8px;background:#fff;object-fit:contain}
+.pp-cv h2{margin:0;flex:1;font:600 26px/1 var(--bd-disp);letter-spacing:.06em;text-transform:uppercase}
+.pp-n{margin:0;font-size:14px;color:#C9D1E0}.pp-n b{font:600 24px/1 var(--bd-disp);color:var(--bd-amber)}
+.pp-pg{padding:16px 20px 18px;border-top:2px dashed var(--pass-edge)}.pp-pg:first-of-type{border-top:0}
+.pp-h{margin:0 0 12px;font:600 13px/1.2 var(--bd-body);letter-spacing:.1em;text-transform:uppercase;color:#5A6378}.pp-h small{font-size:13px;color:#15131A}
+.pp-st{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:14px 10px;margin:0;padding:0;list-style:none}
+body.dark .pp{--pass:#171E2F;--pass-edge:#2A3349;color:var(--bd-text)}body.dark .pp-h{color:var(--bd-dim)}body.dark .pp-h small{color:var(--bd-text)}
+/* one stamp: 72 px red ink, tilted; a band stamp rings in its skill colour; not earned = a faint dashed outline */
+li.st{--ink:#C4121D;--r:-8deg;display:grid;justify-items:center;gap:6px;text-align:center}
+li.st:nth-child(3n+2){--r:5deg}li.st:nth-child(3n){--r:-3deg}
+.st-i{display:grid;place-content:center;width:72px;height:72px;box-sizing:border-box;padding:0;border:2.5px solid var(--ink);border-radius:50%;
+  background:none;color:var(--ink);box-shadow:inset 0 0 0 3px var(--pass,#fff),inset 0 0 0 4.5px var(--ink);transform:rotate(var(--r));font:inherit;line-height:1}
+button.st-i{cursor:pointer}
+.st-i b{font:600 20px/1 var(--bd-disp);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap}
+.st-i small{margin-top:3px;font:600 9.5px/1 var(--bd-body);letter-spacing:.08em;text-transform:uppercase}
+li.st[data-k=b][data-sk=l] .st-i{border-color:var(--sk-l);box-shadow:inset 0 0 0 3px var(--pass,#fff),inset 0 0 0 4.5px var(--sk-l)}
+li.st[data-k=b][data-sk=r] .st-i{border-color:var(--sk-r);box-shadow:inset 0 0 0 3px var(--pass,#fff),inset 0 0 0 4.5px var(--sk-r)}
+li.st[data-k=a] .st-i{border-radius:10px;--r:0deg}
+li.st[data-k=c] .st-i b{font-size:13px;letter-spacing:0}li.st[data-k=s] .st-i b{font-size:16px;letter-spacing:0}
+.st-t{max-width:100px;font-size:12px;font-weight:600;line-height:1.3;color:#5A6378;overflow-wrap:anywhere}
+li.st.is-off .st-i{--ink:#5C6477;border:2px dashed var(--ink);box-shadow:none;transform:none}
+body.dark li.st{--ink:#FF6B73}body.dark li.st.is-off .st-i{--ink:#8A93A8}body.dark .st-t{color:var(--bd-dim)}
+.pp-dot{display:inline-block;width:8px;height:8px;margin-left:4px;border-radius:50%;background:var(--red);vertical-align:top}
+/* the captain's line: a cockpit announcement on light or night */
+.cap{display:flex;align-items:center;gap:12px;margin:12px 0;padding:12px 14px;border-radius:14px;background:rgba(138,147,168,.14);color:inherit}
+.cap-ph{flex:none;width:40px;height:40px;border-radius:50%;object-fit:cover}
+.cap>div{flex:1;min-width:0}.cap p{margin:0}
+.cap-k{font:600 11px/1.3 var(--bd-body);letter-spacing:.12em;text-transform:uppercase;opacity:.8}
+.cap-t{font:600 17px/1.45 var(--bd-body)}
+.cap-pl{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:var(--bd-amber);cursor:pointer;font-size:0}
+.cap-pl::before{content:"";display:block;margin-left:17px;border:7px solid transparent;border-left:11px solid #141B2D;border-right:0;width:0;height:0}
+/* the reveal: a passport page slides up, stamps land one by one */
+.rv-pg{margin:12px 0;padding:16px 18px 18px;border-radius:18px;background:var(--pass);color:#15131A;box-shadow:var(--bd-shadow)}
+.rv-h{margin:0 0 12px;font:600 13px/1.2 var(--bd-body);letter-spacing:.1em;text-transform:uppercase;color:#5A6378}
+.rv-pg .btn{width:100%;margin-top:14px}
+body.dark .rv-pg{--pass:#171E2F;color:var(--bd-text)}body.dark .rv-h{color:var(--bd-dim)}
+.sty li.st{--ink:#FF6B73;--pass:var(--bd-night)}.sty .st-t{color:var(--bd-text)}
+@media (prefers-reduced-motion:no-preference){
+  .rv:not(.is-in){opacity:0}.rv.is-in .rv-pg{animation:rv-up .32s cubic-bezier(.2,.8,.2,1) both}
+  .rv li.st:not(.is-in) .st-i{opacity:0}.rv li.st.is-in .st-i{animation:st-in .3s cubic-bezier(.2,.9,.3,1.3) both}}
+@keyframes rv-up{from{transform:translateY(40px);opacity:0}}
+@keyframes st-in{0%{opacity:0;transform:rotate(var(--r)) scale(1.35)}73%{opacity:1;transform:rotate(var(--r))}86%{transform:rotate(var(--r)) translateX(2px)}100%{transform:rotate(var(--r))}}
 
 /* ===== V2 (local, not live; 06.12.2026) ===== */
 /* receipt: what happened to the result (IEL-01) — words, not colour alone */
@@ -330,3 +404,108 @@ mark.ev{background:#C9F0DA;color:#0B3B22;border-radius:3px;padding:0 2px;box-sha
 .v2-pick a small{display:block;font-weight:600;color:var(--slate);font-size:13px;margin-top:3px}
 .v2-pick a:focus-visible,.rcpt .btn:focus-visible,.evbox .btn:focus-visible{outline:3px solid #2F6FEB;outline-offset:2px}
 @media(max-width:420px){.v2-pick{grid-template-columns:1fr}.v2-raw{font-size:34px}}
+/* Board P7 (IELTS design's, plan 4.6): the gate strip on the lobby; the test screens stay plain. MARKUP (IELTS work's JS: intro() and
+   expiredScreen(), right after brandHTML()): <div class="gate" role="group" aria-label="Gate L, reys L-07, Listening Test 7">
+   <p class="gate-r"><span class="gate-k">Gate</span><span class="gate-g">L</span><span class="gate-k">Reys</span><span class="gate-fl">L-07</span></p>
+   <span class="gate-to">LISTENING TEST 7</span></div>. gate-g, gate-fl, gate-to: one Board.flap each, once, together within 600 ms
+   (reduced motion: Board.set). gate-to = the test name in capitals, cut to --gate-to cells (24; 16 under 600 px) with "...". */
+.gate{--gate-to:24;display:grid;gap:10px;margin:14px 0 16px;padding:14px 16px;border-radius:12px;background:var(--bd-panel);color:var(--bd-text);font-size:20px}
+.gate-r{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0}
+.gate-k{font:600 12px/1 var(--bd-body);letter-spacing:.12em;text-transform:uppercase;color:var(--bd-amber)}.gate-g+.gate-k{margin-left:12px}
+.gate :is(.gate-g,.gate-fl,.gate-to):not(#b-x){font-family:var(--bd-disp);font-weight:600;line-height:1.35;letter-spacing:.04em;text-transform:uppercase}
+.gate .gate-to:not(.sf){overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+@media(max-width:599px){.gate{--gate-to:16;font-size:16px;padding:12px}}
+/* Inter is wider than Onest: under 380 px the lobby's three fact tiles went 9 px past the screen; two a row there */
+@media(max-width:379px){.facts:not(#b-x){grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Board P8 (IELTS design's, plan 4.8): "QO'NISH", the new top of results2(); it takes the place of .v2-hero (raw, band, pv, est move
+   in; .x2-tm and .x2-nx too). MARKUP (IELTS work's JS: results2(), right after the h1):
+   <section class="land" data-sk="l|r" data-mode="ex|px|demo" aria-label="Natija: Listening band 6.5">
+    <p class="land-k">Qo‘nish</p><p class="land-r1"><span class="land-fl">L-07</span><span class="land-st" data-tone="green">QO‘NDI</span></p>
+    <span class="land-to">LISTENING TEST 7</span>
+    <p class="land-raw"><span class="land-rw">28/40</span><small>to‘g‘ri javob[ · vaqt tugadi]</small></p>
+    [ex only:]<div class="land-big"><span class="land-bd">6.5</span><small>Listening band · taxminiy</small></div>
+    <ul class="land-mt">[<li class="pv up|dn|eq">▲ +0.5 · oldingi Listening: 6.0</li>][px: <li>~6.5 · mashq bahosi, rasmiy emas</li>]
+     [ex: <li>Band 7.0 uchun yana <b>2 ta</b> to‘g‘ri javob kerak.</li>]<li>⏱ 32 daqiqa 10 soniya</li></ul>
+    <p class="land-est">(est, as now)</p>
+    <p class="land-go">[not demo: <button class="btn ink" type="button" id="story">Natija hikoyasi</button>]<button class="btn line" type="button" id="more">Batafsil</button></p></section>
+   Flaps (Board.flap; reduced motion: Board.set): fl+to+st together (600 ms), the raw 200 ms later, the band 300 ms after the raw.
+   land-to = the test name in capitals cut to --land-to cells (22; 18 under 600 px, 14 under 380) with "...". The raw is "28/40" (no spaces). In px and
+   demo the raw is the big number (no band flap; px puts the ~band in .land-mt). #more scrolls to #saved (the hash is the route: no href). Nothing flaps again on a later visit to the screen. */
+.land{--land-c:var(--sk-l);--land-to:22;display:grid;gap:12px;margin:14px 0 12px;padding:20px 20px 18px;border-radius:14px;color:var(--bd-text);
+  background:linear-gradient(var(--land-c),var(--land-c)) 0 0/100% 6px no-repeat,var(--bd-panel)}
+.land[data-sk=r]{--land-c:var(--sk-r)}
+.land p,.land ul{margin:0}
+.land-k{font:600 12px/1 var(--bd-body);letter-spacing:.12em;text-transform:uppercase;color:var(--bd-amber)}
+.land-r1{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.land :is(.land-fl,.land-st,.land-to,.land-rw,.land-bd):not(#b-x){font-family:var(--bd-disp);font-weight:600;line-height:1.35;letter-spacing:.04em;text-transform:uppercase}
+.land-fl,.land-st,.land-to{font-size:20px}.land .land-to:not(.sf){overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.land-raw{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}.land-rw{font-size:40px}
+.land-raw small,.land-big small{font:600 13px/1.3 var(--bd-body);letter-spacing:.06em;text-transform:uppercase;color:var(--bd-dim)}
+.land-big{display:grid;justify-items:start;gap:8px;margin:4px 0}
+.land-bd{font-size:clamp(96px,22vw,168px)}
+.land:not([data-mode=ex]) .land-rw{font-size:clamp(56px,14vw,96px)}
+.land-mt{display:grid;gap:6px;padding:0;list-style:none;font-size:15px;line-height:1.45}
+.land-mt .up{color:var(--bd-green)}.land-mt .dn{color:var(--bd-red-t)}.land-mt .eq,.land-est{color:var(--bd-dim)}
+.land-est{font-size:13px;line-height:1.45}
+.land-go{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:4px}
+.land .btn.ink{background:var(--bd-text);color:var(--bd-night)}.land .btn.line{color:var(--bd-text);box-shadow:inset 0 0 0 2px var(--bd-text)}
+.land :focus-visible{outline-color:var(--bd-text)}
+@media(max-width:599px){.land{--land-to:18;padding:16px 14px 14px}.land-fl,.land-st,.land-to{font-size:16px}.land-rw{font-size:32px}}
+@media(max-width:379px){.land{--land-to:14}}
+/* Board P9 (IELTS design's, plan 4.9): "Natija hikoyasi", 5 screens over the page; the student sets the pace. MARKUP (IELTS work's JS,
+   appended to body; body gets .sty-open while it is open):
+   <div class="sty" role="dialog" aria-modal="true" aria-label="Natija hikoyasi" data-sk="l|r">
+    <div class="sty-bars" aria-hidden="true"><i class="is-on"></i><i></i><i></i><i></i><i></i></div>   (.is-on = seen, current included)
+    <button class="sty-x" type="button" aria-label="Yopish">×</button>
+    <div class="sty-track"> 5x <section class="sty-s" data-bg="sk|night" aria-label="1 / 5"> (1,3,5 sk; 2,4 night) ... </section></div></div>
+   In a screen, in order, any of: <p class="sty-k">Sizning reysingiz</p> <h2 class="sty-h">Listening Test 7</h2>
+    <p class="sty-big">92%</p> <p class="sty-t">13 tadan 12 tasi to‘g‘ri</p> <div class="sty-tm[ is-out]"><i style="--p:92"></i></div>
+    <div class="sty-rt"><b>6.5</b><i></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" transform="rotate(90 12 12)"/></svg><b>7.0</b></div>
+    <div class="sty-card"><img src="(card PNG)" alt="Qo‘nish kartasi"></div> <label class="sty-sw"><input type="checkbox" checked> Ismimni ko‘rsatish</label>
+    <p class="sty-go"><button class="btn ink" type="button">Shu savolni ko‘rish</button><button class="btn line" type="button">Yopish</button></p>
+   JS: .is-in on a screen when it is shown (first one at once): its parts rise in, 60 ms apart; before .is-in they are hidden (not under
+   reduced motion). Tap on .sty-track: right 2/3 next, left 1/3 back (not on buttons); arrows, Esc, focus trap, focus back to #story. */
+body.sty-open{overflow:hidden}
+.sty{--sty-c:var(--sk-l-d);position:fixed;inset:0;z-index:95;color:#fff;background:var(--bd-night)}
+.sty[data-sk=r]{--sty-c:var(--sk-r-d)}
+.sty,.sty *:not(#b-x){font-family:var(--bd-body)}
+.sty-track{display:flex;height:100%;overflow:auto hidden;scroll-snap-type:x mandatory;overscroll-behavior:contain;scrollbar-width:none}
+.sty-track::-webkit-scrollbar{display:none}
+.sty-s{flex:0 0 100%;display:flex;flex-direction:column;justify-content:center;gap:16px;overflow-y:auto;scroll-snap-align:start;scroll-snap-stop:always;
+  padding:64px max(24px,calc(50% - 260px)) 32px;background:var(--sty-c)}
+.sty-s[data-bg=night]{background:var(--bd-night)}
+.sty-bars{position:absolute;z-index:2;top:max(14px,env(safe-area-inset-top));left:max(16px,calc(50% - 260px));right:max(68px,calc(50% - 260px));display:flex;gap:4px}
+.sty-bars i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.35)}.sty-bars .is-on{background:#fff}
+.sty-x{position:absolute;z-index:2;top:max(2px,env(safe-area-inset-top));right:8px;width:44px;height:44px;border:0;border-radius:50%;
+  background:rgba(0,0,0,.28);color:#fff;font-size:28px;line-height:1;cursor:pointer}
+.sty :focus-visible{outline-color:#fff}
+.sty p,.sty h2{margin:0}
+.sty-k{font-size:13px;font-weight:600;letter-spacing:.1em;text-transform:uppercase}
+.sty :is(.sty-h,.sty-big,.sty-rt b):not(#b-x){font-family:var(--bd-disp);font-weight:600;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.sty-h{font-size:clamp(32px,8vw,52px);line-height:1.05;text-transform:uppercase;overflow-wrap:anywhere}
+.sty-big{font-size:clamp(96px,30vw,176px);line-height:.9}
+.sty-t{font-size:17px;line-height:1.5}
+.sty-tm{height:12px;border-radius:6px;background:rgba(255,255,255,.22);overflow:hidden}
+.sty-tm i{display:block;height:100%;width:calc(var(--p,0)*1%);max-width:100%;border-radius:6px;background:#fff}.sty-tm.is-out i{background:var(--bd-amber)}
+.sty-rt{display:flex;align-items:center;gap:14px}.sty-rt b{font-size:clamp(44px,12vw,64px);line-height:1}
+.sty-rt i{flex:1;border-top:3px dotted rgba(255,255,255,.7);transform-origin:0 50%}
+.sty-rt svg{flex:none;width:32px;height:32px;margin-left:-10px;fill:#fff}
+.sty-card{align-self:center;height:min(46vh,470px);aspect-ratio:9/16;flex:none;border-radius:14px;overflow:hidden;background:var(--bd-night);box-shadow:0 12px 32px -12px rgba(0,0,0,.6)}
+.sty-card :is(img,canvas){display:block;width:100%;height:100%}
+.sty-sw{display:flex;align-items:center;gap:12px;min-height:44px;font-weight:600;cursor:pointer}
+.sty-sw input{position:relative;flex:none;width:46px;height:28px;margin:0;border-radius:14px;background:rgba(255,255,255,.3);-webkit-appearance:none;appearance:none;cursor:pointer}
+.sty-sw input::after{content:"";position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .12s}
+.sty-sw input:checked{background:var(--bd-green)}.sty-sw input:checked::after{transform:translateX(18px)}
+.sty-go{display:grid;gap:10px}
+.sty .btn.ink{background:#fff;color:var(--bd-night)}.sty .btn.line{color:#fff;box-shadow:inset 0 0 0 2px #fff}
+@media (prefers-reduced-motion:no-preference){
+  .sty-s:not(.is-in)>*{opacity:0}.sty-s.is-in>*{animation:sty-up 280ms cubic-bezier(.2,.8,.2,1) both}
+  .sty-s.is-in>:nth-child(2){animation-delay:60ms}.sty-s.is-in>:nth-child(3){animation-delay:120ms}.sty-s.is-in>:nth-child(4){animation-delay:180ms}
+  .sty-s.is-in>:nth-child(n+5){animation-delay:240ms}.sty-s.is-in .sty-rt i{animation:sty-line .7s ease-out .2s both}.sty-s.is-in .sty-rt svg{animation:sty-pl .4s ease-out .7s both}}
+@keyframes sty-up{from{opacity:0;transform:translateY(16px)}}
+@keyframes sty-line{from{transform:scaleX(0)}}
+@keyframes sty-pl{from{opacity:0;transform:translateX(-28px)}}
+/* Polish (18.12.2026, IELTS design, vpol.mjs): a 2 px red ring 2 px out on every Tab stop; the bar's brand link 44 px tall */
+:focus-visible{outline:2px solid var(--red,#E3101F);outline-offset:2px}
+.top a.brand,a.brand{min-height:44px}
+.x2-km b{color:var(--red-d,#B80C18)}body.dark .x2-km b{color:#FF8A8F}

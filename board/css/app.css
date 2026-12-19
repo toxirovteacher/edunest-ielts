@@ -1738,46 +1738,11 @@ body.dark .pfed{background:#E8ECF5}
 .cf-ver-go:hover{text-decoration-color:currentColor}
 .cf-lb-cap a{color:#fff!important;font-weight:700;text-decoration:underline;text-decoration-color:rgba(255,255,255,.4);text-underline-offset:3px}
 .cf-lb-cap a:hover{text-decoration-color:#fff}.cf-lb-cap a:focus-visible{outline:3px solid #F5B700;outline-offset:2px}
-/* ===== KNOWLEDGE GLOBE (25.11.2026): the Multi-Level home shows the sections as places on a planet ===== */
-.glb{position:relative;overflow:hidden;margin-top:18px;border-radius:26px;padding:16px 16px 14px;color:#fff;
-  background:radial-gradient(120% 85% at 50% 0%,#1E2E62 0%,#0D1430 62%,#080C1D 100%);box-shadow:0 14px 34px rgba(8,12,29,.28)}
-.glbh{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-.glbh h2{font-size:22px;color:#fff;margin:0}
-.glbh small{display:block;margin-top:4px;font-size:13.5px;color:#B8C3DC;line-height:1.35}
 .vtog{display:inline-flex;flex:none;gap:2px;padding:3px;border-radius:12px;background:var(--track,#EFEBE5);border:1px solid var(--line)}
 .vtog button{display:flex;align-items:center;gap:6px;border:0;background:none;color:var(--mute);font:700 13px/1 var(--body);padding:8px 10px;border-radius:9px;cursor:pointer}
 .vtog button i{font-style:normal;font-size:14px}
 .vtog button.on{background:var(--card);color:var(--head);box-shadow:0 1px 4px rgba(0,0,0,.12)}
-.glb .vtog{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.14)}
-.glb .vtog button{color:#C7D0E4}.glb .vtog button.on{background:#fff;color:#141B2D}
 .vtogrow{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:10px}.vtogrow .sech{margin-bottom:12px}.vtogrow .vtog{margin-bottom:12px}
-.glbc{position:relative;height:clamp(320px,86vw,450px);margin:6px -6px 4px}
-.glbc canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
-.glbc #glbCv{touch-action:none;cursor:grab;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
-.glbc #glbCv:active{cursor:grabbing}
-.glbz{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
-.glbz button{width:36px;height:36px;border-radius:11px;border:1px solid rgba(255,255,255,.22);background:rgba(8,13,32,.66);color:#fff;font:700 20px/1 var(--body);cursor:pointer;backdrop-filter:blur(6px);transition:transform .15s,background .2s}
-.glbz button:hover{background:rgba(40,56,110,.8)}
-.glbback{position:absolute;left:8px;top:8px;border:1px solid rgba(255,255,255,.22);background:rgba(8,13,32,.72);color:#fff;font:700 13.5px/1 var(--body);padding:9px 12px;border-radius:11px;cursor:pointer;backdrop-filter:blur(6px)}
-.glbhint{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);font-size:12.5px;font-weight:700;color:#C7D0E4;background:rgba(8,13,32,.6);padding:6px 11px;border-radius:999px;white-space:nowrap;pointer-events:none;transition:opacity .4s}
-.glbc.used .glbhint,.glbc.zoomed .glbhint,.glbc.hinted .glbhint{opacity:0}
-.glbchips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.glbchips::-webkit-scrollbar{display:none}
-.glbchip{flex:none;display:flex;align-items:center;gap:7px;border:1.5px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#fff;font:700 14px/1 var(--body);padding:9px 12px;border-radius:999px;cursor:pointer;transition:background .2s,border-color .2s,transform .15s}
-.glbchip i{font-style:normal;font-size:16px}
-.glbchip small{font-size:12px;font-weight:700;color:var(--gc);background:rgba(255,255,255,.08);padding:3px 7px;border-radius:999px}
-.glbchip:hover{border-color:var(--gc)}
-.glbchip.on{background:var(--gc);border-color:var(--gc);color:#0B1022}.glbchip.on small{color:#0B1022;background:rgba(255,255,255,.45)}
-.glbp{margin-top:16px;animation:glbIn .55s cubic-bezier(.2,.8,.2,1) both}
-.glbp-h{display:flex;align-items:center;gap:12px;margin:0 0 12px}
-.glbp-h>div{flex:1;min-width:0}
-.glbp-h h2{font-size:22px;margin:0}
-.glbp-h small{display:block;color:var(--mute);font-size:13.5px;margin-top:3px}
-.glbp-e{flex:none;width:48px;height:48px;border-radius:16px;display:grid;place-items:center;font-size:24px;background:var(--card);border:2.5px solid var(--gc);box-shadow:0 6px 16px rgba(0,0,0,.08)}
-.glbp-x{flex:none;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:24px;line-height:1;cursor:pointer}
-@keyframes glbIn{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:none}}
-@media (max-width:560px){.glb{padding:14px 12px 12px;border-radius:22px}.glbh{flex-direction:column;gap:10px}.glbh h2{font-size:20px}.glbc{margin:4px -4px 2px}}
-@media (prefers-reduced-motion:reduce){.glbp{animation:none}}
 
 /* ===== v29 landing (27.11.2026): phone/tablet menu, zoomable screenshots, pictures in "Qanday boshlanadi", 8 material cards, quiz review ===== */
 /* menu: below 980px the bar keeps logo + Kirish + a menu button; the same links open in a panel under the bar */
@@ -2282,7 +2247,6 @@ body.st-mode .ie-main{background:transparent;min-height:0}
 .sth-bb b{font:800 22px/1 Onest,sans-serif}
 .dsk-g{grid-template-columns:repeat(2,minmax(0,1fr))}
 .dsk-t strong small{font-size:13px;font-weight:700;opacity:.7}
-.glbp .ie-lib{margin-top:14px}
 /* the landing's .lp colours stay on the sign-in and teacher pages; on the student pages .lp takes Multi-Level's colours from body
    (light, or dark with body.dark) — otherwise the landing's dark ink sits on the dark cards */
 body.st-mode #app>.lp{--ink:inherit;--red:inherit;--red-d:inherit;--line:inherit;--paper:inherit;--mist:#EEF1F6;--slate:#5A6378;background:var(--paper);color:var(--ink);font-family:inherit}
@@ -2387,24 +2351,17 @@ span.pfav{cursor:default}
 /* ===== 09.12.2026 (one flow): a Reading test with Tahlil olami: its analysis opens after a finished attempt (home.js tileHTML) ===== */
 .ie-tan{font-size:12.5px;font-weight:700;letter-spacing:.01em;color:var(--slate,#5A6378)}.ie-tan.on{color:#0E8A4F}
 body.dark .ie-tan.on{color:#4ADE80}
-/* Knowledge Planet 2.0 on IELTS (06.12.2026): Multi-Level's platform/planet2.css (his ChatGPT redesign dda1099, ML §45) as it is, plus its two
-   focus lines from ML plat.css (IELTS keeps its own 21.11 plat.css). Loaded last, as on Multi-Level. */
-.glb :focus-visible{outline:2px solid #F5B700;outline-offset:3px}
-.glbc #glbCv:focus-visible{outline-offset:-3px;border-radius:12px}
-/* Knowledge Planet 2.0 */
-.glb{padding:clamp(16px,3vw,28px);background:#19122e;border:1px solid #594476}
-.glbh{margin-bottom:18px}.glbh h2{font-size:clamp(26px,4vw,38px);letter-spacing:-.04em}
-.glb-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,.4fr);gap:16px;align-items:start}
-.glb-stage{min-width:0}
-.glbc{height:clamp(340px,57vw,580px);margin:0;overflow:hidden;border:1px solid #594476;border-radius:22px;background:radial-gradient(ellipse at 50% 45%,#38265c,#100c1e 72%)}
-.glb-nav{padding:14px;border:1px solid #594476;border-radius:20px;background:#251a3a}
-.glb-nav h3{margin:0 0 12px;color:#f1eaff;font-size:17px}
-.glbchips{display:grid;gap:7px;overflow:visible;padding:0}
-.glbchip{width:100%;min-height:43px;border-radius:10px;text-align:left;background:#302347;border-color:#58476d}
-.glbchip small{margin-left:auto}
-.glb-stage .glbp{color:var(--ink);padding:16px;border-radius:16px;background:var(--card)}
-.glb-stage .glbp-h h2{color:var(--head)}
-@media(max-width:620px){.glb-layout{grid-template-columns:1fr}.glbchips{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}.glbc{height:clamp(300px,85vw,420px)}}
+/* Polish (18.12.2026, IELTS design; each plan's accessibility checklist, suite pages/vpol.mjs): every Tab stop gets a 2 px red ring
+   2 px out (Chrome's own thin ring showed on the links and icon buttons the root never styled); tap targets at least 44 x 44 px */
+:focus-visible{outline:2px solid var(--red,#E3101F);outline-offset:2px}
+.lp-brand,.lp-nav a,.c1back,.ie-tlink,.ie-tlinks a,.lp-plate>a,.lp-plate a.hx-cred,.cf-ver-go,.cf-copy,.stkc,.tl-ai,.dw-r,.xb-t button,.xc-l a,.rrow a,.iconbtn,.backbtn{min-height:44px}
+.c1back,.ie-tlink,.ie-tlinks a,.lp-plate>a,.cf-ver-go,.cf-copy,.stkc,.xc-l a,.rrow a{display:inline-flex;align-items:center}
+.stk-zoom{min-width:44px;min-height:44px}
+.rtx .rlk a{min-height:44px}
+/* a table hidden for screen readers keeps its 1 px box (a table grows to its words and pushed the Tahlil page sideways); white skill
+   letters on the Xatolar badges: the skill colour under a 28% dark layer (white was 4.2:1 on the Listening violet, 3.0:1 on teal) */
+table.sr-only{display:block}
+.xg-ic{background:linear-gradient(rgba(0,0,0,.28),rgba(0,0,0,.28)),var(--sc,#2B3A67)}
 
 .ie-bands .lp-fill{width:66.66%}.ie-bands .lp-dot{left:66.66%}@keyframes lpDot{from{left:0}to{left:66.66%}}
 .lp-plate a.hx-cred{display:block;margin:2px 0 0;padding:0;background:none;border:0;border-radius:0;box-shadow:none;font-size:13px;font-weight:600;color:#475069!important;text-decoration:underline;text-decoration-color:#C3CAD7;text-underline-offset:3px}.lp-plate a.hx-cred:hover{text-decoration-color:currentColor}
@@ -2466,7 +2423,81 @@ body.dark .ie-tan.on{color:#4ADE80}
 .bp-f small,.bp-note{color:#5A6378}
 .bp-f small{display:block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
 .bp-f b{font-size:20px}
-.bp-note{margin:10px 0 0;font-size:12px}/* var/unlocks.css (IELTS design's): the board variant, in both pages; empty until it is built */
+.bp-note{margin:10px 0 0;font-size:12px}/* var/unlocks.css (IELTS design's): the board variant's unlock look (plan 8B.1-8B.2), in BOTH pages (index + test). ASCII only.
+   Board P14 (18.12.2026): the pass class and Profil -> Pasport. Board P15: the captain's line, the stamp reveal on the result screen and
+   the story's 6th screen. Checks: server/test/pages/bpass.mjs. Texts come from IELTS work's JS (Unlocks); placeholders never show.
+   MARKUP (IELTS work's JS):
+   1. pass class (home .bp, the next-flight pass): .bp-top's right side becomes
+      <span class="bp-cr"><span class="bp-code">R-02</span><span class="bp-cls" data-c="ekonom|biznes|birinchi|kapitan">Biznes</span></span>
+   2. Profil -> Pasport (profile.js, a section after "Natijalarim"; no new route):
+      <section class="pp" aria-labelledby="ppH"><div class="pp-cv"><img src="LOGO" alt=""><h2 id="ppH">Pasport</h2><p class="pp-n"><b>12</b> muhr</p></div>
+       4x <div class="pp-pg" role="group" aria-label="Reyslar|Band|Odatlar|Maslahatlar"><h3 class="pp-h">Reyslar <small>8</small></h3><ul class="pp-st">
+        <li class="st" data-k="t|b|s|n|p|u|c" [data-sk="l|r"]><span class="st-i"><b>L-07</b><small>17.12</small></span><span class="st-t">Listening Test 7</span></li>
+        <li class="st is-off" ...><span class="st-i"><b>7.0</b><small>Band</small></span><span class="st-t">Listening 7.0 ga erishing</span></li>
+       </ul></div>  (st-i: b = the big word (flight code, band "7.0", "7 KUN", "10 TA"), small = date or kind; .is-off = not earned yet:
+       faint dashed outline + how to earn it, never a lock). Maslahatlar: <li class="st" data-k="a"><button class="st-i" type="button"
+       aria-haspopup="dialog"><b>L</b><small>Maslahat</small></button><span class="st-t">Listening maslahati</span></li> (only a tip that
+       tipFor() gives; opens a dialog). A dot on the Profil tab when something is unseen: <i class="pp-dot" aria-label="Yangi muhr"></i>.
+   3. Captain's line (result screen under .land; home under the big scores), only when Unlocks.say() is ready:
+      <div class="cap" role="note" aria-label="Kapitandan"><img class="cap-ph" src="img/photo.jpg" alt="" width="40" height="40">
+       <div><p class="cap-k">Kapitandan</p><p class="cap-t">(his line)</p></div>[<button class="cap-pl" type="button" aria-label="Tinglash">&#9654;</button>]</div>
+   4. Reveal (result screen, after the captain): <div class="rv" aria-live="polite"><div class="rv-pg"><p class="rv-h">Yangi muhrlar</p>
+       <ul class="pp-st">li.st x up to 5</ul><button class="btn ink" type="button">Pasportni ochish</button></div></div>; add .is-in to the
+       .rv (the page slides up, 320 ms), then to each li.st 400 ms apart (the stamp lands, sound "pop"). No new unlock: <p class="rv-h">
+       Bu reys pasportingizga qo&#8216;shildi</p> + the test stamp. Reduced motion: all at once (CSS shows them; skip the waits).
+   5. Story screen 6 (before the card, only when something is new): <section class="sty-s" data-bg="night"><p class="sty-k">Yangi muhrlar</p>
+       <ul class="pp-st">li.st ...</ul></section> */
+.bp-cr{display:grid;justify-items:end;gap:6px}
+.bp-cls{padding:3px 8px;border-radius:6px;font:600 11px/1.2 var(--bd-body);letter-spacing:.1em;text-transform:uppercase;box-shadow:inset 0 0 0 1.5px currentColor;color:#5A6378}
+.bp-cls[data-c=biznes]{background:#141B2D;color:#fff;box-shadow:none}
+.bp-cls[data-c=birinchi]{background:var(--bd-amber);color:#141B2D;box-shadow:none}
+.bp-cls[data-c=kapitan]{background:#141B2D;color:var(--bd-amber);box-shadow:inset 0 0 0 1.5px var(--bd-amber)}
+/* the pass stays paper in dark mode (P6), so the class pills keep their light colours */
+/* the passport book */
+.pp{margin:8px 0 18px;border-radius:18px;overflow:hidden;background:var(--pass);color:#15131A;box-shadow:var(--bd-shadow)}
+.pp-cv{display:flex;align-items:center;gap:12px;padding:18px 20px;background:#141B2D;color:#fff}
+.pp-cv img{width:40px;height:40px;border-radius:8px;background:#fff;object-fit:contain}
+.pp-cv h2{margin:0;flex:1;font:600 26px/1 var(--bd-disp);letter-spacing:.06em;text-transform:uppercase}
+.pp-n{margin:0;font-size:14px;color:#C9D1E0}.pp-n b{font:600 24px/1 var(--bd-disp);color:var(--bd-amber)}
+.pp-pg{padding:16px 20px 18px;border-top:2px dashed var(--pass-edge)}.pp-pg:first-of-type{border-top:0}
+.pp-h{margin:0 0 12px;font:600 13px/1.2 var(--bd-body);letter-spacing:.1em;text-transform:uppercase;color:#5A6378}.pp-h small{font-size:13px;color:#15131A}
+.pp-st{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:14px 10px;margin:0;padding:0;list-style:none}
+body.dark .pp{--pass:#171E2F;--pass-edge:#2A3349;color:var(--bd-text)}body.dark .pp-h{color:var(--bd-dim)}body.dark .pp-h small{color:var(--bd-text)}
+/* one stamp: 72 px red ink, tilted; a band stamp rings in its skill colour; not earned = a faint dashed outline */
+li.st{--ink:#C4121D;--r:-8deg;display:grid;justify-items:center;gap:6px;text-align:center}
+li.st:nth-child(3n+2){--r:5deg}li.st:nth-child(3n){--r:-3deg}
+.st-i{display:grid;place-content:center;width:72px;height:72px;box-sizing:border-box;padding:0;border:2.5px solid var(--ink);border-radius:50%;
+  background:none;color:var(--ink);box-shadow:inset 0 0 0 3px var(--pass,#fff),inset 0 0 0 4.5px var(--ink);transform:rotate(var(--r));font:inherit;line-height:1}
+button.st-i{cursor:pointer}
+.st-i b{font:600 20px/1 var(--bd-disp);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap}
+.st-i small{margin-top:3px;font:600 9.5px/1 var(--bd-body);letter-spacing:.08em;text-transform:uppercase}
+li.st[data-k=b][data-sk=l] .st-i{border-color:var(--sk-l);box-shadow:inset 0 0 0 3px var(--pass,#fff),inset 0 0 0 4.5px var(--sk-l)}
+li.st[data-k=b][data-sk=r] .st-i{border-color:var(--sk-r);box-shadow:inset 0 0 0 3px var(--pass,#fff),inset 0 0 0 4.5px var(--sk-r)}
+li.st[data-k=a] .st-i{border-radius:10px;--r:0deg}
+li.st[data-k=c] .st-i b{font-size:13px;letter-spacing:0}li.st[data-k=s] .st-i b{font-size:16px;letter-spacing:0}
+.st-t{max-width:100px;font-size:12px;font-weight:600;line-height:1.3;color:#5A6378;overflow-wrap:anywhere}
+li.st.is-off .st-i{--ink:#5C6477;border:2px dashed var(--ink);box-shadow:none;transform:none}
+body.dark li.st{--ink:#FF6B73}body.dark li.st.is-off .st-i{--ink:#8A93A8}body.dark .st-t{color:var(--bd-dim)}
+.pp-dot{display:inline-block;width:8px;height:8px;margin-left:4px;border-radius:50%;background:var(--red);vertical-align:top}
+/* the captain's line: a cockpit announcement on light or night */
+.cap{display:flex;align-items:center;gap:12px;margin:12px 0;padding:12px 14px;border-radius:14px;background:rgba(138,147,168,.14);color:inherit}
+.cap-ph{flex:none;width:40px;height:40px;border-radius:50%;object-fit:cover}
+.cap>div{flex:1;min-width:0}.cap p{margin:0}
+.cap-k{font:600 11px/1.3 var(--bd-body);letter-spacing:.12em;text-transform:uppercase;opacity:.8}
+.cap-t{font:600 17px/1.45 var(--bd-body)}
+.cap-pl{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:var(--bd-amber);cursor:pointer;font-size:0}
+.cap-pl::before{content:"";display:block;margin-left:17px;border:7px solid transparent;border-left:11px solid #141B2D;border-right:0;width:0;height:0}
+/* the reveal: a passport page slides up, stamps land one by one */
+.rv-pg{margin:12px 0;padding:16px 18px 18px;border-radius:18px;background:var(--pass);color:#15131A;box-shadow:var(--bd-shadow)}
+.rv-h{margin:0 0 12px;font:600 13px/1.2 var(--bd-body);letter-spacing:.1em;text-transform:uppercase;color:#5A6378}
+.rv-pg .btn{width:100%;margin-top:14px}
+body.dark .rv-pg{--pass:#171E2F;color:var(--bd-text)}body.dark .rv-h{color:var(--bd-dim)}
+.sty li.st{--ink:#FF6B73;--pass:var(--bd-night)}.sty .st-t{color:var(--bd-text)}
+@media (prefers-reduced-motion:no-preference){
+  .rv:not(.is-in){opacity:0}.rv.is-in .rv-pg{animation:rv-up .32s cubic-bezier(.2,.8,.2,1) both}
+  .rv li.st:not(.is-in) .st-i{opacity:0}.rv li.st.is-in .st-i{animation:st-in .3s cubic-bezier(.2,.9,.3,1.3) both}}
+@keyframes rv-up{from{transform:translateY(40px);opacity:0}}
+@keyframes st-in{0%{opacity:0;transform:rotate(var(--r)) scale(1.35)}73%{opacity:1;transform:rotate(var(--r))}86%{transform:rotate(var(--r)) translateX(2px)}100%{transform:rotate(var(--r))}}
 /* var/look.css (IELTS design's): the Departure Board page look, LAST in the index page's CSS only (test.html keeps its plain look).
    Plan: C:\Users\User\Downloads\departure-board-build-plan.md. P1 (13.12.2026) = section 2: Inter for text, Oswald 600 uppercase for the
    display headings, buttons 48 px / 12 px / Inter 600 16 px, cards 16 px with the one shadow. Layout, colours and every text stay as live
@@ -2490,7 +2521,7 @@ body :is(.lp-h1,.lp-h2,h1,h2,.pgh) *:not(#b-x){font-family:inherit}
 .lp-btn.ie-tgbtn{background:var(--red)}.lp-btn.ie-tgbtn:hover{background:var(--red-d)}
 
 /* cards: 16 px corners, one shadow */
-.card,.tcard,.glb,.ie-tile,.ie-guidecard,.ie-teach,.ie-empty,.nt-c,.cf-tile,.lp-sc{border-radius:16px}
+.card,.tcard,.ie-tile,.ie-guidecard,.ie-teach,.ie-empty,.nt-c,.cf-tile,.lp-sc{border-radius:16px}
 .card,.tcard,.ie-tile,.ie-guidecard,.ie-teach,.cf-tile,.lp-sc{box-shadow:var(--bd-shadow)}
 
 /* Inter is wider than Onest: under 380 px the certificate scores go one per line and the contact rows wrap (as on /wrapped/) */
@@ -2579,3 +2610,184 @@ body :is(.lp-h1,.lp-h2,h1,h2,.pgh) *:not(#b-x){font-family:inherit}
 .c1stick{display:none}
 @media (max-width:599px){.c1stick:not(#b-x){display:flex;position:sticky;bottom:12px;z-index:5;margin:28px 0 0;width:100%;box-shadow:0 10px 24px -10px rgba(11,16,32,.45)}}
 @media (prefers-reduced-motion:reduce){#lp-results .nt-sk,#lp-results .nt-c{transition:none}.cf-stamp.is-in:not(#b-x){animation:none}}
+/* ---- P3: the top bar and the hero (plan 4.1 items 1-2). His word 13.12: his photo stays alone in the hero; the board goes UNDER the
+   hero text, never on or beside the photo (phones: text, board, photo; wide screens: text | photo, then the board across) ---- */
+.lp-bar:not(#b-x){box-sizing:border-box;height:64px;padding-top:0;padding-bottom:0;background:rgba(11,16,32,.94);border-bottom:1px solid #0000}
+.lp-bar.stuck:not(#b-x),.lp-bar.open:not(#b-x){border-bottom-color:rgba(244,241,232,.14)}
+.lp-bar .lp-brand:not(#b-x){color:var(--bd-text)}.lp-bar .lp-brand b:not(#b-x){color:var(--bd-red-t)}.lp-bar .lp-brand small{color:#A3ABBD}
+.lp-bar .lp-nav a:not(#b-x){color:#C9CFDB!important}
+.lp-bar .lp-nav a:not(#b-x):hover,.lp-bar .lp-nav a:not(#b-x):focus-visible{background:rgba(244,241,232,.08);color:#fff!important}
+.lp-bar .lp-menu:not(#b-x){background:rgba(244,241,232,.1)}.lp-bar .lp-menu i{background:#F4F1E8}
+.lp-bar .lp-menu:focus-visible,.lp-bar a:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+@media (max-width:860px){.lp-bar .lp-nav:not(#b-x){background:var(--bd-night);border-bottom-color:rgba(244,241,232,.14)}
+  .lp-bar.open .lp-nav a:not(#b-x){color:#F4F1E8!important}}
+.lp-hero:not(#b-x){grid-template-areas:"copy photo" "bd bd";padding-bottom:clamp(28px,4vw,48px);border-bottom:0;color:var(--bd-text);
+  background:var(--bd-night);box-shadow:0 0 0 100vmax var(--bd-night);clip-path:inset(0 -100vmax)}
+.lp-copy{grid-area:copy}.lp-portrait{grid-area:photo}.lp-hero .bd-dep{grid-area:bd}
+@media (max-width:860px){.lp-hero:not(#b-x){grid-template-areas:"copy" "bd" "photo"}}
+.lp-hero .lp-h1:not(#b-x){color:var(--bd-text)}
+.lp-hero .lp-h1 span{display:inline-block;animation:bd-up .28s cubic-bezier(.2,.8,.2,1) both}
+.lp-hero .lp-h1 span:nth-child(2){animation-delay:60ms}.lp-hero .lp-h1 span:nth-child(3){animation-delay:.12s}.lp-hero .lp-h1 span:nth-child(4){animation-delay:.18s}
+@keyframes bd-up{from{opacity:0;transform:translateY(12px)}}
+.lp-hero .lp-lead:not(#b-x){color:#C9CFDB}
+.lp-hero .lp-btn.lp-btn-line:not(#b-x){color:var(--bd-text)!important;background:none}
+.lp-hero .lp-btn-line .v2-k{color:#A3ABBD}
+.lp-hero .ie-note:not(#b-x){background:rgba(243,169,40,.12);color:#F3D9A4}
+/* his photo framed like a passport photo: 4 px white border, -2deg; no blending on the night background */
+.lp-hero .lp-plate:not(#b-x){color:#15131A}
+.lp-portrait img:not(#b-x){mix-blend-mode:normal;box-sizing:border-box;border:4px solid #fff;border-radius:4px;transform:rotate(-2deg);box-shadow:0 18px 40px -18px #000}
+/* the band ladder as a flight route: dotted line, the plane glides from 5.5 to the 7.5 goal (1.2 s); reduced motion: it sits at 7.5 */
+.lp-hero .lp-rail:not(#b-x){height:8px;background:radial-gradient(circle,#5B647A 1.4px,#0000 1.9px) 0 50%/9px 8px repeat-x}
+.lp-hero .lp-fill:not(#b-x){display:none}.lp-hero .lp-rail{container-type:inline-size}
+.lp-hero .lp-rail span:not(#b-x){color:#A3ABBD}.lp-hero .lp-rail span.goal:not(#b-x){color:var(--bd-red-t)}
+.lp-hero .lp-rail span:before{background:var(--bd-night);box-shadow:0 0 0 2px #A3ABBD}
+.lp-hero .lp-track figcaption{color:#A3ABBD}
+.lp-hero .lp-dot:not(#b-x){width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:0;box-shadow:none;background:var(--bd-amber);left:66.66%;transform:rotate(90deg);
+  animation:bd-fly 1.2s cubic-bezier(.2,.7,.3,1) .3s both;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z'/%3E%3C/svg%3E") center/contain no-repeat}
+@keyframes bd-fly{from{transform:translateX(-66.66cqw) rotate(90deg)}}   /* transform only (P11): the rail is the container, so -66.66cqw = back to 5.5 */
+/* the departure board JO'NASH (3.2). MARKUP (board.js, IELTS work's, fills #bdRows; the board stays hidden while it is empty):
+   <a class="bd-row" href="#/login/listening | test.html#<id>"><span class="bd-fl">.sf 5 cells</span><span class="bd-to">.sf N cells</span>
+   <span class="bd-q">.sf 2</span><span class="bd-t">.sf 6</span><span class="bd-st">.sf 6 cells, data-tone=amber</span></a>
+   N = the number in .bd-dep's --bd-to (22 wide, 14 under 860 px, 10 under 600 px): read it with getComputedStyle, cut longer names with ...
+   Under 860 px only REYS, YO'NALISH and HOLAT show (plan: under 600; the 5 columns need 860 px to stay readable). The cells grow
+   with the screen (--bd-fs). No "coming soon" row (his rule; plan 3.2's last row is left out). */
+.bd-dep{--bd-to:22;--bd-fs:clamp(16px,1.9vw,22px);--bd-cw:calc(.68*var(--bd-fs) + 3px);margin-top:8px;padding:24px;border-radius:14px;background:var(--bd-panel);box-shadow:0 0 0 1px rgba(244,241,232,.06)}
+.bd-dep:has(.bd-rows:empty){display:none}
+#landing .bd-ttl{margin:0 0 12px;font-family:var(--bd-body);font-size:12px;font-weight:600;letter-spacing:.14em;color:var(--bd-amber)}
+.bd-hd,.bd-row{display:grid;grid-template-columns:calc(5*var(--bd-cw)) calc(var(--bd-to)*var(--bd-cw)) calc(2*var(--bd-cw)) calc(6*var(--bd-cw)) auto;
+  column-gap:16px;align-items:center}
+.bd-hd{padding:0 10px 8px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#A3ABBD}
+.bd-rows{display:grid;gap:6px}
+.bd-row{min-height:48px;padding:6px 10px;border-radius:8px;font-size:var(--bd-fs);text-decoration:none;transition:background-color .12s}
+.bd-row:hover,.bd-row:active{background:var(--bd-cell-hi)}
+.bd-row:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+@media (max-width:859px){.bd-dep{--bd-to:14;--bd-fs:16px}.bd-dep :is(.bd-q,.bd-t){display:none}
+  .bd-hd,.bd-row{grid-template-columns:calc(5*var(--bd-cw)) calc(var(--bd-to)*var(--bd-cw)) auto;column-gap:10px}}
+@media (max-width:599px){.bd-dep{--bd-to:10;--bd-fs:clamp(10px,calc((100vw - 167px)/14.28),14px);padding:16px}.bd-hd{padding:0 6px 8px}.bd-row{padding:6px}}
+@media (prefers-reduced-motion:reduce){.lp-hero .lp-h1 span,.lp-hero .lp-dot:not(#b-x){animation:none}.bd-row{transition:none}}
+/* ---- P5: check-in #/login (plan 4.3) ---- the sign-in card is a boarding pass with no name yet, on the night terminal.
+   MARKUP (IELTS work's JS: login() in body.html; texts as live, the two labels and IELTS/LISTENING/READING are new):
+   <div class="ie-login ci"><div class="bp ci-pass" [style="--bp-c:var(--sk-l)" Listening | var(--sk-r) Reading, from ss.want]>
+     <div class="bp-main">
+       <div class="bp-top"><span class="ci-kick">CHECK-IN</span><span class="bp-code">IELTS | LISTENING | READING</span></div>
+       <h1>EDUNEST IELTS'ga kirish</h1><p class="ie-muted">Parol kerak emas. ...</p>
+       <div class="bp-f ci-f"><div class="ci-who"><small>YO'LOVCHI</small><b class="ci-nm"></b></div></div>
+       <p class="ie-stat" id="tgStat" aria-live="polite" hidden>...</p>       the status line lives here (the middle part); shown once the flow starts
+     </div>
+     <div class="bp-stub ci-stub"><div id="tgBox">the Telegram button / ol.ie-steps + "Botni ochish" / .ie-err + retry, as now</div></div>
+   </div><ul class="ie-why">...</ul><a class="ie-tlink" href="#/teacher">Ustoz paneli</a></div>
+   - b.ci-nm stays empty (a dashed slot) until sign-in succeeds. Then, in <= 900 ms before the route runs: Board.flap(nm, FIRST NAME,
+     upper case, cut to 10 characters) (600 ms), then .is-torn on .ci-pass: the stub slides 24 px and turns 4deg while it fades (300 ms).
+     Reduced motion: Board.set and no tear wait (the CSS drops the move too). tgBack's "Kirilmoqda..." card (.ie-lcard) gets the pass paper. */
+#view>.ie-login{min-height:calc(100svh - 64px);box-sizing:border-box;margin:0 calc(50% - 50vw);padding:clamp(28px,6vh,64px) 16px 56px;align-content:start;
+  background:radial-gradient(120% 60% at 50% 0,#16203A,#0000 70%),var(--bd-night);color:var(--bd-text)}
+.ci-pass{width:100%;max-width:420px}
+.ci-pass .bp-main{padding-bottom:24px}
+.ci-kick{padding:4px 10px;border-radius:6px;background:#15131A;color:var(--pass);font-size:12px;letter-spacing:.14em}
+.ci-pass .bp-code{font-size:24px;color:var(--bp-c)}
+.ci-pass h1:not(#b-x){margin:18px 0 8px;font-size:clamp(26px,7vw,32px);line-height:1.05;color:#15131A}
+.ci-pass .ie-muted{margin:0;color:#4A5266;font-size:15px;line-height:1.5}
+.ci-f{margin-top:18px}.ci-who{flex:1;min-width:0}
+.ci-f .ci-nm{display:flex;width:max-content;max-width:100%;min-height:1.35em;margin-top:6px;font-size:24px}
+/* .bp's Inter rule beats .sf's Oswald (same weight, later): flaps on a pass keep Oswald */
+.bp .sf *:not(#b-x){font-family:var(--bd-disp)}
+.ci-stub .ie-tgbtn{box-shadow:none}
+.ci-f .ci-nm:empty{width:min(100%,calc(10*(.68em + 3px)));border-bottom:2px dashed #B9B2A6}
+.ci-pass .ie-stat{margin-top:16px;padding:12px 14px;border-radius:12px;background:#fff;color:#15131A}
+.ci-pass .ie-stat[hidden]{display:none}
+.ci-stub{padding-top:22px;transform-origin:0 0;transition:transform .3s ease-in,opacity .3s ease-in}
+.ci-stub .ie-steps{color:#15131A}.ci-stub .ie-wait{color:#4A5266}
+.ci-pass.is-torn .ci-stub{transform:translateX(24px) rotate(4deg);opacity:0}
+#view>.ie-login>.ie-why{max-width:420px;box-sizing:border-box;margin:22px auto 0;color:#A3ABBD}
+#view>.ie-login>.ie-tlink{color:#C9CFDB}
+#view>.ie-login .ie-lcard{background:var(--pass);color:#15131A;border-radius:18px}
+#view>.ie-login .ie-lcard .ie-muted{color:#4A5266}
+body.dark .ci-pass{--pass:#171E2F;--pass-edge:#2A3349;color:var(--bd-text)}
+body.dark .ci-pass :is(h1,.ie-steps,.ie-stat,.bp-code):not(#b-x){color:var(--bd-text)}
+body.dark .ci-pass :is(.ie-muted,.bp-f small,.ie-wait){color:#A3ABBD}
+body.dark .ci-pass .ie-stat{background:var(--bd-cell)}body.dark .ci-kick{background:var(--bd-text);color:#15131A}
+body.dark .ci-f .ci-nm:empty{border-color:#4A5470}
+@media (prefers-reduced-motion:reduce){.ci-stub{transition:none}.ci-pass.is-torn .ci-stub{transform:none}}
+
+/* ---- P6: the student home #/me (plan 4.4, 4.5) ---- MARKUP (IELTS work's JS: home.js heroHTML / nextHTML / listHTML):
+   1. heroHTML: .sth turns into the night panel; .sth-bb is replaced by two big scores (latest 40-question band per skill, as heroHTML
+      reads it; "-" and the line when there is none). Board.flap each b.big once per visit (not on every tab switch).
+      <div class="bd-big"><a class="bd-sc" href="#/me/tahlil/listening" style="--sc:var(--sk-l)"><small>Listening - taxminiy</small>
+        <b class="big">6.5</b>[<span class="bd-sc-n">Birinchi testni ishlang</span>]</a> ... Reading with --sc:var(--sk-r) ...</div>
+   2. nextHTML: the next flight as a boarding pass (the old .dnext card's link and texts move into it):
+      <section class="bd-next" aria-label="Keyingi reys"><div class="bp bp-xl" style="--bp-c:var(--sk-l|--sk-r)">
+        <div class="bp-main"><div class="bp-top"><span class="bd-nk">Keyingi reys</span><span class="bp-code">L-07</span></div>
+          <div class="bp-test">{test name}</div><p class="bp-note">{n.why}</p>
+          <div class="bp-f"><div><small>Savol</small><b>40</b></div><div><small>Vaqt</small><b>~30</b></div><div><small>Yo'nalish</small><b>{skill}</b></div></div></div>
+        <div class="bp-stub"><a class="lp-btn bp-go" href="{testHref}">Boshlash | Davom ettirish <span aria-hidden="true">-></span></a>
+          [<p class="bp-note">the last line (.dn-last's text)</p>]</div></div></section>
+      The flight code = the departure board's (L-07 / R-12). Labels are upper case by CSS.
+   3. listHTML: one departure board per skill behind two real tabs (arrow keys move between them; the closed panel has [hidden]);
+      inside a panel the two groups as now (h3.ie-mode + one board each). Rows are static (Board.set, never a flap: lists > 12 rows).
+      <section class="bd-home"><div class="bd-tabs" role="tablist" aria-label="Ko'nikma">
+          <button class="bd-tab" role="tab" id="bdtL" aria-controls="bdpL" aria-selected="true">Listening <small>3 / 39</small></button>
+          <button class="bd-tab" role="tab" id="bdtR" aria-controls="bdpR" aria-selected="false" tabindex="-1">Reading <small>...</small></button></div>
+        <div class="bd-pane" role="tabpanel" id="bdpL" aria-labelledby="bdtL"><h3 class="ie-mode">...</h3>
+          <div class="bd-dep bd-list"><div class="bd-hd" aria-hidden="true"><span class="bd-fl">Reys</span><span class="bd-to">Yo'nalish</span><span class="bd-q">Savol</span><span class="bd-t">Vaqt</span><span class="bd-st">Holat</span><span></span></div>
+            <div class="bd-rows"><a class="bd-row" href="{testHref}" title="{tileState words, if any}"><span class="bd-fl">.sf 5</span><span class="bd-to">.sf N</span>
+              <span class="bd-q">.sf 2</span><span class="bd-t">.sf 6: "30 MIN" (no ~)</span><span class="bd-st">.sf M, data-tone</span><span class="bd-an[ on]" role="img" aria-label="Tahlil olami ochiq | yopiq">T</span></a>
+          ...</div></div></div><div class="bd-pane" ... hidden>...</div></section>
+      N = --bd-to and M = --bd-st of .bd-list (getComputedStyle, as on the landing). HOLAT: OCHIQ (amber) never tried; DAVOM (amber) running,
+      time up or not sent (the full words in the row's title); done: "QO'NDI 6.5" (green) when M is 10, else "6.5". .bd-an only on tests
+      with Tahlil olami (an empty span keeps the column otherwise). The globe view stays; list is the default for new students. */
+/* 1. hero: night panel, two big scores */
+.sth:not(#b-x){background:radial-gradient(90% 120% at 100% 0,rgba(243,169,40,.14),#0000 55%),var(--bd-panel);box-shadow:var(--bd-shadow)}
+.sth:before{opacity:.5}
+.bd-big{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}
+.bd-sc{--sc:var(--red);display:block;min-width:0;padding:12px 14px 14px;border-radius:14px;background:var(--bd-cell);box-shadow:inset 0 3px 0 var(--sc);color:var(--bd-text)!important;text-decoration:none}
+.bd-sc:hover{background:var(--bd-cell-hi)}.bd-sc:focus-visible{outline:2px solid var(--bd-amber);outline-offset:2px}
+.bd-sc small{display:block;font-size:11px;font-weight:600;line-height:1.35;letter-spacing:.1em;text-transform:uppercase;color:#A3ABBD}
+.bd-sc .big:not(#b-x){display:flex;margin-top:6px;font-family:var(--bd-disp);font-weight:600;font-size:clamp(46px,15vw,96px);line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.bd-sc .big.sf{font-size:clamp(40px,13.5vw,80px)}
+.bd-sc-n{display:block;margin-top:4px;font-size:13px;line-height:1.35;color:#C9CFDB}
+/* 2. the next flight */
+.bd-next{margin:0 0 18px}.bd-next .bp{max-width:none}
+.bd-nk{padding:4px 10px;border-radius:6px;background:#15131A;color:var(--pass);font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+.bd-next .bp-code{color:var(--bp-c)}
+.bd-next .bp-test{margin-top:14px;font-size:20px;line-height:1.25}
+.bd-next .bp-f b{text-transform:uppercase}.bd-next .bp-f>div{min-width:0}
+.bd-next .bp-stub{display:grid;gap:10px;align-content:center}
+.bd-next .bp-go{width:100%;box-sizing:border-box;justify-content:center}
+@media (min-width:760px){.bd-next .bp-xl .bp-stub{padding:22px 24px 22px 28px;border-radius:0 18px 18px 0;
+  background:linear-gradient(var(--pass-edge) 55%,#0000 0) 0 0/2px 11px repeat-y,var(--pass)}}
+/* 3. the boards behind two tabs */
+.bd-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:0 0 14px;padding:4px;border-radius:14px;background:var(--bd-panel)}
+.bd-tab{min-height:48px;border:0;border-radius:10px;background:none;color:#C9CFDB;font:600 16px/1.2 var(--bd-body);cursor:pointer}
+.bd-tab small{margin-left:6px;font-size:13px;font-weight:600;color:#A3ABBD}
+.bd-tab[aria-selected=true]{background:var(--bd-cell-hi);color:var(--bd-text);box-shadow:inset 0 -3px 0 var(--bd-amber)}
+.bd-tab:focus-visible{outline:2px solid var(--bd-amber);outline-offset:2px}
+.bd-pane[hidden]{display:none}.bd-pane .ie-mode{margin:18px 0 10px}.bd-pane .ie-mode:first-child{margin-top:0}
+.bd-list{--bd-to:18;--bd-st:10;--bd-fs:16px;padding:16px}
+.bd-list :is(.bd-hd,.bd-row){grid-template-columns:calc(5*var(--bd-cw)) calc(var(--bd-to)*var(--bd-cw)) calc(2*var(--bd-cw)) calc(6*var(--bd-cw)) calc(var(--bd-st)*var(--bd-cw)) 22px;column-gap:12px}
+.bd-an{display:grid;place-items:center;width:22px;height:22px;border-radius:5px;background:var(--bd-cell);color:#8A93A8;font:600 13px/1 var(--bd-disp)}
+.bd-an:empty{background:none}.bd-an.on{background:var(--bd-green);color:#0B1020}
+@media (max-width:859px){.bd-list{--bd-to:14;--bd-fs:16px}
+  .bd-list :is(.bd-hd,.bd-row){grid-template-columns:calc(5*var(--bd-cw)) calc(var(--bd-to)*var(--bd-cw)) calc(var(--bd-st)*var(--bd-cw)) 22px;column-gap:10px}}
+@media (max-width:599px){.bd-list{--bd-to:9;--bd-st:5;--bd-fs:clamp(10px,calc((100vw - 190px)/12.92),14px);padding:12px 10px}
+  .bd-list .bd-row{padding:6px 4px}.bd-list .bd-hd{padding:0 4px 8px}}
+/* dark mode: the pass on --card paper; the boards are dark already */
+body.dark .bd-next .bp{--pass:#171E2F;--pass-edge:#2A3349;color:var(--bd-text)}
+body.dark .bd-next :is(.bp-note,.bp-f small){color:#A3ABBD}
+body.dark .bd-next .bp-code{color:var(--bd-text)}
+body.dark .bd-nk{background:var(--bd-text);color:#15131A}
+
+/* ===== Board P11 polish (18.12.2026, plan sections 6-7; suite pages/vpol.mjs --var board). AA for the small red words: the brand red
+   #E3101F is 4.2-4.4:1 on the pink, mist and cream panels and 3.4:1 on night, so small red text takes #B80C18 by day, #FF8A8F by night.
+   The muted grey #6B7280 was 4.4:1 on the cream page: #586070. Amber score chips: dark ink (white was 2.8:1). The passport cover's
+   title was navy on navy (a later h2 colour won): white. */
+body.st-mode:not(.dark){--mute:#586070}
+body.st-mode .hx-kick:not(#b-x),.hx-kick:not(#b-x){color:#B80C18}
+body.st-mode .stnav a.on span{color:#B80C18}body.st-mode.dark .stnav a.on span{color:#FF8A8F}
+body.st-mode small.dn{color:#B80C18}body.st-mode.dark small.dn{color:#FF8A8F}
+body.st-mode .xb,body.st-mode .ie-xl{--bad:#B80C18}body.st-mode.dark .xb,body.st-mode.dark .ie-xl{--bad:#FF8A8F}
+body.st-mode.dark :is(.xc-l a,.rtx .rlk a,.ie-guidecard small,.wk.td small){color:#FF8A8F}
+.rrow .rsc.y:not(#b-x),.rdsum .rsc.y:not(#b-x){color:#1A1206}
+.pp .pp-cv h2:not(#b-x){color:#fff}
+

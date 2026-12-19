@@ -233,8 +233,195 @@ const OB={
       this.set(uid,a.aid,{st:'fail'});return 'fail'}
     finally{delete this.busy[a.aid]}}
 };
-/* var/board.js (IELTS work's): the board variant, in both pages; empty until it is built */
-/* var/unlocks.js (IELTS work's): the board variant, in both pages; empty until it is built */
+/* var/board.js (IELTS work's, 17.12.2026, departure-board plan 3.1 = Board P2): the split-flap engine, in both pages.
+   Board.set(el, text)                         the final text at once (a Promise, already done)
+   Board.flap(el, text, {stagger, steps, delay}) cycles each cell through random characters and lands on its text (a Promise)
+   Board.watch(root)                           every [data-flap] inside root: blank cells now, one flap the first time it is 40 % in view
+   Markup and look are IELTS design's (board.css's contract): .sf[role=text][aria-label=final] > .sf-c[aria-hidden][data-n] > .sf-t + .sf-b.
+   One step: data-n = the next character, .is-flip restarted, and 140 ms later the character is written into .sf-t / .sf-b.
+   - The cell count is fixed before anything moves (no layout shift) and aria-label holds the final text from the start.
+   - Cells start 35 ms apart; a row lands within 900 ms of its start: the plan's 6 steps (max 8) of 140 ms do not fit that, so each
+     cell takes as many steps as fit (at least one), and a long row's stagger shrinks so its last cell still has one.
+   - Characters outside " A-Z0-9.:-·/" (‘ ’ o‘ g‘, lower case) snap to their value with one flip.
+   - One FEEL "tick" when a row settles (FEEL's own rules for sound and vibration), never one per cell.
+   - At most 120 cells flip at once: a cell over that lands at once. A hidden tab (document.hidden) and reduced motion: set at once,
+     no sound. A second flap on the same element wins over the first.
+   - Options (17.12, Board P3): row = the row's time when shorter than 900 ms (the hero's 1.6 s); tick:false = no tick (a caller that
+     flaps several parts of one row plays Board.tick() once when they have all landed). aria-label = the text without its padding.
+   - The row's time is a deadline on the clock (18.12): a step that would end after it is not started, the cell lands on its character.
+     A busy phone (late timers) still lands every row in time; it only flips a little less. */
+const Board=(()=>{
+  const CS=' ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.:-·/',STEP=140,ROW=900,CAP=120;
+  const rm=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
+  const fx=()=>{try{if(typeof FEEL!=='undefined'&&FEEL&&FEEL.play)FEEL.play('tick')}catch(e){}};
+  let live=0;
+  const cellHTML='<span class="sf-c" aria-hidden="true" data-n=" "><span class="sf-t"> </span><span class="sf-b"> </span></span>';
+  /* the element made ready for text: .sf, role, the final label, exactly one cell per character */
+  function prep(el,text){
+    const ch=[...String(text==null?'':text)];
+    el.classList.add('sf');el.setAttribute('role','text');el.setAttribute('aria-label',ch.join('').trim());
+    let C=[...el.children];
+    if(C.length!==ch.length||!C.every(c=>c.classList.contains('sf-c'))){el.innerHTML=cellHTML.repeat(ch.length);C=[...el.children]}
+    return {ch,C};
+  }
+  const unflip=c=>{if(c.classList.contains('is-flip'))c.classList.remove('is-flip')};
+  const put=(c,x)=>{c.dataset.n=x;c.querySelector('.sf-t').textContent=x;c.querySelector('.sf-b').textContent=x;unflip(c)};
+  function set(el,text){el.__sf=(el.__sf||0)+1;const {ch,C}=prep(el,text);C.forEach((c,i)=>put(c,ch[i]));return Promise.resolve()}
+  function flap(el,text,o){
+    o=o||{};
+    if(rm()||document.hidden)return set(el,text);
+    const tok=el.__sf=(el.__sf||0)+1,{ch,C}=prep(el,text),n=C.length;
+    if(!n)return Promise.resolve();
+    const steps=Math.max(1,Math.min(8,o.steps==null?6:+o.steps||0)),delay=Math.max(0,+o.delay||0);
+    const RW=Math.max(STEP,Math.min(ROW,+o.row||ROW)),end=performance.now()+delay+RW;
+    const stg=Math.min(o.stagger==null?35:+o.stagger,n>1?(RW-STEP)/(n-1):0);
+    const one=(c,x,i)=>new Promise(done=>{
+      if(el.__sf!==tok){done();return}
+      const start=i*stg,fit=Math.max(1,Math.floor((RW-start)/STEP));
+      const inSet=CS.includes(x),k=inSet?Math.min(steps+1,fit):1;
+      const seq=[];for(let j=1;j<k;j++)seq.push(CS[1+Math.floor(Math.random()*(CS.length-1))]);seq.push(x);
+      setTimeout(()=>{
+        if(el.__sf!==tok){done();return}
+        if(live>=CAP||document.hidden||performance.now()+STEP>end){put(c,x);done();return}
+        live++;let j=0;
+        const step=()=>{
+          if(el.__sf!==tok||document.hidden){live--;if(el.__sf===tok)put(c,x);done();return}
+          const v=seq[j];c.dataset.n=v;unflip(c);void c.offsetWidth;c.classList.add('is-flip');
+          setTimeout(()=>{if(el.__sf===tok){c.querySelector('.sf-t').textContent=v;c.querySelector('.sf-b').textContent=v;unflip(c)}
+            if(++j<seq.length&&el.__sf===tok&&performance.now()+STEP<=end)step();else{live--;if(el.__sf===tok)put(c,x);done()}},STEP);
+        };
+        step();
+      },delay+start);
+    });
+    return Promise.all(C.map((c,i)=>one(c,ch[i],i))).then(()=>{if(el.__sf===tok&&o.tick!==false)fx()});
+  }
+  /* [data-flap]: blank cells of the right width now; flipped once when 40 % in view; rows seen together cascade 120 ms apart.
+     An empty data-flap holding a ready .sf (the landing's gate signs) keeps its text and flips back onto it when seen. */
+  function watch(root){
+    root=root||document;
+    const E=[...root.querySelectorAll('[data-flap]')].filter(e=>!e.__sfw);if(!E.length)return;
+    const J=new Map();
+    E.forEach(e=>{e.__sfw=1;let el=e,t=e.dataset.flap;
+      if(!t){el=e.querySelector('.sf');if(!el)return;t=[...el.children].map(c=>{const x=c.querySelector('.sf-t');return x?x.textContent:''}).join('');if(!t)return}
+      J.set(e,{el,t});
+      if(rm()){set(el,t);return}
+      if(el===e){const {C}=prep(el,t);C.forEach(c=>put(c,' '));el.setAttribute('aria-label',t)}});
+    if(rm()||!J.size)return;
+    if(typeof IntersectionObserver==='undefined'){J.forEach(j=>set(j.el,j.t));return}
+    const io=new IntersectionObserver(es=>{let k=0;for(const x of es){const j=J.get(x.target);if(!j||!x.isIntersecting||x.intersectionRatio<.4)continue;io.unobserve(x.target);flap(j.el,j.t,{delay:120*k++})}},{threshold:[0,.4]});
+    J.forEach((j,e)=>io.observe(e));
+  }
+  return {flap,set,watch,tick:fx};
+})();
+/* var/unlocks.js (IELTS work's, 17.12.2026; run-and-return plan section 4 = Game P3, departure-board plan 8B.0 = Board P13): the unlock
+   engine, in both pages. The SAME file in /game/ and /board/ but for the UL_VAR line (unit/unlocks_test.mjs checks it).
+   Unlocks are extras only: nothing on the site is ever locked behind them. Pure functions, no page; the only input is the student's
+   results (p.res: test, band, raw, at, parts, auto) and the page's helpers (o = {qn, psz, sk}; left out: QN, pszOf, skOf).
+   - all(res,o) → every earned unlock, oldest first (then by id): {id, kind, at, skill?, test?, band?, part?}; at = the attempt that earned it.
+       t:<test>            the first attempt of a test (Game: a key on the map room; Board: a passport stamp)
+       n:1|3|5|10|25|50    completed attempts reach the number
+       b:<skill>:<band>    5.5 … 8.5: the first exam-format attempt of the skill at or above that band (band written 7.0)
+       s:3|7|14            a run of 3 / 7 / 14 days with a test (Tashkent days, UTC+5)
+       p:<skill>:<part>    the first exam-format attempt with every answer right in that part (part from 1)
+       u:<skill>           the first exam-format attempt 0.5+ above the skill's previous exam-format attempt ("sakrash")
+       a:<skill>           the 3rd exam-format attempt of the skill (opens its tip card)
+       c:<class>           Board only: the pass class rises: biznes at 3 attempts, birinchi at 10, kapitan at 25 (passClass)
+     Exam-format = 40 questions, not in EXT (= test.html's EXT), the first attempt of that test: repeats and practice sets never give a
+     band, part, jump or tip card. The same history (in any order) always gives the same list.
+   - newSince(res,seen,o): those whose id is not in seen (an array or a Set: ST+'seen:'+uid, the page's job).
+   - line(r,res,o) → the teacher's line key for attempt r, first match wins: first · timeout (r.auto) · jump / drop (±0.5 against the
+     skill's previous exam-format attempt; r itself exam-format) · perfect_part · weak_part:<skill>:<part> (the part with the most wrong
+     answers, 40 %+ wrong) · band:low (< 5.5) | band:mid (5.5–6.5) | band:high (7.0+).
+   - say(r,res,o) → {key, text}: one of that key's LINES, picked by a stable hash of test + at (the same on every reload).
+   - LINES and TIPS hold PLACEHOLDERS "[A'zamjon yozadi: …]": the plans say he writes every line and tip himself (Game P7, Board P16);
+     the pages must not show a placeholder to students (they show nothing until his words are in). tipFor(id) → the tip an unlock opens.
+   - draft(t): true for a placeholder ("yozadi:" or "[A'" in it) or empty text. say() picks only among a key's written lines
+     ({text:'', ready:false} while it has none) and tipFor() gives null for a tip still a placeholder: no placeholder ever reaches a
+     student's screen (17.12, his "DONT … MAKE MISINFORMATION"), and each line or tip appears by itself once his words are in. */
+const UL_VAR='board';
+const Unlocks=(()=>{
+  const EXT=['lp1','lp2','lp3','lp4','lp5','lp6','lp7','lp8','lp9','lp10','rp1','rp2','rp3','rp4','rp5','rp7','rp8','rp9','rp14'];
+  const TZO=5*36e5,DAY=864e5,NS=[1,3,5,10,25,50],BANDS=[5.5,6,6.5,7,7.5,8,8.5],SS=[3,7,14];
+  const CLASSES=[[25,'kapitan','Kapitan'],[10,'birinchi','Birinchi'],[3,'biznes','Biznes'],[0,'ekonom','Ekonom']];
+  const LINES={
+    first:["[A'zamjon yozadi: o‘quvchining birinchi testi tugadi — xush kelibsiz]","[A'zamjon yozadi: birinchi test — boshlanish shu, davom eting]"],
+    timeout:["[A'zamjon yozadi: vaqt tugab qoldi — vaqtni taqsimlash haqida]","[A'zamjon yozadi: vaqt yetmadi — keyingi safar qaysi qismda tezlashish kerak]"],
+    jump:["[A'zamjon yozadi: band oldingi testdan 0.5+ ko‘tarildi — maqtov]","[A'zamjon yozadi: sakrash bo‘ldi — shu usulni davom ettiring]"],
+    drop:["[A'zamjon yozadi: band oldingi testdan 0.5+ tushdi — tushkunlikka tushmang]","[A'zamjon yozadi: bugun qiyin bo‘ldi — xatolarni ko‘rib chiqing]"],
+    perfect_part:["[A'zamjon yozadi: bir qism 100% to‘g‘ri — toza qism]","[A'zamjon yozadi: bitta qismda xato yo‘q — shu darajani boshqa qismlarga]"],
+    weak_part:["[A'zamjon yozadi: {skill} {part}-qismda eng ko‘p xato (40%+) — shu qism ustida ishlash]","[A'zamjon yozadi: {part}-qism qiyin bo‘ldi — maslahat]"],
+    'band:low':["[A'zamjon yozadi: band 5.5 dan past — kichik qadamlar bilan]","[A'zamjon yozadi: past natija — har kuni bitta qism]"],
+    'band:mid':["[A'zamjon yozadi: band 5.5–6.5 — o‘rta daraja, keyingi qadam]","[A'zamjon yozadi: yaxshi asos — 7.0 sari]"],
+    'band:high':["[A'zamjon yozadi: band 7.0+ — yuqori natija]","[A'zamjon yozadi: zo‘r natija — barqarorlikni saqlang]"]};
+  const TIPS=[
+    {topic:'transcript',text:"[A'zamjon yozadi: transkript usuli (Listening)]"},
+    {topic:'questions',text:"[A'zamjon yozadi: audio boshlanishidan oldin savollarni o‘qish]"},
+    {topic:'tfng',text:"[A'zamjon yozadi: TRUE / FALSE / NOT GIVEN]"},
+    {topic:'time',text:"[A'zamjon yozadi: Reading’da har bir passage uchun vaqt]"},
+    {topic:'spelling',text:"[A'zamjon yozadi: Listening javoblarida imlo]"},
+    {topic:'plural',text:"[A'zamjon yozadi: ko‘plik -s ni tekshirish]"}];
+  const TIP_OF={'n:1':'transcript','n:3':'questions','n:5':'tfng','n:10':'plural','a:listening':'spelling','a:reading':'time'};
+  const opt=o=>{o=o||{};const g=typeof window!=='undefined'?window:globalThis;return {qn:o.qn||g.QN,psz:o.psz||g.pszOf,sk:o.sk||g.skOf}};
+  const dnum=ms=>Math.floor((ms+TZO)/DAY);
+  const b1=b=>(+b).toFixed(1);
+  const sorted=res=>(res||[]).filter(r=>r&&r.test&&isFinite(+r.at)).slice().sort((a,b)=>a.at-b.at||(a.test<b.test?-1:a.test>b.test?1:0));
+  const examOf=(L,O)=>{const seen=new Set(),E=new Set();for(const r of L){if(!seen.has(r.test)){seen.add(r.test);if(O.qn(r.test)===40&&!EXT.includes(r.test))E.add(r)}}return E};
+  const full=(r,i,O)=>{const P=O.psz(r.test)||[];return Array.isArray(r.parts)&&r.parts.length===P.length&&+r.parts[i]===P[i]};
+  const passClass=n=>CLASSES.find(c=>n>=c[0])[2];
+  function all(res,o){const O=opt(o),L=sorted(res),E=examOf(L,O),out=[],has=new Set();
+    const add=(u)=>{if(!has.has(u.id)){has.add(u.id);out.push(u)}};
+    const last={},cnt={},days=[];let run=0,prevDay=null;
+    L.forEach((r,k)=>{const at=+r.at,n=k+1,s=O.sk(r.test);
+      add({id:'t:'+r.test,kind:'t',at,skill:s,test:r.test});
+      if(NS.includes(n))add({id:'n:'+n,kind:'n',at});
+      if(UL_VAR==='board')for(const c of CLASSES)if(c[0]>0&&n===c[0])add({id:'c:'+c[1],kind:'c',at});
+      const d=dnum(at);if(d!==prevDay){run=prevDay!=null&&d===prevDay+1?run+1:1;prevDay=d;if(SS.includes(run))add({id:'s:'+run,kind:'s',at})}
+      if(!E.has(r))return;
+      const b=+r.band;for(const B of BANDS)if(b>=B)add({id:'b:'+s+':'+b1(B),kind:'b',at,skill:s,test:r.test,band:B});
+      const P=O.psz(r.test)||[];for(let i=0;i<P.length;i++)if(full(r,i,O))add({id:'p:'+s+':'+(i+1),kind:'p',at,skill:s,test:r.test,part:i+1});
+      if(last[s]!=null&&b-last[s]>=.5)add({id:'u:'+s,kind:'u',at,skill:s,test:r.test,band:b});
+      last[s]=b;cnt[s]=(cnt[s]||0)+1;if(cnt[s]===3)add({id:'a:'+s,kind:'a',at,skill:s});
+    });
+    return out.sort((a,b)=>a.at-b.at||(a.id<b.id?-1:a.id>b.id?1:0))}
+  function newSince(res,seen,o){const S=seen instanceof Set?seen:new Set(seen||[]);return all(res,o).filter(u=>!S.has(u.id))}
+  function line(r,res,o){const O=opt(o),L=sorted([...(res||[]).filter(x=>x!==r&&!(x&&r&&x.test===r.test&&+x.at===+r.at)),r]);
+    const k=L.indexOf(r);if(k<=0)return 'first';
+    if(r.auto)return 'timeout';
+    const E=examOf(L,O),s=O.sk(r.test);
+    if(E.has(r)){const pv=L.slice(0,k).filter(x=>E.has(x)&&O.sk(x.test)===s).pop();
+      if(pv){const d=+r.band-(+pv.band);if(d>=.5)return 'jump';if(d<=-.5)return 'drop'}}
+    const P=O.psz(r.test)||[],ok=Array.isArray(r.parts)&&r.parts.length===P.length;
+    if(ok&&P.some((_,i)=>full(r,i,O)))return 'perfect_part';
+    if(ok){let w=-1,wi=-1;P.forEach((n,i)=>{const x=n-(+r.parts[i]||0);if(x>w){w=x;wi=i}});if(wi>=0&&w/P[wi]>=.4)return 'weak_part:'+s+':'+(wi+1)}
+    const b=+r.band;return b<5.5?'band:low':b>=7?'band:high':'band:mid'}
+  const draft=t=>typeof t!=='string'||!t.trim()||/yozadi:|\[A['’‘]/.test(t);
+  const hash=t=>{let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))>>>0;return h};
+  /* say(): the key's line as written; vars = what a weak_part line may name ({skill}, {part}: the page fills them once his words are in) */
+  function say(r,res,o){const key=line(r,res,o),p=key.split(':'),base=p[0]==='weak_part'?'weak_part':key,V=(LINES[base]||[]).filter(t=>!draft(t));
+    return {key,ready:V.length>0,text:V.length?V[hash(String(r.test)+'|'+(+r.at))%V.length]:'',vars:base==='weak_part'?{skill:p[1]==='reading'?'Reading':'Listening',part:p[2]}:{}}}
+  const tipFor=id=>{const t=TIP_OF[id],x=t?TIPS.find(y=>y.topic===t):null;return x&&!draft(x.text)?x:null};
+  /* 18.12.2026 (Board P14-P15): label(u,o,off) → a stamp's words {b: the big word, s: the small line, t: the caption}; off = not earned yet,
+     t says how to earn it. o adds code(test) (the flight code), name(test) and date(ms) to the helpers. next(res,o) → the next unearned one
+     of each series (a band per skill, the streak, the milestone, Board: the class), for the faint outlines; nothing is ever locked. */
+  const SKN=s=>s==='reading'?'Reading':'Listening';
+  function label(u,o,off){const q=String(u.id).split(':'),k=u.kind||q[0],sk=u.skill||q[1],n=+q[1];
+    if(k==='t'){const t=u.test||q[1];return {b:o.code(t),s:o.date(+u.at),t:o.name(t)}}
+    if(k==='b'){const b=b1(u.band!=null?u.band:q[2]);return {b,s:'Band',t:SKN(sk)+' '+b+(off?' ga erishing':'')}}
+    if(k==='s')return {b:n+' KUN',s:'Ketma-ket',t:n+' kun ketma-ket'+(off?' test ishlang':'')};
+    if(k==='n')return {b:n+' TA',s:'Test',t:n+' ta test'+(off?' ishlang':'')};
+    if(k==='p')return {b:'100%',s:'Toza qism',t:SKN(sk)+' '+(u.part||+q[2])+'-qism'};
+    if(k==='u')return {b:'+0.5',s:'Sakrash',t:SKN(sk)+' sakrash'};
+    if(k==='a')return {b:SKN(sk)[0],s:'Maslahat',t:SKN(sk)+' maslahati'};
+    if(k==='c'){const c=CLASSES.find(x=>x[1]===q[1])||CLASSES[3];return {b:c[2].toUpperCase(),s:'Sinf',t:off?c[2]+': '+c[0]+' ta test':c[2]+' sinf'}}
+    return null}
+  function next(res,o){const has=new Set(all(res,o).map(u=>u.id)),out=[];
+    for(const sk of ['listening','reading']){const b=BANDS.find(x=>!has.has('b:'+sk+':'+b1(x)));if(b!=null)out.push({id:'b:'+sk+':'+b1(b),kind:'b',skill:sk,band:b})}
+    const s=SS.find(x=>!has.has('s:'+x));if(s)out.push({id:'s:'+s,kind:'s'});
+    const n=NS.find(x=>!has.has('n:'+x));if(n)out.push({id:'n:'+n,kind:'n'});
+    if(UL_VAR==='board'){const c=CLASSES.slice().reverse().find(x=>x[0]>0&&!has.has('c:'+x[1]));if(c)out.push({id:'c:'+c[1],kind:'c'})}
+    return out}
+  return {EXT,LINES,TIPS,all,newSince,line,say,tipFor,passClass,draft,label,next};
+})();
 
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2600)}
 async function cget(p,ms){const c=new AbortController();const tm=setTimeout(()=>c.abort(),ms||20000);try{const r=await fetch(CLOUD_URL+'?'+new URLSearchParams(p),{signal:c.signal});return await r.json()}finally{clearTimeout(tm)}}
@@ -342,6 +529,77 @@ let S=null;try{S=JSON.parse(ls.get('session')||'null')}catch(e){}
 function show(id){['#landing','#guide','#app'].forEach(x=>$(x).classList.toggle('hide',x!==id));document.body.classList.remove('st-mode','dark');scrollTo(0,0)}
 function out(){if(S){store(ST+'p:'+S.uid,null);store(ST+'xato:s:'+S.uid,null)}ls.set('session',null);ss.set('tk',null);S=null;P=null;location.hash='#/'}
 
+/* ---------- /board/ P3 (IELTS work's, 17.12.2026; departure-board plan 4.1 item 2 + 3.2): the departure board JO'NASH ----------
+   bdDep() fills #bdRows on IELTS design's contract (var/look.css): 3 Listening + 3 Reading rows (2 + 2 under 600 px), the newest
+   Prediction tests first, then the newest others. A row: REYS L-/R- + NUM (5 cells), YO'NALISH (the .bd-dep's --bd-to cells: 22, 14
+   or 10; shorter forms of the name, then cut with …), SAVOL QN (2), VAQT "<min> MIN" (6), HOLAT OCHIQ amber (6). No "coming soon" row
+   (his rule; the plan's WRITING row is left out). Signed out a row links #/login/<skill>, signed in test.html#<id> (signed-in students
+   are sent to #/me, so in practice the first).
+   - On the first show the rows flap in 300 ms after the page, 120 ms apart, all landed by 1.6 s (.bd-dep's data-flapped = the ms it
+     took); a resize across 600 / 860 px redraws them at once. Reduced motion: at once, and nothing turns.
+   - Then every 8 s (window.BD_ROT) one row, round-robin, flaps to the next test of its skill that is not on the board: 5 turns at
+     most, none while the tab is hidden, and never again once the board has left the screen. One tick per row (Board.tick). */
+const BD={on:0,L:[],R:[],n:0,k:0,turns:0,stop:0,tm:0,rz:0,cur:{}};
+const bdOrder=k=>{const a=TESTS.filter(x=>x.k===k);return a.filter(x=>x.name).reverse().concat(a.filter(x=>!x.name).reverse())};
+function bdTo(t,n){const m=String(NUM(t.id)),L=t.k==='listening',K=L?'LISTENING':'READING';
+  const c=t.name&&/prediction/i.test(t.name)?['PREDICTION TEST '+m,'PREDICTION '+m,'PRED. TEST '+m,'PRED. '+m]
+    :[String(t.name||K+' TEST '+m).toUpperCase(),K+' TEST '+m,K+' '+m,(L?'LISTEN. ':'READ. ')+m];
+  return c.find(x=>x.length<=n)||c[c.length-1].slice(0,n-1)+'…'}
+function bdTx(t){return [((t.k==='listening'?'L-':'R-')+String(NUM(t.id)).padStart(2,'0')).padEnd(5),bdTo(t,BD.n).padEnd(BD.n),
+  String(QN(t.id)).padStart(2),(t.min+' MIN').padEnd(6),'OCHIQ ']}
+const bdIds=()=>[...BD.L.slice(0,BD.k),...BD.R.slice(0,BD.k)];
+/* one row to test id: its link, then its five parts (flapped together, one tick when all have landed, or set at once) */
+function bdFill(a,id,anim,delay,row){const t=TESTS.find(x=>x.id===id);if(!t)return Promise.resolve();
+  a.href=S?'test.html#'+encodeURIComponent(t.id):'#/login/'+t.k;
+  const tx=bdTx(t),E=[...a.children].map(c=>c.firstElementChild);E[4].dataset.tone='amber';
+  if(!anim){E.forEach((e,j)=>Board.set(e,tx[j]));return Promise.resolve()}
+  const tok=a.__bd=(a.__bd||0)+1;
+  return Promise.all(E.map((e,j)=>Board.flap(e,tx[j],{delay,row,tick:false}))).then(()=>{if(a.__bd===tok&&a.isConnected)Board.tick()})}
+/* window.BD_OFF (set before the page runs): the landing without board.js's work, for IELTS design's look suites (bhero, bland) */
+function bdDep(){const box=$('#bdRows');if(window.BD_OFF||!box||typeof Board==='undefined'||typeof TESTS==='undefined')return;
+  const dep=box.closest('.bd-dep'),n=+getComputedStyle(dep).getPropertyValue('--bd-to')||22,k=matchMedia('(max-width: 599px)').matches?2:3;
+  if(BD.on&&n===BD.n&&k===BD.k)return;
+  const first=!BD.on,rm=matchMedia('(prefers-reduced-motion: reduce)').matches,anim=first&&!rm,t0=performance.now();
+  BD.n=n;BD.k=k;
+  if(first){BD.on=1;BD.L=bdOrder('listening').slice(0,3).map(x=>x.id);BD.R=bdOrder('reading').slice(0,3).map(x=>x.id);
+    addEventListener('resize',()=>{clearTimeout(BD.rz);BD.rz=setTimeout(()=>{if(!$('#landing').classList.contains('hide'))bdDep()},150)})}
+  const ids=bdIds();
+  box.innerHTML=ids.map(()=>'<a class="bd-row">'+['bd-fl','bd-to','bd-q','bd-t','bd-st'].map(c=>`<span class="${c}"><span></span></span>`).join('')+'</a>').join('');
+  const P=[...box.children].map((a,i)=>bdFill(a,ids[i],anim,300+120*i,Math.min(900,1300-120*i)));
+  if(first)Promise.all(P).then(()=>{dep.dataset.flapped=Math.round(performance.now()-t0);if(!rm)bdWatch(dep)})}
+/* the turns start once the board is on screen and stop for good when it leaves */
+function bdWatch(dep){if(typeof IntersectionObserver==='undefined')return;let seen=0;
+  const io=new IntersectionObserver(es=>{const x=es[es.length-1];
+    if(x.isIntersecting){if(!seen){seen=1;bdNext()}}else if(seen){BD.stop=1;clearTimeout(BD.tm);io.disconnect()}},{threshold:0});
+  io.observe(dep)}
+function bdNext(){if(!BD.stop&&BD.turns<5)BD.tm=setTimeout(bdTurn,window.BD_ROT||8000)}
+function bdTurn(){if(BD.stop)return;if(document.hidden){bdNext();return}
+  const rows=[...$('#bdRows').children];if(!rows.length)return;
+  const i=BD.turns%rows.length,L=i<BD.k,arr=L?BD.L:BD.R,j=L?i:i-BD.k,sk=L?'listening':'reading',ord=bdOrder(sk),vis=new Set(bdIds());
+  let c=BD.cur[sk]==null?3:BD.cur[sk],id='';
+  for(let g=0;g<ord.length;g++,c++){const x=ord[c%ord.length].id;if(!vis.has(x)){id=x;break}}
+  BD.cur[sk]=c+1;BD.turns++;
+  if(id){arr[j]=id;bdFill(rows[i],id,true,0,900)}
+  bdNext()}
+
+/* ---------- /board/ P4 (IELTS work's, 17.12.2026; plan 4.1 items 3-5): IELTS design's three hooks on the rest of the landing ----------
+   - the gate signs (#lp-skills .bd-gate[data-flap] .sf) flip once when seen (Board.watch);
+   - the arrivals board KELISH: .arr-on on #lp-results .nt-grid folds the skill bars; a student row is a button that opens (.is-open,
+     aria-expanded) on tap, Enter or Space; the last row (.nt-cta) stays the link to #lp-enroll;
+   - the certificate stamp (.cf-stamp) lands when it is 40 % in view: .is-in, once, with one FEEL pop (reduced motion: in place, no sound). */
+function bdLand(){if(window.BD_OFF||typeof Board==='undefined')return;
+  const sk=$('#lp-skills');if(sk)Board.watch(sk);
+  const g=$('#lp-results .nt-grid');
+  if(g&&!g.classList.contains('arr-on')){g.classList.add('arr-on');
+    g.querySelectorAll('.nt-c:not(.nt-cta)').forEach(r=>{r.setAttribute('role','button');r.tabIndex=0;r.setAttribute('aria-expanded','false');
+      const tg=()=>{const o=r.classList.toggle('is-open');r.setAttribute('aria-expanded',o?'true':'false')};
+      r.addEventListener('click',tg);r.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tg()}})})}
+  const st=$('.cf-stamp');
+  if(st&&!st.dataset.bdw){st.dataset.bdw=1;
+    const land=()=>{st.classList.add('is-in');if(!matchMedia('(prefers-reduced-motion: reduce)').matches)try{if(typeof FEEL!=='undefined'&&FEEL&&FEEL.play)FEEL.play('pop')}catch(e){}};
+    if(typeof IntersectionObserver==='undefined')land();
+    else{const io=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting&&x.intersectionRatio>=.4)){io.disconnect();land()}},{threshold:[0,.4]});io.observe(st)}}}
+
 /* ---------- routes ---------- */
 function route(){
   const h=location.hash.replace(/^#\/?/,'').split('/');
@@ -353,36 +611,52 @@ function route(){
   if(h[0]==='login'){if(SK[h[1]])ss.set('want',h[1]);S?location.replace('#/me'):login();return}
   if(h[0]==='me'){S?me(h):location.replace('#/login');return}
   if(S&&!h[0]){location.replace('#/me');return}
-  show('#landing');stkFx();shotZoom();
+  show('#landing');stkFx();shotZoom();bdDep();bdLand();
 }
 const ui={flow:0,poll:0};
 addEventListener('hashchange',route);
 
 /* ---------- Telegram sign-in ---------- */
 const STAT={wait:'Telegram’da botni oching va <b>START</b> tugmasini bosing.',contact:'Botda <b>«📱 Raqamni yuborish»</b> tugmasini bosing, so‘ng shu sahifaga qayting.',expired:'Vaqt tugadi. Qaytadan boshlang.'};
+/* Board P5 (18.12.2026, IELTS work; look and markup IELTS design's, look.css "P5"): the sign-in card is a boarding pass with no name
+   yet: the skill the landing's row asked for (ss.want) on it, the Telegram button in the stub, the status line in the middle part.
+   The sign-in itself (tgStart / tgPoll) is unchanged. On success ciLand() flaps the first name on and tears the stub off first. */
 function login(){
   show('#app');$('#appSub').textContent='IELTS platformasi';
-  $('#view').innerHTML=`<div class="ie-login"><div class="ie-lcard">
-    <h1>EDUNEST IELTS’ga kirish</h1><p class="ie-muted">Parol kerak emas. Telegram orqali bir marta tasdiqlaysiz — keyingi safar bir bosishda kirasiz.</p>
-    <div id="tgBox"><button class="lp-btn ie-tgbtn ie-wide" id="tgGo" type="button">${TGI}Telegram orqali kirish</button></div>
+  const w=ss.get('want'),k=SK[w]?w:'',col=k==='listening'?' style="--bp-c:var(--sk-l)"':k==='reading'?' style="--bp-c:var(--sk-r)"':'';
+  $('#view').innerHTML=`<div class="ie-login ci"><div class="bp ci-pass"${col}>
+    <div class="bp-main"><div class="bp-top"><span class="ci-kick">CHECK-IN</span><span class="bp-code">${k?k.toUpperCase():'IELTS'}</span></div>
+      <h1>EDUNEST IELTS’ga kirish</h1><p class="ie-muted">Parol kerak emas. Telegram orqali bir marta tasdiqlaysiz — keyingi safar bir bosishda kirasiz.</p>
+      <div class="bp-f ci-f"><div class="ci-who"><small>YO‘LOVCHI</small><b class="ci-nm"></b></div></div>
+      <p class="ie-stat" id="tgStat" aria-live="polite" hidden></p></div>
+    <div class="bp-stub ci-stub"><div id="tgBox"><button class="lp-btn ie-tgbtn ie-wide" id="tgGo" type="button">${TGI}Telegram orqali kirish</button></div></div></div>
     <ul class="ie-why"><li>Telefon raqamingiz faqat ustoz bilan bog‘lanish uchun saqlanadi.</li><li>Sizga reklama yoki spam yuborilmaydi.</li></ul>
-    <a class="ie-tlink" href="#/teacher">Ustoz paneli</a></div></div>`;
+    <a class="ie-tlink" href="#/teacher">Ustoz paneli</a></div>`;
   $('#tgGo').onclick=tgFlow;
 }
+/* signed in: the FIRST NAME (upper case, 10 characters at most) flaps onto the pass (600 ms), the stub tears off (300 ms), then go();
+   reduced motion or a hidden tab: the name at once and go() now */
+function ciLand(name,go){const nm=$('.ci-nm'),pass=$('.ci-pass');
+  if(!nm||!pass||typeof Board==='undefined')return go();
+  const first=String(name||'').trim().split(/\s+/)[0].toUpperCase().slice(0,10);
+  let rd=false;try{rd=matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}
+  if(rd||document.hidden){Board.set(nm,first);pass.classList.add('is-torn');return go()}
+  Board.flap(nm,first,{row:600});
+  setTimeout(()=>{pass.classList.add('is-torn');setTimeout(go,300)},600)}
 async function tgFlow(){
   const box=$('#tgBox'),flow=++ui.flow;box.innerHTML='<div class="ie-wait"><span class="ie-spin"></span>Tayyorlanmoqda…</div>';
   let j=null;try{j=await cpost({action:'tgStart',site:'ielts'})}catch(e){}
   if(flow!==ui.flow)return;
   if(!j||!j.ok){box.innerHTML='<p class="ie-err">Telegram bilan ulanib bo‘lmadi. Birozdan so‘ng qayta urinib ko‘ring.</p><button class="lp-btn ie-tgbtn ie-wide" id="tgGo" type="button">'+TGI+'Qayta urinish</button>';$('#tgGo').onclick=tgFlow;return}
   box.innerHTML=`<ol class="ie-steps"><li>Botni oching</li><li><b>START</b> ni bosing</li><li>Raqamingizni yuboring va shu sahifaga qayting</li></ol>
-    <a class="lp-btn ie-tgbtn ie-wide" href="https://t.me/${esc(j.bot)}?start=${esc(j.nonce)}" target="_blank" rel="noopener">${TGI}Botni ochish</a>
-    <p class="ie-stat" id="tgStat" aria-live="polite"><span class="dot"></span><span>${STAT.wait}</span></p>`;
+    <a class="lp-btn ie-tgbtn ie-wide" id="tgOpen" href="https://t.me/${esc(j.bot)}?start=${esc(j.nonce)}" target="_blank" rel="noopener">${TGI}Botni ochish</a>`;
+  {const st=$('#tgStat');st.hidden=false;st.innerHTML='<span class="dot"></span><span>'+STAT.wait+'</span>'}
   const end=Date.now()+14*60e3;
   while(flow===ui.flow&&Date.now()<end){
     let r=null;try{r=await cpost({action:'tgPoll',nonce:j.nonce})}catch(e){await new Promise(z=>setTimeout(z,1500))}
     if(flow!==ui.flow)return;
     if(r&&!r.ok){if(tgAdopt())return;$('#tgStat').innerHTML='<span>'+STAT.expired+'</span>';return}
-    if(r&&r.st==='done'&&r.t){S={uid:r.uid,t:r.t,name:r.user.name,tgu:r.user.tgu};ls.set('session',JSON.stringify(S));toast('Xush kelibsiz, '+S.name.split(' ')[0]+'!');location.hash='#/me';return}
+    if(r&&r.st==='done'&&r.t){S={uid:r.uid,t:r.t,name:r.user.name,tgu:r.user.tgu};ls.set('session',JSON.stringify(S));toast('Xush kelibsiz, '+S.name.split(' ')[0]+'!');ciLand(S.name,()=>{location.hash='#/me'});return}
     if(r&&STAT[r.st])$('#tgStat').innerHTML='<span class="dot"></span><span>'+STAT[r.st]+'</span>';
     await new Promise(z=>setTimeout(z,400));
   }
@@ -651,7 +925,7 @@ const STABS=[['home','Testlar',IC.test],['tahlil','Tahlil',IC.chart],['liga','Re
 const VIEWS={};
 /* the Reyting tab only with a race board (api-ielts v2); the old server has none */
 function stNav(tab){const T=STABS.filter(([k])=>k!=='liga'||(P&&P.board));
-  return `<nav class="stnav${T.length===3?' three':''}" aria-label="Bo‘limlar">${T.map(([k,l,ic])=>`<a href="#/me${k==='home'?'':'/'+k}" class="${k===tab?'on':''}"${k===tab?' aria-current="page"':''}>${ic}<span>${l}</span></a>`).join('')}</nav>`}
+  return `<nav class="stnav${T.length===3?' three':''}" aria-label="Bo‘limlar">${T.map(([k,l,ic])=>`<a href="#/me${k==='home'?'':'/'+k}" class="${k===tab?'on':''}"${k===tab?' aria-current="page"':''}>${ic}<span>${l}</span>${k==='profil'&&typeof ppNew==='function'&&ppNew()?'<i class="pp-dot" aria-label="Yangi muhr"></i>':''}</a>`).join('')}</nav>`}
 function stShow(){show('#app');document.body.classList.add('st-mode');themeApply()}
 let lastFetch=0;
 /* the phone's Back button can bring this page back from the browser's memory (no new page load): ask again at once, as a page load does */
@@ -681,328 +955,10 @@ function drawMe(){
   if(V.bind)V.bind();
 }
 
-/* ================= KNOWLEDGE GLOBE (Multi-Level, 25.11.2026; on IELTS since 02.12.2026 with two places: Listening, Reading) =================
-   Copied from the Multi-Level page by src/ielts/tools/port_globe.py; only the places, the panel and the student id differ.
-   Feedback: the long list of sections made students forget what was at the top. Now every kind of task is a place on
-   a small planet: tap its pin (or its chip under the planet) and the planet turns, zooms in and that kind's tasks open
-   below. The real continents (Natural Earth map) on one 2D canvas, no library. "Ro‘yxat" brings the old list back (remembered per student, on this device only). */
-const GREG={listening:['🎧','#9B6BFF'],reading:['📖','#19B5BA']};
-const homeView=()=>store(ST+'hv:'+S.uid)==='list'?'list':'globe';
-const viewTog=cur=>`<div class="vtog" role="group" aria-label="Ko‘rinish">${[['globe','🌍','Sayyora'],['list','☰','Ro‘yxat']].map(([k,e,l])=>`<button data-hv="${k}" class="${cur===k?'on':''}" aria-pressed="${cur===k}"><i aria-hidden="true">${e}</i><span>${l}</span></button>`).join('')}</div>`;
-/*GAMES{*/
-/* 04.12.2026 (his "I WANT THE GAME TO BE ON MULTI LEVEL PLATFFORM, GLOBE, IN JAPAN, AS IT CALLED GAMES"): one more place on the globe,
-   "Games", for every signed-in Multi-Level student (also with no maps). It is always LAST in the list and has its own pin at Japan
-   (r.at), so every other place keeps the pin it had (ANC[i%ANC.length]). Its card is a plain link to game/ (Detective Passport): no km.
-   General English 3 never gets it: platform/build.py puts the old text back there (byte-identical). */
-const GAMES=()=>({k:'games',l:'Games',e:'🎮',c:'#FF8A3D',ts:[],d:0,n:0,open:false,game:true,at:[138.5,36.2]});
-const gameCardHTML=()=>`<a class="tcard gmcard" href="game/" style="text-decoration:none">${coverHTML('',0,'<span class="tnum" aria-hidden="true">🔍</span><span class="tbadge">Listening</span>',{k:'O‘yin',w:'GAMES',c1:'#2B1A5E',c2:'#FF8A3D',art:'dots'})}
-      <div class="tbody"><b>Detective Passport</b><small>Detektiv o‘yini · Listening</small><span class="tgo">O‘ynash →</span></div></a>`;
-const gamePanelHTML=r=>`<div class="glbp" style="--gc:${r.c}"><div class="glbp-h"><span class="glbp-e" aria-hidden="true">${r.e}</span><div><h2>Games</h2>
-    <small>1 ta o‘yin</small></div><button class="glbp-x" data-gx aria-label="Yopish">×</button></div>
-    <div class="tgrid">${gameCardHTML()}</div></div>`;
-/*}GAMES*/
-function globeRegions(p){const done=doneSet(p.res);
-  return ['listening','reading'].map(k=>{const ts=TESTS.filter(x=>x.k===k),d=ts.filter(x=>done.has(x.id)).length;
-    return {k,l:SK[k],ts,e:GREG[k][0],c:GREG[k][1],d,n:ts.length,open:d<ts.length}})}
-function globeHTML(p){
-  const R=globeRegions(p);ui.greg=R;
-  return `<section class="glb" aria-label="Bilim sayyorasi">
-    <div class="glbh"><div><h2>🌍 Bilim sayyorasi 2.0</h2><small>Bo‘limni bosing: sayyora yaqinlashadi va testlar ochiladi</small></div>${viewTog('globe')}</div>
-    <div class="glb-layout"><div class="glb-stage"><div class="glbc"><canvas id="glbCv" tabindex="0" role="img" aria-label="Bo‘limlar sayyorasi. Strelkalar bilan aylantiring, + yoki − bilan masofani o‘zgartiring. Bo‘limni pastdagi tugmalar orqali oching."></canvas>
-      <button class="glbback" id="glbBack">↺ Butun sayyora</button>
-      <div class="glbz"><button data-gz="1" aria-label="Yaqinlashtirish">+</button><button data-gz="-1" aria-label="Uzoqlashtirish">−</button></div>
-      <span class="glbhint" aria-hidden="true">👆 Har tomonga aylantiring, belgini bosing</span></div>
-    <div id="glbPanel"></div></div><nav class="glb-nav" aria-labelledby="glbNavTitle"><h3 id="glbNavTitle">Bo‘limlar</h3><div class="glbchips">${R.map((r,i)=>`<button class="glbchip" data-gi="${i}" style="--gc:${r.c}" aria-pressed="false"><i aria-hidden="true">${r.e}</i>${esc(r.l)}<small>${r.d}/${r.n}</small></button>`).join('')}</div>
-  </nav></div></section>`}   /* 06.12.2026: Knowledge Planet 2.0 layout (ML dda1099): the panel opens under the globe, the places in a side list */
-function gpanelHTML(r){
-  return `<div class="glbp" style="--gc:${r.c}"><div class="glbp-h"><span class="glbp-e" aria-hidden="true">${r.e}</span><div><h2>${esc(r.l)}</h2>
-    <small>${r.ts.length} ta test · ${r.d}/${r.n} ishlangan</small></div><button class="glbp-x" data-gx aria-label="Yopish">×</button></div>
-    <div class="ie-lib">${r.ts.map(x=>tileHTML(x,P.res)).join('')}</div></div>`}
-/* ===== Earth globe (26.11.2026): a green hologram of the real continents (Natural Earth 1:110m land): the land as a fine grid
-   of light, glowing coasts, light orbits round it. One 2D canvas, no WebGL, no library.
-   Spins freely in every direction (trackball + inertia), pinch / ctrl+wheel / +− zoom. A tapped section flies to the front
-   with north up; left alone, the globe settles upright and turns slowly on its own axis. ===== */
-const GEO_LAND='nlB_xBFJFJpBCrBAXGACLEuBAqBBQIKI.vjD1xBlBBZGLIBALGMImBDUFOF.nc3wBaJILCHCJfFfFlBDpBDvBAZIEIqBGSGMIKIMGMKKAeE.3rC9tBaDYELFRFbCTGEI.vuC9tBgBHLCZCbEOG.79B9sBWDWCMJPCXBXCbBTEJIMEaD.5qBrsBEHDHFHXBVDZAKIXBVDPGAIWIOCWAGKCIAQKKSCMHEFIJIH.vwD90BCAQMkBHECECICGCCAEACAcHaIEA6BEUDKBeH4BDuBFsCF6BG2CDwBF0BG4BGEItCChCEPI1BEEKIIGGDKfEPIdGwBBuBEeFiBGiBGQIHIZEbGpBCjBClBCNIZGPIFWKBSFiBCgBCQHgBCaEaGWGeCAIHIGGaEMFeEYEcAaCcGWEYEQBOAcCcDaAcEaBeBcAcAeAcAUGYEaDYCWIMFIHMFUGYHcBWFeCYEeBcBcDKINIJGXCLIDGHQQDaAaAYBUFIHcAaCaEaCUDaCSOQHWDaCQHaAYBYFQIIIUHcCUDOHaCUEWGYCcEaCSEMGGKDIFIFGFIFIAICIIGIKEGDKBIIIMGMIOGQGIIMGMGUAMGOEQCOGMGQCMDHHTFHDPEPBNDNFJFBHAHKFNDRBLFLFLJDHIHKFQDQFIHEHGHKFGHCRGHCHGHBJLHLFZDHFNHdFZDXDbDPHfBjBCfBfAGHeDWFMFVFhBCbFBHAHYFEHYHsBBkBFcFkBFyBDwBDiBFmBHUHKHYGgBGkBGqBGiBGyBAyBBoBFMIcG0BCmBEmBEqBCsBEeGNGHIAGlBApBDlBAFICQKEcEiBEYGYGSIcEaCOCgBCcCaEYEWGcGSGSGGIVEIIOIUCWGUGQIKKOEYAKHYAAIKIWBGHYBaEYCWAKHWGUEWCWCWGWCQGMGQDUCQJKFYEIIUEaAIHQIWCYAWAWBWBIFOFWEWAYAWAUEWCQGUCUCQGKMMGUDIFSDUAOFOFWGGISEWGSCYEQEQGQESBSGOGSASECISGQCUESCSBUBQDCJQFMFYBOFQFUAQESISDUBSDUAUAQVADBJTDPHCHYADHJFJJQFYBWEMIGIMGMGEGMKMCWCUCUCKIGIOIUEQEMIMCOEUBSCUCWAOEKOIFIJSBSBUCUBSAOCQBQDSEWASCUBOGKGOGYOOBOFOFaLUBSAWEUCSGMGYAOEQDKFOFWAODYFYBWCQGMGSCSBWBSCSASBSBSEWEUAWAUCSCEKCIMFEHGHIHSDWCaASCaAUAaAWBOFDHMFWDWFaDcBUDWAOGSDOFSFYBYBKHWDQHWBWAWBYAYAWDWDUDOFBHJFJJFFJJZBLHZDJHLFPHHHDFBJAHMHEFIHmBBIJjBBdDlBBRJDJHHJFaHKHSHYFcFeFuBFKJ6BDEBOF4BEuBF.rqBzhBaNcDHJTAJGFHPFVCPGTCZMTKbYSDcNaHKKGOUIOBGJ.xkB9fQHFHbFHIRJJKYKQD.-rBhffBAMEIAEOFSDCD.86CvZUFKCQEMBCXHFBPFGNNDANCLQBOLQAK.ksDxZEHQIEHAJFHNPJHIJPAPFFNLTPJJDRALGVCDGKQaUMEQGQMMKKOIGCKOK.ktDzWOTCOIFEPQFMBMIKBDRFLPCFFCJBDHJJNPHBGHCKQFMVICIOGCQAMHOAEJINSJOIAMJOF.uoD7NHDJGNINMLODGKAKHKFGFQL.wvD5KGFBLNBJCBKIGIB.vwDrK0gHDNDBIKEGAzgHGECBJ.8oDpKFBFIAG.uoDpJEPFCDBBGBQ.qfvICXGHBJDFFMDFEPBHFDBRHVJbLlBHbHVPFRHLGPGDKBSHQAOCQKCAIKOCOFIDOASGKCOKAMEIEIAMMQMGKBIIBKOCMGKGJGH.45CzIGNOGGHKHBHERCJGBGRBJGNWJOJMHBDMNITIEIJEEEVOLKHQPEPCJBNKPBRDJDRAJDNJTNHHPFJFRHJDNDNCFLHVARHJHLHPILECKJDRNRGJCLCTGLMDQDKJITCGKDOJNRDMMCMIKBOPRLFHPPIAMLOJIEEZMNATKjBBZFVHTCTJRFDJFHRALBRENBNBLJFAJDJHNCNATMLEAMKCEEAICOBMJUDMAKHOAGHIDQJQDIKHHSKFGHAKJQBGDGCMEECKBMIOCNIOSGIIQIKCEBQGMCEGGAKAWGKKGKKKCIAKOSIRKEHKGKKDCOKKGIKEAGIBAEKCKEOJMLMAMBDMKQIEBGIMMGKBSEAKPGMEMFMHQDGCMFMEIAECKJFJHHFACHFJHJCFQLQFKFOLGAKFEFSFOGEMEICMGQBIAGBMEQCEBGEKEMAGIGGJCLEBCHGJCL.qlDxGGFNAHMMD.urCrGHBZOSEKFIF.ykDlGHALCFECIODGD.ilD_FDDNSDMGAIP.4tCpGPFBECGIMUICEQGOAICGBFFVHPF.2pChFIFMCEHVDNBLAIKKC.6sChFBLdDbCAIQEMFOA.-jDlFADPIJGHIECIFQH.uiDxEDBHEHIAEMH.8jCnEmBBGIkBHINeDYLVHVKRBVCREXINCHDjBIDKRAOUYBQFIB.m0C7DJNBQEGEIEF.uhDnEFBHIJMDQECCFGFILKF.g_CtDJBDDJFLDJAPGLGCGSDKCEKCACJMAGIKGBMMCEDAL.wvClCFFNEDIUC.yxC9BGPPKPALANAEMaA.2_C5CFFDMDIHGLKNGEEMFGDIDIJIF.6zCXGfWLQWWMSASHOFWDiBNmBLOJKJELgBLGJRBENSLMVMAAHODFDWHBFNBDGRCTEPMJMLQZKPFLFCPPFJCVCRQTEDFZAIQOGFWJQlBSPAdUFJHBDIAIPKWGOABGdAHMREHKcEKGgBH.ouCcPTNDTEfARDDNSRMIkBIAJJEHLRHUZDFSXALLFHGKQTHDGCINMCUNFCXAbLDHGGSDUHAFOIOCOKgBEISOQFYBYAUO.uwCWBPJCBNIJFBHMFaEQGICLMB.kiC1DVAPSZQHMPQJOPcPSFQHQROJQPMTWBKMBgBDSRONMHSVWAQNMPOJHPMHIACNIJOBKNDX.2pCkBWRXBFNARRNBTHdBGVHHMNCJGXHHKNAPCBaJGJQBSCSMOOFQEEQIEYEOQKMIISKOOKQIAKJCHMFSFBHNAEJNHLROR.gvCoFCLALFRHUHJGPFHXMFOGKLIFHJCNLDGIQMGMIGJQGEKOABQQJCJ.4yB8DRDHQDcIgBOJKNKVDT.hmBqGRBDCGGAIMCEA.wtCuGHHFLFFLOEGEGCMMADLQS.iqC6FZRKOOMMOKUEPNL.msCuHMFMAAHJJLFAKAK.uuC0HGXPGAFGLJFAOFCDMMBAILQSB.-rCmIDRJKJQSB.6rCyLMFGGCFBHGNDPLHDPEPMBICaJBLGDBJPKHMDHNMRDJGCIGEFGBHJMDIAUIHCgBGS._oBsLDDPALBAKCCQAKB.hwBmLFDLEJGCGIAEAOBKDEF.rtBuMSDCEQAMFEAEFMABFKAKHHHJEHAHABDHADEFBHNFEAENEHBNCHDLGCIUDOBIGJIAILCEG.-kC2LPJPGBSKIWGMAEHHH.lhD-LDDDEAEDICCCEAEACCBIBEBCBGHHF.xhD8MFADEBCCCGBGB._hDoNABJAAC.xiDqNBAFADEACGCCA.xjD4NDBFECACCEA.5xBoOIHUCGDSLMJGAMDBFQAOHBDNDLANCdBOKHGLAHGDMLAREFEZEHEIETCNJHADFHBJCMGEIIEKEQCECSBQA.twB8OFBDMHGEMGAIR.4rCoOJPJQBQMSQQKFDL.zwB0QVDBIKCOB.jwB0QDNDCCKJIAC.k0CqVEFLLHGJDFLLGAKKMMDIK.0VqWNJCBABTHJCDIIACACGQA.6OqWKFQAQABDMCBFdBAEXE.2J8XFPCFDJPIJCbKEKWBWC.4F4ZMNBZJAHFHGAYDMKB.k4CmXHPEJJNZHjBBbVNGAQjBDVJXAUPNfLJJIESLGHOUGKMUMOMoBGWDUkBOJeUKIOYDYIMWEKbAPRT.gGsaHPHEFOEGOI.-5C0bODOIEVbFRTfOJVVADUKOWCGcGQWV.5nBidQBSAJHHAXIFGIG.zmB2eJAZGRKGCaFWH.ltCqeJBhBIFIPGDGVEFKAGWDMDSBIHKHUH.hjB2fNROGMDFFSFIGUHFNOECJINJPHBNEEQDEXRLAOKTETAnBABGMIHEQMUgBOMQGKADF.9yC4hBUCHVSPHALIHKJGBKAG.45C2fWhBdGLbSVANPMLNDQCUBWEOCcLSCcSKHIKEENITBR.nE2gBjBLbCQWJUcQOISCULJNEN.-H4iBLPVMBIeG.z_C2jBTHJGDKSGMEMBKF.7B0kBVTUCWADPRRUBUZOBMXGHYDBLLFIJRJZAhBFJELJRCNFLEeUSEfEFIWGLKEOeBEMNMXEFGIIFGLJAULKIUQQQA.vnDulBLBLCNGUEQB.xxB8mBHLHCFGCCIGIA.lzBmnBXJNADGQIaA.prD8nBMDMCQFUBBBNDPEHERBDC.n1BipBEJKEMFWFYFAJQCOHRFdGLITJbJHKZBQKEQGS.hJypBDNWNZN5BNRDZC3BIUIrBKkBEAGpBEMOgBCeNeMaFgBK.tvB-pBVADKIKSEQFAHBD.vwDkrByBP0BTBLOFFQ2BDoBRTJfBBRHDRAPGZGDKTCXBJGEIXDKJLHghHAZJZCSJMPKFCHFFjBE3BNRBfPbLHHbOzBPJIRJbEFNXTCHWDBbTBHPIHhBLHVdDFVbRHOHeLsBKcSMAIgBGiBYkBUkBQQeXBLRzBVPazBHxBfQNrBDdBAOdEZJ7BChCF_BlBtCvBgBBKLUDMKWBcVCRPTBXHfdbHNZXbVLLbLLALKbNBHHCHHFFANJDDDHFLDJDAJBBIBMJQXGLAXHJRDPHRBBKEQJUQENQJEBBFBBEDAFEGIEEBCGMBELCHEbFPHTFKKDIQMLKPFXNLLTBJJMLQDAJQDWOSHOACLbDJLRJJNUJITMROPAPLDELMFDPDPLBNTPbRXbRbPVBLJHGLHbJTDHVJAFOGIbGJBZRPRDNOVUZSLMPIlBBhBPNXLPRXRHMGOPMPCHMJURIRAEQRABVJdFPAPOAIRERKJMDKJGBMLILANBJCFCLIFGRAFNBRQXQBKLMBSHKCODKHGDKJMJKDLDKEOGSBQGOHMCWHKFYDaHQNJVNLCLEGaDSPYEGLENQFKBKDKHMRACHFLJEBBFCHCBHNAXDAPJJbNXXNLTNAHJFRFJBFPEZCPHRAhBLBHPGFRFHLHFRSJcHUFKJSFaDMRcHmBFaAYDUbLNCZYIIFGVSPEFQNOlBDfAbBlBGVEVCHaJCPBTJXGTQTGLSPaJBNGFHLCEJBDGNIRKDEHOHAHBHCFGFEFCDBOGKGCGFALDLEHECAFQEQAMBOOOMOOGGCBBHBDCPINMFODMBKLEFIDADHLBFHFHNJCDFBJCLBDJALFBJDDLAHFAHJFLCLFJANFDJAFTHfJRNJBFCJHNDPBFADFFABFJAFBNAFMCMDGDOFIECBICEAIBKHGAIJGLSFQNOHCNUBOCMLWJIJEFMAEFKFEFQNQJOJAEKAIEIBCFHDPDJFDFIJINeBBIVMTQfIJGLSVDBANYREDGTDDCTIXIDKHMXGRKJcRKLMLGFKFEFAHLFIDIDEHIJKAUGUCSGKCIEKAIAIEMCIGIAAFBJALDFDVJVLZRdRVVZTRdRTPVXDJDFNHFHFBDNFHDLHHJXCLMFCFFLCFBJGLKTGDEJBTEPAfEJFNHNLLTHVJVVHBNPHDBNKPEJAFEABTBHEDBHJHPFXLHFCHEBBJDPBPFJNJDBHJFJJNXVNLNHVHJBBDLCJDVELBHAVHPBLHJAHGFCJIABDECMHOGEAOLUJQPaNQHODUFOFeAYBMHIJQLYDOPSBQBMESGSCKGSEIMMGKCOAMFGFMDMAEGIFUDOJMCEBGFQPUTUNSLUAGEGGQEODEGWEQHMJEDKDCAGTHHCHFPCJMHONONARAPDPDfLLFRFRGHANELAXDNFTHDCFATIRQRKLOFCNIJKDIBOJMHIDCFEBKBEFCLKHADGAEFEBEBQCIHQJGIEKOEKBMGKESDUBKCKDKLICIAKIGGKAGGOMOGCGMAKIOMGOUKISCQOKGQQDaIQCMMMUKQIOUGOOAMJUCUDIAUKWEMIUGiBEgBCKDUIUAIDOAWKODAJQICDJJAJGDBRLJCJMAEJIDYFICQDaHKRSDcHWJKEKKFQGIQKMCcDGHIAGDUBGFaAUFSFKBQGIGSCODGJEIQFQAKEGGBCGKEOCGIQKOBQEIFKIILBRENLdBPKVCDHNDTMVALUNKKQLKWSeCIOmBBYMYGiBAiBNcHYESBYKCKDMLILCFGZSXIPKOEQQJIcIAGRDPBLFTBPFALKFUCDHVDZJLEEITGCEUIFEfEAITBFLPNAFJDFCDXLHFNGLCHSFDDXBHFPJHICENCJAXDOLJBLAJKDDGLKJHDKJKFAJREGJLBIRNAPIHQDOHKJKAGDCAELIBICOCGBEDCFGJERGLIRGPOECJIAILCFHFGAIECPCPFCJBFGJSJKPWPQAGFFDSFOFSJCDDHLKPCHLOHBJJBJPHBAGEMEEHKFKHEFILEJINCPIRONKFUJCPIJDLHHBRLlBGdFBLALRNZDBFLLHPILLHDNNDNNZATALHHHJCFIFKTEHFJEJBEQBMJCDGCOIIAIEMAIDGAIAOHIcOYBcAWDQCgBBKMEoBTWPKdIBOaEiBFFYSJuBQGQSEQEKGSecIQAEEQAEDOKDIBMHKAUEGEGSCIEQGBJDFCFKBDHFCPNGJAHUDAHWEKGWHKFOGgBIYIUDCFUAEKcGDQAQKMSIQPQAEQCMFBNGBMaGaCUDWCWKTKjBBjBFfFLMTGEUHSIMSMuBWOEBIbKhBFTNELfPnBRNbONUJRVVFHhBJRXCLPXAFSPWPeLMnBXZDbKHWFuBSM2BSmBUmBcwBmBgBQ4BYsBKgBBeQmBAkBE-BNZFWLUGiBL2BDsCXQHANVJfF5CQNDgBNCdaFQDCILKOGwBLQGLOuBUSBUFKOPMKMNM4BHKJXBALOFgBEEMqBKmCSQBTLYBOGmBCeIWLYMVMMI6BHcFoCVOKTKBGXCIILQAGkBSOSOE2BDELTPOFGNDbWLJNlBbWBIGWGGKSKLKIOVCDKQUZQkBODOKCKLHTWBJOiBIqBAkBLRSBUkBGwBBqBCPMYMWAoBK0BEGE2BCQDsBKmBAEKUIwBIiBFbFuBBEJUE6BAsBJQHDJVFzBJPFYDeDSEKNKGgBEgCDEJ0CBCOqBBgBAgBLKLLHYPgBHUUgBHiBGmBHOGiBBPScI0FLSL0BPwCEoBBQHBPYFcEkBCkBDmBCkBRYGPOKI-BFqBC6BJ.2e6ZKNKBGDPBDPDHFDAJGNSDOJeDeGCEDOEWPGGONAESUFQINMFKPDBPFOBEGIDIXGHSLGAGUBAOSEQBESDOTBPEXHRDJLRDTTSRBNWX.37BmrBNFZGPBbISGOIUDMDGD.vwD2sBghHNVADG.vwD2sBCCSAcFBDTDZB.x4BurBATaQYNFNUNUOOSCWcBeBaJCJPLOJBJlBNbBVGFJRRFHXNbBPHBLVDZPTVHPBXeBITKNcEmBHUHOJYFWHgBBWBBPGTOVeTQGKWJeNMgBIWOMOBONSXOYWJSFeOGiBFUBSESFYLGHkBAARGXSDOLeMUWMIQRaXWXHNaJSLgBFOFIPODIFCXNFNHhBFXRhBBrBEdATBPNZHdbVRQEgBaqBQeCSJRLGVGPaJiBEUWANOHXLtBLRHXPNCBSkBQfAVDCFTJVFTFLNBBALGJIABGGDBFLBJAPDHALBPFeEGDbFNAAEFFGBDNNPBGDAFGEJEDAHFHJPBCGMJIDQBHELNCOFARGBCFETNPTFNLJAJHBFVNLJHLDNENGPKNAJIVANAHFLFBJCBIHGJQJQDIEODKPQHETJDCJKLEVBRCPBHBEFAHEDDBHCHDNANMRBNELBRDRPTHJJFHANCJEFHRDNBbBJEJGJEPONELIJWDIJSGOCQEMEMIGMAQEGOGWEQAMAGDAJLJDNEBDJDNFEDAABEBADDJCBBHCBDJDDBBDFGDCEGDCAEEGACBCAKAKAGCCCGAGBEAECKBCBGDGDIBGFBBBDCHDFBHBJCDAJBBBHAFDDCFCDGJIHKHGHADIACAGDKCIEMEGGMABBMBIDIFGDMBOOICAIEQMKMACEQBQKIGIIIAGFDFBFJBGHALJJIPIAGQHGAQYIBIIIGNOBOJAFSBWCKHQBMGAEYCYAPFGJQAQJCPKAIDOHMNAJIAMJIFYDCEQAUDIDODWPCHIAELMhBKDCNPPGFkBBATQMYFiBNKJDLYGmBJeAePaVOFSAIHGXELHhBJLbbNXNPFBFNClBFdBNFHDZTZBTRJDLVAdHPHVFVPRTBNCLDTDJNJVjBRPNHHTNLHLVLPEJBRKNBLMBJaRDNOHBJRZdJnBDVCELDPEJLFVDRIHFCTOFKIGLRFPLBTFJRAPLFNUNUDHRXLLXRHHHGVMLHCRAHDRHDRHBXIVOXKHOGMJMBiBIUWQdGSQGiBYHKqBNGFZLEGcGmBKMFUBWICMgBOgBKeFeGQBYMaEmBGqBGsBBgBDeTKBIlBUjBWPOHQCGPaTkBRoBHKHONOPIIIJUGOQMKODKHJLKEEBSGEEMIOBIMEMIBGICBKGGKCIMIKHGEMDSEEDSHKFGDMEEDCDGJGJBDFHFDABDKLFBBBJBDMBDFCDIHCFCHAADDCJEDGCCAGFEHEFCBGFECFDDDEHCBEAGCIDCEEHGHIDGJIJICEEDCCDGFCBFLCFCJEJAFEJELAJEJIXWJGPGLBPFJBNENERKPCVKRIDGLCTGHIVMJMDKGCBGEGAGFKBIFKRUTOJORIBECMJGLKDOLALMHKBGJOHQCIPIFBLGBHCJCNIHONEFCAEHCAELGFGFMJGTGHGJAJKAIJIHADJHBAFMNMNKJEAQBKJGNKBDDGNELMCCIBIIAKNOLGHMHMHQHSDKLMJCBGLCFETCDEBMTUPcAEJGNSDQJKEQASFQISEkBDcFQFKCEeHKRGGDQFQDAlBUNIjBILSEMZKDQXOAKLIRGDSZQLSRCfAXGpBUREjBIbBlBKXIVDENLBVDRFVDDKKUWGFGZLNLbNOJRPVHTFFHdJFJXHNARDTHRFhBFBEWISGWMYCKIcMEEQICOMMXFFELHLKFFHKTHLABMEGLIZDRKLEBMNIIMQKGKQCOBQIQAOGDIJEOILAVDFFNGdDbGHIZMcIsBKQABJqBAPMXINKTIbIMKkBAYKGKUIUCmBKSBeMeFQHIEiBBBDgBDUCqBFmBBQBaEeFWDmBDgBJUBSIYGeBeIgBGOHOEGKOBgBRcOCPYEIGYBgBHuBHcDUCaJbJkBD2BCSEULWKTIMIYASCQDULWCiBJgBEeADMSEgBHARMQQAKUVMXICWYOaBUJcVRJ.rnC2tBJHuBGaJYKSHQRKINUSCUBWHMTGNiBJkBJBHfBMHFFjBCjBGVBlBF7BDZBLKZGRBXQMCgBCcAaElBErBBbAJIuBIfAhBGQOOI2BM.phC8tBRLdOGCaA.1vB2tBAFTCVAVDFCVKCIICuBB.j2B4tBQNSQ0BKiBVDLoBGUIsBLcHCJmBGUNwBHSHSRjBJuBLgBFeReAFNhBXXIfUZBBLULcJIDMTFNZExBQcPWLCH1BIpBMXKGGdKbKAF5BDRIOOmBAoBEFGIKYUDIHIdKpBGOEVORAPIJFjBDnCGrBGfCPIUIbAFUQSUI0BG.3-BkuBYDkBEGFTJgBHDRhBHRCNGxBQAGqBBVO.45C4tBdApBCBCSIaCcH.n6BwtBVPVCLQAKKKUEqBAmBDdR.prC0sBzBJJItBMGGQQSOTMkCCcDyBAUFWHZFvBNZN.m-C-uBVHfClBIGGkBD.v6B8uBLHbCXEKKcESF.26CovBPPpCAfDnBOKMaE2BA.x9B-vBQHALJNfBVEAKfABOWAeGcA.zjC0vBIHSEUAEJLJjCBxBJdADGqBK5CDbEcUSG4BHkBLiBAbSSIUB.-jBmsBLB_BEFIjBGBKUEBMoBQREwBQFKuBKiCOiCCiBIoBCOHNFnCJ7BH9BTdTfRER.l7BmwBWFoBASFFHYFMDcAcBgBEoBCiBBUHGHNDbFZE5BDnBAhBCzBGHMBKTIpBCVIII.zoCwwBBNPHRAlBHfDbEiBQqBMeA.z6BuwBJAlBCDEoBAOD.7kCywBlBFbGQIcCcD.uP2wBrBJjBGOELIqBEIH.xkCkxBXDfAAEUGKB.77B6wBdFPGJIAIaBKAYH.x-B-wBIHfCfGtBCUGXEBIoBB2BH.2hC-wBxDHmBaQCOA0BL.uL6xBgCNxBHJPRDJPXApBMSGdGnBSPQ4BGKFcAIGeC.8PoyBoBFdL5BB5BEDEbCVI-BGcDUG.-fqyBZBRBBBXDVEMItBAoBEeAEFMGSCeD.u-BqxBpBB3BEhBIPOZE0BOqBGoBLuBR.r2B6xBYHbFjBNjBBpBCVKCGQGlBAVGLKOIOGUCHEuBCaLiBDgBD.5qB-zB2BBqBBkBFADvBJxBDRDsBAtBLhBFhBPnBDND7BBcBNDQJRFfFJHbFEDiBAAD1BLzBG5BDdClBCBKkBEJOOC0BJZOhBEQIkBEGGbIHM2BBQBgBItBClCBjBIPIXGDGeEYAmBEeIYBWFQMaCkBC8BCMB6BCqBA.9Qm0B-DPlBHrCArDBKDmCC-BFmBGQHVJ0BGgDI8BDMHxCNJF_BBuBBXNPLAXYLdBhBFmBJERVAaRrBBYHHFbDbAaNAHnBIJFcDaLGPhBDPIXKGLXL2BAcB1BP1BP7BHVATHbTrBNLBbDbDRNANJLfPIPJPJTbBdSnBARKNUhBYJODSbSIONIUYeGIIEQVFLDRBXGBOIKUAoBDhBMRGTBPGWSLIPOXUZIAI1BMpBC1BBvBAXGhBM0BGoBCzCEtBICIsCKqCKII1BGSIkCOeCHKuBE-BE-BAWF0BKwBFcBqBFvBKCIkCMmCAaGmCC';   /* land outlines: Natural Earth 1:110m (public domain) via world-atlas@2.0.2; 0.1° steps, delta-coded */
-const GEO={};   /* decoded once per page: coastlines, the land mask and the dot grid */
-function geoData(){
-  if(GEO.coast)return GEO;
-  const rad=Math.PI/180,A='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_',T=new Uint8Array(128);
-  for(let i=0;i<64;i++)T[A.charCodeAt(i)]=i;
-  const rings=GEO_LAND.split('.').map(s=>{let i=0,x=0,y=0;const r=[];
-    const rd=()=>{let v=0,sh=0,c;do{c=T[s.charCodeAt(i++)];v|=(c&31)<<sh;sh+=5}while(c&32);return v&1?-((v+1)>>1):v>>1};
-    while(i<s.length){x+=rd();y+=rd();r.push(x/10,y/10)}return r});
-  const V=(lo,la)=>[Math.cos(la*rad)*Math.sin(lo*rad),Math.sin(la*rad),Math.cos(la*rad)*Math.cos(lo*rad)];
-  /* coastlines as one flat list of unit vectors; b[k]=1 where a new line starts */
-  const p=[],b=[];
-  for(const r of rings){const n=r.length/2;let on=false;
-    for(let k=1;k<=n;k++){const i=2*(k-1),j=2*(k%n),a0=r[i],a1=r[i+1],c0=r[j],c1=r[j+1];
-      if(Math.abs(a0)>179.95&&Math.abs(c0)>179.95){on=false;continue}   /* the map is cut along 180° (Wrangel Island): not a coast */
-      if(!on){p.push(...V(a0,a1));b.push(1);on=true}p.push(...V(c0,c1));b.push(0)}}
-  GEO.coast={p:new Float32Array(p),b:new Uint8Array(b)};
-  /* land mask (equirectangular, 0.25°): rings unwrapped across 180°, Antarctica closed round the pole, the Caspian left as water */
-  const mw=1440,mh=720,mc=document.createElement('canvas');mc.width=mw;mc.height=mh;const mx=mc.getContext('2d');
-  mx.beginPath();
-  for(const r of rings){const n=r.length/2,L=[r[0]];let sl=r[1];
-    for(let k=1;k<n;k++){let lo=r[2*k];const p=L[k-1];while(lo-p>180)lo-=360;while(lo-p<-180)lo+=360;L.push(lo);sl+=r[2*k+1]}
-    let d=r[0]-L[n-1];while(d>180)d-=360;while(d<-180)d+=360;const sw=L[n-1]+d-L[0],pole=sl<0?-90:90;
-    for(const o of[-360,0,360]){const X=lo=>(lo+o+180)/360*mw,Y=la=>(90-la)/180*mh;
-      mx.moveTo(X(L[0]),Y(r[1]));for(let k=1;k<n;k++)mx.lineTo(X(L[k]),Y(r[2*k+1]));
-      if(Math.abs(sw)>180){mx.lineTo(X(L[0]+sw),Y(r[1]));mx.lineTo(X(L[0]+sw),Y(pole));mx.lineTo(X(L[0]),Y(pole))}
-      mx.closePath()}}
-  mx.fillStyle='#fff';mx.fill('evenodd');
-  const im=mx.getImageData(0,0,mw,mh).data,mask=new Uint8Array(mw*mh);for(let i=0;i<mask.length;i++)mask[i]=im[4*i+3]>127?1:0;
-  GEO.land=(lo,la)=>mask[Math.min(mh-1,Math.max(0,Math.floor((90-la)/180*mh)))*mw+((Math.floor((lo+180)/360*mw)%mw+mw)%mw)];
-  GEO.dc={};
-  return GEO}
-function geoDots(n){   /* an even grid of dots over the land (Fibonacci sphere), as unit vectors */
-  const G=geoData();if(G.dc[n])return G.dc[n];
-  const o=[],ga=Math.PI*(3-Math.sqrt(5)),dg=180/Math.PI;
-  for(let i=0;i<n;i++){const y=1-2*(i+.5)/n,r=Math.sqrt(1-y*y),t=ga*i,x=Math.cos(t)*r,z=Math.sin(t)*r;
-    if(G.land(Math.atan2(x,z)*dg,Math.asin(y)*dg))o.push(x,y,z)}
-  return G.dc[n]=new Float32Array(o)}
-function globeInit(){
-  const cv=$('#glbCv'),R=ui.greg||[];if(!cv||!R.length)return;
-  const box=cv.parentNode,panel=$('#glbPanel'),back=$('#glbBack'),RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const chips=[...box.closest('.glb').querySelectorAll('.glbchip')];
-  let closeRegion=()=>showRegion(-1);
-  function showRegion(i){
-    const region=R[i];
-    ui.gsec=region?.k??null;
-    chips.forEach((chip,index)=>{
-      chip.classList.toggle('on',index===i);
-      chip.setAttribute('aria-pressed',index===i);
-    });
-    panel.innerHTML=region?gpanelHTML(region):'';
-    if(region){
-      panel.querySelector('[data-gx]').onclick=()=>{sfx('tap');closeRegion();chips[i].focus()};
-    }
-  }
-  const ctx=cv.getContext('2d');
-  if(!ctx||typeof Path2D!=='function'){
-    box.hidden=true;
-    const reset=()=>showRegion(-1);
-    chips.forEach((chip,i)=>chip.onclick=()=>{
-      if(ui.gsec===R[i].k)reset();
-      else showRegion(i);
-    });
-    showRegion(R.findIndex(r=>r.k===ui.gsec));
-    return;
-  }
-  const rad=Math.PI/180,TAU=Math.PI*2;
-  const TAN=.5,DH=3.15,DSEL=2.45,DMIN=2.05,DMAX=5,GR=1.25,HM=1.13,AUTO=.0001;
-  /* quaternion helpers: the globe's turn is one quaternion, so it can spin in any direction without locking */
-  const qm=(a,b)=>[a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3],a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2],a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1],a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0]];
-  const qa=(x,y,z,g)=>{const s=Math.sin(g/2);return[Math.cos(g/2),x*s,y*s,z*s]};
-  const qn=q=>{const l=Math.hypot(q[0],q[1],q[2],q[3])||1;return[q[0]/l,q[1]/l,q[2]/l,q[3]/l]};
-  const qs=(a,b,t)=>{let d=a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3];if(d<0){b=b.map(v=>-v);d=-d}
-    if(d>.9995)return qn(a.map((v,i)=>v+(b[i]-v)*t));const th=Math.acos(d),s=Math.sin(th),wa=Math.sin((1-t)*th)/s,wb=Math.sin(t*th)/s;return a.map((v,i)=>v*wa+b[i]*wb)};
-  const qmat=q=>{const[w,x,y,z]=q;return[1-2*(y*y+z*z),2*(x*y-w*z),2*(x*z+w*y),2*(x*y+w*z),1-2*(x*x+z*z),2*(y*z-w*x),2*(x*z-w*y),2*(y*z+w*x),1-2*(x*x+y*y)]};
-  const ease=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
-  const G=geoData();
-  /* the places stand on real land: Listening in Tashkent, Reading in Britain */
-  const ANC=[[69.3,41.3],[-1.3,52.4]];
-  const C=R.map((r,i)=>{const a=r.at||ANC[i%ANC.length],lo=a[0]*rad,la=a[1]*rad;return{lo,la,v:[Math.cos(la)*Math.sin(lo),Math.sin(la),Math.cos(la)*Math.cos(lo)]}});
-  let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
-  const STARS=Array.from({length:300},()=>{const z=rnd()*2-1,t=rnd()*TAU,r=Math.sqrt(1-z*z);return[r*Math.cos(t),z,r*Math.sin(t),rnd()*TAU,.6+rnd()*.9]});
-  const NDOT=22000;   /* dots over the whole sphere; the land keeps about 29% of them */
-  const homeQ=qm(qa(1,0,0,.38),qa(0,1,0,-55*rad));
-  const S={q:homeQ,w:[0,0,0],sp:0,D:DH,Dt:DH,sel:-1,tw:null,drag:null,pinch:null,hover:false,vis:true,
-    hit:[],time:0,pf:[],warm:20,lq:0,rel:0};
-  const DPRQ=[2,1.5,1];
-  let W=0,H=0,dpr=1,last=performance.now(),M=qmat(S.q);
-  const size=()=>{const b=box.getBoundingClientRect(),w=Math.round(b.width),h=Math.round(b.height),d=Math.min(DPRQ[S.lq],devicePixelRatio||1);
-    if(w===W&&h===H&&d===dpr)return;W=w;H=h;dpr=d;cv.width=Math.max(1,Math.round(W*dpr));cv.height=Math.max(1,Math.round(H*dpr));
-    if(W&&H)draw(last)};   /* redraw at once: a resized canvas is blank until drawn */
-  const ro=window.ResizeObserver?new ResizeObserver(size):null;if(ro)ro.observe(box);
-  const io=window.IntersectionObserver?new IntersectionObserver(es=>{S.vis=es[es.length-1].isIntersecting;S.pf=[];S.warm=10}):null;if(io)io.observe(box);
-  const rv=v=>[M[0]*v[0]+M[1]*v[1]+M[2]*v[2],M[3]*v[0]+M[4]*v[1]+M[5]*v[2],M[6]*v[0]+M[7]*v[1]+M[8]*v[2]];
-  const pill=(x,y,w,h,r)=>{ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()};
-  const BUF={};
-  function draw(t){
-    if(!W||!H)return;
-    const cx=W/2,cy=H/2,F=Math.min(W,H)/2/TAN,D=S.D,Rs=F*GR/Math.sqrt(Math.max(.05,D*D-GR*GR)),zc=GR*GR/D,k0=F/DH;
-    const zp=S.sel>=0?Math.max(0,Math.min(1,(DH-D)/(DH-DSEL))):0,lo=S.lq>=2,sc=Math.sqrt(Rs/(F*GR/Math.sqrt(DH*DH-GR*GR)));
-    const m=M.map(v=>v*GR),pj=q=>{const k=F/Math.max(.2,D-q[2]);return[cx+q[0]*k,cy-q[1]*k,k]};
-    const proj=(src,key)=>{let b=BUF[key];if(!b||b.length!==src.length)b=BUF[key]=new Float32Array(src.length);
-      for(let i=0,n=src.length;i<n;i+=3){const x=src[i],y=src[i+1],z=src[i+2],X=m[0]*x+m[1]*y+m[2]*z,Y=m[3]*x+m[4]*y+m[5]*z,Z=m[6]*x+m[7]*y+m[8]*z,k=F/Math.max(.2,D-Z);
-        b[i]=cx+X*k;b[i+1]=cy-Y*k;b[i+2]=Z}return b};
-    const path=(L,b,front)=>{ctx.beginPath();let on=false;const f=L.b;
-      for(let k=1,n=f.length;k<n;k++){if(f[k]){on=false;continue}const i=3*k-3,j=3*k,z=(b[i+2]+b[j+2])/2;
-        if(front?z>zc:z<=zc){if(!on){ctx.moveTo(b[i],b[i+1]);on=true}ctx.lineTo(b[j],b[j+1])}else on=false}};
-    const dots=(b,front,sz,col,a0,a1)=>{const nb=front?4:1,span=GR-zc,P=[];for(let q=0;q<nb;q++)P.push(new Path2D());
-      for(let i=0,n=b.length;i<n;i+=3){const z=b[i+2];if(front?z<=zc:z>zc)continue;
-        const q=front?Math.min(nb-1,((z-zc)/span*nb)|0):0,s=sz*(front?.55+.45*(q+.5)/nb:.8);P[q].rect(b[i]-s/2,b[i+1]-s/2,s,s)}
-      ctx.fillStyle=col;for(let q=0;q<nb;q++){ctx.globalAlpha=a0+(a1-a0)*(q+.5)/nb;ctx.fill(P[q])}ctx.globalAlpha=1};
-    const disc=r=>{ctx.beginPath();ctx.arc(cx,cy,r,0,TAU)};
-    const glow=(r0,r1,st,ox,oy)=>{const g=ctx.createRadialGradient(cx+(ox||0),cy+(oy||0),r0,cx,cy,r1);st.forEach(s=>g.addColorStop(s[0],s[1]));ctx.fillStyle=g;disc(r1);ctx.fill()};
-    const ORB=[[1.3,1.2,.4,1],[1.5,-.45,2.2,-1],[1.72,.18,4.1,1]];   /* [radius, tilt, phase, direction] of the light orbits (hologram) */
-    const orbits=front=>{const fa=1-.75*zp;ctx.lineCap='round';
-      for(const[r0,tl,a0,dr]of ORB){const ph=a0+(RM?0:S.time*.00003*dr),cp=Math.cos(ph),sp=Math.sin(ph),ct=Math.cos(tl),st=Math.sin(tl),r=r0*GR;
-        const at=th=>{const x=Math.cos(th)*r,z0=Math.sin(th)*r,z1=z0*ct;return[x*cp+z1*sp,-z0*st,-x*sp+z1*cp]};
-        ctx.strokeStyle='#BB9CFF';ctx.lineWidth=1;ctx.globalAlpha=fa*.26;ctx.beginPath();
-        let p=at(0),ps=pj(p);
-        for(let n=1;n<=96;n++){const q=at(n/96*TAU),s=pj(q);if((p[2]+q[2]<0)!==front){ctx.moveTo(ps[0],ps[1]);ctx.lineTo(s[0],s[1])}p=q;ps=s}
-        ctx.stroke();
-        if(!RM){const h=a0*3+S.time*.00055*dr;ctx.lineWidth=2;
-          for(let n=0;n<18;n++){const q0=at(h-dr*n*.035),q1=at(h-dr*(n+1)*.035);if((q0[2]+q1[2]<0)===front)continue;const s0=pj(q0),s1=pj(q1);
-            ctx.globalAlpha=fa*(1-n/18)*.9;ctx.strokeStyle=n<3?'#E6FFF8':'#BB9CFF';ctx.beginPath();ctx.moveTo(s0[0],s0[1]);ctx.lineTo(s1[0],s1[1]);ctx.stroke()}}}
-      ctx.globalAlpha=1};
-    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
-    /* stars far away: they turn with the globe, hidden behind it */
-    ctx.fillStyle='#B9FFEA';
-    for(const s of STARS){const q=rv(s);if(q[2]>-.25)continue;const k=F/-q[2],x=cx+q[0]*k,y=cy-q[1]*k;
-      if(x<0||y<0||x>W||y>H||Math.hypot(x-cx,y-cy)<Rs*1.04)continue;ctx.globalAlpha=RM?.35:.12+.3*Math.abs(Math.sin(t/1700+s[3]));ctx.fillRect(x,y,s[4],s[4])}
-    ctx.globalAlpha=1;
-    /* the hologram: a glass globe, the land as a fine grid of light, glowing coasts, light orbits; the far side shows faintly through */
-    glow(Rs*.9,Rs*1.4,[[0,'rgba(164,112,245,.22)'],[1,'rgba(164,112,245,0)']]);
-    orbits(false);
-    const bd=proj(geoDots(lo?Math.round(NDOT*.6):NDOT),'d'),bc=proj(G.coast.p,'c');
-    dots(bd,false,1.1*sc,'#BB9CFF',.1,.1);
-    path(G.coast,bc,false);ctx.strokeStyle='rgba(180,142,255,.16)';ctx.lineWidth=1;ctx.stroke();
-    glow(0,Rs,[[0,'rgba(25,13,72,.98)'],[.75,'rgba(53,34,108,.96)'],[1,'rgba(99,69,164,.98)']]);
-    glow(Rs*.7,Rs,[[0,'rgba(180,142,255,0)'],[1,'rgba(180,142,255,.3)']]);
-    dots(bd,true,1.5*sc,'#BB9CFF',.3,.95);
-    path(G.coast,bc,true);ctx.globalCompositeOperation='lighter';
-    if(!lo){ctx.strokeStyle='rgba(180,142,255,.28)';ctx.lineWidth=3.2;ctx.stroke()}
-    ctx.strokeStyle='rgba(236,219,255,.85)';ctx.lineWidth=1.1;ctx.stroke();ctx.globalCompositeOperation='source-over';
-    ctx.strokeStyle='rgba(208,175,255,.55)';ctx.lineWidth=1.4;disc(Rs);ctx.stroke();
-    orbits(true);
-    /* the sections: a glass badge on a thin stem above its place, back to front */
-    S.hit=[];const zt=GR/D;
-    const pins=C.map((c,i)=>{const v=rv(c.v),b0=[v[0]*GR,v[1]*GR,v[2]*GR],q=[b0[0]*HM,b0[1]*HM,b0[2]*HM];return{i,fz:v[2],b:pj(b0),q,s:pj(q)}}).sort((a,b)=>a.q[2]-b.q[2]);
-    for(const o of pins){const r=R[o.i],sel=o.i===S.sel,x=o.s[0],y=o.s[1];
-      let al=Math.max(0,Math.min(1,(o.fz-zt+.1)/.28));if(S.sel>=0&&!sel)al*=1-.8*zp;if(sel)al=1;
-      if(al<.03)continue;
-      const pr=20*Math.min(1.25,Math.max(.8,o.s[2]/k0))*(sel?1.08:1);
-      ctx.globalAlpha=al*.85;ctx.strokeStyle=r.c;ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(o.b[0],o.b[1]);ctx.lineTo(x,y);ctx.stroke();
-      ctx.globalCompositeOperation='lighter';
-      let g=ctx.createRadialGradient(o.b[0],o.b[1],0,o.b[0],o.b[1],7);g.addColorStop(0,r.c);g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(o.b[0],o.b[1],7,0,TAU);ctx.fill();
-      g=ctx.createRadialGradient(x,y,pr*.7,x,y,pr*2.1);g.addColorStop(0,r.c);g.addColorStop(1,'rgba(0,0,0,0)');ctx.globalAlpha=al*.4;ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,pr*2.1,0,TAU);ctx.fill();
-      ctx.globalCompositeOperation='source-over';
-      if((r.open||sel)&&!RM){const ph=(t/1500+o.i*.27)%1;ctx.strokeStyle=r.c;ctx.globalAlpha=al*(1-ph)*.8;ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(x,y,pr+ph*14,0,TAU);ctx.stroke()}
-      ctx.globalAlpha=al;ctx.fillStyle='rgba(7,13,30,.9)';ctx.beginPath();ctx.arc(x,y,pr,0,TAU);ctx.fill();ctx.lineWidth=sel?3:2;ctx.strokeStyle=r.c;ctx.stroke();
-      ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.font=Math.round(pr*1.02)+'px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';ctx.fillText(r.e,x,y+1);
-      const la=sel?1:al*Math.max(0,Math.min(1,(o.fz-zt)/.25));
-      if(la>.05){const sub=r.game?'':r.d+'/'+r.n;ctx.font='700 13px Inter,system-ui,sans-serif';
-        const w1=ctx.measureText(r.l).width;ctx.font='600 12px Inter,system-ui,sans-serif';const w2=ctx.measureText(sub).width,w=w1+(sub?w2+26:20),ly=Math.min(y+pr+7,H-26);
-        const lx=Math.max(4,Math.min(W-4-w,x-w/2));   /* keep the whole label inside the frame */
-        ctx.globalAlpha=la;ctx.fillStyle='rgba(8,13,32,.86)';pill(lx,ly,w,23,11.5);ctx.fill();
-        ctx.strokeStyle=r.c;ctx.lineWidth=1.5;ctx.stroke();ctx.textAlign='left';ctx.fillStyle='#fff';ctx.font='700 13px Inter,system-ui,sans-serif';ctx.fillText(r.l,lx+10,ly+12);
-        ctx.fillStyle=r.c;ctx.font='600 12px Inter,system-ui,sans-serif';ctx.fillText(sub,lx+16+w1,ly+12)}
-      ctx.globalAlpha=1;
-      if(al>.5)S.hit.push({i:o.i,x,y:y+6,r:pr+14})}
-  }
-  /* left alone, the globe comes back upright (north up, tilted at most a little) */
-  function upright(dt){
-    const Q=qmat(S.q),n=[Q[1],Q[4],Q[7]];let a=Math.atan2(n[2],n[1]);a=Math.max(-.35,Math.min(.55,a));
-    const nt=[0,Math.cos(a),Math.sin(a)],c=[n[1]*nt[2]-n[2]*nt[1],n[2]*nt[0]-n[0]*nt[2],n[0]*nt[1]-n[1]*nt[0]],l=Math.hypot(c[0],c[1],c[2]),d=n[0]*nt[0]+n[1]*nt[1]+n[2]*nt[2];
-    const g=Math.atan2(l,d);if(g<1e-4)return;const ax=l>1e-6?[c[0]/l,c[1]/l,c[2]/l]:[1,0,0];
-    S.q=qn(qm(qa(ax[0],ax[1],ax[2],g*(1-Math.exp(-dt/700))),S.q))}
-  function frame(t){
-    if(!cv.isConnected){if(ro)ro.disconnect();if(io)io.disconnect();return}
-    requestAnimationFrame(frame);
-    const raw=t-last,dt=Math.min(50,raw);last=t;if(!S.vis||!W)return;
-    /* motion: a flight to a place, or the free spin (finger speed after a swipe), then the slow turn on the globe's own axis */
-    if(S.tw){const k=Math.min(1,(t-S.tw.t0)/S.tw.d);S.q=qs(S.tw.q0,S.tw.q1,ease(k));if(k>=1)S.tw=null}
-    else if(!S.drag){const wm=Math.hypot(S.w[0],S.w[1],S.w[2]),kk=1-Math.exp(-dt/(wm>AUTO*1.5?1100:500));
-      S.w=S.w.map(v=>v*(1-kk));const m=wm*(1-kk);
-      if(m>1e-8)S.q=qn(qm(qa(S.w[0]/m,S.w[1]/m,S.w[2]/m,m*dt),S.q));
-      const ts=S.sel<0&&!RM&&!S.pinch?(S.hover?.3:1)*AUTO:0;S.sp+=(ts-S.sp)*(1-Math.exp(-dt/900));
-      if(S.sp>1e-7)S.q=qn(qm(S.q,qa(0,1,0,S.sp*dt)));
-      if(S.sel<0&&!S.pinch&&m<AUTO*3&&t-S.rel>1500)upright(dt)}
-    const dD=S.Dt-S.D;S.D=Math.abs(dD)<1e-4||RM?S.Dt:S.D+dD*(1-Math.exp(-dt/240));
-    M=qmat(S.q);
-    if(!RM)S.time+=dt;
-    const t0=performance.now();draw(t);const cost=performance.now()-t0;
-    /* adaptive quality: when drawing is slow or frames come slower than ~25 fps, draw fewer pixels, then fewer dots and no glow
-       (a steady 30 fps alone is not slow: phones in power saving mode cap the frame rate there) */
-    if(raw<400){if(S.warm>0)S.warm--;else S.pf.push([raw,cost])}   /* a long gap = tab was hidden, not a slow frame */
-    if(S.pf.length>=40){let a=0,c=0;S.pf.forEach(p=>{a+=p[0];c+=p[1]});a/=S.pf.length;c/=S.pf.length;S.pf=[];box.dataset.ms=c.toFixed(1);
-      if((a>40||c>14)&&S.lq<2){S.lq++;S.warm=15;box.dataset.q='q'+S.lq;size()}}}
-  const DIRF=(()=>{const l=Math.hypot(0,.2,1);return[0,.2/l,1/l]})();
-  let scrollTimer;
-  function mark(i){
-    clearTimeout(scrollTimer);
-    showRegion(i);
-    box.classList.toggle('zoomed',i>=0);
-  }
-  closeRegion=unpick;
-  /* fly to the place: it comes to the front, north up, and the globe zooms in */
-  function pick(i,anim){
-    if(i===S.sel&&anim){unpick();return}
-    const q1=qn(qm(qa(1,0,0,C[i].la-Math.asin(DIRF[1])),qa(0,1,0,-C[i].lo)));
-    S.sel=i;ui.gsec=R[i].k;S.w=[0,0,0];S.Dt=DSEL;
-    if(!anim||RM){S.q=q1;S.tw=null;S.D=DSEL}else S.tw={t0:performance.now(),d:1100,q0:S.q.slice(),q1};
-    mark(i);
-    if(anim){sfx('open');scrollTimer=setTimeout(()=>{if(!panel.isConnected)return;const b=panel.getBoundingClientRect();
-      if(b.top>innerHeight*.8)scrollTo({top:scrollY+b.top-innerHeight*.5,behavior:RM?'auto':'smooth'})},RM?0:750)}}
-  function unpick(){S.sel=-1;S.tw=null;S.Dt=DH;S.w=[0,0,0];S.rel=performance.now();mark(-1)}
-  function resetView(){
-    unpick();
-    S.sp=0;
-    if(RM){S.q=homeQ;S.D=DH}
-    else S.tw={t0:performance.now(),d:550,q0:S.q.slice(),q1:homeQ};
-  }
-  /* pointers: one finger/mouse turns the globe in any direction (it follows the finger), two fingers pinch-zoom, a tap opens a place */
-  const pts=new Map(),clampD=v=>Math.max(DMIN,Math.min(DMAX,v));
-  const begin=(x,y)=>{S.drag={sx:x,sy:y,x,y,t:performance.now(),moved:false,tap:true};S.w=[0,0,0]};
-  cv.addEventListener('pointerdown',e=>{if(pts.size>=2||(e.pointerType==='mouse'&&e.button!==0))return;pts.set(e.pointerId,[e.clientX,e.clientY]);try{cv.setPointerCapture(e.pointerId)}catch(_){}
-    if(pts.size===1)begin(e.clientX,e.clientY);
-    else if(pts.size===2){S.tw=null;const[a,b]=[...pts.values()];S.pinch={d0:Math.hypot(a[0]-b[0],a[1]-b[1])||1,D0:S.Dt};if(S.drag)S.drag.tap=false;box.classList.add('used')}});
-  cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
-    if(S.pinch&&pts.size>=2){const[a,b]=[...pts.values()];S.Dt=clampD(S.pinch.D0*S.pinch.d0/(Math.hypot(a[0]-b[0],a[1]-b[1])||1));return}
-    const d=S.drag;if(!d)return;
-    if(!d.moved&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)>7){d.moved=true;d.tap=false;S.tw=null;box.classList.add('used')}
-    if(!d.moved)return;
-    const dx=e.clientX-d.x,dy=e.clientY-d.y,l=Math.hypot(dx,dy),now=performance.now();if(l<.01)return;
-    const F=Math.min(W,H)/2/TAN,g=l*S.D/(F*1.3),ax=dy/l,ay=dx/l;
-    S.q=qn(qm(qa(ax,ay,0,g),S.q));
-    const it=g/Math.max(8,now-d.t),wi=[ax*it,ay*it,0];S.w=S.w.map((v,i)=>v*.4+wi[i]*.6);
-    const wm=Math.hypot(S.w[0],S.w[1],S.w[2]);if(wm>.012)S.w=S.w.map(v=>v*.012/wm);
-    d.x=e.clientX;d.y=e.clientY;d.t=now});
-  const end=e=>{const had=pts.delete(e.pointerId);if(!had)return;S.rel=performance.now();
-    if(S.pinch){if(pts.size<2)S.pinch=null;if(pts.size===1){const[p]=[...pts.values()];begin(p[0],p[1]);S.drag.tap=false;S.drag.moved=true}else S.drag=null;return}
-    const d=S.drag;S.drag=null;if(!d)return;
-    if(d.moved){if(RM||performance.now()-d.t>90)S.w=[0,0,0];return}
-    if(!d.tap||e.type!=='pointerup')return;
-    box.classList.add('used');const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;let best=null,bd=1e9;
-    S.hit.forEach(h=>{const q=Math.hypot(h.x-x,h.y-y);if(q<h.r&&q<bd){bd=q;best=h}});
-    if(best)pick(best.i,true);else if(S.sel>=0)unpick()};
-  cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);cv.addEventListener('lostpointercapture',end);
-  cv.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')S.hover=true});
-  cv.addEventListener('pointerleave',()=>{S.hover=false});
-  cv.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();S.Dt=clampD(S.Dt*Math.exp(e.deltaY*.002));box.classList.add('used')},{passive:false});
-  function zoom(inward){
-    S.Dt=clampD(S.Dt*(inward?.8:1.25));
-    box.classList.add('used');
-  }
-  const turns={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1]};
-  cv.addEventListener('keydown',e=>{
-    if(e.ctrlKey||e.metaKey||e.altKey)return;
-    const turn=turns[e.key];
-    if(turn){
-      S.tw=null;S.w=[0,0,0];S.rel=performance.now();
-      S.q=qn(qm(qa(turn[0],turn[1],0,12*rad),S.q));
-      box.classList.add('used');
-    }else if(e.key==='+'||e.key==='=')zoom(true);
-    else if(e.key==='-')zoom(false);
-    else if(e.key==='Home')resetView();
-    else return;
-    e.preventDefault();
-  });
-  box.querySelectorAll('[data-gz]').forEach(b=>b.onclick=()=>{sfx('tap');zoom(b.dataset.gz==='1')});
-  chips.forEach((chip,i)=>chip.onclick=()=>pick(i,true));
-  back.onclick=()=>{sfx('tap');resetView()};
-  box.dataset.q='q0';
-  size();
-  const k0=R.findIndex(r=>r.k===ui.gsec);if(k0>=0)pick(k0,false);
-  setTimeout(()=>box.classList.add('hinted'),5000);   /* the hint fades by itself so it never covers a label for long */
-  requestAnimationFrame(frame)}
-
 /* ================= IELTS 2.0: the home ("Testlar" tab), Multi-Level's home with IELTS data (02.12.2026) =================
    Every number comes from the student's own saved results; the race numbers (place, km) only from the server's board (api-ielts v2):
    without a board (the old server) they show "–" and there is no race line. */
-/* one test tile (the same tile as before 02.12.2026: in the globe's panel and in the list) */
+/* one test tile (the same tile as before 02.12.2026, in the list) */
 /* V2 (local): the tile also says the mode (40 = exam format; more = extra practice) and the state on this device (in progress / not sent) */
 /* 09.12.2026 (one flow): a test taken in Tahlil olami shows that page's exam (tRun), not this player's run state */
 const tileState=id=>{if(!S)return '';if(OB.list(S.uid).some(a=>a.test===id))return 'Natija yuborilmagan';
@@ -1016,10 +972,12 @@ const firstName=p=>(String((p.user&&p.user.name)||(S&&S.name)||'').trim().split(
 
 /* the hero: greeting, Telegram, test days in a row, the ring (tests done of all), race place, km, best band per skill */
 function heroHTML(p){
-  const u=p.user||{},res=p.res,dn=doneSet(res).size,N=TESTS.length,km=kmMe(p),st=streak(res),bb=bests(res);
+  const u=p.user||{},res=p.res,dn=doneSet(res).size,N=TESTS.length,km=kmMe(p),st=streak(res);
   const h=new Date().getHours(),hi=h<11?'Xayrli tong':h<17?'Salom':'Xayrli kech';
   const cta=!km?'':km.place===1?(km.T?'🏆 Siz poygada birinchisiz!':'⚡ Birinchi kilometrni hozir bosib o‘ting'):`🎯 Keyingi o‘ringa ${km.gap} km qoldi`;
-  const bx=k=>{const r=bb[k];return `<a href="#/me/tahlil/${k}"><span><em>${SK[k]}</em><small>eng yaxshi band</small></span><b>${r?band1(r.band):'—'}</b></a>`};
+  /* Board P6 (18.12.2026, look IELTS design's look.css "P6"): two big scores, the LATEST 40-question band per skill; homeBind flaps them */
+  const sc=k=>{const r=res.filter(x=>skOf(x.test)===k&&QN(x.test)===40).sort((a,b)=>(b.at||0)-(a.at||0))[0];
+    return `<a class="bd-sc" href="#/me/tahlil/${k}" style="--sc:var(--sk-${k==='listening'?'l':'r'})"><small>${SK[k]} · taxminiy</small><b class="big">${r?band1(r.band):'—'}</b>${r?'':'<span class="bd-sc-n">Birinchi testni ishlang</span>'}</a>`};
   return `<section class="sth">
     <div class="sth-top"><a class="sthav" href="#/me/profil" aria-label="Profil">${avHTML(u.name||S.name,'md')}</a><div><small>${hi},</small><h1>${esc(firstName(p))}</h1>
       <div class="st-meta">${u.tgu?`<span>${esc(u.tgu)}</span>`:''}<a class="stkc ${st.cur?'on':''}" href="#/me/profil">🔥 ${st.cur} kun</a></div></div>
@@ -1028,21 +986,33 @@ function heroHTML(p){
       ${km?`<a href="#/me/liga"><b>${km.place}<i>-o‘rin</i></b><span>${km.n} kishi ichida</span></a>`:'<div><b>–</b><span>reyting</span></div>'}
       <div><b>${km?km.T:'–'}</b><span>km jami</span></div>
       <div><b>${dn}<i>/${N}</i></b><span>test ishlandi</span></div></div>
-    <div class="sth-bb">${bx('listening')}${bx('reading')}</div>
+    <div class="bd-big">${sc('listening')}${sc('reading')}</div>${capHTML(res[0],res)}
     ${cta?`<div class="sth-cta"><em>${cta}</em></div>`:''}
   </section>`}
 
-/* "Keyingi qadam": the same next-test rule as before (an unfinished test, else a new one of the skill with less progress, else the weakest) */
-function nextHTML(p){const n=nextTest(p.res),x=n.x,km=kmMe(p),last=p.res[0];
-  const lastL=last?`<p class="dn-last"><span aria-hidden="true">✓</span> Oxirgi: <b>${esc(TN(last.test))}</b> · ${band1(last.band)} · ${+last.raw||0}/${QN(last.test)} · ${agoUz(last.at)}</p>`:'';
-  return `<section class="card dnext" aria-label="Keyingi qadam">
-    <div class="dn-h"><span class="dn-k">Keyingi qadam</span><span class="dn-sec">${SK[x.k]}</span></div>
-    <a class="dn-main" href="${testHref(x.id)}">
-      <span class="dn-cov" style="--c1:#141B2D;--c2:${SKC[x.k]}" aria-hidden="true"><span>${SK[x.k]}</span></span>
-      <span class="dn-tx"><b>${esc(TN(x.id))}</b><small>${esc(n.why)}</small>
-        <span class="dn-meta"><em>${QN(x.id)} savol</em><em>${x.k==='listening'?'~':''}${x.min} daqiqa</em>${km?`<em>${doneSet(p.res).has(x.id)?'qayta ishlash km bermaydi':'40 km gacha'}</em>`:''}</span></span>
-      <span class="dn-go">${esc(n.go)}<i aria-hidden="true">→</i></span></a>
-    ${lastL}</section>`}
+/* "Keyingi reys" (Board P6): the same next-test rule as before (an unfinished test, else a new one of the skill with less progress, else
+   the weakest), as a boarding pass; the flight code is the departure boards' (L-07 / R-12) */
+const bdCode=x=>(x.k==='listening'?'L-':'R-')+String(NUM(x.id)).padStart(2,'0');
+/* Board P14-P15 (18.12.2026, plan 8B; look: IELTS design's var/unlocks.css): the engine (var/unlocks.js) with this page's helpers; the
+   stamps the student has seen revealed (ST+'seen:'+uid: a reveal plays once per device; losing it only shows a dot again); the class
+   on the pass; the captain's line (only once his words are written: Unlocks.say().ready). No placeholder ever reaches the page. */
+const ULX={qn:QN,psz:pszOf,sk:skOf,code:id=>{const x=TESTS.find(t=>t.id===id);return x?bdCode(x):String(id).toUpperCase()},
+  name:id=>{const x=TESTS.find(t=>t.id===id);return x?(x.name||SK[x.k]+' Test '+NO(id)):String(id)},date:t=>dmT(t)};
+const ppKey=()=>ST+'seen:'+(S&&S.uid);
+const ppSeen=()=>{try{const a=JSON.parse(localStorage.getItem(ppKey())||'[]');return Array.isArray(a)?a:[]}catch(e){return []}};
+function ppMark(ids){const s=new Set(ppSeen());ids.forEach(i=>s.add(i));try{localStorage.setItem(ppKey(),JSON.stringify([...s]))}catch(e){}}
+const ppNew=()=>{try{return typeof Unlocks!=='undefined'&&!!P&&Unlocks.newSince(P.res,ppSeen(),ULX).length>0}catch(e){return false}};
+const bpCls=res=>{const c=typeof Unlocks!=='undefined'?Unlocks.passClass((res||[]).length):'Ekonom';return `<span class="bp-cls" data-c="${c.toLowerCase()}">${c}</span>`};
+function capHTML(r,res){if(!r||typeof Unlocks==='undefined')return '';let s=null;try{s=Unlocks.say(r,res,ULX)}catch(e){}
+  if(!s||!s.ready||Unlocks.draft(s.text))return '';const v=s.vars||{},t=s.text.replace(/\{skill\}/g,v.skill||'').replace(/\{part\}/g,v.part||'');
+  return `<div class="cap" role="note" aria-label="Kapitandan"><img class="cap-ph" src="${typeof PHOTO!=='undefined'?PHOTO:'img/photo.jpg'}" alt="" width="40" height="40"><div><p class="cap-k">Kapitandan</p><p class="cap-t">${esc(t)}</p></div></div>`}
+function nextHTML(p){const n=nextTest(p.res),x=n.x,L=x.k==='listening',last=p.res[0];
+  const lastL=last?`<p class="bp-note"><span aria-hidden="true">✓</span> Oxirgi: ${esc(TN(last.test))} · ${band1(last.band)} · ${+last.raw||0}/${QN(last.test)} · ${agoUz(last.at)}</p>`:'';
+  return `<section class="bd-next" aria-label="Keyingi reys"><div class="bp bp-xl" style="--bp-c:var(--sk-${L?'l':'r'})">
+    <div class="bp-main"><div class="bp-top"><span class="bd-nk">Keyingi reys</span><span class="bp-cr"><span class="bp-code">${bdCode(x)}</span>${bpCls(p.res)}</span></div>
+      <div class="bp-test">${esc(TN(x.id))}</div><p class="bp-note">${esc(n.why)}</p>
+      <div class="bp-f"><div><small>Savol</small><b>${QN(x.id)}</b></div><div><small>Vaqt</small><b>${L?'~':''}${x.min}</b></div><div><small>Yo‘nalish</small><b>${SK[x.k]}</b></div></div></div>
+    <div class="bp-stub"><a class="lp-btn bp-go" href="${testHref(x.id)}">${esc(n.go)} <span aria-hidden="true">→</span></a>${lastL}</div></div></section>`}
 /* the square's word ("Listening") gets a smaller font until it fits (Multi-Level's fitCov) */
 function fitCov(){document.querySelectorAll('.dn-cov>span').forEach(t=>{const e=t.parentNode,cs=getComputedStyle(e),w=e.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
   t.style.fontSize='';let f=parseFloat(getComputedStyle(t).fontSize)||11;while(f>7&&t.offsetWidth>w+.5){f-=.5;t.style.fontSize=f+'px'}})}
@@ -1082,20 +1052,45 @@ function skTileHTML(p,k){const R=p.res.filter(r=>skOf(r.test)===k).sort((a,b)=>(
     ${tr!=null?`<span class="dsk-tr ${tr>0?'up':tr<0?'dn':''}">${tr>0?'▲ +'+tr.toFixed(1):tr<0?'▼ '+tr.toFixed(1):'= 0'} <small>oldingi natijadan</small></span>`:''}</a>`}
 const skillsHTML=p=>`<section class="dsk" aria-label="Ko‘nikmalarim"><div class="dsk-h"><h2>Ko‘nikmalarim</h2></div><div class="dsk-g">${skTileHTML(p,'listening')}${skTileHTML(p,'reading')}</div></section>`;
 
-/* the list view ("Ro‘yxat"): every test, by skill */
-function listHTML(p){const done=doneSet(p.res);
-  return `<div class="vtogrow"><h2 class="sech">Barcha testlar</h2>${viewTog('list')}</div>`+['listening','reading'].map(k=>{const g=TESTS.filter(x=>x.k===k),d=g.filter(x=>done.has(x.id)).length;
-    /* V2 (I2-01): by mode — the 40-question exam-format mocks first, then the longer sets as extra practice */
-    const ex=g.filter(x=>QN(x.id)===40),px=g.filter(x=>QN(x.id)!==40);
-    return `<section class="ie-skill"><div class="ie-sh"><h2 class="ie-h2">${SK[k]}</h2><span>${d} / ${g.length} ishlangan</span></div><h3 class="ie-mode">Imtihon formati · 40 savol · vaqt bilan</h3><div class="ie-lib">${ex.map(x=>tileHTML(x,p.res)).join('')}</div>${px.length?`<h3 class="ie-mode">Qo‘shimcha mashq · ${Math.min(...px.map(x=>QN(x.id)))}–${Math.max(...px.map(x=>QN(x.id)))} savol · band rasmiy jadvalga to‘g‘ri kelmaydi</h3><div class="ie-lib">${px.map(x=>tileHTML(x,p.res)).join('')}</div>`:''}</section>`}).join('')}
+/* the list view ("Ro‘yxat", Board P6): one departure board per skill behind two real tabs (arrow keys, Home / End); in a panel the two
+   groups as before (V2 I2-01: the 40-question exam-format mocks first, then the longer sets as extra practice). The rows are static:
+   bdListFill() writes them with Board.set at the cell counts CSS gives (--bd-to, --bd-st of .bd-list), again when a resize changes them.
+   HOLAT: DAVOM (amber) while tileState has words (running, time up, not sent: the words in the row's title); the best band when done
+   ("QO‘NDI 6.5", green, when the cell has 10 places, else "6.5"); OCHIQ (amber) never tried. The Tahlil olami "T" on its tests only. */
+function listHTML(p){const done=doneSet(p.res),sel=ui.bdTab==='R'?'R':'L',KS=[['listening','L'],['reading','R']];ui.bdRes=p.res;
+  const rows=g=>`<div class="bd-dep bd-list"><div class="bd-hd" aria-hidden="true"><span class="bd-fl">Reys</span><span class="bd-to">Yo‘nalish</span><span class="bd-q">Savol</span><span class="bd-t">Vaqt</span><span class="bd-st">Holat</span><span></span></div><div class="bd-rows">`
+    +g.map(x=>{const st=tileState(x.id),an=AN.includes(x.id),ao=an&&anOpen(x.id,p.res);
+      return `<a class="bd-row" href="${testHref(x.id)}" data-id="${x.id}"${st?` title="${esc(st)}"`:''}><span class="bd-fl"></span><span class="bd-to"></span><span class="bd-q"></span><span class="bd-t"></span><span class="bd-st"></span>`
+        +(an?`<span class="bd-an${ao?' on':''}" role="img" aria-label="Tahlil olami ${ao?'ochiq':'yopiq'}">T</span>`:'<span class="bd-an"></span>')+'</a>'}).join('')+'</div></div>';
+  return `<div class="vtogrow"><h2 class="sech">Barcha testlar</h2></div><section class="bd-home"><div class="bd-tabs" role="tablist" aria-label="Ko‘nikma">`
+    +KS.map(([k,K])=>{const g=TESTS.filter(x=>x.k===k),on=K===sel;
+      return `<button class="bd-tab" type="button" role="tab" id="bdt${K}" aria-controls="bdp${K}" aria-selected="${on}"${on?'':' tabindex="-1"'}>${SK[k]} <small>${g.filter(x=>done.has(x.id)).length} / ${g.length}</small></button>`}).join('')+'</div>'
+    +KS.map(([k,K])=>{const g=TESTS.filter(x=>x.k===k),ex=g.filter(x=>QN(x.id)===40),px=g.filter(x=>QN(x.id)!==40);
+      return `<div class="bd-pane" role="tabpanel" id="bdp${K}" aria-labelledby="bdt${K}"${K===sel?'':' hidden'}><h3 class="ie-mode">Imtihon formati · 40 savol · vaqt bilan</h3>${rows(ex)}`
+        +(px.length?`<h3 class="ie-mode">Qo‘shimcha mashq · ${Math.min(...px.map(x=>QN(x.id)))}–${Math.max(...px.map(x=>QN(x.id)))} savol · band rasmiy jadvalga to‘g‘ri kelmaydi</h3>${rows(px)}`:'')+'</div>'}).join('')+'</section>'}
+function bdListFill(){const res=ui.bdRes||[];
+  document.querySelectorAll('#view .bd-list').forEach(d=>{const cs=getComputedStyle(d),N=+cs.getPropertyValue('--bd-to')||18,M=+cs.getPropertyValue('--bd-st')||10;
+    if(d.dataset.n===N+'/'+M)return;d.dataset.n=N+'/'+M;
+    d.querySelectorAll('a.bd-row').forEach(a=>{const x=TESTS.find(t=>t.id===a.dataset.id);if(!x)return;const b=bestOf(res,x.id),st=tileState(x.id);
+      const put=(s,v)=>{const e=a.querySelector(s);if(typeof Board!=='undefined')Board.set(e,v);else e.textContent=v.trim()};
+      put('.bd-fl',bdCode(x).padEnd(5));put('.bd-to',bdTo(x,N).padEnd(N));put('.bd-q',String(QN(x.id)).padStart(2));put('.bd-t',(x.min+' MIN').padEnd(6));
+      put('.bd-st',(st?'DAVOM':b?(M>=10?'QO‘NDI ':'')+band1(b.band):'OCHIQ').padEnd(M));a.querySelector('.bd-st').dataset.tone=b&&!st?'green':'amber'})})}
+addEventListener('resize',()=>{clearTimeout(ui.bdrz);ui.bdrz=setTimeout(bdListFill,150)},{passive:true});
+/* the tabs: a tap, ArrowLeft / ArrowRight (wrapping), Home / End; the choice stays while the page is open (ui.bdTab) */
+function bdTabs(){const tabs=[...document.querySelectorAll('#view .bd-tab')];if(!tabs.length)return;
+  const pick=(b,f)=>{tabs.forEach(x=>{const on=x===b,pn=document.getElementById(x.getAttribute('aria-controls'));x.setAttribute('aria-selected',on);
+    if(on)x.removeAttribute('tabindex');else x.setAttribute('tabindex','-1');if(pn)pn.hidden=!on});ui.bdTab=b.id==='bdtR'?'R':'L';if(f)b.focus()};
+  tabs.forEach((b,i)=>{b.onclick=()=>pick(b,false);
+    b.onkeydown=e=>{const j={ArrowRight:i+1,ArrowLeft:i-1,Home:0,End:tabs.length-1}[e.key];if(j==null)return;e.preventDefault();pick(tabs[(j+tabs.length)%tabs.length],true)}});
+  pick(tabs[ui.bdTab==='R'?1:0],false)}
 
 /* 06.12.2026: Speaking AI (session 8's page speaking.html; his "Yes, connect it" typed in session 5) */
 const speakHTML=()=>`<a class="card dxato iesp" id="spCard" href="speaking.html"><span class="dx-ic" aria-hidden="true">🎙️</span><span class="dx-t"><b>Speaking AI</b><small>Gapiring — AI IELTS ekzaminatori kabi baholaydi</small></span><span class="dx-go"><em class="iesp-b">Part 1 · 2 · 3</em><i aria-hidden="true">→</i></span></a>`;
 
 /* the free guide and the teacher (as on the home before 02.12.2026) */
 const extrasHTML=()=>`<div class="ie-duo">
-  <a class="ie-guidecard" href="#/guide"><img src="../c1-guide.png" alt="" loading="lazy"><div><small>Bepul qo‘llanma</small><b>Listening’ni 1.5 oyda 7.5–8.0 ga chiqargan usul</b><span>O‘qish →</span></div></a>
-  <div class="ie-teach"><img class="tph" alt="A'zamjon Toxirov"><div><b>A'zamjon Toxirov</b><span>C1 o‘qituvchi, EDUNEST Academy</span>
+  <a class="ie-guidecard" href="#/guide"><img src="../c1-guide.png" alt="" width="96" height="120" loading="lazy"><div><small>Bepul qo‘llanma</small><b>Listening’ni 1.5 oyda 7.5–8.0 ga chiqargan usul</b><span>O‘qish →</span></div></a>
+  <div class="ie-teach"><img class="tph" alt="A'zamjon Toxirov" width="68" height="68" loading="lazy" decoding="async"><div><b>A'zamjon Toxirov</b><span>C1 o‘qituvchi, EDUNEST Academy</span>
     <div class="ie-tlinks"><a href="https://t.me/teachertx" target="_blank" rel="noopener">Telegram’da yozish</a><a href="tel:+998507178400">Qo‘ng‘iroq</a></div></div></div>
 </div>`;
 
@@ -1106,10 +1101,14 @@ function obHTML(){if(!S)return '';const L=OB.list(S.uid);if(!L.length)return '';
 async function flushOB(){if(!S||!OB.can)return;const uid=S.uid,res=(P&&P.res)||[];OB.list(uid).filter(a=>OB.seen(a,res)).forEach(a=>OB.drop(uid,a.aid));
   const L=OB.list(uid);if(!L.length)return;let sent=0;for(const a of L){const r=await OB.send(uid,S.t,a,CLOUD_URL);if(r==='ok')sent++;if(r==='auth')break}
   if(!S||S.uid!==uid)return;if(sent){toast(sent+' ta natija ustozga yuborildi ✓');lastFetch=0;route()}else{ui.meHtml=null;drawMe()}}
-function homeHTML(p){return heroHTML(p)+obHTML()+nextHTML(p)+(homeView()==='list'?listHTML(p):globeHTML(p))+speakHTML()+extrasHTML()}
+function homeHTML(p){return heroHTML(p)+obHTML()+nextHTML(p)+listHTML(p)+speakHTML()+extrasHTML()}
 function homeBind(){ringAnim();fitCov();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitCov);
-  document.querySelectorAll('#view [data-hv]').forEach(b=>b.onclick=()=>{if(b.classList.contains('on'))return;sfx('tap');store(ST+'hv:'+S.uid,b.dataset.hv);ui.meHtml=null;drawMe()});
-  if(homeView()==='globe')globeInit()}
+  /* Board P6: the big scores flap once per visit (later draws set them), the boards are written, the tabs work */
+  if(typeof Board!=='undefined')document.querySelectorAll('#view .bd-sc b.big').forEach(e=>{const v=e.textContent.trim();if(ui.bigDone)Board.set(e,v);else Board.flap(e,v)});
+  if(document.querySelector('#view .bd-sc b.big'))ui.bigDone=1;
+  bdListFill();bdTabs();
+  /* 18.12.2026: no planet and no Sayyora / Ro‘yxat switch here: the globe is Orbita's (/next/) alone (his «make these 5 as separate»);
+     globe.js is out of this build, the hv: key (shared with /next/) is no longer read */}
 VIEWS.home={html:homeHTML,bind:homeBind};
 
 /* ================= IELTS 2.0: Reyting — the race (Multi-Level's, 30.11.2026; on IELTS since 02.12.2026) =================
@@ -1318,13 +1317,31 @@ function profHTML(p){const u=p.user||{},nm=u.name||(S&&S.name)||'',R=p.res,days=
     <div class="card"><b>${bs.listening?band1(bs.listening.band):'–'}</b><span>Listening · eng yaxshi</span></div>
     <div class="card"><b>${bs.reading?band1(bs.reading.band):'–'}</b><span>Reading · eng yaxshi</span></div>
   </div>
+  ${ppHTML(R)}
   <div class="card pfc"><h3>Band natijalari <small>barcha testlar, vaqt bo‘yicha</small></h3>${pts.length>1?`<div class="cwrap" style="--cc:#E3101F">${lineChart(pts,bandC(pts,'Band natijalari'))}</div>`:`<p class="muted empty">${pts.length?'Yana bitta test ishlasangiz,':'Test ishlaganingiz sari'} natijalaringiz shu yerda chiziq bo‘lib chiqadi.</p>`}</div>
   <div class="card pfc"><h3>Test kunlari <small>oxirgi 12 hafta</small></h3>${heatHTML(days,12)}</div>
   <h2 class="sech">Barcha natijalar</h2>
   ${R.length?`<div class="card rlist">${rows}</div>`:'<div class="card sec"><p class="muted" style="margin:0">Hali natija yo‘q. Birinchi testni ishlang: natijangiz shu yerda chiqadi.</p></div>'}
   ${fxHTML()}
   <button class="btn ghost big pfout" id="pfOut" type="button">Hisobdan chiqish</button>`}
-function bindProf(){bindFx();const b=$('#pfOut');if(b)b.onclick=()=>modal('<h3>Hisobdan chiqasizmi?</h3>',[{t:'Yo‘q'},{t:'Ha, chiqish',cls:'red',f:out}])}
+/* Board P14 (18.12.2026, plan 8B.0.3 + 8B.1; look and markup: IELTS design's var/unlocks.css): Profil -> Pasport. Pages Reyslar (flights,
+   newest first) · Band (bands, full parts, jumps) · Odatlar (streaks, milestones, the class) · Maslahatlar (only tips whose words are
+   written: tipFor; a tip opens in a dialog). Earned stamps in the engine's words; the next one of each series (Unlocks.next) as a faint
+   outline saying how to earn it, never a lock. Opening it marks every stamp seen (the Profil dot goes). */
+function ppHTML(R){if(typeof Unlocks==='undefined')return '';let A=[],X=[];try{A=Unlocks.all(R,ULX);X=Unlocks.next(R,ULX)}catch(e){return ''}
+  const li=(u,off)=>{const w=Unlocks.label(u,ULX,off);if(!w)return '';const sk=u.kind==='b'?` data-sk="${u.skill==='reading'?'r':'l'}"`:'';
+    return `<li class="st${off?' is-off':''}" data-k="${u.kind}"${sk}><span class="st-i"><b>${esc(w.b)}</b><small>${esc(w.s)}</small></span><span class="st-t">${esc(w.t)}</span></li>`};
+  const tips=A.filter(u=>Unlocks.tipFor(u.id)).map(u=>{const x=Unlocks.tipFor(u.id),sk=['tfng','time'].includes(x.topic)?'reading':'listening',w=Unlocks.label({id:'a:'+sk,kind:'a',skill:sk},ULX);
+    return `<li class="st" data-k="a"><button class="st-i" type="button" aria-haspopup="dialog" data-tip="${esc(u.id)}"><b>${esc(w.b)}</b><small>${esc(w.s)}</small></button><span class="st-t">${esc(w.t)}</span></li>`});
+  const pg=(nm,ks,newest)=>{const on=A.filter(u=>ks.includes(u.kind)),L=newest?on.slice().reverse():on,off=X.filter(u=>ks.includes(u.kind));
+    return `<div class="pp-pg" role="group" aria-label="${nm}"><h3 class="pp-h">${nm} <small>${on.length}</small></h3><ul class="pp-st">${L.map(u=>li(u)).join('')}${off.map(u=>li(u,1)).join('')}</ul></div>`};
+  return `<section class="pp" aria-labelledby="ppH"><div class="pp-cv"><img src="${LOGO}" alt="" width="40" height="40" loading="lazy"><h2 id="ppH">Pasport</h2><p class="pp-n"><b>${A.length}</b> muhr</p></div>`
+    +pg('Reyslar','t',1)+pg('Band','bpu')+pg('Odatlar','snc')
+    +(tips.length?`<div class="pp-pg" role="group" aria-label="Maslahatlar"><h3 class="pp-h">Maslahatlar <small>${tips.length}</small></h3><ul class="pp-st">${tips.join('')}</ul></div>`:'')+'</section>'}
+function ppBind(){if(typeof Unlocks==='undefined'||!P)return;try{ppMark(Unlocks.all(P.res,ULX).map(u=>u.id))}catch(e){}
+  document.querySelectorAll('.stnav .pp-dot').forEach(e=>e.remove());
+  document.querySelectorAll('#view .pp button[data-tip]').forEach(b=>b.onclick=()=>{const x=Unlocks.tipFor(b.dataset.tip);if(x)modal(`<h3>${esc(b.closest('li').querySelector('.st-t').textContent)}</h3><p>${esc(x.text)}</p>`,[{t:'Yopish'}])})}
+function bindProf(){bindFx();ppBind();const b=$('#pfOut');if(b)b.onclick=()=>modal('<h3>Hisobdan chiqasizmi?</h3>',[{t:'Yo‘q'},{t:'Ha, chiqish',cls:'red',f:out}])}
 VIEWS.profil={html:profHTML,bind:bindProf};
 
 /* ================= IELTS 2.0: "Xatolarim" (Multi-Level's, 02.12.2026) =================

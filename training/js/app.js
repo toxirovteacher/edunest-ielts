@@ -233,7 +233,97 @@ const OB={
       this.set(uid,a.aid,{st:'fail'});return 'fail'}
     finally{delete this.busy[a.aid]}}
 };
-/* var/metrics.js (IELTS work's): the training variant, in both pages; empty until it is built */
+/* var/metrics.js (IELTS work's, 17.12.2026; training-log plan section 3 = Training P2): the numbers of the training log, in both pages.
+   Pure functions, no page: every input comes in (the student's results p.res and the page's helpers), nothing is stored.
+   o = {qn:id=>questions, psz:id=>[part sizes], sk:id=>'listening'|'reading', now:ms, goal:{listening,reading} (default 7.0),
+        wk: tests per week (default 3), pb: newPB()'s list for coach()}; left out, qn/psz/sk are the page's QN/pszOf/skOf.
+   - exam(r,res): 40 questions, not in EXT (= test.html's EXT, checked by metrics_test), and the student's FIRST attempt of that test.
+     Repeats and practice sets show in the log but never feed the estimate, the records or the PBs.
+   - compute(res,o) → {listening, reading, week:{done,goal,start}, streak:{best}, maxWeek, last}; per skill: n (exam attempts),
+     est = the median band of the last 3 (null under 3), trend {prev,d} against the 3 before (6+), status ok|yaqin|ish|kam (STATUS),
+     best {band,test,at}, segs[i] {pct,test,at} (the part's highest % = right ÷ part size, the first attempt to reach it),
+     fastest {secs,test,at} (the quickest test that scored at or above est).
+   - Weeks start on Monday 00:00 Tashkent (UTC+5). streak.best = the longest run of days with a test; maxWeek = most tests in one week.
+   - newPB(r,res,o): what r beats among every earlier exam attempt (band, then parts); a repeat or a first-ever attempt: [].
+   - coach(m,o) → {k,text}: one sentence from COACH, by rules (no AI), in this order: start, pb, idle (4+ days), week (goal reached),
+     more (no estimate yet), weak (a part under 60 % in the last 3), up (estimate rose), ongoal; else the weakest part.
+     COACH's wording is for him to approve (plan 3.6) and IELTS design's to change. A sentence that is a placeholder ("yozadi:" or
+     "[A'", or empty) is never said: coach() gives text '' and the page shows no coach line (17.12, no placeholder on a student's screen). */
+const Metrics=(()=>{
+  const EXT=['lp1','lp2','lp3','lp4','lp5','lp6','lp7','lp8','lp9','lp10','rp1','rp2','rp3','rp4','rp5','rp7','rp8','rp9','rp14'];
+  const TZO=5*36e5,DAY=864e5,SKS=['listening','reading'],NAME={listening:'Listening',reading:'Reading'};
+  const STATUS={ok:'Maqsadda',yaqin:'Yaqin',ish:'Ishlash kerak',kam:'Ma’lumot kam'};
+  const COACH={
+    start:'Birinchi testdan boshlang: 40 savol, imtihondagi vaqt.',
+    pb:'Yangi rekord! {what}.',
+    idle:'{n} kundan beri test yo‘q. Bugun bitta qisqa test yetadi.',
+    week:'Haftalik maqsad bajarildi: {n} ta test. Zo‘r!',
+    more:'Yana {n} ta test — va taxminiy darajangiz chiqadi.',
+    weak:'Bu hafta {seg} ustida ishlang: oxirgi 3 urinishda o‘rtacha {v}%.',
+    up:'{skill} ko‘tarilmoqda: +{d} oldingi 3 testga nisbatan.',
+    ongoal:'{skill} maqsadda: taxminiy {est}. Shu sur’atni saqlang.'};
+  const draft=t=>typeof t!=='string'||!t.trim()||/yozadi:|\[A['’‘]/.test(t);
+  const fill=(k,v)=>({k,text:draft(COACH[k])?'':COACH[k].replace(/\{(\w+)\}/g,(_,x)=>v[x])});
+  /* 18.12.2026: the page's QN/pszOf/skOf are top-level const (not window properties): read them by name */
+  const opt=o=>{o=o||{};const g=typeof window!=='undefined'?window:globalThis;
+    return {qn:o.qn||(typeof QN==='function'?QN:g.QN),psz:o.psz||(typeof pszOf==='function'?pszOf:g.pszOf),sk:o.sk||(typeof skOf==='function'?skOf:g.skOf),now:o.now==null?Date.now():o.now,
+      goal:Object.assign({listening:7,reading:7},o.goal||{}),wk:+o.wk||3,pb:o.pb||[]}};
+  const dnum=ms=>Math.floor((ms+TZO)/DAY);                              /* the Tashkent day number */
+  const weekStart=ms=>{const d=dnum(ms);return (d-((d+3)%7))*DAY-TZO};  /* day 0 (1.1.1970) was a Thursday: (d+3)%7 = days since Monday */
+  const median=a=>{const s=a.slice().sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+  const r1=x=>Math.round(x*10)/10;
+  const segName=(k,i)=>NAME[k]+' '+(i+1)+(k==='reading'?'-passage':'-qism');
+  /* the first attempt of each test: test id → at */
+  const firsts=res=>{const f={};for(const r of res||[])if(r&&r.test&&(f[r.test]==null||+r.at<f[r.test]))f[r.test]=+r.at;return f};
+  const examF=(r,f,O)=>!!r&&O.qn(r.test)===40&&!EXT.includes(r.test)&&f[r.test]===+r.at;
+  function exam(r,res,o){const O=opt(o);return examF(r,firsts(res),O)}
+  const pctOf=(r,i,O)=>{const P=O.psz(r.test)||[];return Array.isArray(r.parts)&&r.parts.length===P.length&&P[i]?r.parts[i]/P[i]*100:null};
+  const secsOf=r=>+r.secs||(+r.mins||0)*60;
+  function skill(E,k,O){
+    const n=E.length,last=E.slice(-3),est=n>=3?median(last.map(r=>+r.band)):null;
+    const trend=n>=6?(()=>{const prev=median(E.slice(-6,-3).map(r=>+r.band));return {prev,d:r1(est-prev)}})():null;
+    const goal=+O.goal[k];const status=est==null?'kam':est>=goal?'ok':goal-est<=.5?'yaqin':'ish';
+    let best=null,fastest=null;const segs=[];
+    for(const r of E){
+      if(!best||+r.band>best.band)best={band:+r.band,test:r.test,at:+r.at};
+      const P=O.psz(r.test)||[];for(let i=0;i<P.length;i++){const p=pctOf(r,i,O);if(p==null)continue;const v=Math.round(p);
+        if(!segs[i]||v>segs[i].pct)segs[i]={pct:v,test:r.test,at:+r.at}}
+      const s=secsOf(r);if(est!=null&&+r.band>=est&&s>0&&(!fastest||s<fastest.secs))fastest={secs:s,test:r.test,at:+r.at};
+    }
+    /* the last 3 attempts' average per part (right ÷ asked), for the coach */
+    const avg=[];const P0=last.length?O.psz(last[0].test)||[]:[];
+    for(let i=0;i<P0.length;i++){let a=0,b=0;for(const r of last){const P=O.psz(r.test)||[];if(Array.isArray(r.parts)&&r.parts.length===P.length){a+=+r.parts[i]||0;b+=P[i]}}if(b)avg[i]=a/b*100}
+    return {n,est,trend,status,best,segs,fastest,avg}}
+  function compute(res,o){const O=opt(o);res=(res||[]).filter(r=>r&&r.test&&isFinite(+r.at));
+    const f=firsts(res),byAt=res.slice().sort((a,b)=>a.at-b.at),out={};
+    for(const k of SKS)out[k]=skill(byAt.filter(r=>O.sk(r.test)===k&&examF(r,f,O)),k,O);
+    const ws=weekStart(O.now);out.week={done:res.filter(r=>+r.at>=ws&&+r.at<ws+7*DAY).length,goal:O.wk,start:ws};
+    const days=[...new Set(res.map(r=>dnum(+r.at)))].sort((a,b)=>a-b);let best=0,run=0;
+    days.forEach((d,i)=>{run=i&&d===days[i-1]+1?run+1:1;if(run>best)best=run});out.streak={best};
+    const W={};for(const r of res){const w=weekStart(+r.at);W[w]=(W[w]||0)+1}out.maxWeek=Math.max(0,...Object.values(W));
+    out.last=byAt.length?+byAt[byAt.length-1].at:null;return out}
+  function newPB(r,res,o){const O=opt(o);if(!r||!r.test)return [];
+    const all=(res||[]).filter(x=>x&&x.test&&x!==r),f=firsts([...all,r]);if(!examF(r,f,O))return [];
+    const k=O.sk(r.test),E=all.filter(x=>+x.at<+r.at&&O.sk(x.test)===k&&examF(x,f,O));if(!E.length)return [];
+    const out=[],bb=Math.max(...E.map(x=>+x.band));if(+r.band>bb)out.push({kind:'band',skill:k,v:+r.band});
+    const P=O.psz(r.test)||[];
+    for(let i=0;i<P.length;i++){const p=pctOf(r,i,O);if(p==null)continue;const v=Math.round(p);
+      const was=E.map(x=>pctOf(x,i,O)).filter(x=>x!=null).map(Math.round);if(was.length&&v>Math.max(...was))out.push({kind:'seg',skill:k,i,v})}
+    return out}
+  function coach(m,o){const O=opt(o);
+    if(!m||m.last==null)return fill('start',{});
+    if(O.pb.length){const p=O.pb[0];return fill('pb',{what:p.kind==='seg'?segName(p.skill,p.i)+': '+p.v+'%':NAME[p.skill]+' band '+(+p.v).toFixed(1)})}
+    const idle=Math.floor((O.now-m.last)/DAY);if(idle>=4)return fill('idle',{n:idle});
+    const goal=o&&o.wk?+o.wk:m.week?m.week.goal:3;if(m.week&&m.week.done>=goal)return fill('week',{n:m.week.done});
+    if(SKS.every(k=>m[k].est==null))return fill('more',{n:3-Math.max(...SKS.map(k=>m[k].n))});
+    let w=null;for(const k of SKS)(m[k].avg||[]).forEach((v,i)=>{if(v!=null&&(!w||v<w.v))w={k,i,v}});
+    const weak=()=>fill('weak',{seg:segName(w.k,w.i),v:Math.round(w.v)});
+    if(w&&w.v<60)return weak();
+    const up=SKS.find(k=>m[k].trend&&m[k].trend.d>0);if(up)return fill('up',{skill:NAME[up],d:m[up].trend.d.toFixed(1)});
+    const on=SKS.find(k=>m[k].status==='ok');if(on)return fill('ongoal',{skill:NAME[on],est:m[on].est.toFixed(1)});
+    return w?weak():fill('more',{n:3-Math.max(...SKS.map(k=>m[k].n))})}
+  return {EXT,STATUS,COACH,exam,median,compute,newPB,coach,weekStart};
+})();
 
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2600)}
 async function cget(p,ms){const c=new AbortController();const tm=setTimeout(()=>c.abort(),ms||20000);try{const r=await fetch(CLOUD_URL+'?'+new URLSearchParams(p),{signal:c.signal});return await r.json()}finally{clearTimeout(tm)}}
@@ -635,7 +725,8 @@ const SFX={tap:'tick',open:'open',lock:'deny',win:'success',grand:'celebrate',do
 function sfx(k){FEEL.play(SFX[k]||k)}
 
 /* dark mode: the student's choice (or the device's), on the student pages only */
-const darkPref=()=>{const v=store(ST+'dark');return v==='1'||(v==null&&!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))};
+/* Training P1 (18.12.2026, plan 2): on /training/ the student area is dark unless the student chose light (the moon stays the toggle) */
+const darkPref=()=>{const v=store(ST+'dark');return v!=='0'};
 function themeApply(){const d=document.body.classList.contains('st-mode')&&darkPref();document.body.classList.toggle('dark',d);
   const b=$('#themeToggle');if(b){b.textContent=d?'☀️':'🌙';b.setAttribute('aria-pressed',String(d))}}
 function setTheme(d){store(ST+'dark',d?'1':'0');themeApply()}
@@ -680,328 +771,10 @@ function drawMe(){
   if(V.bind)V.bind();
 }
 
-/* ================= KNOWLEDGE GLOBE (Multi-Level, 25.11.2026; on IELTS since 02.12.2026 with two places: Listening, Reading) =================
-   Copied from the Multi-Level page by src/ielts/tools/port_globe.py; only the places, the panel and the student id differ.
-   Feedback: the long list of sections made students forget what was at the top. Now every kind of task is a place on
-   a small planet: tap its pin (or its chip under the planet) and the planet turns, zooms in and that kind's tasks open
-   below. The real continents (Natural Earth map) on one 2D canvas, no library. "Ro‘yxat" brings the old list back (remembered per student, on this device only). */
-const GREG={listening:['🎧','#9B6BFF'],reading:['📖','#19B5BA']};
-const homeView=()=>store(ST+'hv:'+S.uid)==='list'?'list':'globe';
-const viewTog=cur=>`<div class="vtog" role="group" aria-label="Ko‘rinish">${[['globe','🌍','Sayyora'],['list','☰','Ro‘yxat']].map(([k,e,l])=>`<button data-hv="${k}" class="${cur===k?'on':''}" aria-pressed="${cur===k}"><i aria-hidden="true">${e}</i><span>${l}</span></button>`).join('')}</div>`;
-/*GAMES{*/
-/* 04.12.2026 (his "I WANT THE GAME TO BE ON MULTI LEVEL PLATFFORM, GLOBE, IN JAPAN, AS IT CALLED GAMES"): one more place on the globe,
-   "Games", for every signed-in Multi-Level student (also with no maps). It is always LAST in the list and has its own pin at Japan
-   (r.at), so every other place keeps the pin it had (ANC[i%ANC.length]). Its card is a plain link to game/ (Detective Passport): no km.
-   General English 3 never gets it: platform/build.py puts the old text back there (byte-identical). */
-const GAMES=()=>({k:'games',l:'Games',e:'🎮',c:'#FF8A3D',ts:[],d:0,n:0,open:false,game:true,at:[138.5,36.2]});
-const gameCardHTML=()=>`<a class="tcard gmcard" href="game/" style="text-decoration:none">${coverHTML('',0,'<span class="tnum" aria-hidden="true">🔍</span><span class="tbadge">Listening</span>',{k:'O‘yin',w:'GAMES',c1:'#2B1A5E',c2:'#FF8A3D',art:'dots'})}
-      <div class="tbody"><b>Detective Passport</b><small>Detektiv o‘yini · Listening</small><span class="tgo">O‘ynash →</span></div></a>`;
-const gamePanelHTML=r=>`<div class="glbp" style="--gc:${r.c}"><div class="glbp-h"><span class="glbp-e" aria-hidden="true">${r.e}</span><div><h2>Games</h2>
-    <small>1 ta o‘yin</small></div><button class="glbp-x" data-gx aria-label="Yopish">×</button></div>
-    <div class="tgrid">${gameCardHTML()}</div></div>`;
-/*}GAMES*/
-function globeRegions(p){const done=doneSet(p.res);
-  return ['listening','reading'].map(k=>{const ts=TESTS.filter(x=>x.k===k),d=ts.filter(x=>done.has(x.id)).length;
-    return {k,l:SK[k],ts,e:GREG[k][0],c:GREG[k][1],d,n:ts.length,open:d<ts.length}})}
-function globeHTML(p){
-  const R=globeRegions(p);ui.greg=R;
-  return `<section class="glb" aria-label="Bilim sayyorasi">
-    <div class="glbh"><div><h2>🌍 Bilim sayyorasi 2.0</h2><small>Bo‘limni bosing: sayyora yaqinlashadi va testlar ochiladi</small></div>${viewTog('globe')}</div>
-    <div class="glb-layout"><div class="glb-stage"><div class="glbc"><canvas id="glbCv" tabindex="0" role="img" aria-label="Bo‘limlar sayyorasi. Strelkalar bilan aylantiring, + yoki − bilan masofani o‘zgartiring. Bo‘limni pastdagi tugmalar orqali oching."></canvas>
-      <button class="glbback" id="glbBack">↺ Butun sayyora</button>
-      <div class="glbz"><button data-gz="1" aria-label="Yaqinlashtirish">+</button><button data-gz="-1" aria-label="Uzoqlashtirish">−</button></div>
-      <span class="glbhint" aria-hidden="true">👆 Har tomonga aylantiring, belgini bosing</span></div>
-    <div id="glbPanel"></div></div><nav class="glb-nav" aria-labelledby="glbNavTitle"><h3 id="glbNavTitle">Bo‘limlar</h3><div class="glbchips">${R.map((r,i)=>`<button class="glbchip" data-gi="${i}" style="--gc:${r.c}" aria-pressed="false"><i aria-hidden="true">${r.e}</i>${esc(r.l)}<small>${r.d}/${r.n}</small></button>`).join('')}</div>
-  </nav></div></section>`}   /* 06.12.2026: Knowledge Planet 2.0 layout (ML dda1099): the panel opens under the globe, the places in a side list */
-function gpanelHTML(r){
-  return `<div class="glbp" style="--gc:${r.c}"><div class="glbp-h"><span class="glbp-e" aria-hidden="true">${r.e}</span><div><h2>${esc(r.l)}</h2>
-    <small>${r.ts.length} ta test · ${r.d}/${r.n} ishlangan</small></div><button class="glbp-x" data-gx aria-label="Yopish">×</button></div>
-    <div class="ie-lib">${r.ts.map(x=>tileHTML(x,P.res)).join('')}</div></div>`}
-/* ===== Earth globe (26.11.2026): a green hologram of the real continents (Natural Earth 1:110m land): the land as a fine grid
-   of light, glowing coasts, light orbits round it. One 2D canvas, no WebGL, no library.
-   Spins freely in every direction (trackball + inertia), pinch / ctrl+wheel / +− zoom. A tapped section flies to the front
-   with north up; left alone, the globe settles upright and turns slowly on its own axis. ===== */
-const GEO_LAND='nlB_xBFJFJpBCrBAXGACLEuBAqBBQIKI.vjD1xBlBBZGLIBALGMImBDUFOF.nc3wBaJILCHCJfFfFlBDpBDvBAZIEIqBGSGMIKIMGMKKAeE.3rC9tBaDYELFRFbCTGEI.vuC9tBgBHLCZCbEOG.79B9sBWDWCMJPCXBXCbBTEJIMEaD.5qBrsBEHDHFHXBVDZAKIXBVDPGAIWIOCWAGKCIAQKKSCMHEFIJIH.vwD90BCAQMkBHECECICGCCAEACAcHaIEA6BEUDKBeH4BDuBFsCF6BG2CDwBF0BG4BGEItCChCEPI1BEEKIIGGDKfEPIdGwBBuBEeFiBGiBGQIHIZEbGpBCjBClBCNIZGPIFWKBSFiBCgBCQHgBCaEaGWGeCAIHIGGaEMFeEYEcAaCcGWEYEQBOAcCcDaAcEaBeBcAcAeAcAUGYEaDYCWIMFIHMFUGYHcBWFeCYEeBcBcDKINIJGXCLIDGHQQDaAaAYBUFIHcAaCaEaCUDaCSOQHWDaCQHaAYBYFQIIIUHcCUDOHaCUEWGYCcEaCSEMGGKDIFIFGFIFIAICIIGIKEGDKBIIIMGMIOGQGIIMGMGUAMGOEQCOGMGQCMDHHTFHDPEPBNDNFJFBHAHKFNDRBLFLFLJDHIHKFQDQFIHEHGHKFGHCRGHCHGHBJLHLFZDHFNHdFZDXDbDPHfBjBCfBfAGHeDWFMFVFhBCbFBHAHYFEHYHsBBkBFcFkBFyBDwBDiBFmBHUHKHYGgBGkBGqBGiBGyBAyBBoBFMIcG0BCmBEmBEqBCsBEeGNGHIAGlBApBDlBAFICQKEcEiBEYGYGSIcEaCOCgBCcCaEYEWGcGSGSGGIVEIIOIUCWGUGQIKKOEYAKHYAAIKIWBGHYBaEYCWAKHWGUEWCWCWGWCQGMGQDUCQJKFYEIIUEaAIHQIWCYAWAWBWBIFOFWEWAYAWAUEWCQGUCUCQGKMMGUDIFSDUAOFOFWGGISEWGSCYEQEQGQESBSGOGSASECISGQCUESCSBUBQDCJQFMFYBOFQFUAQESISDUBSDUAUAQVADBJTDPHCHYADHJFJJQFYBWEMIGIMGMGEGMKMCWCUCUCKIGIOIUEQEMIMCOEUBSCUCWAOEKOIFIJSBSBUCUBSAOCQBQDSEWASCUBOGKGOGYOOBOFOFaLUBSAWEUCSGMGYAOEQDKFOFWAODYFYBWCQGMGSCSBWBSCSASBSBSEWEUAWAUCSCEKCIMFEHGHIHSDWCaASCaAUAaAWBOFDHMFWDWFaDcBUDWAOGSDOFSFYBYBKHWDQHWBWAWBYAYAWDWDUDOFBHJFJJFFJJZBLHZDJHLFPHHHDFBJAHMHEFIHmBBIJjBBdDlBBRJDJHHJFaHKHSHYFcFeFuBFKJ6BDEBOF4BEuBF.rqBzhBaNcDHJTAJGFHPFVCPGTCZMTKbYSDcNaHKKGOUIOBGJ.xkB9fQHFHbFHIRJJKYKQD.-rBhffBAMEIAEOFSDCD.86CvZUFKCQEMBCXHFBPFGNNDANCLQBOLQAK.ksDxZEHQIEHAJFHNPJHIJPAPFFNLTPJJDRALGVCDGKQaUMEQGQMMKKOIGCKOK.ktDzWOTCOIFEPQFMBMIKBDRFLPCFFCJBDHJJNPHBGHCKQFMVICIOGCQAMHOAEJINSJOIAMJOF.uoD7NHDJGNINMLODGKAKHKFGFQL.wvD5KGFBLNBJCBKIGIB.vwDrK0gHDNDBIKEGAzgHGECBJ.8oDpKFBFIAG.uoDpJEPFCDBBGBQ.qfvICXGHBJDFFMDFEPBHFDBRHVJbLlBHbHVPFRHLGPGDKBSHQAOCQKCAIKOCOFIDOASGKCOKAMEIEIAMMQMGKBIIBKOCMGKGJGH.45CzIGNOGGHKHBHERCJGBGRBJGNWJOJMHBDMNITIEIJEEEVOLKHQPEPCJBNKPBRDJDRAJDNJTNHHPFJFRHJDNDNCFLHVARHJHLHPILECKJDRNRGJCLCTGLMDQDKJITCGKDOJNRDMMCMIKBOPRLFHPPIAMLOJIEEZMNATKjBBZFVHTCTJRFDJFHRALBRENBNBLJFAJDJHNCNATMLEAMKCEEAICOBMJUDMAKHOAGHIDQJQDIKHHSKFGHAKJQBGDGCMEECKBMIOCNIOSGIIQIKCEBQGMCEGGAKAWGKKGKKKCIAKOSIRKEHKGKKDCOKKGIKEAGIBAEKCKEOJMLMAMBDMKQIEBGIMMGKBSEAKPGMEMFMHQDGCMFMEIAECKJFJHHFACHFJHJCFQLQFKFOLGAKFEFSFOGEMEICMGQBIAGBMEQCEBGEKEMAGIGGJCLEBCHGJCL.qlDxGGFNAHMMD.urCrGHBZOSEKFIF.ykDlGHALCFECIODGD.ilD_FDDNSDMGAIP.4tCpGPFBECGIMUICEQGOAICGBFFVHPF.2pChFIFMCEHVDNBLAIKKC.6sChFBLdDbCAIQEMFOA.-jDlFADPIJGHIECIFQH.uiDxEDBHEHIAEMH.8jCnEmBBGIkBHINeDYLVHVKRBVCREXINCHDjBIDKRAOUYBQFIB.m0C7DJNBQEGEIEF.uhDnEFBHIJMDQECCFGFILKF.g_CtDJBDDJFLDJAPGLGCGSDKCEKCACJMAGIKGBMMCEDAL.wvClCFFNEDIUC.yxC9BGPPKPALANAEMaA.2_C5CFFDMDIHGLKNGEEMFGDIDIJIF.6zCXGfWLQWWMSASHOFWDiBNmBLOJKJELgBLGJRBENSLMVMAAHODFDWHBFNBDGRCTEPMJMLQZKPFLFCPPFJCVCRQTEDFZAIQOGFWJQlBSPAdUFJHBDIAIPKWGOABGdAHMREHKcEKGgBH.ouCcPTNDTEfARDDNSRMIkBIAJJEHLRHUZDFSXALLFHGKQTHDGCINMCUNFCXAbLDHGGSDUHAFOIOCOKgBEISOQFYBYAUO.uwCWBPJCBNIJFBHMFaEQGICLMB.kiC1DVAPSZQHMPQJOPcPSFQHQROJQPMTWBKMBgBDSRONMHSVWAQNMPOJHPMHIACNIJOBKNDX.2pCkBWRXBFNARRNBTHdBGVHHMNCJGXHHKNAPCBaJGJQBSCSMOOFQEEQIEYEOQKMIISKOOKQIAKJCHMFSFBHNAEJNHLROR.gvCoFCLALFRHUHJGPFHXMFOGKLIFHJCNLDGIQMGMIGJQGEKOABQQJCJ.4yB8DRDHQDcIgBOJKNKVDT.hmBqGRBDCGGAIMCEA.wtCuGHHFLFFLOEGEGCMMADLQS.iqC6FZRKOOMMOKUEPNL.msCuHMFMAAHJJLFAKAK.uuC0HGXPGAFGLJFAOFCDMMBAILQSB.-rCmIDRJKJQSB.6rCyLMFGGCFBHGNDPLHDPEPMBICaJBLGDBJPKHMDHNMRDJGCIGEFGBHJMDIAUIHCgBGS._oBsLDDPALBAKCCQAKB.hwBmLFDLEJGCGIAEAOBKDEF.rtBuMSDCEQAMFEAEFMABFKAKHHHJEHAHABDHADEFBHNFEAENEHBNCHDLGCIUDOBIGJIAILCEG.-kC2LPJPGBSKIWGMAEHHH.lhD-LDDDEAEDICCCEAEACCBIBEBCBGHHF.xhD8MFADEBCCCGBGB._hDoNABJAAC.xiDqNBAFADEACGCCA.xjD4NDBFECACCEA.5xBoOIHUCGDSLMJGAMDBFQAOHBDNDLANCdBOKHGLAHGDMLAREFEZEHEIETCNJHADFHBJCMGEIIEKEQCECSBQA.twB8OFBDMHGEMGAIR.4rCoOJPJQBQMSQQKFDL.zwB0QVDBIKCOB.jwB0QDNDCCKJIAC.k0CqVEFLLHGJDFLLGAKKMMDIK.0VqWNJCBABTHJCDIIACACGQA.6OqWKFQAQABDMCBFdBAEXE.2J8XFPCFDJPIJCbKEKWBWC.4F4ZMNBZJAHFHGAYDMKB.k4CmXHPEJJNZHjBBbVNGAQjBDVJXAUPNfLJJIESLGHOUGKMUMOMoBGWDUkBOJeUKIOYDYIMWEKbAPRT.gGsaHPHEFOEGOI.-5C0bODOIEVbFRTfOJVVADUKOWCGcGQWV.5nBidQBSAJHHAXIFGIG.zmB2eJAZGRKGCaFWH.ltCqeJBhBIFIPGDGVEFKAGWDMDSBIHKHUH.hjB2fNROGMDFFSFIGUHFNOECJINJPHBNEEQDEXRLAOKTETAnBABGMIHEQMUgBOMQGKADF.9yC4hBUCHVSPHALIHKJGBKAG.45C2fWhBdGLbSVANPMLNDQCUBWEOCcLSCcSKHIKEENITBR.nE2gBjBLbCQWJUcQOISCULJNEN.-H4iBLPVMBIeG.z_C2jBTHJGDKSGMEMBKF.7B0kBVTUCWADPRRUBUZOBMXGHYDBLLFIJRJZAhBFJELJRCNFLEeUSEfEFIWGLKEOeBEMNMXEFGIIFGLJAULKIUQQQA.vnDulBLBLCNGUEQB.xxB8mBHLHCFGCCIGIA.lzBmnBXJNADGQIaA.prD8nBMDMCQFUBBBNDPEHERBDC.n1BipBEJKEMFWFYFAJQCOHRFdGLITJbJHKZBQKEQGS.hJypBDNWNZN5BNRDZC3BIUIrBKkBEAGpBEMOgBCeNeMaFgBK.tvB-pBVADKIKSEQFAHBD.vwDkrByBP0BTBLOFFQ2BDoBRTJfBBRHDRAPGZGDKTCXBJGEIXDKJLHghHAZJZCSJMPKFCHFFjBE3BNRBfPbLHHbOzBPJIRJbEFNXTCHWDBbTBHPIHhBLHVdDFVbRHOHeLsBKcSMAIgBGiBYkBUkBQQeXBLRzBVPazBHxBfQNrBDdBAOdEZJ7BChCF_BlBtCvBgBBKLUDMKWBcVCRPTBXHfdbHNZXbVLLbLLALKbNBHHCHHFFANJDDDHFLDJDAJBBIBMJQXGLAXHJRDPHRBBKEQJUQENQJEBBFBBEDAFEGIEEBCGMBELCHEbFPHTFKKDIQMLKPFXNLLTBJJMLQDAJQDWOSHOACLbDJLRJJNUJITMROPAPLDELMFDPDPLBNTPbRXbRbPVBLJHGLHbJTDHVJAFOGIbGJBZRPRDNOVUZSLMPIlBBhBPNXLPRXRHMGOPMPCHMJURIRAEQRABVJdFPAPOAIRERKJMDKJGBMLILANBJCFCLIFGRAFNBRQXQBKLMBSHKCODKHGDKJMJKDLDKEOGSBQGOHMCWHKFYDaHQNJVNLCLEGaDSPYEGLENQFKBKDKHMRACHFLJEBBFCHCBHNAXDAPJJbNXXNLTNAHJFRFJBFPEZCPHRAhBLBHPGFRFHLHFRSJcHUFKJSFaDMRcHmBFaAYDUbLNCZYIIFGVSPEFQNOlBDfAbBlBGVEVCHaJCPBTJXGTQTGLSPaJBNGFHLCEJBDGNIRKDEHOHAHBHCFGFEFCDBOGKGCGFALDLEHECAFQEQAMBOOOMOOGGCBBHBDCPINMFODMBKLEFIDADHLBFHFHNJCDFBJCLBDJALFBJDDLAHFAHJFLCLFJANFDJAFTHfJRNJBFCJHNDPBFADFFABFJAFBNAFMCMDGDOFIECBICEAIBKHGAIJGLSFQNOHCNUBOCMLWJIJEFMAEFKFEFQNQJOJAEKAIEIBCFHDPDJFDFIJINeBBIVMTQfIJGLSVDBANYREDGTDDCTIXIDKHMXGRKJcRKLMLGFKFEFAHLFIDIDEHIJKAUGUCSGKCIEKAIAIEMCIGIAAFBJALDFDVJVLZRdRVVZTRdRTPVXDJDFNHFHFBDNFHDLHHJXCLMFCFFLCFBJGLKTGDEJBTEPAfEJFNHNLLTHVJVVHBNPHDBNKPEJAFEABTBHEDBHJHPFXLHFCHEBBJDPBPFJNJDBHJFJJNXVNLNHVHJBBDLCJDVELBHAVHPBLHJAHGFCJIABDECMHOGEAOLUJQPaNQHODUFOFeAYBMHIJQLYDOPSBQBMESGSCKGSEIMMGKCOAMFGFMDMAEGIFUDOJMCEBGFQPUTUNSLUAGEGGQEODEGWEQHMJEDKDCAGTHHCHFPCJMHONONARAPDPDfLLFRFRGHANELAXDNFTHDCFATIRQRKLOFCNIJKDIBOJMHIDCFEBKBEFCLKHADGAEFEBEBQCIHQJGIEKOEKBMGKESDUBKCKDKLICIAKIGGKAGGOMOGCGMAKIOMGOUKISCQOKGQQDaIQCMMMUKQIOUGOOAMJUCUDIAUKWEMIUGiBEgBCKDUIUAIDOAWKODAJQICDJJAJGDBRLJCJMAEJIDYFICQDaHKRSDcHWJKEKKFQGIQKMCcDGHIAGDUBGFaAUFSFKBQGIGSCODGJEIQFQAKEGGBCGKEOCGIQKOBQEIFKIILBRENLdBPKVCDHNDTMVALUNKKQLKWSeCIOmBBYMYGiBAiBNcHYESBYKCKDMLILCFGZSXIPKOEQQJIcIAGRDPBLFTBPFALKFUCDHVDZJLEEITGCEUIFEfEAITBFLPNAFJDFCDXLHFNGLCHSFDDXBHFPJHICENCJAXDOLJBLAJKDDGLKJHDKJKFAJREGJLBIRNAPIHQDOHKJKAGDCAELIBICOCGBEDCFGJERGLIRGPOECJIAILCFHFGAIECPCPFCJBFGJSJKPWPQAGFFDSFOFSJCDDHLKPCHLOHBJJBJPHBAGEMEEHKFKHEFILEJINCPIRONKFUJCPIJDLHHBRLlBGdFBLALRNZDBFLLHPILLHDNNDNNZATALHHHJCFIFKTEHFJEJBEQBMJCDGCOIIAIEMAIDGAIAOHIcOYBcAWDQCgBBKMEoBTWPKdIBOaEiBFFYSJuBQGQSEQEKGSecIQAEEQAEDOKDIBMHKAUEGEGSCIEQGBJDFCFKBDHFCPNGJAHUDAHWEKGWHKFOGgBIYIUDCFUAEKcGDQAQKMSIQPQAEQCMFBNGBMaGaCUDWCWKTKjBBjBFfFLMTGEUHSIMSMuBWOEBIbKhBFTNELfPnBRNbONUJRVVFHhBJRXCLPXAFSPWPeLMnBXZDbKHWFuBSM2BSmBUmBcwBmBgBQ4BYsBKgBBeQmBAkBE-BNZFWLUGiBL2BDsCXQHANVJfF5CQNDgBNCdaFQDCILKOGwBLQGLOuBUSBUFKOPMKMNM4BHKJXBALOFgBEEMqBKmCSQBTLYBOGmBCeIWLYMVMMI6BHcFoCVOKTKBGXCIILQAGkBSOSOE2BDELTPOFGNDbWLJNlBbWBIGWGGKSKLKIOVCDKQUZQkBODOKCKLHTWBJOiBIqBAkBLRSBUkBGwBBqBCPMYMWAoBK0BEGE2BCQDsBKmBAEKUIwBIiBFbFuBBEJUE6BAsBJQHDJVFzBJPFYDeDSEKNKGgBEgCDEJ0CBCOqBBgBAgBLKLLHYPgBHUUgBHiBGmBHOGiBBPScI0FLSL0BPwCEoBBQHBPYFcEkBCkBDmBCkBRYGPOKI-BFqBC6BJ.2e6ZKNKBGDPBDPDHFDAJGNSDOJeDeGCEDOEWPGGONAESUFQINMFKPDBPFOBEGIDIXGHSLGAGUBAOSEQBESDOTBPEXHRDJLRDTTSRBNWX.37BmrBNFZGPBbISGOIUDMDGD.vwD2sBghHNVADG.vwD2sBCCSAcFBDTDZB.x4BurBATaQYNFNUNUOOSCWcBeBaJCJPLOJBJlBNbBVGFJRRFHXNbBPHBLVDZPTVHPBXeBITKNcEmBHUHOJYFWHgBBWBBPGTOVeTQGKWJeNMgBIWOMOBONSXOYWJSFeOGiBFUBSESFYLGHkBAARGXSDOLeMUWMIQRaXWXHNaJSLgBFOFIPODIFCXNFNHhBFXRhBBrBEdATBPNZHdbVRQEgBaqBQeCSJRLGVGPaJiBEUWANOHXLtBLRHXPNCBSkBQfAVDCFTJVFTFLNBBALGJIABGGDBFLBJAPDHALBPFeEGDbFNAAEFFGBDNNPBGDAFGEJEDAHFHJPBCGMJIDQBHELNCOFARGBCFETNPTFNLJAJHBFVNLJHLDNENGPKNAJIVANAHFLFBJCBIHGJQJQDIEODKPQHETJDCJKLEVBRCPBHBEFAHEDDBHCHDNANMRBNELBRDRPTHJJFHANCJEFHRDNBbBJEJGJEPONELIJWDIJSGOCQEMEMIGMAQEGOGWEQAMAGDAJLJDNEBDJDNFEDAABEBADDJCBBHCBDJDDBBDFGDCEGDCAEEGACBCAKAKAGCCCGAGBEAECKBCBGDGDIBGFBBBDCHDFBHBJCDAJBBBHAFDDCFCDGJIHKHGHADIACAGDKCIEMEGGMABBMBIDIFGDMBOOICAIEQMKMACEQBQKIGIIIAGFDFBFJBGHALJJIPIAGQHGAQYIBIIIGNOBOJAFSBWCKHQBMGAEYCYAPFGJQAQJCPKAIDOHMNAJIAMJIFYDCEQAUDIDODWPCHIAELMhBKDCNPPGFkBBATQMYFiBNKJDLYGmBJeAePaVOFSAIHGXELHhBJLbbNXNPFBFNClBFdBNFHDZTZBTRJDLVAdHPHVFVPRTBNCLDTDJNJVjBRPNHHTNLHLVLPEJBRKNBLMBJaRDNOHBJRZdJnBDVCELDPEJLFVDRIHFCTOFKIGLRFPLBTFJRAPLFNUNUDHRXLLXRHHHGVMLHCRAHDRHDRHBXIVOXKHOGMJMBiBIUWQdGSQGiBYHKqBNGFZLEGcGmBKMFUBWICMgBOgBKeFeGQBYMaEmBGqBGsBBgBDeTKBIlBUjBWPOHQCGPaTkBRoBHKHONOPIIIJUGOQMKODKHJLKEEBSGEEMIOBIMEMIBGICBKGGKCIMIKHGEMDSEEDSHKFGDMEEDCDGJGJBDFHFDABDKLFBBBJBDMBDFCDIHCFCHAADDCJEDGCCAGFEHEFCBGFECFDDDEHCBEAGCIDCEEHGHIDGJIJICEEDCCDGFCBFLCFCJEJAFEJELAJEJIXWJGPGLBPFJBNENERKPCVKRIDGLCTGHIVMJMDKGCBGEGAGFKBIFKRUTOJORIBECMJGLKDOLALMHKBGJOHQCIPIFBLGBHCJCNIHONEFCAEHCAELGFGFMJGTGHGJAJKAIJIHADJHBAFMNMNKJEAQBKJGNKBDDGNELMCCIBIIAKNOLGHMHMHQHSDKLMJCBGLCFETCDEBMTUPcAEJGNSDQJKEQASFQISEkBDcFQFKCEeHKRGGDQFQDAlBUNIjBILSEMZKDQXOAKLIRGDSZQLSRCfAXGpBUREjBIbBlBKXIVDENLBVDRFVDDKKUWGFGZLNLbNOJRPVHTFFHdJFJXHNARDTHRFhBFBEWISGWMYCKIcMEEQICOMMXFFELHLKFFHKTHLABMEGLIZDRKLEBMNIIMQKGKQCOBQIQAOGDIJEOILAVDFFNGdDbGHIZMcIsBKQABJqBAPMXINKTIbIMKkBAYKGKUIUCmBKSBeMeFQHIEiBBBDgBDUCqBFmBBQBaEeFWDmBDgBJUBSIYGeBeIgBGOHOEGKOBgBRcOCPYEIGYBgBHuBHcDUCaJbJkBD2BCSEULWKTIMIYASCQDULWCiBJgBEeADMSEgBHARMQQAKUVMXICWYOaBUJcVRJ.rnC2tBJHuBGaJYKSHQRKINUSCUBWHMTGNiBJkBJBHfBMHFFjBCjBGVBlBF7BDZBLKZGRBXQMCgBCcAaElBErBBbAJIuBIfAhBGQOOI2BM.phC8tBRLdOGCaA.1vB2tBAFTCVAVDFCVKCIICuBB.j2B4tBQNSQ0BKiBVDLoBGUIsBLcHCJmBGUNwBHSHSRjBJuBLgBFeReAFNhBXXIfUZBBLULcJIDMTFNZExBQcPWLCH1BIpBMXKGGdKbKAF5BDRIOOmBAoBEFGIKYUDIHIdKpBGOEVORAPIJFjBDnCGrBGfCPIUIbAFUQSUI0BG.3-BkuBYDkBEGFTJgBHDRhBHRCNGxBQAGqBBVO.45C4tBdApBCBCSIaCcH.n6BwtBVPVCLQAKKKUEqBAmBDdR.prC0sBzBJJItBMGGQQSOTMkCCcDyBAUFWHZFvBNZN.m-C-uBVHfClBIGGkBD.v6B8uBLHbCXEKKcESF.26CovBPPpCAfDnBOKMaE2BA.x9B-vBQHALJNfBVEAKfABOWAeGcA.zjC0vBIHSEUAEJLJjCBxBJdADGqBK5CDbEcUSG4BHkBLiBAbSSIUB.-jBmsBLB_BEFIjBGBKUEBMoBQREwBQFKuBKiCOiCCiBIoBCOHNFnCJ7BH9BTdTfRER.l7BmwBWFoBASFFHYFMDcAcBgBEoBCiBBUHGHNDbFZE5BDnBAhBCzBGHMBKTIpBCVIII.zoCwwBBNPHRAlBHfDbEiBQqBMeA.z6BuwBJAlBCDEoBAOD.7kCywBlBFbGQIcCcD.uP2wBrBJjBGOELIqBEIH.xkCkxBXDfAAEUGKB.77B6wBdFPGJIAIaBKAYH.x-B-wBIHfCfGtBCUGXEBIoBB2BH.2hC-wBxDHmBaQCOA0BL.uL6xBgCNxBHJPRDJPXApBMSGdGnBSPQ4BGKFcAIGeC.8PoyBoBFdL5BB5BEDEbCVI-BGcDUG.-fqyBZBRBBBXDVEMItBAoBEeAEFMGSCeD.u-BqxBpBB3BEhBIPOZE0BOqBGoBLuBR.r2B6xBYHbFjBNjBBpBCVKCGQGlBAVGLKOIOGUCHEuBCaLiBDgBD.5qB-zB2BBqBBkBFADvBJxBDRDsBAtBLhBFhBPnBDND7BBcBNDQJRFfFJHbFEDiBAAD1BLzBG5BDdClBCBKkBEJOOC0BJZOhBEQIkBEGGbIHM2BBQBgBItBClCBjBIPIXGDGeEYAmBEeIYBWFQMaCkBC8BCMB6BCqBA.9Qm0B-DPlBHrCArDBKDmCC-BFmBGQHVJ0BGgDI8BDMHxCNJF_BBuBBXNPLAXYLdBhBFmBJERVAaRrBBYHHFbDbAaNAHnBIJFcDaLGPhBDPIXKGLXL2BAcB1BP1BP7BHVATHbTrBNLBbDbDRNANJLfPIPJPJTbBdSnBARKNUhBYJODSbSIONIUYeGIIEQVFLDRBXGBOIKUAoBDhBMRGTBPGWSLIPOXUZIAI1BMpBC1BBvBAXGhBM0BGoBCzCEtBICIsCKqCKII1BGSIkCOeCHKuBE-BE-BAWF0BKwBFcBqBFvBKCIkCMmCAaGmCC';   /* land outlines: Natural Earth 1:110m (public domain) via world-atlas@2.0.2; 0.1° steps, delta-coded */
-const GEO={};   /* decoded once per page: coastlines, the land mask and the dot grid */
-function geoData(){
-  if(GEO.coast)return GEO;
-  const rad=Math.PI/180,A='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_',T=new Uint8Array(128);
-  for(let i=0;i<64;i++)T[A.charCodeAt(i)]=i;
-  const rings=GEO_LAND.split('.').map(s=>{let i=0,x=0,y=0;const r=[];
-    const rd=()=>{let v=0,sh=0,c;do{c=T[s.charCodeAt(i++)];v|=(c&31)<<sh;sh+=5}while(c&32);return v&1?-((v+1)>>1):v>>1};
-    while(i<s.length){x+=rd();y+=rd();r.push(x/10,y/10)}return r});
-  const V=(lo,la)=>[Math.cos(la*rad)*Math.sin(lo*rad),Math.sin(la*rad),Math.cos(la*rad)*Math.cos(lo*rad)];
-  /* coastlines as one flat list of unit vectors; b[k]=1 where a new line starts */
-  const p=[],b=[];
-  for(const r of rings){const n=r.length/2;let on=false;
-    for(let k=1;k<=n;k++){const i=2*(k-1),j=2*(k%n),a0=r[i],a1=r[i+1],c0=r[j],c1=r[j+1];
-      if(Math.abs(a0)>179.95&&Math.abs(c0)>179.95){on=false;continue}   /* the map is cut along 180° (Wrangel Island): not a coast */
-      if(!on){p.push(...V(a0,a1));b.push(1);on=true}p.push(...V(c0,c1));b.push(0)}}
-  GEO.coast={p:new Float32Array(p),b:new Uint8Array(b)};
-  /* land mask (equirectangular, 0.25°): rings unwrapped across 180°, Antarctica closed round the pole, the Caspian left as water */
-  const mw=1440,mh=720,mc=document.createElement('canvas');mc.width=mw;mc.height=mh;const mx=mc.getContext('2d');
-  mx.beginPath();
-  for(const r of rings){const n=r.length/2,L=[r[0]];let sl=r[1];
-    for(let k=1;k<n;k++){let lo=r[2*k];const p=L[k-1];while(lo-p>180)lo-=360;while(lo-p<-180)lo+=360;L.push(lo);sl+=r[2*k+1]}
-    let d=r[0]-L[n-1];while(d>180)d-=360;while(d<-180)d+=360;const sw=L[n-1]+d-L[0],pole=sl<0?-90:90;
-    for(const o of[-360,0,360]){const X=lo=>(lo+o+180)/360*mw,Y=la=>(90-la)/180*mh;
-      mx.moveTo(X(L[0]),Y(r[1]));for(let k=1;k<n;k++)mx.lineTo(X(L[k]),Y(r[2*k+1]));
-      if(Math.abs(sw)>180){mx.lineTo(X(L[0]+sw),Y(r[1]));mx.lineTo(X(L[0]+sw),Y(pole));mx.lineTo(X(L[0]),Y(pole))}
-      mx.closePath()}}
-  mx.fillStyle='#fff';mx.fill('evenodd');
-  const im=mx.getImageData(0,0,mw,mh).data,mask=new Uint8Array(mw*mh);for(let i=0;i<mask.length;i++)mask[i]=im[4*i+3]>127?1:0;
-  GEO.land=(lo,la)=>mask[Math.min(mh-1,Math.max(0,Math.floor((90-la)/180*mh)))*mw+((Math.floor((lo+180)/360*mw)%mw+mw)%mw)];
-  GEO.dc={};
-  return GEO}
-function geoDots(n){   /* an even grid of dots over the land (Fibonacci sphere), as unit vectors */
-  const G=geoData();if(G.dc[n])return G.dc[n];
-  const o=[],ga=Math.PI*(3-Math.sqrt(5)),dg=180/Math.PI;
-  for(let i=0;i<n;i++){const y=1-2*(i+.5)/n,r=Math.sqrt(1-y*y),t=ga*i,x=Math.cos(t)*r,z=Math.sin(t)*r;
-    if(G.land(Math.atan2(x,z)*dg,Math.asin(y)*dg))o.push(x,y,z)}
-  return G.dc[n]=new Float32Array(o)}
-function globeInit(){
-  const cv=$('#glbCv'),R=ui.greg||[];if(!cv||!R.length)return;
-  const box=cv.parentNode,panel=$('#glbPanel'),back=$('#glbBack'),RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const chips=[...box.closest('.glb').querySelectorAll('.glbchip')];
-  let closeRegion=()=>showRegion(-1);
-  function showRegion(i){
-    const region=R[i];
-    ui.gsec=region?.k??null;
-    chips.forEach((chip,index)=>{
-      chip.classList.toggle('on',index===i);
-      chip.setAttribute('aria-pressed',index===i);
-    });
-    panel.innerHTML=region?gpanelHTML(region):'';
-    if(region){
-      panel.querySelector('[data-gx]').onclick=()=>{sfx('tap');closeRegion();chips[i].focus()};
-    }
-  }
-  const ctx=cv.getContext('2d');
-  if(!ctx||typeof Path2D!=='function'){
-    box.hidden=true;
-    const reset=()=>showRegion(-1);
-    chips.forEach((chip,i)=>chip.onclick=()=>{
-      if(ui.gsec===R[i].k)reset();
-      else showRegion(i);
-    });
-    showRegion(R.findIndex(r=>r.k===ui.gsec));
-    return;
-  }
-  const rad=Math.PI/180,TAU=Math.PI*2;
-  const TAN=.5,DH=3.15,DSEL=2.45,DMIN=2.05,DMAX=5,GR=1.25,HM=1.13,AUTO=.0001;
-  /* quaternion helpers: the globe's turn is one quaternion, so it can spin in any direction without locking */
-  const qm=(a,b)=>[a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3],a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2],a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1],a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0]];
-  const qa=(x,y,z,g)=>{const s=Math.sin(g/2);return[Math.cos(g/2),x*s,y*s,z*s]};
-  const qn=q=>{const l=Math.hypot(q[0],q[1],q[2],q[3])||1;return[q[0]/l,q[1]/l,q[2]/l,q[3]/l]};
-  const qs=(a,b,t)=>{let d=a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3];if(d<0){b=b.map(v=>-v);d=-d}
-    if(d>.9995)return qn(a.map((v,i)=>v+(b[i]-v)*t));const th=Math.acos(d),s=Math.sin(th),wa=Math.sin((1-t)*th)/s,wb=Math.sin(t*th)/s;return a.map((v,i)=>v*wa+b[i]*wb)};
-  const qmat=q=>{const[w,x,y,z]=q;return[1-2*(y*y+z*z),2*(x*y-w*z),2*(x*z+w*y),2*(x*y+w*z),1-2*(x*x+z*z),2*(y*z-w*x),2*(x*z-w*y),2*(y*z+w*x),1-2*(x*x+y*y)]};
-  const ease=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
-  const G=geoData();
-  /* the places stand on real land: Listening in Tashkent, Reading in Britain */
-  const ANC=[[69.3,41.3],[-1.3,52.4]];
-  const C=R.map((r,i)=>{const a=r.at||ANC[i%ANC.length],lo=a[0]*rad,la=a[1]*rad;return{lo,la,v:[Math.cos(la)*Math.sin(lo),Math.sin(la),Math.cos(la)*Math.cos(lo)]}});
-  let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
-  const STARS=Array.from({length:300},()=>{const z=rnd()*2-1,t=rnd()*TAU,r=Math.sqrt(1-z*z);return[r*Math.cos(t),z,r*Math.sin(t),rnd()*TAU,.6+rnd()*.9]});
-  const NDOT=22000;   /* dots over the whole sphere; the land keeps about 29% of them */
-  const homeQ=qm(qa(1,0,0,.38),qa(0,1,0,-55*rad));
-  const S={q:homeQ,w:[0,0,0],sp:0,D:DH,Dt:DH,sel:-1,tw:null,drag:null,pinch:null,hover:false,vis:true,
-    hit:[],time:0,pf:[],warm:20,lq:0,rel:0};
-  const DPRQ=[2,1.5,1];
-  let W=0,H=0,dpr=1,last=performance.now(),M=qmat(S.q);
-  const size=()=>{const b=box.getBoundingClientRect(),w=Math.round(b.width),h=Math.round(b.height),d=Math.min(DPRQ[S.lq],devicePixelRatio||1);
-    if(w===W&&h===H&&d===dpr)return;W=w;H=h;dpr=d;cv.width=Math.max(1,Math.round(W*dpr));cv.height=Math.max(1,Math.round(H*dpr));
-    if(W&&H)draw(last)};   /* redraw at once: a resized canvas is blank until drawn */
-  const ro=window.ResizeObserver?new ResizeObserver(size):null;if(ro)ro.observe(box);
-  const io=window.IntersectionObserver?new IntersectionObserver(es=>{S.vis=es[es.length-1].isIntersecting;S.pf=[];S.warm=10}):null;if(io)io.observe(box);
-  const rv=v=>[M[0]*v[0]+M[1]*v[1]+M[2]*v[2],M[3]*v[0]+M[4]*v[1]+M[5]*v[2],M[6]*v[0]+M[7]*v[1]+M[8]*v[2]];
-  const pill=(x,y,w,h,r)=>{ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()};
-  const BUF={};
-  function draw(t){
-    if(!W||!H)return;
-    const cx=W/2,cy=H/2,F=Math.min(W,H)/2/TAN,D=S.D,Rs=F*GR/Math.sqrt(Math.max(.05,D*D-GR*GR)),zc=GR*GR/D,k0=F/DH;
-    const zp=S.sel>=0?Math.max(0,Math.min(1,(DH-D)/(DH-DSEL))):0,lo=S.lq>=2,sc=Math.sqrt(Rs/(F*GR/Math.sqrt(DH*DH-GR*GR)));
-    const m=M.map(v=>v*GR),pj=q=>{const k=F/Math.max(.2,D-q[2]);return[cx+q[0]*k,cy-q[1]*k,k]};
-    const proj=(src,key)=>{let b=BUF[key];if(!b||b.length!==src.length)b=BUF[key]=new Float32Array(src.length);
-      for(let i=0,n=src.length;i<n;i+=3){const x=src[i],y=src[i+1],z=src[i+2],X=m[0]*x+m[1]*y+m[2]*z,Y=m[3]*x+m[4]*y+m[5]*z,Z=m[6]*x+m[7]*y+m[8]*z,k=F/Math.max(.2,D-Z);
-        b[i]=cx+X*k;b[i+1]=cy-Y*k;b[i+2]=Z}return b};
-    const path=(L,b,front)=>{ctx.beginPath();let on=false;const f=L.b;
-      for(let k=1,n=f.length;k<n;k++){if(f[k]){on=false;continue}const i=3*k-3,j=3*k,z=(b[i+2]+b[j+2])/2;
-        if(front?z>zc:z<=zc){if(!on){ctx.moveTo(b[i],b[i+1]);on=true}ctx.lineTo(b[j],b[j+1])}else on=false}};
-    const dots=(b,front,sz,col,a0,a1)=>{const nb=front?4:1,span=GR-zc,P=[];for(let q=0;q<nb;q++)P.push(new Path2D());
-      for(let i=0,n=b.length;i<n;i+=3){const z=b[i+2];if(front?z<=zc:z>zc)continue;
-        const q=front?Math.min(nb-1,((z-zc)/span*nb)|0):0,s=sz*(front?.55+.45*(q+.5)/nb:.8);P[q].rect(b[i]-s/2,b[i+1]-s/2,s,s)}
-      ctx.fillStyle=col;for(let q=0;q<nb;q++){ctx.globalAlpha=a0+(a1-a0)*(q+.5)/nb;ctx.fill(P[q])}ctx.globalAlpha=1};
-    const disc=r=>{ctx.beginPath();ctx.arc(cx,cy,r,0,TAU)};
-    const glow=(r0,r1,st,ox,oy)=>{const g=ctx.createRadialGradient(cx+(ox||0),cy+(oy||0),r0,cx,cy,r1);st.forEach(s=>g.addColorStop(s[0],s[1]));ctx.fillStyle=g;disc(r1);ctx.fill()};
-    const ORB=[[1.3,1.2,.4,1],[1.5,-.45,2.2,-1],[1.72,.18,4.1,1]];   /* [radius, tilt, phase, direction] of the light orbits (hologram) */
-    const orbits=front=>{const fa=1-.75*zp;ctx.lineCap='round';
-      for(const[r0,tl,a0,dr]of ORB){const ph=a0+(RM?0:S.time*.00003*dr),cp=Math.cos(ph),sp=Math.sin(ph),ct=Math.cos(tl),st=Math.sin(tl),r=r0*GR;
-        const at=th=>{const x=Math.cos(th)*r,z0=Math.sin(th)*r,z1=z0*ct;return[x*cp+z1*sp,-z0*st,-x*sp+z1*cp]};
-        ctx.strokeStyle='#BB9CFF';ctx.lineWidth=1;ctx.globalAlpha=fa*.26;ctx.beginPath();
-        let p=at(0),ps=pj(p);
-        for(let n=1;n<=96;n++){const q=at(n/96*TAU),s=pj(q);if((p[2]+q[2]<0)!==front){ctx.moveTo(ps[0],ps[1]);ctx.lineTo(s[0],s[1])}p=q;ps=s}
-        ctx.stroke();
-        if(!RM){const h=a0*3+S.time*.00055*dr;ctx.lineWidth=2;
-          for(let n=0;n<18;n++){const q0=at(h-dr*n*.035),q1=at(h-dr*(n+1)*.035);if((q0[2]+q1[2]<0)===front)continue;const s0=pj(q0),s1=pj(q1);
-            ctx.globalAlpha=fa*(1-n/18)*.9;ctx.strokeStyle=n<3?'#E6FFF8':'#BB9CFF';ctx.beginPath();ctx.moveTo(s0[0],s0[1]);ctx.lineTo(s1[0],s1[1]);ctx.stroke()}}}
-      ctx.globalAlpha=1};
-    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
-    /* stars far away: they turn with the globe, hidden behind it */
-    ctx.fillStyle='#B9FFEA';
-    for(const s of STARS){const q=rv(s);if(q[2]>-.25)continue;const k=F/-q[2],x=cx+q[0]*k,y=cy-q[1]*k;
-      if(x<0||y<0||x>W||y>H||Math.hypot(x-cx,y-cy)<Rs*1.04)continue;ctx.globalAlpha=RM?.35:.12+.3*Math.abs(Math.sin(t/1700+s[3]));ctx.fillRect(x,y,s[4],s[4])}
-    ctx.globalAlpha=1;
-    /* the hologram: a glass globe, the land as a fine grid of light, glowing coasts, light orbits; the far side shows faintly through */
-    glow(Rs*.9,Rs*1.4,[[0,'rgba(164,112,245,.22)'],[1,'rgba(164,112,245,0)']]);
-    orbits(false);
-    const bd=proj(geoDots(lo?Math.round(NDOT*.6):NDOT),'d'),bc=proj(G.coast.p,'c');
-    dots(bd,false,1.1*sc,'#BB9CFF',.1,.1);
-    path(G.coast,bc,false);ctx.strokeStyle='rgba(180,142,255,.16)';ctx.lineWidth=1;ctx.stroke();
-    glow(0,Rs,[[0,'rgba(25,13,72,.98)'],[.75,'rgba(53,34,108,.96)'],[1,'rgba(99,69,164,.98)']]);
-    glow(Rs*.7,Rs,[[0,'rgba(180,142,255,0)'],[1,'rgba(180,142,255,.3)']]);
-    dots(bd,true,1.5*sc,'#BB9CFF',.3,.95);
-    path(G.coast,bc,true);ctx.globalCompositeOperation='lighter';
-    if(!lo){ctx.strokeStyle='rgba(180,142,255,.28)';ctx.lineWidth=3.2;ctx.stroke()}
-    ctx.strokeStyle='rgba(236,219,255,.85)';ctx.lineWidth=1.1;ctx.stroke();ctx.globalCompositeOperation='source-over';
-    ctx.strokeStyle='rgba(208,175,255,.55)';ctx.lineWidth=1.4;disc(Rs);ctx.stroke();
-    orbits(true);
-    /* the sections: a glass badge on a thin stem above its place, back to front */
-    S.hit=[];const zt=GR/D;
-    const pins=C.map((c,i)=>{const v=rv(c.v),b0=[v[0]*GR,v[1]*GR,v[2]*GR],q=[b0[0]*HM,b0[1]*HM,b0[2]*HM];return{i,fz:v[2],b:pj(b0),q,s:pj(q)}}).sort((a,b)=>a.q[2]-b.q[2]);
-    for(const o of pins){const r=R[o.i],sel=o.i===S.sel,x=o.s[0],y=o.s[1];
-      let al=Math.max(0,Math.min(1,(o.fz-zt+.1)/.28));if(S.sel>=0&&!sel)al*=1-.8*zp;if(sel)al=1;
-      if(al<.03)continue;
-      const pr=20*Math.min(1.25,Math.max(.8,o.s[2]/k0))*(sel?1.08:1);
-      ctx.globalAlpha=al*.85;ctx.strokeStyle=r.c;ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(o.b[0],o.b[1]);ctx.lineTo(x,y);ctx.stroke();
-      ctx.globalCompositeOperation='lighter';
-      let g=ctx.createRadialGradient(o.b[0],o.b[1],0,o.b[0],o.b[1],7);g.addColorStop(0,r.c);g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(o.b[0],o.b[1],7,0,TAU);ctx.fill();
-      g=ctx.createRadialGradient(x,y,pr*.7,x,y,pr*2.1);g.addColorStop(0,r.c);g.addColorStop(1,'rgba(0,0,0,0)');ctx.globalAlpha=al*.4;ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,pr*2.1,0,TAU);ctx.fill();
-      ctx.globalCompositeOperation='source-over';
-      if((r.open||sel)&&!RM){const ph=(t/1500+o.i*.27)%1;ctx.strokeStyle=r.c;ctx.globalAlpha=al*(1-ph)*.8;ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(x,y,pr+ph*14,0,TAU);ctx.stroke()}
-      ctx.globalAlpha=al;ctx.fillStyle='rgba(7,13,30,.9)';ctx.beginPath();ctx.arc(x,y,pr,0,TAU);ctx.fill();ctx.lineWidth=sel?3:2;ctx.strokeStyle=r.c;ctx.stroke();
-      ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.font=Math.round(pr*1.02)+'px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';ctx.fillText(r.e,x,y+1);
-      const la=sel?1:al*Math.max(0,Math.min(1,(o.fz-zt)/.25));
-      if(la>.05){const sub=r.game?'':r.d+'/'+r.n;ctx.font='700 13px Inter,system-ui,sans-serif';
-        const w1=ctx.measureText(r.l).width;ctx.font='600 12px Inter,system-ui,sans-serif';const w2=ctx.measureText(sub).width,w=w1+(sub?w2+26:20),ly=Math.min(y+pr+7,H-26);
-        const lx=Math.max(4,Math.min(W-4-w,x-w/2));   /* keep the whole label inside the frame */
-        ctx.globalAlpha=la;ctx.fillStyle='rgba(8,13,32,.86)';pill(lx,ly,w,23,11.5);ctx.fill();
-        ctx.strokeStyle=r.c;ctx.lineWidth=1.5;ctx.stroke();ctx.textAlign='left';ctx.fillStyle='#fff';ctx.font='700 13px Inter,system-ui,sans-serif';ctx.fillText(r.l,lx+10,ly+12);
-        ctx.fillStyle=r.c;ctx.font='600 12px Inter,system-ui,sans-serif';ctx.fillText(sub,lx+16+w1,ly+12)}
-      ctx.globalAlpha=1;
-      if(al>.5)S.hit.push({i:o.i,x,y:y+6,r:pr+14})}
-  }
-  /* left alone, the globe comes back upright (north up, tilted at most a little) */
-  function upright(dt){
-    const Q=qmat(S.q),n=[Q[1],Q[4],Q[7]];let a=Math.atan2(n[2],n[1]);a=Math.max(-.35,Math.min(.55,a));
-    const nt=[0,Math.cos(a),Math.sin(a)],c=[n[1]*nt[2]-n[2]*nt[1],n[2]*nt[0]-n[0]*nt[2],n[0]*nt[1]-n[1]*nt[0]],l=Math.hypot(c[0],c[1],c[2]),d=n[0]*nt[0]+n[1]*nt[1]+n[2]*nt[2];
-    const g=Math.atan2(l,d);if(g<1e-4)return;const ax=l>1e-6?[c[0]/l,c[1]/l,c[2]/l]:[1,0,0];
-    S.q=qn(qm(qa(ax[0],ax[1],ax[2],g*(1-Math.exp(-dt/700))),S.q))}
-  function frame(t){
-    if(!cv.isConnected){if(ro)ro.disconnect();if(io)io.disconnect();return}
-    requestAnimationFrame(frame);
-    const raw=t-last,dt=Math.min(50,raw);last=t;if(!S.vis||!W)return;
-    /* motion: a flight to a place, or the free spin (finger speed after a swipe), then the slow turn on the globe's own axis */
-    if(S.tw){const k=Math.min(1,(t-S.tw.t0)/S.tw.d);S.q=qs(S.tw.q0,S.tw.q1,ease(k));if(k>=1)S.tw=null}
-    else if(!S.drag){const wm=Math.hypot(S.w[0],S.w[1],S.w[2]),kk=1-Math.exp(-dt/(wm>AUTO*1.5?1100:500));
-      S.w=S.w.map(v=>v*(1-kk));const m=wm*(1-kk);
-      if(m>1e-8)S.q=qn(qm(qa(S.w[0]/m,S.w[1]/m,S.w[2]/m,m*dt),S.q));
-      const ts=S.sel<0&&!RM&&!S.pinch?(S.hover?.3:1)*AUTO:0;S.sp+=(ts-S.sp)*(1-Math.exp(-dt/900));
-      if(S.sp>1e-7)S.q=qn(qm(S.q,qa(0,1,0,S.sp*dt)));
-      if(S.sel<0&&!S.pinch&&m<AUTO*3&&t-S.rel>1500)upright(dt)}
-    const dD=S.Dt-S.D;S.D=Math.abs(dD)<1e-4||RM?S.Dt:S.D+dD*(1-Math.exp(-dt/240));
-    M=qmat(S.q);
-    if(!RM)S.time+=dt;
-    const t0=performance.now();draw(t);const cost=performance.now()-t0;
-    /* adaptive quality: when drawing is slow or frames come slower than ~25 fps, draw fewer pixels, then fewer dots and no glow
-       (a steady 30 fps alone is not slow: phones in power saving mode cap the frame rate there) */
-    if(raw<400){if(S.warm>0)S.warm--;else S.pf.push([raw,cost])}   /* a long gap = tab was hidden, not a slow frame */
-    if(S.pf.length>=40){let a=0,c=0;S.pf.forEach(p=>{a+=p[0];c+=p[1]});a/=S.pf.length;c/=S.pf.length;S.pf=[];box.dataset.ms=c.toFixed(1);
-      if((a>40||c>14)&&S.lq<2){S.lq++;S.warm=15;box.dataset.q='q'+S.lq;size()}}}
-  const DIRF=(()=>{const l=Math.hypot(0,.2,1);return[0,.2/l,1/l]})();
-  let scrollTimer;
-  function mark(i){
-    clearTimeout(scrollTimer);
-    showRegion(i);
-    box.classList.toggle('zoomed',i>=0);
-  }
-  closeRegion=unpick;
-  /* fly to the place: it comes to the front, north up, and the globe zooms in */
-  function pick(i,anim){
-    if(i===S.sel&&anim){unpick();return}
-    const q1=qn(qm(qa(1,0,0,C[i].la-Math.asin(DIRF[1])),qa(0,1,0,-C[i].lo)));
-    S.sel=i;ui.gsec=R[i].k;S.w=[0,0,0];S.Dt=DSEL;
-    if(!anim||RM){S.q=q1;S.tw=null;S.D=DSEL}else S.tw={t0:performance.now(),d:1100,q0:S.q.slice(),q1};
-    mark(i);
-    if(anim){sfx('open');scrollTimer=setTimeout(()=>{if(!panel.isConnected)return;const b=panel.getBoundingClientRect();
-      if(b.top>innerHeight*.8)scrollTo({top:scrollY+b.top-innerHeight*.5,behavior:RM?'auto':'smooth'})},RM?0:750)}}
-  function unpick(){S.sel=-1;S.tw=null;S.Dt=DH;S.w=[0,0,0];S.rel=performance.now();mark(-1)}
-  function resetView(){
-    unpick();
-    S.sp=0;
-    if(RM){S.q=homeQ;S.D=DH}
-    else S.tw={t0:performance.now(),d:550,q0:S.q.slice(),q1:homeQ};
-  }
-  /* pointers: one finger/mouse turns the globe in any direction (it follows the finger), two fingers pinch-zoom, a tap opens a place */
-  const pts=new Map(),clampD=v=>Math.max(DMIN,Math.min(DMAX,v));
-  const begin=(x,y)=>{S.drag={sx:x,sy:y,x,y,t:performance.now(),moved:false,tap:true};S.w=[0,0,0]};
-  cv.addEventListener('pointerdown',e=>{if(pts.size>=2||(e.pointerType==='mouse'&&e.button!==0))return;pts.set(e.pointerId,[e.clientX,e.clientY]);try{cv.setPointerCapture(e.pointerId)}catch(_){}
-    if(pts.size===1)begin(e.clientX,e.clientY);
-    else if(pts.size===2){S.tw=null;const[a,b]=[...pts.values()];S.pinch={d0:Math.hypot(a[0]-b[0],a[1]-b[1])||1,D0:S.Dt};if(S.drag)S.drag.tap=false;box.classList.add('used')}});
-  cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
-    if(S.pinch&&pts.size>=2){const[a,b]=[...pts.values()];S.Dt=clampD(S.pinch.D0*S.pinch.d0/(Math.hypot(a[0]-b[0],a[1]-b[1])||1));return}
-    const d=S.drag;if(!d)return;
-    if(!d.moved&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)>7){d.moved=true;d.tap=false;S.tw=null;box.classList.add('used')}
-    if(!d.moved)return;
-    const dx=e.clientX-d.x,dy=e.clientY-d.y,l=Math.hypot(dx,dy),now=performance.now();if(l<.01)return;
-    const F=Math.min(W,H)/2/TAN,g=l*S.D/(F*1.3),ax=dy/l,ay=dx/l;
-    S.q=qn(qm(qa(ax,ay,0,g),S.q));
-    const it=g/Math.max(8,now-d.t),wi=[ax*it,ay*it,0];S.w=S.w.map((v,i)=>v*.4+wi[i]*.6);
-    const wm=Math.hypot(S.w[0],S.w[1],S.w[2]);if(wm>.012)S.w=S.w.map(v=>v*.012/wm);
-    d.x=e.clientX;d.y=e.clientY;d.t=now});
-  const end=e=>{const had=pts.delete(e.pointerId);if(!had)return;S.rel=performance.now();
-    if(S.pinch){if(pts.size<2)S.pinch=null;if(pts.size===1){const[p]=[...pts.values()];begin(p[0],p[1]);S.drag.tap=false;S.drag.moved=true}else S.drag=null;return}
-    const d=S.drag;S.drag=null;if(!d)return;
-    if(d.moved){if(RM||performance.now()-d.t>90)S.w=[0,0,0];return}
-    if(!d.tap||e.type!=='pointerup')return;
-    box.classList.add('used');const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;let best=null,bd=1e9;
-    S.hit.forEach(h=>{const q=Math.hypot(h.x-x,h.y-y);if(q<h.r&&q<bd){bd=q;best=h}});
-    if(best)pick(best.i,true);else if(S.sel>=0)unpick()};
-  cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);cv.addEventListener('lostpointercapture',end);
-  cv.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')S.hover=true});
-  cv.addEventListener('pointerleave',()=>{S.hover=false});
-  cv.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();S.Dt=clampD(S.Dt*Math.exp(e.deltaY*.002));box.classList.add('used')},{passive:false});
-  function zoom(inward){
-    S.Dt=clampD(S.Dt*(inward?.8:1.25));
-    box.classList.add('used');
-  }
-  const turns={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1]};
-  cv.addEventListener('keydown',e=>{
-    if(e.ctrlKey||e.metaKey||e.altKey)return;
-    const turn=turns[e.key];
-    if(turn){
-      S.tw=null;S.w=[0,0,0];S.rel=performance.now();
-      S.q=qn(qm(qa(turn[0],turn[1],0,12*rad),S.q));
-      box.classList.add('used');
-    }else if(e.key==='+'||e.key==='=')zoom(true);
-    else if(e.key==='-')zoom(false);
-    else if(e.key==='Home')resetView();
-    else return;
-    e.preventDefault();
-  });
-  box.querySelectorAll('[data-gz]').forEach(b=>b.onclick=()=>{sfx('tap');zoom(b.dataset.gz==='1')});
-  chips.forEach((chip,i)=>chip.onclick=()=>pick(i,true));
-  back.onclick=()=>{sfx('tap');resetView()};
-  box.dataset.q='q0';
-  size();
-  const k0=R.findIndex(r=>r.k===ui.gsec);if(k0>=0)pick(k0,false);
-  setTimeout(()=>box.classList.add('hinted'),5000);   /* the hint fades by itself so it never covers a label for long */
-  requestAnimationFrame(frame)}
-
 /* ================= IELTS 2.0: the home ("Testlar" tab), Multi-Level's home with IELTS data (02.12.2026) =================
    Every number comes from the student's own saved results; the race numbers (place, km) only from the server's board (api-ielts v2):
    without a board (the old server) they show "–" and there is no race line. */
-/* one test tile (the same tile as before 02.12.2026: in the globe's panel and in the list) */
+/* one test tile (the same tile as before 02.12.2026, in the list) */
 /* V2 (local): the tile also says the mode (40 = exam format; more = extra practice) and the state on this device (in progress / not sent) */
 /* 09.12.2026 (one flow): a test taken in Tahlil olami shows that page's exam (tRun), not this player's run state */
 const tileState=id=>{if(!S)return '';if(OB.list(S.uid).some(a=>a.test===id))return 'Natija yuborilmagan';
@@ -1014,23 +787,78 @@ const band1=v=>(+v||0).toFixed(1);
 const firstName=p=>(String((p.user&&p.user.name)||(S&&S.name)||'').trim().split(/\s+/)[0])||'O‘quvchi';
 
 /* the hero: greeting, Telegram, test days in a row, the ring (tests done of all), race place, km, best band per skill */
+/* Training P3 + P4 (18.12.2026, training-log plan 3, 5.2, 5.3; look and markup: IELTS design's var/look.css). Every number is Metrics'
+   (var/metrics.js) over p.res. The goals live on this device: ST+'tgoal:'+uid = {listening,reading} (5.5-8.5, default 7.0; SITE &
+   SERVER's name, as /next/'s goal: holds one band), ST+'wk:'+uid = tests a week (2|3|5, default 3), ST+'onb:'+uid = the goal sheet was
+   shown. The last band number shown on this tab (sessionStorage tbsv:<uid>) is where the next one counts from. */
+const GB=[5.5,6,6.5,7,7.5,8,8.5],WKS=[2,3,5];
+const trK=k=>ST+k+':'+(S&&S.uid);
+function trGoal(){let g=null;try{g=JSON.parse(store(trK('tgoal'))||'null')}catch(e){}const o={listening:7,reading:7};
+  if(g&&typeof g==='object')for(const k in o)if(GB.includes(+g[k]))o[k]=+g[k];return o}
+const trWk=()=>{const v=+store(trK('wk'));return WKS.includes(v)?v:3};
+const trO=()=>({goal:trGoal(),wk:trWk()});
+const trM=p=>Metrics.compute(p.res,trO());
+const tsk=k=>k==='reading'?'r':'l';
+/* the records the student set, newest first: each exam attempt's newPB (band first, then its parts) */
+function trPBs(res,o){const out=[];for(const r of res){for(const x of Metrics.newPB(r,res,o))out.push({x,r})}
+  return out.sort((a,b)=>+b.r.at-+a.r.at)}
+const pbName=x=>x.kind==='band'?SK[x.skill]+' band':SK[x.skill]+' '+(x.i+1)+(x.skill==='reading'?'-passage':'-qism');
+const pbVal=x=>x.kind==='band'?band1(x.v):x.v+'%';
+function tbsHTML(k,s){const W=Metrics.STATUS[s.status],nm=SK[k],href=`#/me/tahlil/${k}`;
+  if(s.est==null)return `<a class="tbs is-few" href="${href}" data-sk="${k}" data-st="kam" aria-label="${nm}, taxminiy daraja hali yo‘q, 3 tadan ${s.n} ta test"><span class="tbs-k">${nm}</span>`
+    +`<span class="rg sm" role="img" aria-label="3 tadan ${s.n} ta test">${ring(s.n,3,'var(--t-'+tsk(k)+')')}<b>${s.n}<i>/3</i></b></span><span class="tbs-why">3 ta testdan keyin taxminiy daraja chiqadi</span><span class="chip" data-st="kam">${W}</span></a>`;
+  const d=s.trend&&s.trend.d?s.trend.d:0,tr=d?`<span class="tbs-tr" data-d="${d>0?'up':'dn'}" aria-hidden="true">${Math.abs(d).toFixed(1)}</span>`:'';
+  return `<a class="tbs" href="${href}" data-sk="${k}" data-st="${s.status}" aria-label="${nm}, taxminiy daraja ${band1(s.est)}, ${W}${d?', oldingi 3 testdan '+(d>0?'+':'−')+Math.abs(d).toFixed(1):''}"><span class="tbs-k">${nm}</span>`
+    +`<span class="tbs-n"><b class="tbs-v" aria-hidden="true" data-v="${s.est}">${band1(s.est)}</b>${tr}</span><span class="chip" data-st="${s.status}">${W}</span></a>`}
 function heroHTML(p){
-  const u=p.user||{},res=p.res,dn=doneSet(res).size,N=TESTS.length,km=kmMe(p),st=streak(res),bb=bests(res);
+  const u=p.user||{},res=p.res,dn=doneSet(res).size,N=TESTS.length,km=kmMe(p),st=streak(res),o=trO(),m=Metrics.compute(res,o);
   const h=new Date().getHours(),hi=h<11?'Xayrli tong':h<17?'Salom':'Xayrli kech';
-  const cta=!km?'':km.place===1?(km.T?'🏆 Siz poygada birinchisiz!':'⚡ Birinchi kilometrni hozir bosib o‘ting'):`🎯 Keyingi o‘ringa ${km.gap} km qoldi`;
-  const bx=k=>{const r=bb[k];return `<a href="#/me/tahlil/${k}"><span><em>${SK[k]}</em><small>eng yaxshi band</small></span><b>${r?band1(r.band):'—'}</b></a>`};
-  return `<section class="sth">
+  /* the coach names a record only when the newest attempt (in the last 24 h) set it */
+  const last=res.slice().sort((a,b)=>+b.at-+a.at)[0],pb=last&&Date.now()-+last.at<864e5?Metrics.newPB(last,res,o):[];
+  const co=Metrics.coach(m,Object.assign({},o,{pb})).text,wk=m.week,run=running(),nx=nextTest(res);
+  const P3=trPBs(res,o).slice(0,3);
+  return `<section class="sth tlog">
     <div class="sth-top"><a class="sthav" href="#/me/profil" aria-label="Profil">${avHTML(u.name||S.name,'md')}</a><div><small>${hi},</small><h1>${esc(firstName(p))}</h1>
-      <div class="st-meta">${u.tgu?`<span>${esc(u.tgu)}</span>`:''}<a class="stkc ${st.cur?'on':''}" href="#/me/profil">🔥 ${st.cur} kun</a></div></div>
-      <div class="sth-ring" title="Ishlangan testlar">${ring(dn,N,'#fff')}<div><b>${dn}<i> / ${N}</i></b><small>test</small></div></div></div>
+      <div class="st-meta">${u.tgu?`<span>${esc(u.tgu)}</span>`:''}<a class="stkc ${st.cur?'on':''}" href="#/me/profil">🔥 ${st.cur} kun</a></div></div></div>
+    <div class="tbs-row">${tbsHTML('listening',m.listening)}${tbsHTML('reading',m.reading)}</div>
+    <p class="tbs-note">Taxminiy · rasmiy IELTS emas</p>
+    <p class="tr-coach">${esc(co)}</p>
+    <div class="tr-week"><span class="rg" role="img" aria-label="Bu hafta ${wk.done} / ${wk.goal} test">${ring(wk.done,wk.goal,wk.done>=wk.goal?'var(--t-good)':'var(--t-l)')}<b>${wk.done}<i>/${wk.goal}</i></b><small>bu hafta</small></span>
+      <span class="tr-stk"><b>${st.cur}</b><small>kun ketma-ket</small></span><a class="btn red tr-next" href="${testHref(nx.x.id)}">${run?'Davom ettirish':'Keyingi test'}</a></div>
+    ${P3.length?`<ul class="tr-pbs" aria-label="Oxirgi rekordlar">${P3.map(({x,r})=>`<li class="pb" data-sk="${x.skill}"><b>${pbName(x)}</b><span>${pbVal(x)}</span><small>${dmT(r.at)}</small></li>`).join('')}</ul>`:''}
     <div class="sth-stats">
       ${km?`<a href="#/me/liga"><b>${km.place}<i>-o‘rin</i></b><span>${km.n} kishi ichida</span></a>`:'<div><b>–</b><span>reyting</span></div>'}
       <div><b>${km?km.T:'–'}</b><span>km jami</span></div>
       <div><b>${dn}<i>/${N}</i></b><span>test ishlandi</span></div></div>
-    <div class="sth-bb">${bx('listening')}${bx('reading')}</div>
-    ${cta?`<div class="sth-cta"><em>${cta}</em></div>`:''}
   </section>`}
-
+/* the big numbers count from the last value shown on this tab (700 ms); at once when reduced, hidden or first shown */
+function tbsCount(){const key='tbsv:'+(S&&S.uid);let was={};try{was=JSON.parse(ss.get(key)||'{}')||{}}catch(e){}
+  const now={},rm=matchMedia('(prefers-reduced-motion: reduce)').matches||document.hidden;
+  document.querySelectorAll('#view .tbs-v').forEach(b=>{const k=b.closest('.tbs').dataset.sk,to=+b.dataset.v,from=+was[k];now[k]=to;
+    if(rm||!isFinite(from)||!(k in was)||from===to)return;const t0=performance.now();b.textContent=band1(from);
+    const f=t=>{if(!b.isConnected)return;const x=Math.min(1,(t-t0)/700),e=1-Math.pow(1-x,3);b.textContent=(from+(to-from)*e).toFixed(1);if(x<1)requestAnimationFrame(f);else b.textContent=band1(to)};requestAnimationFrame(f)});
+  ss.set(key,JSON.stringify(Object.assign(was,now)))}
+/* a radio group of chips (the goal sheet and Profil): a tap or the arrow keys move the choice; the chosen one is the one in the tab order */
+const optsHTML=(vals,cur,lab,fmt)=>`<div class="opts" role="radiogroup" aria-labelledby="${lab}">${vals.map(v=>`<button class="opt" type="button" role="radio" aria-checked="${v===cur}" tabindex="${v===cur?0:-1}" data-v="${v}">${fmt?fmt(v):v}</button>`).join('')}</div>`;
+function optsBind(g,on){const B=[...g.querySelectorAll('.opt')],pick=(b,f)=>{B.forEach(x=>{const y=x===b;x.setAttribute('aria-checked',y);x.tabIndex=y?0:-1});if(f)b.focus();if(on)on(+b.dataset.v)};
+  B.forEach((b,i)=>{b.onclick=()=>pick(b,1);b.onkeydown=e=>{const d=e.key==='ArrowRight'||e.key==='ArrowDown'?1:e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:0;if(!d)return;e.preventDefault();pick(B[(i+d+B.length)%B.length],1)}})}
+const optsVal=g=>+(g.querySelector('.opt[aria-checked=true]')||{dataset:{}}).dataset.v;
+/* Training P4: the goal sheet, once per device, to a signed-in student who has set no goals yet. "Keyinroq" (or Esc) closes it and
+   saves nothing more; step 1 saves the band for both skills, step 2 the tests a week. The focus stays in the sheet and goes back after. */
+function onbOpen(){if(!S||store(trK('onb'))||store(trK('tgoal'))||store(trK('wk'))||document.querySelector('.onb'))return;
+  store(trK('onb'),'1');const back=document.activeElement;
+  const step=n=>`<div class="onb-c"><p class="onb-k">${n} / 2</p><h2 id="onbH">${n===1?'Maqsadingiz qaysi band?':'Haftasiga nechta test?'}</h2>${n===1?optsHTML(GB,trGoal().listening,'onbH',band1):optsHTML(WKS,trWk(),'onbH')}
+    <div class="onb-go"><button class="btn red" type="button">${n===1?'Keyingisi':'Saqlash'}</button><button class="btn line" type="button">Keyinroq</button></div></div>`;
+  const d=document.createElement('div');d.className='onb';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','onbH');document.body.appendChild(d);
+  const close=redraw=>{d.remove();document.removeEventListener('keydown',kd,true);if(redraw&&P){ui.meHtml=null;drawMe()}else if(back&&back.isConnected)back.focus()};
+  const kd=e=>{if(e.key==='Escape'){e.preventDefault();close()}else if(e.key==='Tab'){const F=[...d.querySelectorAll('button:not([tabindex="-1"])')],i=F.indexOf(document.activeElement);
+    if(e.shiftKey&&i<=0){e.preventDefault();F[F.length-1].focus()}else if(!e.shiftKey&&i===F.length-1){e.preventDefault();F[0].focus()}}};
+  document.addEventListener('keydown',kd,true);
+  const show=n=>{d.innerHTML=step(n);const g=d.querySelector('.opts');optsBind(g);const [go,later]=d.querySelectorAll('.onb-go>button');
+    later.onclick=()=>close(n===2);
+    go.onclick=()=>{if(n===1){const v=optsVal(g);store(trK('tgoal'),JSON.stringify({listening:v,reading:v}));show(2)}else{store(trK('wk'),String(optsVal(g)));close(true)}};
+    g.querySelector('.opt[aria-checked=true]').focus()};
+  show(1)}
 /* "Keyingi qadam": the same next-test rule as before (an unfinished test, else a new one of the skill with less progress, else the weakest) */
 function nextHTML(p){const n=nextTest(p.res),x=n.x,km=kmMe(p),last=p.res[0];
   const lastL=last?`<p class="dn-last"><span aria-hidden="true">✓</span> Oxirgi: <b>${esc(TN(last.test))}</b> · ${band1(last.band)} · ${+last.raw||0}/${QN(last.test)} · ${agoUz(last.at)}</p>`:'';
@@ -1083,7 +911,7 @@ const skillsHTML=p=>`<section class="dsk" aria-label="Ko‘nikmalarim"><div clas
 
 /* the list view ("Ro‘yxat"): every test, by skill */
 function listHTML(p){const done=doneSet(p.res);
-  return `<div class="vtogrow"><h2 class="sech">Barcha testlar</h2>${viewTog('list')}</div>`+['listening','reading'].map(k=>{const g=TESTS.filter(x=>x.k===k),d=g.filter(x=>done.has(x.id)).length;
+  return `<div class="vtogrow"><h2 class="sech">Barcha testlar</h2></div>`+['listening','reading'].map(k=>{const g=TESTS.filter(x=>x.k===k),d=g.filter(x=>done.has(x.id)).length;
     /* V2 (I2-01): by mode — the 40-question exam-format mocks first, then the longer sets as extra practice */
     const ex=g.filter(x=>QN(x.id)===40),px=g.filter(x=>QN(x.id)!==40);
     return `<section class="ie-skill"><div class="ie-sh"><h2 class="ie-h2">${SK[k]}</h2><span>${d} / ${g.length} ishlangan</span></div><h3 class="ie-mode">Imtihon formati · 40 savol · vaqt bilan</h3><div class="ie-lib">${ex.map(x=>tileHTML(x,p.res)).join('')}</div>${px.length?`<h3 class="ie-mode">Qo‘shimcha mashq · ${Math.min(...px.map(x=>QN(x.id)))}–${Math.max(...px.map(x=>QN(x.id)))} savol · band rasmiy jadvalga to‘g‘ri kelmaydi</h3><div class="ie-lib">${px.map(x=>tileHTML(x,p.res)).join('')}</div>`:''}</section>`}).join('')}
@@ -1093,8 +921,8 @@ const speakHTML=()=>`<a class="card dxato iesp" id="spCard" href="speaking.html"
 
 /* the free guide and the teacher (as on the home before 02.12.2026) */
 const extrasHTML=()=>`<div class="ie-duo">
-  <a class="ie-guidecard" href="#/guide"><img src="../c1-guide.png" alt="" loading="lazy"><div><small>Bepul qo‘llanma</small><b>Listening’ni 1.5 oyda 7.5–8.0 ga chiqargan usul</b><span>O‘qish →</span></div></a>
-  <div class="ie-teach"><img class="tph" alt="A'zamjon Toxirov"><div><b>A'zamjon Toxirov</b><span>C1 o‘qituvchi, EDUNEST Academy</span>
+  <a class="ie-guidecard" href="#/guide"><img src="../c1-guide.png" alt="" width="96" height="120" loading="lazy"><div><small>Bepul qo‘llanma</small><b>Listening’ni 1.5 oyda 7.5–8.0 ga chiqargan usul</b><span>O‘qish →</span></div></a>
+  <div class="ie-teach"><img class="tph" alt="A'zamjon Toxirov" width="68" height="68" loading="lazy" decoding="async"><div><b>A'zamjon Toxirov</b><span>C1 o‘qituvchi, EDUNEST Academy</span>
     <div class="ie-tlinks"><a href="https://t.me/teachertx" target="_blank" rel="noopener">Telegram’da yozish</a><a href="tel:+998507178400">Qo‘ng‘iroq</a></div></div></div>
 </div>`;
 
@@ -1105,10 +933,10 @@ function obHTML(){if(!S)return '';const L=OB.list(S.uid);if(!L.length)return '';
 async function flushOB(){if(!S||!OB.can)return;const uid=S.uid,res=(P&&P.res)||[];OB.list(uid).filter(a=>OB.seen(a,res)).forEach(a=>OB.drop(uid,a.aid));
   const L=OB.list(uid);if(!L.length)return;let sent=0;for(const a of L){const r=await OB.send(uid,S.t,a,CLOUD_URL);if(r==='ok')sent++;if(r==='auth')break}
   if(!S||S.uid!==uid)return;if(sent){toast(sent+' ta natija ustozga yuborildi ✓');lastFetch=0;route()}else{ui.meHtml=null;drawMe()}}
-function homeHTML(p){return heroHTML(p)+obHTML()+nextHTML(p)+(homeView()==='list'?listHTML(p):globeHTML(p))+speakHTML()+extrasHTML()}
-function homeBind(){ringAnim();fitCov();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitCov);
-  document.querySelectorAll('#view [data-hv]').forEach(b=>b.onclick=()=>{if(b.classList.contains('on'))return;sfx('tap');store(ST+'hv:'+S.uid,b.dataset.hv);ui.meHtml=null;drawMe()});
-  if(homeView()==='globe')globeInit()}
+function homeHTML(p){return heroHTML(p)+obHTML()+nextHTML(p)+listHTML(p)+speakHTML()+extrasHTML()}
+function homeBind(){ringAnim();fitCov();tbsCount();onbOpen();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitCov);
+  /* 18.12.2026: no planet and no Sayyora / Ro‘yxat switch here: the globe is Orbita's (/next/) alone (his «make these 5 as separate»);
+     globe.js is out of this build, the hv: key (shared with /next/) is no longer read */}
 VIEWS.home={html:homeHTML,bind:homeBind};
 
 /* ================= IELTS 2.0: Reyting — the race (Multi-Level's, 30.11.2026; on IELTS since 02.12.2026) =================
@@ -1256,24 +1084,64 @@ function tlNext(k,res){const run=running();if(run&&run.k===k)return {x:run,go:'D
   return {x:L.slice().sort((a,b)=>+bestOf(res,a.id).band-+bestOf(res,b.id).band)[0],go:'Qayta ishlash'}}
 const tlHead=(k,sub)=>`<div class="tls-h"><span class="dsi" aria-hidden="true">${SKI[k]}</span><div><h2>${SK[k]}</h2><small>${sub}</small></div></div>`;
 const avgN=a=>a.reduce((s,v)=>s+v,0)/a.length;
-function tlSkill(k,p){const R=skRes(p,k),L=TESTS.filter(x=>x.k===k),done=L.filter(x=>R.some(r=>r.test===x.id)).length,nx=tlNext(k,p.res);
-  const wrap=h=>`<section class="card tls" id="tl-${k}" style="--sc:${SKC[k]}">${h}<a class="tl-ai tl-next" href="${testHref(nx.x.id)}">${nx.go}: ${esc(TN(nx.x.id))} <span aria-hidden="true">→</span></a></section>`;
+/* Training P5 (18.12.2026, training-log plan 4.4-4.6, 5.4; look and markup: IELTS design's var/look.css): Tahlil -> "Mashg‘ulot jurnali".
+   1 trend (filter chips; per skill the old numbers, the band chart with the goal as a dashed line and the same numbers as a table for
+   screen readers, the old parts and weakest part, the next test), 2 segments (the last exam attempt's part as the bar, the record as the tick, "PB" where that attempt
+   set it), 3 records, 4 heat map (then the old week card), 5 the log (20 a page). Everything the
+   old Tahlil showed stays (xatoCard, Ko‘nikmalarim, the numbers, the parts, the next test). Numbers: Metrics (var/metrics.js). */
+const tcc=k=>`var(--t-${k==='reading'?'r':'l'})`;
+const mmss=r=>{const s=Math.round(+r.secs||(+r.mins||0)*60);return s>0?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):''};
+function tjSkill(k,p,goal){const R=skRes(p,k),L=TESTS.filter(x=>x.k===k),done=L.filter(x=>R.some(r=>r.test===x.id)).length,nx=tlNext(k,p.res);
+  const wrap=h=>`<div class="tj-sk" id="tl-${k}" data-sk="${k}">${h}<a class="tl-ai tl-next" href="${testHref(nx.x.id)}">${nx.go}: ${esc(TN(nx.x.id))} <span aria-hidden="true">→</span></a></div>`;
   const head=tlHead(k,`${R.length} ta natija · ${done} / ${L.length} test ishlangan`);
   if(!R.length)return wrap(head+`<p class="muted tl-empty">Hali ${SK[k]} natijasi yo‘q.</p>`);
   const B=R.map(r=>+r.band||0),l=R[R.length-1],Q=R.map(r=>+r.raw*40/QN(r.test)).filter(v=>v>=0),M=R.map(r=>+r.mins).filter(v=>v>0);
   let h=head+`<div class="tls-n"><div><b>${band1(l.band)}</b><span>oxirgi</span></div><div><b>${band1(Math.max(...B))}</b><span>eng yaxshi</span></div><div><b>${avgN(B).toFixed(1)}</b><span>o‘rtacha</span></div></div>`;
   const meta=[Q.length?`✓ O‘rtacha <b>${n1(avgN(Q))} / 40</b> to‘g‘ri javob`:'',M.length?`⏱ o‘rtacha <b>${Math.round(avgN(M))} daqiqa</b>`:''].filter(Boolean);
   if(meta.length)h+=`<p class="tl-meta">${meta.join(' · ')}</p>`;
-  const pts=R.filter(r=>okT(r.at)).map(r=>({l:dmT(r.at),v:+r.band||0,t:'Band '+band1(r.band)+' · '+(+r.raw||0)+'/'+QN(r.test)}));
-  if(pts.length>1)h+=`<div class="cwrap" style="--cc:${SKC[k]}">${lineChart(pts,bandC(pts,SK[k]+' natijalari'))}</div>`;
+  const RT=R.filter(r=>okT(r.at)),pts=RT.map(r=>({l:dmT(r.at),v:+r.band||0,t:'Band '+band1(r.band)+' · '+(+r.raw||0)+'/'+QN(r.test)}));
+  if(pts.length>1){const c=bandC(pts,SK[k]+' natijalari');c.bands=[[goal,'maqsad']];
+    h+=`<div class="cwrap" style="--cc:${tcc(k)}">${lineChart(pts,c)}</div><table class="sr-only"><caption>${SK[k]} natijalari</caption><thead><tr><th>Sana</th><th>Test</th><th>Band</th><th>To‘g‘ri javob</th></tr></thead><tbody>`
+      +RT.map(r=>`<tr><td>${dmyT(r.at)}</td><td>${esc(TN(r.test))}</td><td>${band1(r.band)}</td><td>${+r.raw||0}/${QN(r.test)}</td></tr>`).join('')+'</tbody></table>'}
   return wrap(h+partsHTML(k,partAvg(k,R),p.v2))}
-function tahlilHTML(p){return `<h1 class="pgh">Tahlil</h1><p class="muted lgsub">Barcha raqamlar faqat sizning natijalaringizdan hisoblanadi.</p>${xatoCard(p)}${weekHTML(p)}${skillsHTML(p)}
-  <nav class="tl-nav" aria-label="Ko‘nikmalar">${Object.keys(SK).map(k=>`<a href="#/me/tahlil/${k}" data-k="${k}" style="--sc:${SKC[k]}"><span class="dsi" aria-hidden="true">${SKI[k]}</span>${SK[k]}</a>`).join('')}</nav>
-  ${tlSkill('listening',p)}${tlSkill('reading',p)}`}
+function tjSegs(k,p,o){const res=p.res,E=res.filter(r=>skOf(r.test)===k&&Metrics.exam(r,res,o)).sort((a,b)=>+a.at-+b.at),m=Metrics.compute(res,o)[k],last=E[E.length-1];
+  let h=`<h2 class="sech">${SK[k]}</h2>`;
+  if(!last)return h+`<p class="muted tl-empty">Hali ${SK[k]} natijasi yo‘q.</p>`;
+  const Z=pszOf(last.test),nw=new Set(Metrics.newPB(last,res,o).filter(x=>x.kind==='seg').map(x=>x.i));
+  h+=Z.map((z,i)=>{const v=Array.isArray(last.parts)?Math.round((+last.parts[i]||0)/z*100):0,pb=m.segs[i]?m.segs[i].pct:v;
+    return `<div class="sg" data-sk="${k}" style="--v:${v};--pb:${pb}"><span class="sg-n">${i+1}-${k==='reading'?'passage':'qism'}</span><span class="sg-b" role="img" aria-label="Oxirgi ${v}%, rekord ${pb}%"><i></i></span><b class="sg-pb">${pb}%</b>${nw.has(i)?'<span class="sg-new">PB</span>':''}</div>`}).join('');
+  return h}
+function tjRec(p,o){const m=Metrics.compute(p.res,o),L=[];
+  for(const k of ['listening','reading']){const b=m[k].best;if(b)L.push([`Eng yaxshi band · ${SK[k]}`,band1(b.band),`${dmT(b.at)} · ${NM(b.test)}`])}
+  for(const k of ['listening','reading']){const f=m[k].fastest;if(f)L.push([`Eng tez test · ${SK[k]}`,mmss(f),`${dmT(f.at)} · ${NM(f.test)}`])}
+  if(p.res.length){L.push(['Eng uzun seriya',m.streak.best+' kun','']);L.push(['Bir haftada eng ko‘p test',String(m.maxWeek),''])}
+  return L.length?`<ul class="trec">${L.map(([a,b,c])=>`<li><span>${a}</span><b>${b}</b>${c?`<small>${esc(c)}</small>`:''}</li>`).join('')}</ul>`:'<p class="muted tl-empty">Hali natija yo‘q.</p>'}
+/* the log, newest first: the newest attempt of each test opens it (its review, or Tahlil olami); an older attempt is a plain row */
+function tjLog(p,o,n){const res=p.res.slice().sort((a,b)=>+b.at-+a.at),f={},seen=new Set();for(const r of res)if(f[r.test]==null||+r.at<f[r.test])f[r.test]=+r.at;
+  const li=r=>{const top=!seen.has(r.test);seen.add(r.test);const px=QN(r.test)!==40||Metrics.EXT.includes(r.test),re=+r.at!==f[r.test],pb=!px&&!re&&Metrics.newPB(r,p.res,o).length>0;
+    const rev=top&&!!(p.v2&&r.ans&&typeof r.ans==='object'&&Object.keys(r.ans).length);
+    const c=`${pb?'<em data-c="pb">PB</em>':''}${re?'<em data-c="re">Takror</em>':''}${px?'<em data-c="px">Mashq</em>':''}`;
+    const inner=`<time datetime="${okT(r.at)?new Date(+r.at).toISOString():''}">${dmT(r.at)}</time><span class="tlg-t">${esc(TN(r.test))}</span><span class="tlg-r">${+r.raw||0}/${QN(r.test)}</span><b class="tlg-b">${band1(r.band)}</b><span class="tlg-m">${mmss(r)}</span><span class="tlg-c">${c}</span>`;
+    return `<li>${top?`<a href="${inTahlil(r.test)?testHref(r.test):testHref(r.test,rev?'review':undefined)}">${inner}</a>`:`<div class="tlg-a">${inner}</div>`}</li>`};
+  const all=res.map(li);
+  return res.length?`<ol class="tlg">${all.slice(0,n).join('')}</ol>${res.length>n?'<button class="btn line tlg-more" type="button">Yana ko‘rsatish</button>':''}`:'<p class="muted tl-empty">Hali natija yo‘q.</p>'}
+function tahlilHTML(p){const o=trO();ui.tlgN=20;
+  return `<h1 class="pgh">Mashg‘ulot jurnali</h1><p class="muted lgsub">Barcha raqamlar faqat sizning natijalaringizdan hisoblanadi.</p>${xatoCard(p)}${skillsHTML(p)}
+  <section class="card tj" aria-label="Band natijalari"><div class="fchips" role="tablist" aria-label="Ko‘nikmalar">${[['all','Hammasi'],['listening','Listening'],['reading','Reading']].map(([f,t],i)=>`<button type="button" role="tab" data-f="${f}" aria-selected="${!i}">${t}</button>`).join('')}</div>
+    ${tjSkill('listening',p,o.goal.listening)}${tjSkill('reading',p,o.goal.reading)}</section>
+  <section class="card tj" aria-label="Qismlar">${tjSegs('listening',p,o)}${tjSegs('reading',p,o)}</section>
+  <section class="card tj" aria-label="Rekordlar">${tjRec(p,o)}</section>
+  <section class="card tj" aria-label="Test kunlari">${heatHTML(testDays(p.res),16)}</section>
+  ${weekHTML(p)}
+  <section class="card tj tj-log" aria-label="Natijalarim">${tjLog(p,o,ui.tlgN)}</section>`}
+function tjFilter(f){document.querySelectorAll('#view .fchips button').forEach(b=>b.setAttribute('aria-selected',b.dataset.f===f));
+  document.querySelectorAll('#view .tj-sk').forEach(x=>x.hidden=f!=='all'&&x.dataset.sk!==f)}
+function tjMore(){const b=$('#view .tlg-more');if(!b)return;b.onclick=()=>{const n=ui.tlgN;ui.tlgN+=20;const s=$('#view .tj-log');s.innerHTML=tjLog(P,trO(),ui.tlgN);
+  const r=s.querySelectorAll('.tlg>li')[n];if(r){const a=r.querySelector('a');if(a)a.focus({preventScroll:true})}tjMore()}}
 function tlGo(k){const el=$('#tl-'+k);if(el)setTimeout(()=>el.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}),60)}
-/* #/me/tahlil/<skill> opens at that skill; its button again (the same address: no hashchange) scrolls there too */
-function bindTahlil(){ringAnim();if(SK[ui.sub])tlGo(ui.sub);
-  document.querySelectorAll('#view .tl-nav a').forEach(a=>a.onclick=e=>{if(location.hash==='#/me/tahlil/'+a.dataset.k){e.preventDefault();tlGo(a.dataset.k)}})}
+/* #/me/tahlil/<skill> opens with that skill's chip chosen */
+function bindTahlil(){ringAnim();document.querySelectorAll('#view .fchips button').forEach(b=>b.onclick=()=>tjFilter(b.dataset.f));
+  if(SK[ui.sub]){tjFilter(ui.sub);tlGo(ui.sub)}tjMore()}
 VIEWS.tahlil={html:tahlilHTML,bind:bindTahlil};
 
 /* ================= IELTS 2.0: the "Profil" tab (Multi-Level's, 02.12.2026) =================
@@ -1306,6 +1174,7 @@ function profHTML(p){const u=p.user||{},nm=u.name||(S&&S.name)||'',R=p.res,days=
   return `<section class="pfh"><span class="pfav">${avHTML(nm,'xl')}</span>
     <div class="pfn"><h1>${esc(nm)}</h1><div class="st-meta">${u.tgu?`<span>${esc(u.tgu)}</span>`:''}${jt?`<span>📅 ${dmyT(jt)} dan beri</span>`:''}</div></div>
     ${km?`<div class="pfx"><b>${km.T}</b><small>km · ${km.place}-o‘rin</small></div>`:''}</section>
+  ${trSetHTML()}
   <section class="card pfs"><div class="pfsh"><div class="flame ${st.cur?'on':''}">🔥<b>${st.cur}</b></div>
     <div><h2>${st.cur?st.cur+' kun ketma-ket':'Seriya hali yo‘q'}</h2><p class="muted">${today?'Bugun test ishladingiz ✓ Ertaga ham bitta test ishlang: seriya uzilmasin!':st.cur?'Bugun ham bitta test ishlang: seriya uzilmasin!':'Har kuni bitta test ishlang: ketma-ket kunlar shu yerda sanaladi.'}</p>
       <div class="pfst2"><span>🏅 Eng uzun: <b>${st.best} kun</b></span><span>📅 Jami: <b>${days.length} kun</b></span></div></div></div>
@@ -1323,7 +1192,15 @@ function profHTML(p){const u=p.user||{},nm=u.name||(S&&S.name)||'',R=p.res,days=
   ${R.length?`<div class="card rlist">${rows}</div>`:'<div class="card sec"><p class="muted" style="margin:0">Hali natija yo‘q. Birinchi testni ishlang: natijangiz shu yerda chiqadi.</p></div>'}
   ${fxHTML()}
   <button class="btn ghost big pfout" id="pfOut" type="button">Hisobdan chiqish</button>`}
-function bindProf(){bindFx();const b=$('#pfOut');if(b)b.onclick=()=>modal('<h3>Hisobdan chiqasizmi?</h3>',[{t:'Yo‘q'},{t:'Ha, chiqish',cls:'red',f:out}])}
+/* Training P4 (18.12.2026, plan 5.6): the goals, saved at once (the same keys as the goal sheet; a choice here also ends the sheet) */
+function trSetHTML(){const g=trGoal();return `<section class="card pfc tr-set" aria-labelledby="trsH"><h2 class="sech" id="trsH">Maqsad</h2>
+  <div class="set-r"><span id="gL">Listening</span>${optsHTML(GB,g.listening,'gL',band1)}</div>
+  <div class="set-r"><span id="gR">Reading</span>${optsHTML(GB,g.reading,'gR',band1)}</div>
+  <div class="set-r"><span id="gW">Haftalik maqsad</span>${optsHTML(WKS,trWk(),'gW')}</div></section>`}
+function trSetBind(){const s=document.querySelector('#view .tr-set');if(!s)return;const [gl,gr,gw]=s.querySelectorAll('.opts');
+  const sv=()=>{store(trK('tgoal'),JSON.stringify({listening:optsVal(gl),reading:optsVal(gr)}));store(trK('onb'),'1')};
+  optsBind(gl,sv);optsBind(gr,sv);optsBind(gw,v=>{store(trK('wk'),String(v));store(trK('onb'),'1')})}
+function bindProf(){bindFx();trSetBind();const b=$('#pfOut');if(b)b.onclick=()=>modal('<h3>Hisobdan chiqasizmi?</h3>',[{t:'Yo‘q'},{t:'Ha, chiqish',cls:'red',f:out}])}
 VIEWS.profil={html:profHTML,bind:bindProf};
 
 /* ================= IELTS 2.0: "Xatolarim" (Multi-Level's, 02.12.2026) =================

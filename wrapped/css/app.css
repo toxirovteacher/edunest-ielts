@@ -1738,46 +1738,11 @@ body.dark .pfed{background:#E8ECF5}
 .cf-ver-go:hover{text-decoration-color:currentColor}
 .cf-lb-cap a{color:#fff!important;font-weight:700;text-decoration:underline;text-decoration-color:rgba(255,255,255,.4);text-underline-offset:3px}
 .cf-lb-cap a:hover{text-decoration-color:#fff}.cf-lb-cap a:focus-visible{outline:3px solid #F5B700;outline-offset:2px}
-/* ===== KNOWLEDGE GLOBE (25.11.2026): the Multi-Level home shows the sections as places on a planet ===== */
-.glb{position:relative;overflow:hidden;margin-top:18px;border-radius:26px;padding:16px 16px 14px;color:#fff;
-  background:radial-gradient(120% 85% at 50% 0%,#1E2E62 0%,#0D1430 62%,#080C1D 100%);box-shadow:0 14px 34px rgba(8,12,29,.28)}
-.glbh{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-.glbh h2{font-size:22px;color:#fff;margin:0}
-.glbh small{display:block;margin-top:4px;font-size:13.5px;color:#B8C3DC;line-height:1.35}
 .vtog{display:inline-flex;flex:none;gap:2px;padding:3px;border-radius:12px;background:var(--track,#EFEBE5);border:1px solid var(--line)}
 .vtog button{display:flex;align-items:center;gap:6px;border:0;background:none;color:var(--mute);font:700 13px/1 var(--body);padding:8px 10px;border-radius:9px;cursor:pointer}
 .vtog button i{font-style:normal;font-size:14px}
 .vtog button.on{background:var(--card);color:var(--head);box-shadow:0 1px 4px rgba(0,0,0,.12)}
-.glb .vtog{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.14)}
-.glb .vtog button{color:#C7D0E4}.glb .vtog button.on{background:#fff;color:#141B2D}
 .vtogrow{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:10px}.vtogrow .sech{margin-bottom:12px}.vtogrow .vtog{margin-bottom:12px}
-.glbc{position:relative;height:clamp(320px,86vw,450px);margin:6px -6px 4px}
-.glbc canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
-.glbc #glbCv{touch-action:none;cursor:grab;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
-.glbc #glbCv:active{cursor:grabbing}
-.glbz{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
-.glbz button{width:36px;height:36px;border-radius:11px;border:1px solid rgba(255,255,255,.22);background:rgba(8,13,32,.66);color:#fff;font:700 20px/1 var(--body);cursor:pointer;backdrop-filter:blur(6px);transition:transform .15s,background .2s}
-.glbz button:hover{background:rgba(40,56,110,.8)}
-.glbback{position:absolute;left:8px;top:8px;border:1px solid rgba(255,255,255,.22);background:rgba(8,13,32,.72);color:#fff;font:700 13.5px/1 var(--body);padding:9px 12px;border-radius:11px;cursor:pointer;backdrop-filter:blur(6px)}
-.glbhint{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);font-size:12.5px;font-weight:700;color:#C7D0E4;background:rgba(8,13,32,.6);padding:6px 11px;border-radius:999px;white-space:nowrap;pointer-events:none;transition:opacity .4s}
-.glbc.used .glbhint,.glbc.zoomed .glbhint,.glbc.hinted .glbhint{opacity:0}
-.glbchips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.glbchips::-webkit-scrollbar{display:none}
-.glbchip{flex:none;display:flex;align-items:center;gap:7px;border:1.5px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#fff;font:700 14px/1 var(--body);padding:9px 12px;border-radius:999px;cursor:pointer;transition:background .2s,border-color .2s,transform .15s}
-.glbchip i{font-style:normal;font-size:16px}
-.glbchip small{font-size:12px;font-weight:700;color:var(--gc);background:rgba(255,255,255,.08);padding:3px 7px;border-radius:999px}
-.glbchip:hover{border-color:var(--gc)}
-.glbchip.on{background:var(--gc);border-color:var(--gc);color:#0B1022}.glbchip.on small{color:#0B1022;background:rgba(255,255,255,.45)}
-.glbp{margin-top:16px;animation:glbIn .55s cubic-bezier(.2,.8,.2,1) both}
-.glbp-h{display:flex;align-items:center;gap:12px;margin:0 0 12px}
-.glbp-h>div{flex:1;min-width:0}
-.glbp-h h2{font-size:22px;margin:0}
-.glbp-h small{display:block;color:var(--mute);font-size:13.5px;margin-top:3px}
-.glbp-e{flex:none;width:48px;height:48px;border-radius:16px;display:grid;place-items:center;font-size:24px;background:var(--card);border:2.5px solid var(--gc);box-shadow:0 6px 16px rgba(0,0,0,.08)}
-.glbp-x{flex:none;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:24px;line-height:1;cursor:pointer}
-@keyframes glbIn{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:none}}
-@media (max-width:560px){.glb{padding:14px 12px 12px;border-radius:22px}.glbh{flex-direction:column;gap:10px}.glbh h2{font-size:20px}.glbc{margin:4px -4px 2px}}
-@media (prefers-reduced-motion:reduce){.glbp{animation:none}}
 
 /* ===== v29 landing (27.11.2026): phone/tablet menu, zoomable screenshots, pictures in "Qanday boshlanadi", 8 material cards, quiz review ===== */
 /* menu: below 980px the bar keeps logo + Kirish + a menu button; the same links open in a panel under the bar */
@@ -2282,7 +2247,6 @@ body.st-mode .ie-main{background:transparent;min-height:0}
 .sth-bb b{font:800 22px/1 Onest,sans-serif}
 .dsk-g{grid-template-columns:repeat(2,minmax(0,1fr))}
 .dsk-t strong small{font-size:13px;font-weight:700;opacity:.7}
-.glbp .ie-lib{margin-top:14px}
 /* the landing's .lp colours stay on the sign-in and teacher pages; on the student pages .lp takes Multi-Level's colours from body
    (light, or dark with body.dark) — otherwise the landing's dark ink sits on the dark cards */
 body.st-mode #app>.lp{--ink:inherit;--red:inherit;--red-d:inherit;--line:inherit;--paper:inherit;--mist:#EEF1F6;--slate:#5A6378;background:var(--paper);color:var(--ink);font-family:inherit}
@@ -2387,24 +2351,17 @@ span.pfav{cursor:default}
 /* ===== 09.12.2026 (one flow): a Reading test with Tahlil olami: its analysis opens after a finished attempt (home.js tileHTML) ===== */
 .ie-tan{font-size:12.5px;font-weight:700;letter-spacing:.01em;color:var(--slate,#5A6378)}.ie-tan.on{color:#0E8A4F}
 body.dark .ie-tan.on{color:#4ADE80}
-/* Knowledge Planet 2.0 on IELTS (06.12.2026): Multi-Level's platform/planet2.css (his ChatGPT redesign dda1099, ML §45) as it is, plus its two
-   focus lines from ML plat.css (IELTS keeps its own 21.11 plat.css). Loaded last, as on Multi-Level. */
-.glb :focus-visible{outline:2px solid #F5B700;outline-offset:3px}
-.glbc #glbCv:focus-visible{outline-offset:-3px;border-radius:12px}
-/* Knowledge Planet 2.0 */
-.glb{padding:clamp(16px,3vw,28px);background:#19122e;border:1px solid #594476}
-.glbh{margin-bottom:18px}.glbh h2{font-size:clamp(26px,4vw,38px);letter-spacing:-.04em}
-.glb-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,.4fr);gap:16px;align-items:start}
-.glb-stage{min-width:0}
-.glbc{height:clamp(340px,57vw,580px);margin:0;overflow:hidden;border:1px solid #594476;border-radius:22px;background:radial-gradient(ellipse at 50% 45%,#38265c,#100c1e 72%)}
-.glb-nav{padding:14px;border:1px solid #594476;border-radius:20px;background:#251a3a}
-.glb-nav h3{margin:0 0 12px;color:#f1eaff;font-size:17px}
-.glbchips{display:grid;gap:7px;overflow:visible;padding:0}
-.glbchip{width:100%;min-height:43px;border-radius:10px;text-align:left;background:#302347;border-color:#58476d}
-.glbchip small{margin-left:auto}
-.glb-stage .glbp{color:var(--ink);padding:16px;border-radius:16px;background:var(--card)}
-.glb-stage .glbp-h h2{color:var(--head)}
-@media(max-width:620px){.glb-layout{grid-template-columns:1fr}.glbchips{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}.glbc{height:clamp(300px,85vw,420px)}}
+/* Polish (18.12.2026, IELTS design; each plan's accessibility checklist, suite pages/vpol.mjs): every Tab stop gets a 2 px red ring
+   2 px out (Chrome's own thin ring showed on the links and icon buttons the root never styled); tap targets at least 44 x 44 px */
+:focus-visible{outline:2px solid var(--red,#E3101F);outline-offset:2px}
+.lp-brand,.lp-nav a,.c1back,.ie-tlink,.ie-tlinks a,.lp-plate>a,.lp-plate a.hx-cred,.cf-ver-go,.cf-copy,.stkc,.tl-ai,.dw-r,.xb-t button,.xc-l a,.rrow a,.iconbtn,.backbtn{min-height:44px}
+.c1back,.ie-tlink,.ie-tlinks a,.lp-plate>a,.cf-ver-go,.cf-copy,.stkc,.xc-l a,.rrow a{display:inline-flex;align-items:center}
+.stk-zoom{min-width:44px;min-height:44px}
+.rtx .rlk a{min-height:44px}
+/* a table hidden for screen readers keeps its 1 px box (a table grows to its words and pushed the Tahlil page sideways); white skill
+   letters on the Xatolar badges: the skill colour under a 28% dark layer (white was 4.2:1 on the Listening violet, 3.0:1 on teal) */
+table.sr-only{display:block}
+.xg-ic{background:linear-gradient(rgba(0,0,0,.28),rgba(0,0,0,.28)),var(--sc,#2B3A67)}
 
 .ie-bands .lp-fill{width:66.66%}.ie-bands .lp-dot{left:66.66%}@keyframes lpDot{from{left:0}to{left:66.66%}}
 .lp-plate a.hx-cred{display:block;margin:2px 0 0;padding:0;background:none;border:0;border-radius:0;box-shadow:none;font-size:13px;font-weight:600;color:#475069!important;text-decoration:underline;text-decoration-color:#C3CAD7;text-underline-offset:3px}.lp-plate a.hx-cred:hover{text-decoration-color:currentColor}
@@ -2447,7 +2404,7 @@ html:has(body.story-open){overflow:hidden;scrollbar-gutter:stable;background:#0B
 .story :is(.story-num,.story-h):not(#w-x){font-family:var(--st-d);font-weight:700}
 .story :is(.story-num,.story-h) *:not(#w-x){font-family:inherit}
 .story-kick{font-size:14px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
-.story-num{font-size:clamp(120px,38vw,260px);font-size:clamp(120px,38cqw,260px);line-height:.85;letter-spacing:-.02em}
+.story-num{font-size:clamp(120px,38vw,260px);font-size:clamp(120px,38cqw,260px);line-height:.85;letter-spacing:-.02em;white-space:nowrap}
 .story-h{font-size:clamp(36px,9vw,72px);font-size:clamp(36px,9cqw,72px);line-height:.92;text-transform:uppercase;letter-spacing:-.01em}
 .story-p{font-size:18px;line-height:1.45;max-width:34ch}
 /* counting numbers keep their width; story.js may set --count-w (e.g. 5ch) */
@@ -2552,6 +2509,85 @@ button.rc-row:hover{background:rgba(196,18,29,.06)}
 .sh-tg input:checked{background:#fff}
 .sh-tg input:checked::before{background:#15131A;transform:translateX(18px)}
 @media (prefers-reduced-motion:reduce){.mc-in,.sh-tg input,.sh-tg input::before{transition:none}}
+
+/* ---- P5 the mistake deck in Xatolarim (16.12.2026, plan 3.3 + 4.5; IELTS work's xato.js b377c46): one card at a time, the next two peeking
+   out behind it, the count over it, Oldingi | Tushundim | Keyingi under it. Markup: .xb > .xb-hero, .vtog (button[data-xv] Kartalar |
+   Ro'yxat), .xg sections; in an open .xg-b: .mdk[data-g] > p.mdk-c + .mdk-s (.mc each, all but one [hidden]) + .mdk-nav > button.mc-btn.line
+   [data-dk=prev] + button.mc-btn[data-dk=fix] + button.mc-btn.line[data-dk=next]. plat.css's old .mc{display:flex} (a Multi-Level row) beats
+   [hidden]: the rule below puts it back. A swipe on the card is IELTS work's (right = Tushundim, left = Keyingi): pan-y leaves it the
+   sideways moves. Checks: server/test/pages/wdeck.mjs. */
+.xb>.vtog{margin:4px 0 12px}
+.xb>.vtog button{min-height:44px;padding:0 14px;font-size:13.5px}
+.mdk{display:grid;justify-items:center;gap:12px;padding:6px 0 4px}
+.mdk-c{justify-self:stretch;margin:0;color:var(--mute);font-size:13px;font-weight:700;letter-spacing:.02em;text-align:center}
+.mdk-s{position:relative;isolation:isolate;display:grid;justify-items:center;width:100%;max-width:340px;margin-bottom:10px}
+.mdk-s>.mc[hidden]{display:none}
+.mdk-s>.mc{display:block;touch-action:pan-y;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.mdk-s>.mc :is(button,a){cursor:pointer}
+.mdk-s:has(>.mc~.mc)::before,.mdk-s:has(>.mc~.mc~.mc)::after{content:"";position:absolute;z-index:-1;inset:0;border-radius:24px;background:#EFE7DA;
+  box-shadow:0 10px 26px -18px rgba(21,19,26,.45)}
+.mdk-s:has(>.mc~.mc)::before{transform:translateY(10px) scale(.95)}
+.mdk-s:has(>.mc~.mc~.mc)::after{z-index:-2;background:#E5DBCB;transform:translateY(20px) scale(.9)}
+.mdk-nav{display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:8px;width:100%;max-width:400px}
+.mdk-nav .mc-btn{min-width:0;padding:0 10px;white-space:nowrap}
+.mdk-nav .mc-btn.line{color:var(--ink,#15131A)}
+.mdk-nav .mc-btn:disabled{background:#E2DCD2;color:#5E6472;cursor:default}
+@media (prefers-reduced-motion:reduce){.mdk-s>.mc .mc-in{transition:none}}
+/* ---- P3 the result story (13.12.2026; Wrapped plan 4.4; markup: test.html rstory(), IELTS work's). Here, not in story.css (its 5 KB) ---- */
+/* a long number (a time 00:00, a score 30/49, a share 100%) keeps to one line inside the screen: about 2.5em wide at most */
+.story .story-num:is([data-count*=":"],[data-count*="/"],:has(>[data-count])){font-size:min(38vw,calc((100vw - 48px)/2.5));font-size:min(38cqw,calc((100cqw - 48px)/2.5))}
+.story .story-u{margin-left:.04em;font-size:.45em;letter-spacing:0}
+/* a counted number with a unit after it (100%) takes its own width, so the unit sits right beside it (no empty box before the %) */
+.story .story-num:has(>.story-u) [data-count]{min-width:0}
+/* s3: the time used against the time allowed: a track, the used part filled, the limit at its end */
+.rs-time{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;max-width:420px}
+.rs-time::before,.rs-time>i{grid-area:1/1;height:10px;border-radius:5px}
+.rs-time::before{content:"";background:rgba(255,255,255,.2)}
+.rs-time>i{justify-self:start;min-width:10px;max-width:100%;background:#fff}
+.rs-time>span{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;color:rgba(255,255,255,.86)}
+/* s5: the mistake card as tall as its words (not 3:4), so card + button fit a 320 x 640 phone */
+.story .mc{aspect-ratio:auto;flex:0 1 auto}
+.story .mc-in{display:grid;height:auto}
+.story :is(.mc-f,.mc-b){position:relative;inset:auto;grid-area:1/1;gap:10px;padding:26px 20px 18px}
+.story .mc-n{font-size:52px}
+.story .mc-q{flex:none;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}
+@media (max-height:700px){.story .mc-q{-webkit-line-clamp:3}.story-s:has(.mc){gap:10px}}
+/* s7: the share preview as tall as the screen allows (the frame on a computer is wide, so not by width), the rest of the screen on screen */
+.story .sh-prev{width:auto;height:clamp(120px,calc(100svh - 520px),334px)}
+/* the again button below the result heading */
+#rsAgain{margin-top:10px}
+/* ---- P6 Oy yakuni (17.12.2026; IELTS work's da0bee2): the home card a.card.dxato.oyc, the story's month (.oy-m), the best-band rows
+   (p.oy-b > b + span + em.oy-d, .up/.dn/.eq once IELTS work sets them), the part screen's "47% to 83%" line, Profil's div.card.pfc.oyl ---- */
+.dxato.oyc .dx-ic{background:linear-gradient(135deg,#7B3FE4,#5B27BF);font-size:24px;line-height:1}
+.dxato.oyc:hover{border-color:#7B3FE4}
+.dxato.oyc .dx-go{color:#5B27BF}
+body.dark .dxato.oyc .dx-go{color:#B79CFF}
+.story .story-h.oy-m{font-size:clamp(64px,18vw,128px);font-size:clamp(64px,18cqw,128px);line-height:.88}
+.story .oy-b{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:6px 14px;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.16)}
+.story .oy-b:last-of-type{border-bottom:0}
+.story .oy-b>b{font-size:20px;font-weight:700;overflow:hidden;text-overflow:ellipsis}
+.story .oy-b>span:not(#w-x){font-family:var(--st-d);font-weight:700;font-size:clamp(44px,13vw,64px);font-size:clamp(44px,13cqw,64px);line-height:1;font-variant-numeric:tabular-nums}
+.story .oy-d{display:inline-flex;align-items:center;gap:4px;min-width:64px;justify-content:center;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.16);
+  font-style:normal;font-size:15px;font-weight:700;white-space:nowrap}
+.story .oy-d.up{background:#2FBF71;color:#0B0D14}
+.story .oy-d.dn{background:#FFB547;color:#0B0D14}
+.story .story-num:has(.story-u~.story-u):not(#w-x){white-space:nowrap;font-size:min(24vw,calc((100vw - 48px)/5.2));font-size:min(24cqw,calc((100cqw - 48px)/5.2))}
+.oyl-g{display:flex;flex-wrap:wrap;gap:8px}
+.oyl-g a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--paper);
+  color:var(--ink);font-weight:700;font-size:14.5px;text-decoration:none;transition:border-color .15s,transform .15s}
+.oyl-g a:hover{border-color:#7B3FE4;transform:translateY(-1px)}
+.oyl-g a:focus-visible{outline:3px solid #7B3FE4;outline-offset:2px}
+/* ---- P8 (18.12.2026, plan 4.8 + 4.9), test.html: the lobby (intro(), and the time-ran-out screen) a warm 24 px card on cream with the
+   test's name in Oswald, the dark versions; the timer tabular at one width, at 5:00 left red digits on white (a static change, AA; the
+   live pink box was 4.1:1), light red on night in dark ---- */
+body:has(#screen:not(.hide) .card :is(#go,#xsub)){background:#F6F1E7}
+body.dark:has(#screen:not(.hide) .card :is(#go,#xsub)){background:#141821}
+#screen .card:has(#go,#xsub){background:#FFFDF8;border-radius:24px;box-shadow:0 18px 40px -18px rgba(21,19,26,.35)}
+body.dark #screen .card:has(#go,#xsub){background:#1C212C}
+#screen .card:has(#go,#xsub) h1:not(#w-x){font:700 clamp(32px,7vw,44px)/.95 'Oswald','Arial Narrow',Impact,sans-serif;text-transform:uppercase;letter-spacing:-.01em}
+.timer{min-width:6em;justify-content:center;animation:none;transition:none}
+.timer.warn{background:#fff;color:#E3101F;box-shadow:inset 0 0 0 2px #E3101F}
+body.dark .timer.warn{background:#11151F;color:#FF8A8F;box-shadow:inset 0 0 0 2px #FF8A8F}
 /* var/wrapped.css (IELTS design's): the Wrapped look, last in the index page's CSS only (test.html keeps its plain look).
    Plan: C:\Users\User\Downloads\wrapped-build-plan.md. P1 (13.12.2026) = section 2: the tokens, the fonts, pill buttons, 24 px cards on
    cream, the dark versions. The layout and every text stay as on the live site (the landing's layout is P7, Asosiy's P8). */
@@ -2576,7 +2612,6 @@ body.ie,body.ie.dark{background:var(--paper)}
 body *:not(#w-x){font-family:var(--body)}
 body :is(.lp-h1,.lp-h2,h1,h2,.pgh):not(#w-x){font-family:var(--disp);font-weight:700}
 body :is(.lp-h1,.lp-h2,#app h1,#app h2,.pgh):not(#w-x){text-transform:uppercase;letter-spacing:-.01em}
-body .sth h1:not(#w-x):not(#w-y){text-transform:none}
 /* Inter is wider than Onest: under 380 px the certificate tiles' scores go one per line (two did not fit at 320) */
 @media (max-width:380px){.cf-sks{grid-template-columns:max-content}
   /* the contact rows: the text gets the row (a long place name may wrap), its button goes under it, lined up with the text */
@@ -2599,7 +2634,151 @@ body :is(.lp-h1,.lp-h2,h1,h2,.pgh,blockquote,q,.w-quote) *:not(#w-x){font-family
 .dn-go{min-height:52px}
 
 /* ---- cards (2.2): 24 px round, warm in light, the dark card colour in dark ---- */
-.card,.tcard,.glb,.ie-tile,.ie-guidecard,.ie-teach,.ie-empty,.nt-c,.cf-tile,.lp-sc{border-radius:24px}
+.card,.tcard,.ie-tile,.ie-guidecard,.ie-teach,.ie-empty,.nt-c,.cf-tile,.lp-sc{border-radius:24px}
 .ie-tile,.ie-guidecard,.ie-teach,.ie-empty{background:var(--card)}
 .stnav,.iconbtn{background:var(--card)}
+
+/* ---- P7 the landing (17.12.2026, plan 4.1; markup: body.html, the sample and the turning cards by IELTS work, 1e9b127). His rule: his
+   photo stays alone in the hero, so the sample phone sits under the hero text (in .lp-copy), never beside the photo. ---- */
+/* the hero: the H1's words rise one after another, the phone slides up after them */
+@keyframes wRise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+@keyframes wUp{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
+.lp-hero .lp-h1>span{display:block;animation:wRise 360ms cubic-bezier(.2,.8,.2,1) both}
+.lp-hero .lp-h1>span:nth-child(2){animation-delay:80ms}.lp-hero .lp-h1>span:nth-child(3){animation-delay:160ms}.lp-hero .lp-h1>span:nth-child(4){animation-delay:240ms}
+/* the band ladder as a row of four stickers, the goal one red */
+.ie-bands .lp-rail{display:flex;flex-wrap:wrap;gap:8px;height:auto;margin:0;background:none}
+.ie-bands .lp-rail>:is(.lp-fill,.lp-dot){display:none}
+.ie-bands .lp-rail span{position:static;transform:rotate(-2deg);padding:6px 14px;border-radius:999px;background:var(--w-sticker);color:var(--w-ink);font-size:14px;font-weight:700}
+.ie-bands .lp-rail span:nth-child(odd){transform:rotate(2deg)}
+.ie-bands .lp-rail span::before{display:none}
+.ie-bands .lp-rail span.goal{background:var(--red);color:#fff}
+.ie-bands figcaption{margin-top:10px}
+/* the sample: a phone playing four story screens, labelled NAMUNA */
+.lp-sample{position:relative;width:min(272px,74vw);margin:34px 0 0;animation:wUp 480ms cubic-bezier(.2,.8,.2,1) 440ms both}
+.lp-sample:focus-visible{outline:3px solid var(--red);outline-offset:6px;border-radius:44px}
+.lp-ns{position:absolute;z-index:3;top:-12px;left:-14px;transform:rotate(-6deg);box-shadow:0 6px 16px -6px rgba(21,19,26,.4)}
+.lp-ph{position:relative;aspect-ratio:9/17;overflow:hidden;border:9px solid var(--w-night);border-radius:40px;background:var(--w-night);
+  box-shadow:var(--w-shadow),0 0 0 1px rgba(21,19,26,.08);container-type:inline-size}
+.lp-ph-bars{position:absolute;z-index:2;top:12px;left:12px;right:12px;display:flex;gap:4px}
+.lp-ph-bars i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.32)}
+.lp-ph-bars i.is-seen{background:#fff}
+.lp-ph-s{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:40px 18px 22px;background:var(--story-bg,#0B0D14);color:#fff;
+  opacity:0;transition:opacity 280ms ease}
+.lp-ph-s.is-now{opacity:1}
+.lp-ph-s>*{margin:0}
+.lp-ph-s :is(.story-kick,.story-p,.story-h,.story-num,small,b){color:#fff}
+.lp-ph .story-kick:not(#w-x){font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.lp-ph :is(.story-num,.story-h):not(#w-x){font-family:var(--disp);font-weight:700;text-transform:uppercase}
+.lp-ph .story-num{font-size:34cqw;line-height:.86;letter-spacing:-.02em;white-space:nowrap}
+.lp-ph .story-num:is(:has(.story-u)){font-size:30cqw}
+.lp-ph-s:nth-child(3) .story-num{font-size:27cqw}
+.lp-ph .story-u{font-size:.45em;margin-left:.04em}
+.lp-ph .story-h{font-size:12cqw;line-height:.95}
+.lp-ph .story-p:not(#w-x){font-size:14px;line-height:1.4}
+.lp-ph-s [data-in]{opacity:0;transform:translateY(14px)}
+.lp-ph-s.is-in [data-in]{opacity:1;transform:none;transition:opacity 320ms cubic-bezier(.2,.8,.2,1),transform 320ms cubic-bezier(.2,.8,.2,1)}
+.lp-ph-s.is-in [data-in]:nth-child(2){transition-delay:70ms}.lp-ph-s.is-in [data-in]:nth-child(3){transition-delay:140ms}.lp-ph-s.is-in [data-in]:nth-child(4){transition-delay:210ms}
+.lp-sample>figcaption{margin-top:12px;font-size:14px;font-weight:600;color:var(--mute);text-align:center}
+/* the skills: Listening purple and Reading teal colour blocks with a giant word, the third card stays cream */
+.stk-c:is(.sk-l,.sk-r){color:#fff;border-color:transparent}
+.stk-c.sk-l{background:var(--sk-l-d)}.stk-c.sk-r{background:var(--sk-r-d)}
+.stk-c:is(.sk-l,.sk-r) .stk-t :is(h3,p,li,span,b){color:#fff}
+.stk-c:is(.sk-l,.sk-r) .stk-big b{color:var(--w-sticker)}
+.stk-c:is(.sk-l,.sk-r) .sk-ic{background:rgba(255,255,255,.16);color:#fff}
+/* the start button: night pill with white words (plat.css sets its colour with !important) */
+.stk-c:is(.sk-l,.sk-r) .stk-go{background:var(--w-night)}
+.stk-hd h3:not(#w-x){font-family:var(--disp);font-weight:700;text-transform:uppercase;font-size:clamp(40px,7vw,64px);line-height:.9;letter-spacing:-.01em}
+/* the students' results: trading cards (3:4, a frame in the four skill colours, Overall big in the middle); a tap turns one over to its
+   four skill bars (420 ms); the teacher's card and the last "your result next" card stay flat */
+.nt-c:not(.nt-t)[role=button]{aspect-ratio:3/4;justify-content:center;border:6px solid transparent;cursor:pointer;transform-style:preserve-3d;
+  background:linear-gradient(var(--w-card),var(--w-card)) padding-box,linear-gradient(90deg,var(--sk-l) 0 25%,var(--sk-r) 0 50%,var(--sk-w) 0 75%,var(--sk-s) 0) border-box;
+  transition:transform 420ms cubic-bezier(.3,.7,.3,1)}
+.nt-c[role=button]:focus-visible{outline:3px solid var(--red);outline-offset:4px}
+.nt-c[role=button]>*{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.nt-c[role=button] .nt-ov:not(#w-x){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:none;text-align:center}
+.nt-c:not(.nt-t)[role=button] .nt-ov b:not(#w-x){font-family:var(--disp);font-size:72px;line-height:.9}
+.nt-c[role=button]>.nt-sk{position:absolute;inset:0;align-content:center;padding:20px 16px;transform:rotateY(180deg)}
+.nt-c[role=button].is-flip{transform:rotateY(180deg)}
+/* the certificates' stage on night, the method's sentence as a quote, the three steps as big numbered cards, the enrol block on night */
+.cf-stage{border-radius:24px;background:var(--w-night)}
+.lp-c1 .lp-sub:not(#w-x){font-family:var(--serif);font-style:italic;font-size:clamp(18px,2.2vw,22px);line-height:1.5;border-left:4px solid var(--w-sticker);padding-left:16px}
+.lp-steps{counter-reset:w}
+.lp-steps>li{counter-increment:w;padding:22px 20px;border-radius:24px;background:var(--w-card);box-shadow:var(--w-shadow)}
+.lp-steps>li::before{content:counter(w);display:block;margin:0 0 8px;font:700 64px/.9 var(--disp);color:var(--red)}
+#lp-enroll{background:var(--w-night)}
+#lp-enroll .lp-h2:not(#w-x){font-size:clamp(40px,7vw,72px);color:#fff}
+@media (prefers-reduced-motion:reduce){.lp-hero .lp-h1>span,.lp-sample{animation:none}.lp-ph-s,.lp-ph-s [data-in],.lp-ph-s.is-in [data-in],.nt-c:not(.nt-t)[role=button]{transition:none}
+  .lp-ph-s [data-in]{opacity:1;transform:none}}
+/* ---- Guide (18.12.2026, plan 4.2): #/guide on cream (the .lp page above), the content unchanged. Giant Oswald headings, the steps'
+   numbers giant and red, the start line on night, the teacher's own words as a quote card, the last block on night; a.c1stick (body.html)
+   stays at the foot of a phone screen while reading and at the end slides under the last block, which has the same action (computers: the page is short, no link) ---- */
+.c1a :is(h1,h2):not(#w-x){text-transform:uppercase;letter-spacing:-.01em;overflow-wrap:break-word}
+.c1a h1:not(#w-x){font-size:clamp(36px,11vw,96px);line-height:.9;margin:6px 0 26px}
+.c1a h2:not(#w-x){font-size:clamp(32px,6vw,56px);line-height:.92;margin:52px 0 14px}
+.c1res{background:var(--w-night);border-radius:24px;padding:22px 24px}
+.c1res b:not(#w-x){font:700 clamp(36px,7vw,52px)/1 var(--disp);letter-spacing:-.01em}
+.c1res b.hi{color:var(--w-sticker)}
+.c1steps li{padding:18px 0 18px 78px;border-bottom:1px solid rgba(21,19,26,.12)}
+.c1steps li:before{top:12px;display:block;width:64px;height:auto;border-radius:0;background:none;color:var(--red);font:700 60px/.9 var(--disp);letter-spacing:-.02em}
+.c1steps li.big:not(#w-x){font:700 clamp(32px,7vw,48px)/1 var(--disp);text-transform:uppercase;color:var(--red)}
+.c1steps li.big:before{background:none;color:var(--w-ink)}
+.c1q{margin:34px 0 0;padding:24px 26px;border-left:6px solid var(--w-sticker);border-radius:0 24px 24px 0;background:var(--w-card);box-shadow:var(--w-shadow);font-size:22px;line-height:1.45}
+.c1q b{font-size:24px}
+.c1more{margin-top:52px;padding:30px 24px;border:0;border-radius:24px;background:var(--w-night);color:#fff}
+.c1more h3:not(#w-x){font:700 clamp(30px,6vw,44px)/.95 var(--disp);text-transform:uppercase;letter-spacing:-.01em;color:#fff}
+.c1more p{color:#C9CED8}
+.c1stick{display:none}
+@media (max-width:859px){
+  .c1a .c1stick{position:sticky;bottom:12px;z-index:5;display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;margin:20px 0 0;padding:8px 18px;
+    border-radius:999px;background:var(--red);color:#fff;font-size:15px;font-weight:700;line-height:1.25;text-align:center;text-decoration:none;box-shadow:var(--w-shadow)}
+  .c1a .c1stick:focus-visible{z-index:7;outline:2px solid var(--w-ink);outline-offset:2px}
+  /* at the end the link slides under the night block (same action there): it parks 76 px up, inside the block's lower part */
+  .c1more{position:relative;z-index:6}.c1a .c1stick{margin-top:-76px}}
+@media (max-width:520px){.c1steps li{padding-left:62px}.c1steps li:before{width:52px;font-size:48px}.c1res{padding:18px}.c1q{font-size:20px;padding:20px}}
+
+/* ---- P8 (18.12.2026, plan 4.3 + 4.6) ---- */
+/* sign-in: a warm 24 px card on cream, a "10 SONIYA" sticker just above the Telegram button's right end (only while the button is
+   there; above it, not on it: at 320 px the button's words take two lines) */
+body:not(.st-mode) .ie-main{background:var(--w-cream)}
+#app .ie-lcard{background:var(--w-card);border-radius:24px;box-shadow:var(--w-shadow)}
+#app .ie-lcard h1:not(#w-x){font-size:clamp(32px,8vw,44px);line-height:.95}
+#tgBox:has(#tgGo){position:relative;padding-top:26px}
+#tgBox:has(#tgGo)::after{content:"10 SONIYA";position:absolute;top:-2px;right:12px;padding:5px 12px;border:1.5px solid var(--w-ink);border-radius:999px;
+  background:var(--w-sticker);color:var(--w-ink);font:700 13px/1.2 var(--body);letter-spacing:.06em;transform:rotate(3deg);pointer-events:none}
+/* the home's hero on night: the first name giant Oswald as typed (P1: Aziza, not AZIZA) on its own line (the avatar and the ring above it), the two best bands as
+   yellow stickers tilted opposite ways (one under the other on a phone, so the words fit) */
+.sth{background:var(--w-night);box-shadow:var(--w-shadow)}
+.sth-top{flex-wrap:wrap}
+.sth-top>div:not(.sth-ring){order:3;flex:1 1 100%;min-width:0}
+body .sth h1:not(#w-x):not(#w-y){text-transform:none;font-size:clamp(44px,13vw,112px);line-height:.88;letter-spacing:-.01em;margin:4px 0 12px;overflow-wrap:anywhere}
+.sth-bb{gap:14px;margin:8px 4px 18px}
+.sth-bb a{padding:12px 18px;border:1.5px solid var(--w-ink);border-radius:999px;background:var(--w-sticker);color:var(--w-ink)!important;backdrop-filter:none;transform:rotate(-4deg)}
+.sth-bb a:nth-child(2){transform:rotate(3deg)}
+.sth-bb a:hover{background:#FFEA80}
+.sth-bb a:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.sth-bb em:not(#w-x){font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.sth-bb small{opacity:.8}
+.sth-bb b:not(#w-x){font:700 36px/1 var(--disp)}
+@media (max-width:560px){.sth-bb{grid-template-columns:1fr;gap:10px}}
+/* "Oxirgi hikoya" (IELTS work's a.card.oxh): a small story cover in the skill colour, darkened a quarter under the white words, the
+   story bars on top, a play disc */
+a.card.oxh{position:relative;display:grid;gap:4px;margin:0 0 16px;padding:32px 22px 22px;border:0;border-radius:24px;overflow:hidden;
+  background:linear-gradient(rgba(0,0,0,.24),rgba(0,0,0,.24)) var(--sc,#7B3FE4);color:#fff;text-decoration:none;box-shadow:var(--w-shadow)}
+a.card.oxh::before{content:"";position:absolute;top:12px;left:16px;right:16px;height:3px;border-radius:2px;
+  background:linear-gradient(90deg,#fff 0 32%,transparent 0 34%,rgba(255,255,255,.4) 0 66%,transparent 0 68%,rgba(255,255,255,.4) 0)}
+a.card.oxh::after{content:"\25B6\FE0E";position:absolute;right:20px;bottom:20px;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;
+  background:#fff;color:var(--w-ink);font-size:15px}
+a.card.oxh:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+.oxh-k{justify-self:start;padding:5px 12px;border:1.5px solid var(--w-ink);border-radius:999px;background:var(--w-sticker);color:var(--w-ink);
+  font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;transform:rotate(-3deg)}
+.oxh-b:not(#w-x){margin-top:8px;font:700 clamp(64px,18vw,96px)/.88 var(--disp);letter-spacing:-.02em}
+.oxh-t{padding-right:56px;font-size:15px;font-weight:600}
+/* the next-test card's words at AA: the "40 savol" tag a deeper green (was 3.3:1), "Keyingi qadam" light red in dark (was 3.35:1) */
+body:not(.dark) .dn-meta em:first-child{color:#0B6B3D}
+body.dark .dn-k{color:#FF8A8F}
+
+/* ===== Wrapped P9 polish (18.12.2026, plan sections 6-7; suite pages/vpol.mjs --var wrapped): the landing's small red kicker on
+   cream was 4.3:1 (#B80C18 now); on the night home the tiles' small skill word and the guide card's red label were 2.8:1 and 3.4:1 */
+.hx-kick:not(#w-x){color:#B80C18}
+body.st-mode.dark .ie-tile .ie-tn small:not(#w-x){color:#CFC8E0}body.st-mode.dark .ie-guidecard small:not(#w-x){color:#FF8A8F}
 

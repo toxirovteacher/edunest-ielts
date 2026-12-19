@@ -269,7 +269,7 @@ html:has(body.story-open){overflow:hidden;scrollbar-gutter:stable;background:#0B
 .story :is(.story-num,.story-h):not(#w-x){font-family:var(--st-d);font-weight:700}
 .story :is(.story-num,.story-h) *:not(#w-x){font-family:inherit}
 .story-kick{font-size:14px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
-.story-num{font-size:clamp(120px,38vw,260px);font-size:clamp(120px,38cqw,260px);line-height:.85;letter-spacing:-.02em}
+.story-num{font-size:clamp(120px,38vw,260px);font-size:clamp(120px,38cqw,260px);line-height:.85;letter-spacing:-.02em;white-space:nowrap}
 .story-h{font-size:clamp(36px,9vw,72px);font-size:clamp(36px,9cqw,72px);line-height:.92;text-transform:uppercase;letter-spacing:-.01em}
 .story-p{font-size:18px;line-height:1.45;max-width:34ch}
 /* counting numbers keep their width; story.js may set --count-w (e.g. 5ch) */
@@ -375,6 +375,85 @@ button.rc-row:hover{background:rgba(196,18,29,.06)}
 .sh-tg input:checked::before{background:#15131A;transform:translateX(18px)}
 @media (prefers-reduced-motion:reduce){.mc-in,.sh-tg input,.sh-tg input::before{transition:none}}
 
+/* ---- P5 the mistake deck in Xatolarim (16.12.2026, plan 3.3 + 4.5; IELTS work's xato.js b377c46): one card at a time, the next two peeking
+   out behind it, the count over it, Oldingi | Tushundim | Keyingi under it. Markup: .xb > .xb-hero, .vtog (button[data-xv] Kartalar |
+   Ro'yxat), .xg sections; in an open .xg-b: .mdk[data-g] > p.mdk-c + .mdk-s (.mc each, all but one [hidden]) + .mdk-nav > button.mc-btn.line
+   [data-dk=prev] + button.mc-btn[data-dk=fix] + button.mc-btn.line[data-dk=next]. plat.css's old .mc{display:flex} (a Multi-Level row) beats
+   [hidden]: the rule below puts it back. A swipe on the card is IELTS work's (right = Tushundim, left = Keyingi): pan-y leaves it the
+   sideways moves. Checks: server/test/pages/wdeck.mjs. */
+.xb>.vtog{margin:4px 0 12px}
+.xb>.vtog button{min-height:44px;padding:0 14px;font-size:13.5px}
+.mdk{display:grid;justify-items:center;gap:12px;padding:6px 0 4px}
+.mdk-c{justify-self:stretch;margin:0;color:var(--mute);font-size:13px;font-weight:700;letter-spacing:.02em;text-align:center}
+.mdk-s{position:relative;isolation:isolate;display:grid;justify-items:center;width:100%;max-width:340px;margin-bottom:10px}
+.mdk-s>.mc[hidden]{display:none}
+.mdk-s>.mc{display:block;touch-action:pan-y;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.mdk-s>.mc :is(button,a){cursor:pointer}
+.mdk-s:has(>.mc~.mc)::before,.mdk-s:has(>.mc~.mc~.mc)::after{content:"";position:absolute;z-index:-1;inset:0;border-radius:24px;background:#EFE7DA;
+  box-shadow:0 10px 26px -18px rgba(21,19,26,.45)}
+.mdk-s:has(>.mc~.mc)::before{transform:translateY(10px) scale(.95)}
+.mdk-s:has(>.mc~.mc~.mc)::after{z-index:-2;background:#E5DBCB;transform:translateY(20px) scale(.9)}
+.mdk-nav{display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:8px;width:100%;max-width:400px}
+.mdk-nav .mc-btn{min-width:0;padding:0 10px;white-space:nowrap}
+.mdk-nav .mc-btn.line{color:var(--ink,#15131A)}
+.mdk-nav .mc-btn:disabled{background:#E2DCD2;color:#5E6472;cursor:default}
+@media (prefers-reduced-motion:reduce){.mdk-s>.mc .mc-in{transition:none}}
+/* ---- P3 the result story (13.12.2026; Wrapped plan 4.4; markup: test.html rstory(), IELTS work's). Here, not in story.css (its 5 KB) ---- */
+/* a long number (a time 00:00, a score 30/49, a share 100%) keeps to one line inside the screen: about 2.5em wide at most */
+.story .story-num:is([data-count*=":"],[data-count*="/"],:has(>[data-count])){font-size:min(38vw,calc((100vw - 48px)/2.5));font-size:min(38cqw,calc((100cqw - 48px)/2.5))}
+.story .story-u{margin-left:.04em;font-size:.45em;letter-spacing:0}
+/* a counted number with a unit after it (100%) takes its own width, so the unit sits right beside it (no empty box before the %) */
+.story .story-num:has(>.story-u) [data-count]{min-width:0}
+/* s3: the time used against the time allowed: a track, the used part filled, the limit at its end */
+.rs-time{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;max-width:420px}
+.rs-time::before,.rs-time>i{grid-area:1/1;height:10px;border-radius:5px}
+.rs-time::before{content:"";background:rgba(255,255,255,.2)}
+.rs-time>i{justify-self:start;min-width:10px;max-width:100%;background:#fff}
+.rs-time>span{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;color:rgba(255,255,255,.86)}
+/* s5: the mistake card as tall as its words (not 3:4), so card + button fit a 320 x 640 phone */
+.story .mc{aspect-ratio:auto;flex:0 1 auto}
+.story .mc-in{display:grid;height:auto}
+.story :is(.mc-f,.mc-b){position:relative;inset:auto;grid-area:1/1;gap:10px;padding:26px 20px 18px}
+.story .mc-n{font-size:52px}
+.story .mc-q{flex:none;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}
+@media (max-height:700px){.story .mc-q{-webkit-line-clamp:3}.story-s:has(.mc){gap:10px}}
+/* s7: the share preview as tall as the screen allows (the frame on a computer is wide, so not by width), the rest of the screen on screen */
+.story .sh-prev{width:auto;height:clamp(120px,calc(100svh - 520px),334px)}
+/* the again button below the result heading */
+#rsAgain{margin-top:10px}
+/* ---- P6 Oy yakuni (17.12.2026; IELTS work's da0bee2): the home card a.card.dxato.oyc, the story's month (.oy-m), the best-band rows
+   (p.oy-b > b + span + em.oy-d, .up/.dn/.eq once IELTS work sets them), the part screen's "47% to 83%" line, Profil's div.card.pfc.oyl ---- */
+.dxato.oyc .dx-ic{background:linear-gradient(135deg,#7B3FE4,#5B27BF);font-size:24px;line-height:1}
+.dxato.oyc:hover{border-color:#7B3FE4}
+.dxato.oyc .dx-go{color:#5B27BF}
+body.dark .dxato.oyc .dx-go{color:#B79CFF}
+.story .story-h.oy-m{font-size:clamp(64px,18vw,128px);font-size:clamp(64px,18cqw,128px);line-height:.88}
+.story .oy-b{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:6px 14px;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.16)}
+.story .oy-b:last-of-type{border-bottom:0}
+.story .oy-b>b{font-size:20px;font-weight:700;overflow:hidden;text-overflow:ellipsis}
+.story .oy-b>span:not(#w-x){font-family:var(--st-d);font-weight:700;font-size:clamp(44px,13vw,64px);font-size:clamp(44px,13cqw,64px);line-height:1;font-variant-numeric:tabular-nums}
+.story .oy-d{display:inline-flex;align-items:center;gap:4px;min-width:64px;justify-content:center;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.16);
+  font-style:normal;font-size:15px;font-weight:700;white-space:nowrap}
+.story .oy-d.up{background:#2FBF71;color:#0B0D14}
+.story .oy-d.dn{background:#FFB547;color:#0B0D14}
+.story .story-num:has(.story-u~.story-u):not(#w-x){white-space:nowrap;font-size:min(24vw,calc((100vw - 48px)/5.2));font-size:min(24cqw,calc((100cqw - 48px)/5.2))}
+.oyl-g{display:flex;flex-wrap:wrap;gap:8px}
+.oyl-g a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--paper);
+  color:var(--ink);font-weight:700;font-size:14.5px;text-decoration:none;transition:border-color .15s,transform .15s}
+.oyl-g a:hover{border-color:#7B3FE4;transform:translateY(-1px)}
+.oyl-g a:focus-visible{outline:3px solid #7B3FE4;outline-offset:2px}
+/* ---- P8 (18.12.2026, plan 4.8 + 4.9), test.html: the lobby (intro(), and the time-ran-out screen) a warm 24 px card on cream with the
+   test's name in Oswald, the dark versions; the timer tabular at one width, at 5:00 left red digits on white (a static change, AA; the
+   live pink box was 4.1:1), light red on night in dark ---- */
+body:has(#screen:not(.hide) .card :is(#go,#xsub)){background:#F6F1E7}
+body.dark:has(#screen:not(.hide) .card :is(#go,#xsub)){background:#141821}
+#screen .card:has(#go,#xsub){background:#FFFDF8;border-radius:24px;box-shadow:0 18px 40px -18px rgba(21,19,26,.35)}
+body.dark #screen .card:has(#go,#xsub){background:#1C212C}
+#screen .card:has(#go,#xsub) h1:not(#w-x){font:700 clamp(32px,7vw,44px)/.95 'Oswald','Arial Narrow',Impact,sans-serif;text-transform:uppercase;letter-spacing:-.01em}
+.timer{min-width:6em;justify-content:center;animation:none;transition:none}
+.timer.warn{background:#fff;color:#E3101F;box-shadow:inset 0 0 0 2px #E3101F}
+body.dark .timer.warn{background:#11151F;color:#FF8A8F;box-shadow:inset 0 0 0 2px #FF8A8F}
+
 /* ===== V2 (local, not live; 06.12.2026) ===== */
 /* receipt: what happened to the result (IEL-01) — words, not colour alone */
 .rcpt{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:12px 0;padding:11px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--paper);font-size:14.5px;font-weight:700;line-height:1.4}
@@ -415,3 +494,7 @@ mark.ev{background:#C9F0DA;color:#0B3B22;border-radius:3px;padding:0 2px;box-sha
 .v2-pick a small{display:block;font-weight:600;color:var(--slate);font-size:13px;margin-top:3px}
 .v2-pick a:focus-visible,.rcpt .btn:focus-visible,.evbox .btn:focus-visible{outline:3px solid #2F6FEB;outline-offset:2px}
 @media(max-width:420px){.v2-pick{grid-template-columns:1fr}.v2-raw{font-size:34px}}
+/* Polish (18.12.2026, IELTS design, vpol.mjs): a 2 px red ring 2 px out on every Tab stop; the bar's brand link 44 px tall */
+:focus-visible{outline:2px solid var(--red,#E3101F);outline-offset:2px}
+.top a.brand,a.brand{min-height:44px}
+.x2-km b{color:var(--red-d,#B80C18)}body.dark .x2-km b{color:#FF8A8F}

@@ -230,7 +230,61 @@ body.uh-on,body.uh-on *{cursor:text!important}
 .uhm button{display:flex;align-items:center;gap:10px;height:42px;padding:0 14px;border:0;border-radius:8px;background:transparent;color:#141B2D;font:inherit;font-size:15px;font-weight:700;text-align:left;white-space:nowrap;cursor:pointer}
 .uhm button:hover,.uhm button:focus-visible{background:#EEF2F8;outline:none}
 .uhm .uhsw{flex:none;width:16px;height:16px;border-radius:4px;background:#FFEB3B;box-shadow:inset 0 0 0 1px rgba(20,27,45,.2)}
-/* var/metrics.css (IELTS design's): the training variant, in both pages; empty until it is built */
+/* var/metrics.css (IELTS design's): the training variant, in BOTH pages; the index look is var/look.css. ASCII only, kept small
+   (test.html must stay within +5%). Everything here sits under .tr-res / .trl-seg, so the index page and the test screens are untouched.
+   P6 (18.12.2026) = plan 5.5, the top of results2(). MARKUP (IELTS work's test.html script, above .v2-hero; demo: none of it):
+   <section class="tr-res" data-sk="listening|reading" aria-label="Natija">
+     <div class="trr-big"><span class="trr-k">Listening band</span>        "Listening band" | practice set: "Listening mashq"
+       <b class="trr-v">7.0</b>                                           practice set: <b class="trr-v">28<i>/32</i></b>
+       <span class="trr-px">mashq bahosi &middot; rasmiy emas</span>       practice set only
+       <span class="trr-chip" data-st="ok|yaqin|ish|kam">Maqsadda</span>   Metrics.STATUS, exam format only
+       <p class="trr-est">Taxminiy daraja: 6.5 &rarr; 7.0</p></div>       only when the estimate moved
+     <div class="trr-pb" role="status"><b>Yangi rekord</b><span>Listening 2-qism: 90%</span></div>   only on a real record (newPB)
+     <div class="trr-sg"> one row per part:
+       <div class="trr-r" style="--v:72;--pb:90"><span>2-qism</span><span class="trr-b" role="img" aria-label="72%, rekord 90%"><i></i></span>
+         <b>72%</b><em>PB</em></div> ...                                   em only on the part that set a record </div>
+     <p class="trr-wk"><span class="trr-ring" style="--v:67" role="img" aria-label="Bu hafta 2 / 3 test"></span>Bu haftadagi 3-mashg&lsquo;ulot</p>
+     <p class="trr-co">Metrics.coach(...).text</p>                         empty when a placeholder: hidden
+   </section>
+   The old result content stays below in its order. Sound "celebrate" once on .trr-pb; confetti() only for a new best band (JS).
+   P7 = plan 5.8-5.9: the lobby gets <p class="trl-seg">Bu test segment rekordlaringizga qo&lsquo;shiladi</p> (first exam-format attempt
+   only); the timer keeps its .warn at 5:00 (no animation, fixed width). Checks: server/test/pages/tres.mjs (--var training). */
+.tr-res{--t-good:#0B7F48;--t-near:#8A5A00;--t-sk:#7B3FE4;margin:0 0 16px;padding:20px;border-radius:20px;background:var(--paper);
+  border:1px solid var(--line);color:var(--ink);font-family:'Inter',system-ui,sans-serif}
+.tr-res[data-sk=reading]{--t-sk:#178A8E}
+body.dark .tr-res{--t-good:#34C46A;--t-near:#F3C03A}
+.trr-big{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
+.trr-k{flex:1 0 100%;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--slate)}
+.trr-v{font:600 clamp(80px,22vw,144px)/.9 'Oswald','Arial Narrow',Impact,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.trr-v i{font-style:normal;font-size:.4em;color:var(--slate)}
+.trr-px{font-size:14px;color:var(--slate)}
+.trr-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;border:1.5px solid currentColor;font-size:13px;
+  font-weight:600;color:var(--slate);white-space:nowrap}
+.trr-chip:before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.trr-chip[data-st=ok]{color:var(--t-good)}.trr-chip[data-st=yaqin],.trr-chip[data-st=ish]{color:var(--t-near)}
+.trr-est{flex:1 0 100%;margin:4px 0 0;font-size:16px;font-weight:600}
+.trr-pb{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin:16px 0 0;padding:12px 14px;border-radius:14px;
+  box-shadow:inset 4px 0 0 var(--t-good);background:var(--mist)}
+.trr-pb b{font:600 24px/1.1 'Oswald','Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--t-good)}
+.trr-pb span{font-weight:600}
+.trr-sg{display:grid;gap:4px;margin:16px 0 0}
+.trr-r{display:grid;grid-template-columns:64px 1fr 44px 32px;align-items:center;gap:10px;min-height:36px;font-size:14px}
+.trr-b{position:relative;height:8px;border-radius:999px;background:var(--line)}
+.trr-b i{position:absolute;left:0;top:0;bottom:0;width:calc(var(--v)*1%);border-radius:inherit;background:var(--t-sk)}
+.trr-b:after{content:"";position:absolute;top:-4px;bottom:-4px;left:calc(var(--pb)*1% - 1px);width:2px;background:var(--ink)}
+.trr-r b{text-align:right;font-variant-numeric:tabular-nums}
+.trr-r em{font-style:normal;font-size:11px;font-weight:700;color:var(--t-good)}
+.trr-wk{display:flex;align-items:center;gap:12px;margin:16px 0 0;font-weight:600}
+.trr-ring{width:40px;height:40px;flex:none;border-radius:50%;background:conic-gradient(var(--t-good) calc(var(--v)*1%),var(--line) 0);
+  -webkit-mask:radial-gradient(circle,#0000 13px,#000 14px);mask:radial-gradient(circle,#0000 13px,#000 14px)}
+.trr-co{margin:12px 0 0;padding:12px 14px;border-radius:14px;background:var(--mist);line-height:1.5}
+.trr-co:empty{display:none}
+@media (prefers-reduced-motion:no-preference){.trr-pb{animation:trr-in .3s cubic-bezier(.2,.9,.3,1.2)}}
+@keyframes trr-in{from{opacity:0;transform:translateY(-16px)}}
+@media (max-width:379px){.tr-res{padding:16px}.trr-r{grid-template-columns:56px 1fr 40px 28px;gap:8px}}
+.trl-seg{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--mist);font-size:14px;font-weight:600;color:var(--ink)}
+.timer{min-width:5.6em;justify-content:center}.timer.warn{animation:none}
+body.dark .timer.warn{color:#FF8A8F}   /* the live dark timer at 5:00 was 2.7:1 */
 
 /* ===== V2 (local, not live; 06.12.2026) ===== */
 /* receipt: what happened to the result (IEL-01) — words, not colour alone */
@@ -272,3 +326,7 @@ mark.ev{background:#C9F0DA;color:#0B3B22;border-radius:3px;padding:0 2px;box-sha
 .v2-pick a small{display:block;font-weight:600;color:var(--slate);font-size:13px;margin-top:3px}
 .v2-pick a:focus-visible,.rcpt .btn:focus-visible,.evbox .btn:focus-visible{outline:3px solid #2F6FEB;outline-offset:2px}
 @media(max-width:420px){.v2-pick{grid-template-columns:1fr}.v2-raw{font-size:34px}}
+/* Polish (18.12.2026, IELTS design, vpol.mjs): a 2 px red ring 2 px out on every Tab stop; the bar's brand link 44 px tall */
+:focus-visible{outline:2px solid var(--red,#E3101F);outline-offset:2px}
+.top a.brand,a.brand{min-height:44px}
+.x2-km b{color:var(--red-d,#B80C18)}body.dark .x2-km b{color:#FF8A8F}
