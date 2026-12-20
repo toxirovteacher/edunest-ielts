@@ -2978,6 +2978,30 @@ body.dark.st-mode .topbar{background:rgba(10,14,20,.86)}
 /* focus: a red ring on everything that can be clicked */
 #app a:focus-visible,#app button:focus-visible,#app input:focus-visible,#app select:focus-visible,#app [tabindex]:focus-visible,
 body.st-mode .modal-bg button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+/* 19.12.2026: Imtihon xonasi's skill headings (h2.ie-h2#xs-<skill> tabindex=-1, IELTS work's ac4157a) take the focus after a tap on the
+   home: quiet after a tap, the red ring (a little away from the words) only when the way there was the keyboard */
+#app .ie-h2[tabindex="-1"]:focus:not(:focus-visible){outline:none}
+#app .ie-h2[tabindex="-1"]:focus-visible{outline-offset:6px;border-radius:6px}
+/* 19.12.2026: the room without the Sayyora / Ro'yxat switch: «Barcha testlar» heads the list, a step bigger than the skill headings
+   (it was 20 px over 21 px) and close to the first one (the switch's row had left a 70 px gap) */
+#app .xona .vtogrow .sech{font-size:24px;margin:22px 0 0}
+#app .xona .vtogrow+.ie-skill .ie-h2{margin-top:14px}
+/* 19.12.2026 (his «LISTENING, READING ... NEED TO BE SEPARATE»; IELTS work's 7d7cc23): the Listening | Reading switch (nav.xsw: two
+   links, the shown skill a.on aria-current) as a two-way segmented control: a frost track, the shown skill lit on a card pill, 44 px
+   taps; beside «Barcha testlar» on wide screens, a full row under it on phones. The focus stays on a.on after a tap: quiet then, the
+   theme's red ring only after the keyboard */
+#app .xona .vtogrow{flex-wrap:wrap;align-items:center;row-gap:12px}
+#app .xsw{display:inline-flex;gap:4px;padding:4px;border-radius:16px;background:rgba(91,107,127,.08);border:1px solid var(--line)}
+#app .xsw a{flex:1 1 0;display:flex;align-items:center;justify-content:center;min-height:44px;min-width:116px;padding:0 18px;
+  border-radius:12px;font:600 15px/1 var(--font-text);color:#4A586A;text-decoration:none;transition:background var(--fast),color var(--fast)}
+#app .xsw a:hover{color:var(--ink)}
+#app .xsw a.on{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(14,20,27,.14)}
+body.dark #app .xsw{background:var(--track)}
+body.dark #app .xsw a{color:#B4C0CE}body.dark #app .xsw a:hover{color:#fff}
+body.dark #app .xsw a.on{background:rgba(214,226,236,.24);color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+#app .xsw a:focus:not(:focus-visible){outline:none}
+@media (max-width:600px){#app .xona .vtogrow .sech,#app .xsw{flex:1 1 100%}}
+@media (prefers-reduced-motion:reduce){#app .xsw a{transition:none}}
 
 /* the bottom tabs: five, on a frosted panel; the lit tab red (where you are) */
 #app .stnav{grid-template-columns:repeat(5,1fr);gap:2px;width:min(600px,calc(100% - 16px));padding:6px;border-radius:22px;
@@ -3328,3 +3352,29 @@ html.vt-lite::view-transition-new(root){animation:frFade .2s ease both}
   #app .ob-i .ob-ic{width:44px;height:44px;border-radius:14px}
   #app .ob-menu{padding:10px 10px 12px;gap:4px}
 }
+/* 19.12.2026 Writing AI (IELTS work's 6da5044, his go in IELTS AI): a.ob-sp.ob-wr right after Speaking AI. The two AI links as a pair:
+   side by side at the bottom centre on wide screens (each up to 400 px, 16 px apart), the top row of the phone panel (two halves, the
+   badge under the name, the long line hidden), Writing in amber so the two are told apart at a glance */
+#app .ob-sp{width:min(400px,calc(50% - 8px));translate:calc(-50% - 8px) 0}
+#app .ob-sp.ob-wr{translate:calc(50% + 8px) 0;--c:#FFD08A;border-color:rgba(255,181,71,.6);
+  background:linear-gradient(135deg,rgba(196,112,18,.62),rgba(20,16,40,.88)) #2A1A12;
+  box-shadow:0 0 0 1px rgba(255,181,71,.22),0 14px 40px -16px rgba(196,112,18,.9)}
+@media (hover:hover){#app .ob-menu .ob-sp.ob-wr:hover{border-color:rgba(255,214,150,.9)}}
+#app .ob-sp{position:relative}   /* the long line, where it has no room, is read but not seen (a screen reader and the link's text keep it) */
+@media (max-width:900px) and (min-width:701px){#app .ob-sp small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}#app .ob-sp b{grid-row:1/3;align-self:center}}
+@media (max-width:700px){
+  #app .ob-sp{grid-column:span 2;width:auto;translate:none;margin-bottom:6px;padding:9px 10px 9px 9px;grid-template-columns:auto minmax(0,1fr);column-gap:10px}
+  #app .ob-sp.ob-wr{translate:none}
+  #app .ob-sp small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  #app .ob-sp b{font-size:16px;white-space:nowrap}
+  #app .ob-sp em{grid-column:2;grid-row:2;justify-self:start;align-self:start;margin:3px 0 0;padding:2px 8px}
+}
+@media (max-width:380px){#app .ob-sp{column-gap:8px;padding:8px}#app .ob-sp em{position:absolute;width:1px;height:1px;padding:0;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}#app .ob-sp b{align-self:center;grid-row:1/3;font-size:14px}
+  #app .ob-sp .ob-ic{width:34px;height:34px;border-radius:11px}#app .ob-sp .ob-ic svg{width:20px;height:20px}}
+/* Imtihon xonasi's Writing AI card (a#wrCard.iesp.iewr) right under Speaking AI's, in the same amber */
+#app .iesp+.iewr{margin-top:-4px}   /* the room is a grid with a 16 px gap: 12 px between the two AI cards, a pair */
+body.dark #app .iesp:not(.iewr) .dx-go{color:#C4B5FD}   /* Speaking's arrow in the dark: #7C3AED was 2.9:1 */
+#app .iewr .dx-ic{background:#C2410C}#app .iewr:hover{border-color:#C2410C}#app .iewr .dx-go{color:#C2410C}
+#app .iewr .iesp-b{background:#FFEDD5;color:#9A3412}
+body.dark #app .iewr .dx-go{color:#FDBA74}body.dark #app .iewr:hover{border-color:#FDBA74}
+

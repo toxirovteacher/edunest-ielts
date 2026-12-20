@@ -1677,7 +1677,7 @@ function geoDots(n){   /* an even grid of dots over the land (Fibonacci sphere),
     if(G.land(Math.atan2(x,z)*dg,Math.asin(y)*dg))o.push(x,y,z)}
   return G.dc[n]=new Float32Array(o)}
 /* 16.12.2026 the home "Orbita" shows the planet alone (no .glb, chips, panel, Butun sayyora or +/−): there a tap on a place opens Imtihon xonasi at it */
-const globeOpen=k=>{ui.gsec=k;sfx('open');location.hash='#/me/xona'};
+const globeOpen=k=>{ui.gsec=k;sfx('open');location.hash='#/me/xona/'+k};   /* Imtihon xonasi on that skill alone (xona.js) */
 function globeInit(){
   const cv=$('#glbCv'),R=ui.greg||[];if(!cv||!R.length)return;
   const box=cv.parentNode,host=box.closest('.glb'),panel=$('#glbPanel'),back=$('#glbBack'),RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -2002,7 +2002,9 @@ function skTileHTML(p,k){const R=p.res.filter(r=>skOf(r.test)===k).sort((a,b)=>(
 const skillsHTML=p=>`<section class="dsk" aria-label="Ko‘nikmalarim"><div class="dsk-h"><h2>Ko‘nikmalarim</h2></div><div class="dsk-g">${skTileHTML(p,'listening')}${skTileHTML(p,'reading')}</div></section>`;
 
 /* 06.12.2026: Speaking AI (session 8's page speaking.html; his "Yes, connect it" typed in session 5) */
-const speakHTML=()=>`<a class="card dxato iesp" id="spCard" href="speaking.html"><span class="dx-ic" aria-hidden="true">🎙️</span><span class="dx-t"><b>Speaking AI</b><small>Gapiring — AI IELTS ekzaminatori kabi baholaydi</small></span><span class="dx-go"><em class="iesp-b">Part 1 · 2 · 3</em><i aria-hidden="true">→</i></span></a>`;
+const speakHTML=()=>`<a class="card dxato iesp" id="spCard" href="speaking.html"><span class="dx-ic" aria-hidden="true">🎙️</span><span class="dx-t"><b>Speaking AI</b><small>Gapiring — AI IELTS ekzaminatori kabi baholaydi</small></span><span class="dx-go"><em class="iesp-b">Part 1 · 2 · 3</em><i aria-hidden="true">→</i></span></a>`
+  /* 19.12.2026 Writing AI (IELTS AI's page writing.html; his go typed in IELTS AI), right after it */
+  +`<a class="card dxato iesp iewr" id="wrCard" href="writing.html"><span class="dx-ic" aria-hidden="true">✍️</span><span class="dx-t"><b>Writing AI</b><small>Yozing — AI IELTS ekzaminatori kabi baholaydi</small></span><span class="dx-go"><em class="iesp-b">Task 1 · Task 2</em><i aria-hidden="true">→</i></span></a>`;
 
 /* the free guide and the teacher (as on the home before 02.12.2026) */
 const extrasHTML=()=>`<div class="ie-duo">
@@ -2045,6 +2047,7 @@ function asWeakHTML(p){const w=navWeak(p.res);if(!w)return '';const v=voiceHTML(
    The icons: IELTS design's (whome.mjs IC), as they are. */
 const OB_IC=Object.fromEntries([
   ['S','<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'],
+  ['W','<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M8 13h4M8 17h6"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L14 13l-4 1 1-4z"/>'],   /* 19.12.2026 Writing AI: IELTS design's (ba48f5b), a page with lines + a pen */
   ['L','<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="5" height="7" rx="2"/><rect x="16" y="14" width="5" height="7" rx="2"/>'],
   ['R','<path d="M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3z"/><path d="M21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z"/>'],
   ['X','<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>'],
@@ -2056,7 +2059,8 @@ const OB_IC=Object.fromEntries([
 ].map(([k,d])=>[k,`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`]));
 function obMenuHTML(R){const I=(k,l,h,e)=>`<a class="ob-i" data-k="${k}" href="${h}"><i class="ob-ic">${OB_IC[k]}</i><b>${l}</b>${e?`<em>${e}</em>`:''}</a>`;
   return `<nav class="ob-menu" aria-label="Bo‘limlar"><a class="ob-sp" href="speaking.html"><i class="ob-ic">${OB_IC.S}</i><b>Speaking AI</b><small>Gapiring — AI IELTS ekzaminatori kabi baholaydi</small><em>Part 1 · 2 · 3</em></a>`
-    +I('L','Listening','#/me/xona',R[0].d+'/'+R[0].n)+I('R','Reading','#/me/xona',R[1].d+'/'+R[1].n)+I('X','Xatolarim','#/me/xato')+I('T','Tahlil','#/me/tahlil')
+    +`<a class="ob-sp ob-wr" href="writing.html"><i class="ob-ic">${OB_IC.W}</i><b>Writing AI</b><small>Yozing — AI IELTS ekzaminatori kabi baholaydi</small><em>Task 1 · Task 2</em></a>`   /* 19.12.2026 IELTS AI's writing.html */
+    +I('L','Listening','#/me/xona/listening',R[0].d+'/'+R[0].n)+I('R','Reading','#/me/xona/reading',R[1].d+'/'+R[1].n)+I('X','Xatolarim','#/me/xato')+I('T','Tahlil','#/me/tahlil')
     +I('D','Dars','#/me/dars')+I('K','Kristallar','#/me/xazina')+I('Y','Reyting','#/me/liga')+I('P','Profil','#/me/profil')+'</nav>'}
 function homeHTML(p){const R=globeRegions(p);ui.greg=R;   /* the planet's places and the menu's counts: the same as Imtihon xonasi's */
   return `<section class="asosiy ob" aria-label="Asosiy"><div class="ob-stage"><div class="ob-sky" aria-hidden="true"><div class="glbc"><canvas id="glbCv"></canvas></div></div>`
@@ -2064,7 +2068,6 @@ function homeHTML(p){const R=globeRegions(p);ui.greg=R;   /* the planet's places
   +extrasHTML()}
 function homeBind(){asRoll();voiceBind();   /* upgrade U6: the voice cards' buttons */
   globeInit();   /* Orbita: the planet behind the menu; a tap on a place opens it on Imtihon xonasi (globe.js globeOpen) */
-  document.querySelectorAll('#view .ob-i[data-k="L"],#view .ob-i[data-k="R"]').forEach(a=>a.addEventListener('click',()=>{ui.gsec=a.dataset.k==='L'?'listening':'reading'}));   /* Imtihon xonasi opens on that skill */
   /* Maqsad: saved at once; with no internet it is kept on this device and sent later (data.js goalSet) */
   const gs=$('#asGoal');if(gs)gs.onchange=async()=>{const v=gs.value===''?null:+gs.value;gs.disabled=true;sfx('tap');
     const ok=await goalSet(v),kept=!ok&&!!S&&goalPending(S.uid)!==undefined;
@@ -2077,7 +2080,10 @@ VIEWS.home={html:homeHTML,bind:homeBind,night:true};   /* Orbita: always the nig
    (IELTS AI's speaking.html, never changed here).
    19.12.2026 (his «AFTER CLICKING WE DON'T NEED ANOTHER PLANET»): no second planet here and no Sayyora/Ro‘yxat switch; the list only,
    whatever an old 'hv' key says. The Orbita home keeps its own planet. A tap on Listening or Reading there (the menu, or a place on its
-   planet: ui.gsec) lands on that skill's list, under the top bar, its heading focused; the tab alone shows the list from the top. */
+   planet: ui.gsec) lands on that skill's list, under the top bar, its heading focused; the tab alone shows the list from the top.
+   19.12.2026 (his «WHEN I ENTER LISTENING, READING NOT NEED TO SHOWN THEY NEED TO BE SEPARATE»): one skill at a time, in the URL
+   (#/me/xona/listening, #/me/xona/reading: back and forward follow it); a Listening | Reading switch (.xsw) changes it without going
+   home; the tab alone (#/me/xona) opens the skill last opened (ui.gsec), or Listening the first time. */
 /* one test tile (the same tile as before 02.12.2026: in the globe's panel and in the list) */
 /* V2 (local): the tile also says the mode (40 = exam format; more = extra practice) and the state on this device (in progress / not sent) */
 /* 09.12.2026 (one flow): a test taken in Tahlil olami shows that page's exam (tRun), not this player's run state */
@@ -2095,24 +2101,26 @@ function tileHTML(x,res){const b=bestOf(res,x.id),q=QN(x.id),st=tileState(x.id),
    and, since 13.12.2026, the globe's panel (globe.js gpanelHTML) show the same groups */
 function libHTML(g,res){const ex=g.filter(x=>QN(x.id)===40),px=g.filter(x=>QN(x.id)!==40);
   return `<h3 class="ie-mode">Imtihon formati · 40 savol · vaqt bilan</h3><div class="ie-lib">${ex.map(x=>tileHTML(x,res)).join('')}</div>${px.length?`<h3 class="ie-mode">Qo‘shimcha mashq · ${Math.min(...px.map(x=>QN(x.id)))}–${Math.max(...px.map(x=>QN(x.id)))} savol · band rasmiy jadvalga to‘g‘ri kelmaydi</h3><div class="ie-lib">${px.map(x=>tileHTML(x,res)).join('')}</div>`:''}`}
-/* the list: every test, by skill; each skill's heading (#xs-<skill>) takes the focus when a tap on that skill opened the room */
-function listHTML(p){const done=doneSet(p.res);
-  return `<div class="vtogrow"><h2 class="sech">Barcha testlar</h2></div>`+['listening','reading'].map(k=>{const g=TESTS.filter(x=>x.k===k),d=g.filter(x=>done.has(x.id)).length;
+/* the skill shown: the URL's, else the one last opened, else Listening */
+const xsk=()=>SK[ui.sub]?ui.sub:SK[ui.gsec]?ui.gsec:'listening';
+/* the switch: two links, the shown skill marked (aria-current) */
+const xswHTML=cur=>`<nav class="xsw" aria-label="Bo‘limlar">${['listening','reading'].map(k=>`<a href="#/me/xona/${k}"${k===cur?' class="on" aria-current="page"':''}>${SK[k]}</a>`).join('')}</nav>`;
+/* the list of one skill's tests; its heading (#xs-<skill>) takes the focus when a tap on that skill opened the room */
+function listHTML(p,cur){const done=doneSet(p.res);
+  return `<div class="vtogrow"><h2 class="sech">Barcha testlar</h2>${xswHTML(cur)}</div>`+[cur].map(k=>{const g=TESTS.filter(x=>x.k===k),d=g.filter(x=>done.has(x.id)).length;
     return `<section class="ie-skill"><div class="ie-sh"><h2 class="ie-h2" id="xs-${k}" tabindex="-1">${SK[k]}</h2><span>${d} / ${g.length} ishlangan</span></div>${libHTML(g,p.res)}</section>`}).join('')}
 
 function xonaHTML(p){return `<section class="xona" aria-labelledby="xnH"><header class="xn-h"><h1 class="pgh" id="xnH">Imtihon xonasi</h1>
   <p class="muted">Listening va Reading testlari: imtihon formatida va qo‘shimcha mashq. Natija test tugashi bilan chiqadi.</p></header>
-  ${listHTML(p)}${speakHTML()}</section>`}
-/* once per visit (shell.js me() clears ui.xsDone): the tapped skill's list under the sticky top bar, or the top; a redraw with fresh
-   data in the same visit only gives the heading its focus back */
-function xonaBind(){const h=SK[ui.gsec]?$('#xs-'+ui.gsec):null;
-  if(ui.xsDone){if(h&&(!document.activeElement||document.activeElement===document.body))h.focus({preventScroll:true});return}
-  ui.xsDone=1;const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if(!h){scrollTo(0,0);return}
-  const b=$('#stBar'),bh=b&&/sticky|fixed/.test(getComputedStyle(b).position)?b.offsetHeight:0;   /* the bar sits at the top once the page has scrolled */
-  let y=0;for(let e=h;e;e=e.offsetParent)y+=e.offsetTop;   /* offsets, not the box: the page's entrance slide (.anim) is still moving it */
-  scrollTo({top:Math.max(0,y-bh-12),behavior:RM?'auto':'smooth'});
-  h.focus({preventScroll:true})}
+  ${listHTML(p,xsk())}${speakHTML()}</section>`}
+/* once per visit (shell.js me() clears ui.xsDone): the page from the top; a tap on a skill (home menu, planet place) focuses that skill's
+   heading, the switch keeps the focus on itself; a redraw with fresh data in the same visit only gives the focus back */
+function xonaBind(){const k=xsk();ui.gsec=k;
+  document.querySelectorAll('#view .xsw a').forEach(a=>a.addEventListener('click',()=>{ui.xsSw=1}));
+  const f=()=>ui.xsSwOn?$('#view .xsw a.on'):SK[ui.sub]?$('#xs-'+k):null;
+  if(ui.xsDone){const h=f();if(h&&(!document.activeElement||document.activeElement===document.body))h.focus({preventScroll:true});return}
+  ui.xsDone=1;ui.xsSwOn=ui.xsSw;ui.xsSw=0;scrollTo(0,0);
+  const h=f();if(h)h.focus({preventScroll:true})}
 VIEWS.xona={html:xonaHTML,bind:xonaBind};
 
 /* ================= IELTS 2.0: Reyting — the race (Multi-Level's, 30.11.2026; on IELTS since 02.12.2026) =================
@@ -2691,9 +2699,9 @@ function tLBdraw(C,msg){
 }
 /* ===== AI (06.12.2026, his "Yes, connect it" typed in session 5): IELTS Speaking AI (session 8's speaking.html, api-ielts v5 iai.ts).
    The Gemini key is sent once as "aikey" (isetai); the server tests it with Google before it saves it and never sends it back: the page
-   only knows "set / not set". On/off, the 4 daily limits per student, and the newest 300 checks from iail (name, part, band, time;
+   only knows "set / not set". On/off, the 6 daily limits per student (Writing w1/w2 since 19.12.2026), and the newest 300 checks from iail (name, part, band, time;
    the same mock id = one full mock). ===== */
-const AIP={s1:'Part 1',s2:'Part 2',s3:'Part 3'},AIL=[['s1','Part 1'],['s2','Part 2'],['s3','Part 3'],['sfull','To‘liq mock']];
+const AIP={s1:'Part 1',s2:'Part 2',s3:'Part 3',w1:'Writing Task 1',w2:'Writing Task 2'},AIL=[['s1','Part 1'],['s2','Part 2'],['s3','Part 3'],['sfull','To‘liq mock'],['w1','Writing Task 1'],['w2','Writing Task 2']];   /* 19.12.2026 + Writing AI's w1/w2 (api-ielts: defaults 2 / 1) */
 function tAI(msg){
   const back='<a class="ie-back" href="#/teacher">← Foydalanuvchilar</a>',k=ss.get('tk'),flow=ui.flow;
   $('#view').innerHTML=`<div class="ie-wrap ie-tw">${back}<div class="ie-wait"><span class="ie-spin"></span>Yuklanmoqda…</div></div>`;
