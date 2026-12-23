@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0A0E14">
+<title>5 savol · 4 daqiqa · EDUNEST IELTS</title>
+<meta name="description" content="Bitta qisqa inglizcha matn, bitta gap: to‘g‘rimi? Beshta savol, har javobdan keyin sababi o‘zbekcha. Kirish shart emas.">
+<meta property="og:title" content="Bitta savol, bitta tuzoq"><meta property="og:description" content="Topa olasizmi? Bitta qisqa matn va bitta gap. Kirish shart emas.">
+<meta property="og:site_name" content="EDUNEST IELTS"><meta property="og:type" content="website"><meta property="og:url" content="https://toxirovteacher.github.io/edunest-ielts/savol/">
+<meta property="og:image" content="https://toxirovteacher.github.io/edunest-ielts/og-preview.jpg?v=2"><meta name="twitter:card" content="summary_large_image">
+<!-- «5 savol · 4 daqiqa» for a visitor (IELTS - WORK - JS, 23.12.2026): made by savol/make.py; the script and the look are inside, so the question is there at once -->
+<style>
+@font-face{font-family:Unbounded;src:url(../fonts/unbounded-latin-wght-normal.woff2) format('woff2');font-weight:200 900;font-display:swap}
+@font-face{font-family:Inter;src:url(../fonts/inter-latin-wght-normal.woff2) format('woff2');font-weight:100 900;font-display:swap}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;background:#0A0E14;color:#F4F8FB;font:16px/1.5 Inter,system-ui,sans-serif}button{font:inherit}
+#svToast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:95;width:max-content;max-width:calc(100% - 32px);padding:12px 16px;border-radius:12px;background:#F4F8FB;color:#0E141B;font-weight:600;text-align:center}#svToast[hidden]{display:none}
+/* ---------- «5 savol · 4 daqiqa»: the look of the one-card player, its room and its door (IELTS - DESIGN - CSS, 23.12.2026) ----------
+   Loaded together with fx/karta.js and fx/yoriq.js. Every class begins with kp-. Markup: 10-ielts-work/notes/2026-12-23-karta-contract.md; all
+   states to press: css/karta-sheet.html.
+   One idea: the card is a slab of ice over dark water, and its left edge is where it breaks. The crack, the words and the verdict all stand on
+   that edge. The verdict comes in the place where the question was asked, so nothing jumps.
+   360 x 600 px holds the text, the statement and the answers. --kp-top = the height of a bar that stands above the player (default 0).
+   Snow ice is the look; data-night="1" on .kp = black ice, for a student who keeps the site dark. The water is dark in both. */
+.kp,.kp-err,.kp-wait,.kp-room,.kp-home{--kp-red:var(--red,#E3101F);--kp-disp:var(--font-display,Unbounded,system-ui,sans-serif);--kp-txt:var(--font-text,Inter,system-ui,sans-serif);
+  --kp-night:0;--kp-ice:linear-gradient(174deg,#FBFEFF 0%,#EAF5FB 30%,#D3E8F3 66%,#AFD0E1 100%);--kp-sd:linear-gradient(180deg,#8FC0D8 0%,#4C86A5 50%,#235068 100%);
+  --kp-tx:#1A2632;--kp-hd:#0A121A;--kp-g1:rgba(70,108,136,.42);--kp-g2:#fff;--kp-clear:#fff;--kp-rim:#8FB0C6;--kp-line:#17405A;--kp-line2:#fff;
+  --kp-fog:linear-gradient(165deg,rgba(246,251,254,.80),rgba(224,236,245,.72) 48%,rgba(240,247,252,.82));--kp-lit:#FFCB52;
+  --kp-b0:linear-gradient(180deg,#fff 0%,#E6F2F9 100%);--kp-bl:#A5C6D8;--kp-bs:#6FA0BB;--kp-bt:#0E1923;
+  --kp-water:radial-gradient(130% 640px at 50% 110px,#1D4660 0%,#12293C 36%,rgba(10,14,20,0) 80%) no-repeat,#0A0E14;
+  --kp-tick:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.6 8.6 6.4 12.3 13.4 4.2'/%3E%3C/svg%3E");
+  --kp-cross:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='2.8' stroke-linecap='round'%3E%3Cpath d='M3.8 3.8l8.4 8.4M12.2 3.8l-8.4 8.4'/%3E%3C/svg%3E")}
+.kp[data-night="1"]{--kp-night:1;--kp-ice:linear-gradient(172deg,#2B4458 0%,#1E3141 36%,#152431 72%,#101C27 100%);--kp-sd:linear-gradient(180deg,#1F3748 0%,#0E1C27 60%,#060D14 100%);
+  --kp-tx:#D9E6EF;--kp-hd:#fff;--kp-g1:rgba(2,8,14,.7);--kp-g2:rgba(190,222,240,.22);--kp-clear:#07111A;--kp-rim:#6E9AB6;--kp-line:#CFE8F6;--kp-line2:rgba(190,222,240,.22);
+  --kp-fog:linear-gradient(165deg,rgba(28,46,61,.80),rgba(19,33,45,.74) 48%,rgba(24,40,53,.82));--kp-lit:rgba(255,190,60,.42);
+  --kp-b0:linear-gradient(180deg,#35526A 0%,#243B4E 100%);--kp-bl:#4F7189;--kp-bs:#0A1620;--kp-bt:#fff}
+
+/* ---------- the water and the column ---------- */
+.kp{--fs:16px;--m:27px;--p:10px;--e:6px;--hh:50px;--dk:172px;position:relative;isolation:isolate;overflow:hidden;box-sizing:border-box;display:flex;flex-direction:column;max-width:none;margin:0;
+  min-height:calc(var(--vh,100vh) - var(--kp-top,0px));padding:0 max(var(--p),calc(50% - 330px)) max(11px,env(safe-area-inset-bottom));background:var(--kp-water);
+  color:#F4F8FB;font:400 16px/1.45 var(--kp-txt);letter-spacing:0;text-align:left;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+/* a browser without dvh would drop the whole line (calc with a variable has no fallback), so the unit comes in by itself */
+@supports(height:100dvh){.kp,.kp-err,.kp-wait{--vh:100dvh}}
+.kp *,.kp-err *,.kp-room *,.kp-home *{box-sizing:border-box}
+.kp:focus{outline:none}
+.kp p,.kp h2,.kp h3,.kp ol,.kp i,.kp b{margin:0;padding:0;font-style:normal}
+.kp button,.kp-err button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.kp :focus-visible,.kp-err :focus-visible,.kp-home:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.kp .kp-face :focus-visible{outline-color:#0A2233}.kp[data-night="1"] .kp-face :focus-visible{outline-color:#fff}
+.kp [hidden]{display:none!important}
+.kp::before{content:"";flex:3 0 0}
+/* while a round runs the app's own bars and margins step back */
+body.kp-on{background:#0A0E14}
+body.kp-on .stnav,body.kp-on #app .topbar{display:none!important}
+body.kp-on #app #view,body.kp-on #app #view>.wrap{max-width:none;margin:0;padding:0;animation:none;transform:none}
+body.kp-on #app #view>.wrap>*{animation:none}
+
+/* ---------- the voice above the ice: it asks, then it says what came out; the five pieces beside it ---------- */
+.kp-top{position:relative;flex:none;display:flex;align-items:center;gap:8px;min-height:var(--hh);padding:4px 4px 6px var(--e)}
+.kp .kp-x{flex:none;position:relative;width:44px;height:44px;margin:-4px 0 -4px -10px;padding:0;border:0;border-radius:12px;background:none}
+.kp-x::before,.kp-x::after{content:"";position:absolute;left:12px;top:21px;width:20px;height:2.4px;border-radius:2px;background:#D6E2EC;transform:rotate(45deg)}.kp-x::after{transform:rotate(-45deg)}
+.kp-say{flex:1;min-width:0}
+.kp .kp-say p,.kp .kp-say h3{font:700 19px/1.22 var(--kp-disp);letter-spacing:-.02em;color:#fff;text-align:left;overflow-wrap:break-word}
+.kp .kp-line{text-wrap:balance}
+.kp[data-line] .kp-top .kp-pcs{display:none}
+.kp[data-st=again] h3,.kp[data-st=miss] h3{color:#FFC861}
+.kp .kp-top .kp-pcs{flex:none;display:flex;gap:3px;list-style:none}
+.kp[data-st=miss] .kp-top .kp-pcs{align-self:flex-start;margin-top:5px}
+.kp-pcs li{display:block;margin:0;padding:0;transition:margin .5s cubic-bezier(.16,1,.3,1)}
+.kp-top .kp-pcs [data-s=ok]+[data-s=ok],.kp-top .kp-pcs [data-s=ok]+[data-s=no],.kp-top .kp-pcs [data-s=no]+[data-s=ok],.kp-top .kp-pcs [data-s=no]+[data-s=no]{margin-left:-5px}   /* answered ones grow together */.kp-pcs li::marker{content:none}
+.kp-top .kp-pcs svg{display:block;width:20px;height:20px;overflow:visible}
+.kp-pcs [data-s] path{fill:rgba(214,226,236,.10);stroke:rgba(214,226,236,.45);stroke-width:1.4;stroke-linejoin:round}
+.kp-pcs [data-s=now] path{fill:rgba(221,235,245,.36);stroke:#fff}.kp-pcs [data-s=ok] path{fill:#E9F6FC;stroke:#fff}.kp-pcs [data-s=no] path{fill:#F6A81F;stroke:#FFE1A8}
+.kp .kp-pcs [data-s] .kp-ck{display:none;fill:none;stroke:#0B2C40;stroke-width:2.2}.kp .kp-pcs [data-s=ok] .kp-ck{display:block}
+
+/* ---------- the slab: a face, a side under it, its shadow on the water ---------- */
+.kp-slab{position:relative;z-index:1;flex:none;margin-bottom:8px}
+.kp-slab::before{content:"";position:absolute;left:3%;right:3%;bottom:-32px;height:60px;background:radial-gradient(closest-side,rgba(1,6,11,.85),rgba(1,6,11,0))}
+.kp-side{position:absolute;inset:0;display:block;transform:translateY(8px);background:var(--kp-sd)}
+.kp-face{position:relative;display:block;isolation:isolate;overflow:hidden;background:var(--kp-ice);color:var(--kp-tx)}
+.kp-cv{position:absolute;inset:0;z-index:-1;width:100%;height:100%;pointer-events:none}
+.kp-txt{position:relative;padding:12px 13px 9px var(--m)}
+.kp .kp-txt p{position:relative;font:400 var(--fs)/1.53 var(--kp-txt);color:inherit;overflow-wrap:break-word}
+.kp-veil{position:absolute;inset:0;z-index:2;opacity:0;pointer-events:none;background:var(--kp-fog);-webkit-backdrop-filter:blur(1.6px);backdrop-filter:blur(1.6px)}
+.kp-veil canvas{position:absolute;inset:0;width:100%;height:100%}
+html[data-lite]:not([data-lite="off"]) .kp-veil{-webkit-backdrop-filter:none;backdrop-filter:none}
+.kp-pf{position:relative}.kp-open .kp-pf{z-index:4;color:var(--kp-hd)}
+.kp-w{position:relative;cursor:pointer;border-radius:3px;-webkit-tap-highlight-color:transparent;text-decoration:underline;text-decoration-color:var(--kp-rim);text-decoration-thickness:1.5px;text-underline-offset:4px;text-decoration-skip-ink:none}
+.kp-w::after{content:"";position:absolute;inset:-9px -5px}
+.kp-w[aria-expanded=true]{text-decoration-color:currentColor;text-decoration-thickness:2px}
+.kp-tip{position:absolute;z-index:7;max-width:calc(100% - 20px);padding:8px 13px 9px;border-radius:10px;background:#0A1621;color:#fff;font:600 16px/1.25 var(--kp-txt);box-shadow:0 8px 20px -6px rgba(3,18,30,.7);animation:kp-in .16s ease-out}
+.kp[data-night="1"] .kp-tip{background:#F4F8FB;color:#0A121A}
+/* the first miss: the words that matter light up. The same light for TRUE, FALSE and NOT GIVEN */
+.kp[data-st=again] .kp-h{background:linear-gradient(var(--kp-lit),var(--kp-lit)) 0 0/100% 100% no-repeat;color:var(--kp-hd);border-radius:2px;animation:kp-lit .5s ease-out}
+.kp-gr{position:relative;z-index:1;display:block;height:3px;background:linear-gradient(var(--kp-g1) 0 50%,var(--kp-g2) 50% 100%)}
+.kp .kp-q{position:relative;padding:10px 13px 0 var(--m);font:600 calc(var(--fs) + .5px)/1.34 var(--kp-txt);color:var(--kp-hd);overflow-wrap:break-word;text-wrap:pretty}
+
+/* ---------- the answers: blocks of ice that go down ---------- */
+.kp-ans{position:relative;display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:9px;padding:16px 12px 16px}
+.kp-ans[data-n="2"]{grid-template-columns:1fr 1fr}
+.kp .kp-ans button{--bs:var(--kp-bs);position:relative;display:flex;align-items:center;justify-content:center;min-width:0;min-height:52px;margin:0;padding:2px 4px;border:1px solid var(--kp-bl);border-radius:11px;background:var(--kp-b0);color:var(--kp-bt);
+  font:700 15px/1.12 var(--kp-txt);letter-spacing:.01em;text-align:center;box-shadow:0 6px 0 var(--bs),0 13px 14px -6px rgba(8,34,52,.45),inset 0 1.5px 0 rgba(255,255,255,.75);transition:transform .09s ease-out,box-shadow .09s ease-out,opacity .25s}
+.kp[data-night="1"] .kp-ans button{box-shadow:0 6px 0 var(--bs),0 13px 14px -6px rgba(0,0,0,.6),inset 0 1.5px 0 rgba(200,228,243,.35)}
+.kp .kp-ans button:active,.kp .kp-ans button.kp-dn,.kp .kp-ans button.no,.kp[data-night="1"] .kp-ans button:active,.kp[data-night="1"] .kp-ans button.kp-dn,.kp[data-night="1"] .kp-ans button.no{transform:translateY(5px);box-shadow:0 1px 0 var(--bs),0 3px 5px -2px rgba(8,34,52,.5),inset 0 1.5px 0 rgba(255,255,255,.5)}
+.kp .kp-ans .ok{--bs:#17814A;background:linear-gradient(180deg,#7FE5AE,#37C67A);border-color:#1E9A58;color:#07130C}
+.kp .kp-ans .no{--bs:#A96C05;background:linear-gradient(180deg,#FFD68A,#F7AE2C);border-color:#C98307;color:#2A1A00;cursor:default}
+.kp .kp-ans .off{opacity:.45;cursor:default}
+.kp-ans .ok::after,.kp-ans .no::after{content:"";position:absolute;z-index:1;top:-9px;right:-5px;width:24px;height:24px;border-radius:50%;background:#0E7A43 var(--kp-tick) center/14px no-repeat;box-shadow:0 0 0 2px #fff,0 3px 7px 1px rgba(3,18,30,.35);animation:kp-pop .22s cubic-bezier(.3,1.6,.6,1)}
+.kp-ans .no::after{background:#8A5600 var(--kp-cross) center/12px no-repeat}
+/* a new question comes up out of the water (shorter than the 300 ms in which the player takes no answer); a first miss: the ice holds */
+.kp[data-st=ask] .kp-slab{animation:kp-rise .29s cubic-bezier(.16,1,.3,1)}.kp[data-st=ask] .kp-col{animation:kp-rise .29s cubic-bezier(.16,1,.3,1)}
+.kp[data-st=again] .kp-slab{animation:kp-thud .24s ease-out}
+.kp-s{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.kp-wn,.kp-cr,.kp-mid{z-index:3}.kp-sh{z-index:5}.kp-seam{z-index:6}
+
+/* ---------- on the water under the ice: the reason, the trap, the one red button ---------- */
+.kp-dock{flex:2 1 var(--dk);display:flex;flex-direction:column;gap:8px;padding:11px 4px 0 var(--e)}
+.kp[data-st=ask] .kp-dock{padding-top:0}
+.kp-fb{display:grid;gap:6px}.kp-fb:empty{display:none}
+.kp .kp-fb p{font:400 16px/1.38 var(--kp-txt);color:#E6EEF5;text-wrap:pretty;overflow-wrap:break-word;animation:kp-up .34s cubic-bezier(.16,1,.3,1) backwards}
+.kp .kp-fb .kp-trap,.kp .kp-fb .kp-safe{position:relative;padding:0 0 1px 14px;color:#D6E2EC;font-size:15.5px;line-height:1.36;animation-delay:.06s}
+.kp-trap::before,.kp-safe::before,.kp-end p+p::before{content:"";position:absolute;left:0;top:2px;bottom:2px;width:5px;background:#F6A81F;clip-path:polygon(0 0,100% 6%,55% 34%,100% 58%,40% 100%,0 92%)}
+.kp-safe::before{background:#3CCB80}
+.kp-trap b{display:block;font-weight:700;font-size:16px;color:#FFC861}
+.kp-next,.kp .kp-2,.kp .kp-3{display:block;flex:none;width:100%;margin:0;font-weight:700;font-size:17px;line-height:1.2;text-align:center}
+.kp-next{min-height:52px;padding:8px 18px;border:0;border-radius:12px;background:var(--kp-red);color:#fff;font-family:var(--kp-txt);letter-spacing:0;box-shadow:0 14px 28px -14px rgba(227,16,31,.85);transition:background .15s,transform .09s}
+.kp-dock .kp-next{margin-top:auto}
+.kp-next:hover{background:#C70D1A}.kp-next:active{transform:translateY(2px)}
+.kp .kp-2{min-height:52px;padding:8px 18px;border:1.5px solid rgba(214,226,236,.5);border-radius:12px;background:rgba(10,14,20,.3);color:#fff;font-weight:600}
+.kp .kp-2:hover{border-color:#fff}
+.kp .kp-3{width:auto;align-self:center;min-height:46px;margin:-4px 0 -6px;padding:0 16px;border:0;background:none;color:#D6E2EC;font-weight:500;font-size:16px;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
+
+/* ---------- «Parafraz»: a phrase in the ice, three broken pieces under it, one of them fits ---------- */
+.kp .kp-fr{position:relative;padding:0 16px 0 var(--m);font:600 22px/1.26 var(--kp-disp);letter-spacing:-.02em;color:var(--kp-hd);overflow-wrap:break-word;text-wrap:balance}
+.kp[data-mode=juft] .kp-face{display:grid;align-content:center}
+.kp[data-mode=juft] .kp-slab .kp-face{min-height:102px;padding:15px 0 21px}
+.kp-ans.kp-col{z-index:2;flex:none;grid-template-columns:minmax(0,1fr);gap:13px;margin-top:9px;padding:0 0 7px}
+.kp .kp-col button{font-size:17px;line-height:1.3;font-weight:600;text-align:left;justify-content:flex-start;padding:8px 14px 8px var(--m);letter-spacing:0;color:var(--kp-hd)}
+.kp .kp-col button.kp-pc{display:block;min-height:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;transition:opacity .25s}
+.kp-pc .kp-side{transform:translateY(7px)}
+.kp-pc .kp-face{display:flex;align-items:center;min-height:55px;padding:12px 46px 8px var(--m);transition:transform .09s ease-out}
+.kp .kp-col button.kp-pc:active,.kp .kp-col button.kp-pc.no,.kp .kp-col button.kp-pc.kp-dn{transform:none}
+.kp-pc:active .kp-face,.kp-pc.no .kp-face{transform:translateY(5px)}
+.kp .kp-col button.kp-pc.off{opacity:0;visibility:hidden;transform:translateY(12px);transition:opacity .3s,transform .4s,visibility 0s .3s}   /* not needed any more: melts away */
+.kp-pc.no .kp-face{background:linear-gradient(174deg,#FFE9BF,#FFD27C 50%,#F5AE33);color:#2A1A00}.kp-pc.no .kp-side{background:linear-gradient(#B9780C,#5E3B02)}.kp-pc.no .kp-cv{opacity:.35}
+/* a wrong piece tries, does not fit and falls back. Its inside moves: the piece itself is moved by yoriq.js */
+.kp-pc.no .kp-face{animation:kp-back .36s ease-out}.kp-pc.no .kp-side{animation:kp-backs .36s ease-out}
+.kp .kp-col button.ok{z-index:3}
+.kp-col .ok::after,.kp-col .no::after{top:calc(50% - 10px);right:14px}
+
+/* ---------- «Bir xilmi, teskarimi?»: one slab with a thin break in it ---------- */
+.kp[data-mode=teng] .kp-fr{font-size:20px}
+.kp[data-mode=teng] .kp-fr:nth-of-type(1){padding-top:20px}
+.kp-and{display:block;position:relative;height:34px}
+.kp[data-mode=teng] .kp-ans{padding-top:24px}
+
+/* ---------- the end of a round ---------- */
+.kp[data-st=end]::before{flex:1 0 0}
+.kp-end{flex:1 0 auto;display:flex;flex-direction:column;gap:10px;padding:14px 4px 0 var(--e)}
+.kp-end .kp-pcs{display:flex;gap:9px;margin:0 -4px 12px calc(-1*var(--e));list-style:none}.kp-big svg{display:block;width:54px;height:54px;overflow:visible}
+.kp-end .kp-on5{display:block}.kp-on5>li:not(.kp-one){display:none}
+.kp .kp-five{display:block;width:100%;height:auto;max-width:600px;overflow:visible;filter:drop-shadow(0 16px 12px rgba(1,6,11,.6))}
+.kp-five g{transform-box:fill-box;transform-origin:center;opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r));transition:transform .75s cubic-bezier(.3,1.25,.4,1) var(--d),opacity .25s ease-out var(--d)}
+.kp-five.kp-whole g{opacity:1;transform:translate(var(--gx),0)}
+.kp .kp-end h2{font:700 27px/1.2 var(--kp-disp);letter-spacing:-.025em;color:#fff;text-align:left;text-wrap:balance}
+.kp .kp-end p{font:600 17.5px/1.42 var(--kp-txt);color:#fff;text-wrap:pretty}
+/* the trap's plain line */
+.kp .kp-end p+p{position:relative;padding-left:14px;font-weight:400;font-size:16.5px;color:#D6E2EC}
+.kp-end .kp-next{margin-top:auto}
+
+/* ---------- waiting, and no internet ---------- */
+.kp-wait,.kp-err{display:grid;align-content:center;justify-items:stretch;gap:0;box-sizing:border-box;min-height:calc(var(--vh,100vh) - var(--kp-top,0px));margin:0;padding:20px max(14px,calc(50% - 220px));background:var(--kp-water);color:#fff;font:600 17px/1.45 var(--kp-txt);text-align:center}
+.kp-err p{margin:0;padding:30px 24px 32px 34px;background:var(--kp-ice);color:var(--kp-hd);font:600 18px/1.45 var(--kp-txt);text-align:left;clip-path:polygon(12px 0,62% 0,64% 3px,67% 0,calc(100% - 16px) 0,100% 13px,100% calc(100% - 15px),calc(100% - 17px) 100%,13px 100%,0 calc(100% - 11px),0 12px)}
+.kp-err .kp-next{margin-top:20px}
+
+/* ---------- the red door on the home: the old card's place, now a red piece of ice ---------- */
+#app .kp-home,.kp-home{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 14px;margin:0 0 8px;padding:17px 18px 17px 22px;border:0;border-radius:0;background:none;box-shadow:none;color:#fff;text-align:left;text-decoration:none}
+.kp-home::before,.kp-home::after,.kp-door.on::before,.kp-door.on::after{content:"";position:absolute;inset:0;z-index:-1;clip-path:polygon(13px 0,calc(62% - 10px) 0,62% 4px,calc(62% + 12px) 0,calc(100% - 18px) 0,100% 14px,100% calc(100% - 15px),calc(100% - 17px) 100%,14px 100%,0 calc(100% - 11px),0 58%,4px 52%,0 46%,0 12px)}
+.kp-home::before,.kp-door.on::before{z-index:-2;transform:translateY(8px);background:linear-gradient(#A80A16,#5C040B)}
+.kp-home::after,.kp-door.on::after{background:linear-gradient(116deg,rgba(255,255,255,0) 71%,rgba(255,255,255,.13) 71.3% 84%,rgba(255,255,255,0) 84.3%),linear-gradient(66deg,rgba(90,0,8,0) 83%,rgba(90,0,8,.26) 83.3%),linear-gradient(174deg,#F5303D 0%,#E3101F 42%,#C70D1A 100%);box-shadow:inset 0 2px 0 rgba(255,255,255,.38)}
+#app .kp-home:hover{transform:none}
+#app .kp-home:active,.kp-home:active,.kp-door.on:active{transform:translateY(5px)}
+.kp-home .as-nt,.kp-home b{display:block;font:700 21px/1.22 var(--kp-disp);letter-spacing:-.025em;color:#fff}
+#app .kp-home small,.kp-home small{grid-column:1;font:500 15.5px/1.35 var(--kp-txt);color:#fff}.kp-home small:empty{display:none}#app .kp-home small:empty+i,.kp-home small:empty+i{grid-row:1}
+#app .kp-home i,.kp-home i{grid-area:1/2/3;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.18);font:600 22px/1 var(--kp-txt);font-style:normal}
+
+/* ---------- the room «Dars»: only rows that work ---------- */
+.kp-room{font:400 16px/1.45 var(--kp-txt)}
+.kp-room h1{margin:2px 0 16px;font:700 30px/1.15 var(--kp-disp);letter-spacing:-.03em;color:var(--ink,#0E141B)}
+.kp-doors{display:grid;gap:14px;margin:0;padding:0;list-style:none}.kp-doors li{margin:0;padding:0}.kp-doors li::marker{content:none}
+.kp-room .kp-door{--ic:none;position:relative;isolation:isolate;display:grid;grid-template-columns:58px minmax(0,1fr) 20px;align-content:center;align-items:center;gap:3px 14px;min-height:90px;padding:13px 16px 13px 14px;border:1px solid var(--line,#D6E2EC);border-radius:16px;background:var(--card,#fff);color:var(--ink,#0E141B);text-align:left;text-decoration:none}
+.kp-door b{grid-column:2;align-self:end;font:700 18px/1.25 var(--kp-disp);letter-spacing:-.02em;color:var(--ink,#0E141B)}
+.kp-door small{grid-column:2;align-self:start;font:400 15.5px/1.35 var(--kp-txt);color:var(--mute,#5B6B7F)}.kp-door small:empty{display:none}
+.kp-door:not(.on)::before{content:"";grid-area:1/1/3/2;width:58px;height:58px;background:var(--ic) center/contain no-repeat}
+.kp-door:not(.on)::after{content:"";grid-area:1/3/3/4;width:11px;height:11px;border:solid var(--mute,#5B6B7F);border-width:2.6px 2.6px 0 0;transform:rotate(45deg);justify-self:center}
+.kp-door:not(.on):hover{border-color:var(--kp-rim)}.kp-door:not(.on):active{transform:translateY(1px)}
+.kp-door:focus-visible{outline:3px solid var(--ink,#0E141B);outline-offset:3px}
+.kp-door[data-k=juft]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 58 58' stroke='%238FB0C6' stroke-width='1.6' stroke-linejoin='round' fill='%23CFE4F0'%3E%3Cpath d='M8 8 50 5 52 26 43 30 35 24 26 31 17 25 6 29Z'/%3E%3Cpath d='M6 35 17 31 26 37 35 30 43 36 52 32 50 53 9 55Z'/%3E%3C/svg%3E")!important}
+.kp-door[data-k=teng]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 58 58' stroke='%238FB0C6' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath fill='%23CFE4F0' d='M7 12 25 6 29 18 23 28 28 40 22 51 6 46Z'/%3E%3Cpath fill='%237FA9C2' d='M34 5 52 10 53 45 35 53 40 41 34 29 41 18Z'/%3E%3C/svg%3E")!important}
+.kp-door[data-k=qadam]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 58 58' stroke='%238FB0C6' stroke-width='1.6' stroke-linejoin='round' fill='%23CFE4F0'%3E%3Cpath d='M5 38 18 36 19 53 6 54Z'/%3E%3Cpath d='M22 25 35 23 36 53 23 54Z'/%3E%3Cpath fill='%237FA9C2' d='M39 9 52 6 53 52 40 53Z'/%3E%3C/svg%3E")!important}
+.kp-room .kp-door.on{grid-template-columns:minmax(0,1fr) 24px;min-height:104px;margin-bottom:8px;padding:18px 24px 18px 24px;border:0;border-radius:0;background:none;color:#fff}
+.kp-door.on b{grid-column:1;font-size:24px;letter-spacing:-.025em;color:#fff}.kp-door.on small{grid-column:1;color:#fff}
+
+/* ---------- the switch at the very top of the private page ---------- */
+.kp-sw{display:flex;align-items:center;justify-content:center;gap:4px;box-sizing:border-box;height:44px;padding:4px 10px;background:#05080C}
+.kp-sw button{flex:0 1 150px;min-width:0;height:36px;margin:0;padding:0 12px;border:0;border-radius:9px;background:rgba(214,226,236,.12);color:#D6E2EC;font:600 15px/1 Inter,system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.kp-sw [aria-pressed=true]{background:#F4F8FB;color:#0A0E14}
+.kp-sw button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+
+/* inside #app every element takes its parent's font ("#app *"), so the headline font needs the weight of an id */
+:is(.kp-say h3,.kp-line,.kp-fr,.kp-end h2,.kp-room h1,.kp-door b,.kp-home b,.kp-home .as-nt):not(#kp-0){font-family:var(--kp-disp)}
+:is(.kp-door small,.kp-home small):not(#kp-0):not(#kp-1){font-size:15.5px}
+
+@keyframes kp-in{from{opacity:0}}
+@keyframes kp-up{from{opacity:0;transform:translateY(12px)}}
+@keyframes kp-rise{from{opacity:0;transform:translateY(30px) rotate(.5deg)}}
+@keyframes kp-pop{from{opacity:0;transform:scale(.3)}}
+@keyframes kp-lit{from{background-size:0 100%}}
+@keyframes kp-thud{30%{transform:translateY(2.4px) rotate(.12deg)}65%{transform:translateY(-1.2px) rotate(-.08deg)}}
+@keyframes kp-back{30%{transform:translateY(-8px)}68%{transform:translateY(8px)}}
+@keyframes kp-backs{30%{transform:translateY(-3px)}68%{transform:translateY(9px)}}
+
+/* ---------- sizes ---------- */
+@media(max-width:345px){.kp{--m:24px;--p:8px}.kp .kp-say p,.kp .kp-say h3{font-size:17px}.kp-ans{gap:7px;padding-left:10px;padding-right:10px}.kp .kp-ans button{letter-spacing:0}.kp .kp-col button{font-size:16.5px}.kp .kp-fr{font-size:20px}.kp .kp-end h2{font-size:23px}.kp-top .kp-pcs svg{width:17px;height:17px}
+  .kp-room .kp-door:not(.on){grid-template-columns:48px minmax(0,1fr) 16px;gap:3px 11px;padding:12px 12px 12px 11px}.kp-door:not(.on)::before{width:48px;height:48px}.kp-door b{font-size:16.5px}.kp-door.on b{font-size:21px}.kp-home b,.kp-home .as-nt{font-size:18.5px}}
+@media(max-height:560px){.kp-pc .kp-face{min-height:53px}.kp[data-mode=juft] .kp-slab .kp-face{min-height:94px;padding:12px 0 18px}.kp-ans.kp-col{gap:11px}}
+@media(max-height:560px) and (max-width:345px){.kp{--hh:46px}.kp-txt{padding-top:11px;padding-bottom:9px}.kp-dock{padding-top:10px;gap:7px}.kp-fb{gap:5px}.kp-pc .kp-face{min-height:52px}.kp[data-mode=juft] .kp-slab .kp-face{min-height:92px;padding:11px 0 18px}.kp-ans.kp-col{gap:11px}}
+@media(min-width:380px){.kp{--p:12px;--m:29px}}
+@media(min-height:640px){.kp-pc .kp-face{min-height:60px}.kp[data-mode=juft] .kp-slab .kp-face{min-height:118px}.kp-ans.kp-col{gap:15px;margin-top:11px}.kp{--fs:17px;--hh:58px;--dk:190px}.kp-txt{padding-top:16px;padding-bottom:13px}.kp .kp-q{padding-top:12px}.kp-ans{padding-top:19px;padding-bottom:21px}.kp .kp-ans button,.kp-next{min-height:54px}.kp-dock{padding-top:16px;gap:11px}.kp-fb{gap:9px}}
+@media(min-height:640px) and (min-width:350px){.kp .kp-say p,.kp .kp-say h3{font-size:20px}.kp-top .kp-pcs svg{width:21px;height:21px}.kp .kp-fr{font-size:24px}}
+@media(min-height:720px) and (min-width:350px){.kp{--fs:18.5px;--hh:66px;--dk:206px}.kp .kp-say p,.kp .kp-say h3{font-size:21.5px}.kp .kp-fb p{font-size:17px}.kp .kp-ans button{min-height:58px}.kp-pc .kp-face{min-height:66px}.kp[data-mode=juft] .kp-slab .kp-face{min-height:140px}.kp .kp-fr{font-size:26px}.kp[data-mode=teng] .kp-fr{font-size:23px}}
+@media(min-width:700px){.kp{--fs:19px;--m:46px;--e:14px;--p:20px;--hh:78px;--dk:196px}.kp::before{flex:1 0 0}.kp-dock{flex:1 1 var(--dk)}.kp .kp-say p,.kp .kp-say h3{font-size:25px}.kp-top .kp-pcs{gap:5px}.kp-top .kp-pcs svg{width:26px;height:26px}
+  .kp-txt{padding:26px 34px 20px var(--m)}.kp .kp-q{padding:16px 34px 0 var(--m)}.kp-ans{padding:22px 34px 26px var(--m);gap:12px}.kp .kp-fr{padding-right:34px;font-size:29px}.kp[data-mode=teng] .kp-fr{font-size:25px}.kp[data-mode=teng] .kp-fr:nth-of-type(1){padding-top:28px}.kp-ans.kp-col{padding:0 0 7px;gap:15px}.kp .kp-col button{font-size:19px}
+  .kp .kp-fb p,.kp .kp-fb .kp-trap,.kp .kp-fb .kp-safe,.kp-trap b{font-size:18px}.kp-dock .kp-next,.kp-end .kp-next,.kp .kp-2{max-width:360px}.kp-dock .kp-next{margin-top:12px}.kp[data-st=miss] .kp-top .kp-pcs{align-self:center;margin-top:0}.kp .kp-3{align-self:flex-start;padding-left:2px}.kp .kp-end h2{font-size:36px}.kp .kp-end p{font-size:20px}.kp .kp-end p+p{font-size:18px}.kp-end .kp-next{margin-top:18px}.kp-end{flex:0 0 auto}.kp[data-st=end]::after{content:"";flex:1.3 0 0}
+  .kp-doors{gap:16px}.kp-door.on b{font-size:28px}.kp-home b,.kp-home .as-nt{font-size:23px}}
+@media(prefers-reduced-motion:reduce){.kp *,.kp *::before,.kp *::after,.kp-tip,.kp-room *,.kp-home{animation:none!important;transition:none!important}}
+html[data-lite]:not([data-lite="off"]) .kp *,html[data-lite]:not([data-lite="off"]) .kp *::after{animation:none!important;transition:none!important}
+
+/* ---------- added by IELTS - WORK - JS, 23.12.2026, big night: the daily question's new kinds; IELTS design may restyle or move them ---------- */
+.kp .kp-ans[data-long]{grid-template-columns:minmax(0,1fr);gap:15px}
+.kp .kp-ans[data-long] button{padding:6px 14px;font-weight:600;line-height:1.25;text-align:left}
+.kp .kp-ans[data-n="2"]:not([data-long]){grid-template-columns:1fr 1fr}
+.kp-ask{border-radius:3px;padding:1px 3px;margin:0 -3px;background:rgba(23,64,90,.16);font-weight:700}
+.kp-gap{display:inline-block;min-width:4.2em;padding:0 .3em;border-bottom:2px solid currentColor;line-height:1.1;text-align:center}.kp-gap.on{min-width:0;font-weight:700}
+/* the small speaker, only while the question is asked, so the words of the answer keep their whole line (IELTS - WORK - JS, 23.12.2026; the icon: sfx/sfx.js) */
+.kp .kp-snd{flex:none;display:grid;place-items:center;width:48px;height:48px;margin:-6px 0;padding:0;border:0;border-radius:12px;background:none;color:#A9BBCB}.kp .kp-snd[hidden],.kp:not([data-st=ask]) .kp-snd{display:none}
+
+</style>
+</head>
+<body>
+<main class="kp-box" id="kpBox"></main>
+<p id="svToast" role="status" hidden></p>
+<noscript><p style="padding:24px">Bu sahifa uchun brauzerda JavaScript yoqilgan bo‘lishi kerak.</p></noscript>
+<script type="module">
+/* ===== IELTS scoring (shared by the test player, Xatolarim and the teacher's view, 01.12.2026; the player's rules, moved unchanged) =====
+   - a written answer is right when, ignoring case, accents, spaces and punctuation, it equals one of the key's answers
+   - "Choose TWO/THREE" sets (doc.groups: [{q:[11,12],ans:['E','C']}]): the chosen letters are kept on each question of the set;
+     every chosen letter that is in the key = 1 mark, given to the set's first questions in order
+   - the band: the official raw-score tables (Listening / Academic Reading) */
+const BANDS={listening:[[39,9],[37,8.5],[35,8],[32,7.5],[30,7],[26,6.5],[23,6],[18,5.5],[16,5],[13,4.5],[10,4],[8,3.5],[6,3],[4,2.5],[1,1],[0,0]],
+             reading:[[39,9],[37,8.5],[35,8],[33,7.5],[30,7],[27,6.5],[23,6],[19,5.5],[15,5],[13,4.5],[10,4],[8,3.5],[6,3],[4,2.5],[1,1],[0,0]]};
+/* 06.12.2026: a test with n questions (n ≠ 40) is scaled to 40 first: band(k, raw, n) = the band of round(raw × 40 / n) */
+const band=(k,raw,n)=>{const r=n&&n!==40?Math.round(raw*40/n):raw;return BANDS[k].find(([m])=>r>=m)[1]};
+/* V2 (local, 06.12.2026, IEL-03): a point or colon between two digits is kept as one mark, so "5.96" is not "596" and "1.5" is not
+   "15" (keys such as "7:45 pm" / "7.45 pm" stay equal); commas and spaces are still ignored ("62,000" = "62000") */
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/(\d)\s*[.:]\s*(?=\d)/g,'$1d').replace(/[^a-z0-9]/g,'');
+const isAnswered=(A,n)=>String((A||{})[n]||'').trim()!=='';
+function scoreAll(doc,A){
+  A=A||{};const ok={};let raw=0;const N=doc.parts[doc.parts.length-1].to;
+  for(let q=1;q<=N;q++)ok[q]=isAnswered(A,q)&&(doc.answers[q]||[]).some(a=>norm(a)===norm(A[q]));
+  (doc.groups||[]).forEach(g=>{const ch=String(A[g.q[0]]||'').split('').slice(0,g.q.length);const k=ch.filter(c=>g.ans.includes(c)).length;g.q.forEach((q,i)=>ok[q]=i<k)});
+  for(let q=1;q<=N;q++)if(ok[q])raw++;
+  return {ok,raw,parts:doc.parts.map(p=>{let c=0;for(let q=p.from;q<=p.to;q++)if(ok[q])c++;return c})};
+}
+/* a small object kept on this device (localStorage, JSON); {} when missing or broken */
+const devGet=k=>{try{const o=JSON.parse(localStorage.getItem(k)||'{}');return o&&typeof o==='object'&&!Array.isArray(o)?o:{}}catch(e){return {}}};
+const devSet=(k,o)=>{try{localStorage.setItem(k,JSON.stringify(o))}catch(e){}return o};
+/* 23.12.2026: an attempt counts for the mistakes that come back and for the accuracy by question type only with at least 20 answers (the km
+   rule): a test opened and left almost empty gives no "mistakes" */
+const attOk=r=>{const A=r&&r.ans;return !!A&&typeof A==='object'&&Object.keys(A).filter(k=>String(A[k]==null?'':A[k]).trim()!=='').length>=20};
+/* 23.12.2026 (BIG-STEPS Part 5e): a mistake comes back after 1, 3, 7 and 14 days. One item per wrong question of a test's latest attempt,
+   kept on this device (and on the server: revSync) (edunest_ielts:rev:<uid> = {"<test>:<n>": {a: that attempt's time, l: the step 0–4, d: the day it is due, c: the
+   day it was last checked}}; days are Tashkent days). Step 0 comes back the day after the attempt; checked right on (or after) its day it
+   goes on (1 → 3 → 7 → 14 days, then learned, l = 4); checked wrong it comes back the next day (step 0); a right answer before its day
+   changes nothing. A new attempt of the test starts its mistakes again. Practice only: never a result, a band, km or a place. */
+const REV_D=[1,3,7,14],REV_MAX=20;
+const revDay=t=>Math.floor((+t+5*36e5)/864e5);
+function revItem(o,test,n,at){const x=o&&o[test+':'+n];return x&&x.a===+at&&x.l>=0?x:{a:+at,l:0,d:revDay(at)+REV_D[0]}}
+const revDue=(x,now)=>x.l<REV_D.length&&revDay(now)>=x.d;
+function revStep(x,ok,now){const c=revDay(now);if(!ok)return {a:x.a,l:0,d:c+REV_D[0],c};if(!revDue(x,now))return x;
+  const l=x.l+1;return {a:x.a,l,d:l<REV_D.length?c+REV_D[l]:x.d,c}}
+const revKey=uid=>'edunest_ielts:rev:'+uid,revGet=uid=>devGet(revKey(uid));
+/* res: [[n, right?], …] of one test's attempt (its time at), checked at now */
+function revMark(uid,test,at,res,now){const o=revGet(uid);res.forEach(([n,ok])=>{o[test+':'+n]=revStep(revItem(o,test,n,at),ok,now)});return devSet(revKey(uid),o)}
+/* today's review of the mistakes L = [{id, at, ns: the wrong numbers}] (newest attempt first): at most REV_MAX questions a day, the ones
+   already checked today count; first those already in the cycle, then new ones in L's order.
+   → {G: [{id, ns}], n (questions today), left (due, but over today's limit), next (the first later day something is due, or null), nn (how
+   many come that day, never more than the limit), w (how many mistakes are on each step: 1, 3, 7, 14 days, learned)} */
+function revPlan(o,L,now){const day=revDay(now),due=[],w=[0,0,0,0,0],at={};let next=null;
+  L.forEach((g,i)=>g.ns.forEach(n=>{const x=revItem(o,g.id,n,g.at);w[Math.min(x.l,4)]++;
+    if(revDue(x,now))due.push({i,n,k:x.c?0:1});else if(x.l<REV_D.length){at[x.d]=(at[x.d]||0)+1;if(next==null||x.d<next)next=x.d}}));
+  due.sort((a,b)=>a.k-b.k||a.i-b.i||a.n-b.n);
+  const T=due.slice(0,Math.max(0,REV_MAX-Object.values(o||{}).filter(x=>x&&x.c===day).length)),left=due.length-T.length;
+  return {G:L.map((g,i)=>({id:g.id,ns:T.filter(x=>x.i===i).map(x=>x.n).sort((a,b)=>a-b)})).filter(g=>g.ns.length),n:T.length,left,next:left?day+1:next,
+    nn:Math.min(REV_MAX,left?left+(at[day+1]||0):at[next]||0),w}}
+/* the same days on every device (SITE & SERVER's idue / idues, 23.12.2026): the server keeps the newest record of each mistake, as this log
+   has it. Newer = a newer attempt, else a later check, else the lower step (a wrong answer that day): the same rule there and here, so
+   sending twice, late or from two devices is safe. revSync takes what is newer there and sends what is newer here (at most 1000 at a time,
+   the rest at the next visit) → how many records came; null = no answer in 8 s, or the server before this: this device goes on alone.
+   A mistake this device had checked before and another one has answered wrong since is not «Tuzatildi» here any more (revUnfix: the numbers
+   the player keeps in edunest_ielts:fix:<uid>:<test>:<attempt>).
+   A check of a day that has not come (this phone's date was ahead for a while) would win over every later one and keep its mistake away for
+   weeks. The server never takes one (due.ts): what it did not take, and what is a day to come by this phone's date too, goes. What it has or
+   takes is real, also when this phone's date is behind */
+const revUnfix=(uid,id,at)=>{const [t,n]=id.split(':'),k='edunest_ielts:fix:'+uid+':'+t+':'+at;try{const a=JSON.parse(localStorage.getItem(k)||'[]');
+  if(Array.isArray(a)&&a.some(x=>+x===+n))localStorage.setItem(k,JSON.stringify(a.filter(x=>+x!==+n)))}catch(e){}};
+const revNew=(x,y)=>!y||x.a>y.a||(x.a===y.a&&((x.c||0)>(y.c||0)||((x.c||0)===(y.c||0)&&x.l<y.l)));
+async function revSync(url,uid,t){
+  const ask=rev=>Promise.race([(rev?fetch(url,{method:'POST',body:JSON.stringify({action:'idues',id:uid,t,rev})}):fetch(url+'?'+new URLSearchParams({action:'idue',id:uid,t}))).then(r=>r.json()).catch(()=>null),
+    new Promise(r=>setTimeout(r,8e3,null))]);
+  const j=await ask(),R=j&&j.ok&&j.rev;if(!R||typeof R!=='object')return null;
+  const o=revGet(uid);let n=0;Object.keys(R).forEach(k=>{const x=R[k],y=o[k];if(!x||!revNew(x,y))return;if(y&&y.a===x.a&&x.c&&!x.l)revUnfix(uid,k,x.a);o[k]=x;n++});if(n)devSet(revKey(uid),o);
+  const up=Object.entries(o).filter(([k,x])=>x&&x.c&&revNew(x,R[k])).slice(0,1000);if(!up.length)return n;
+  const w=await ask(Object.fromEntries(up)),K=w&&w.ok&&w.rev;if(!K||typeof K!=='object')return n;
+  const q=revGet(uid),m=revDay(Date.now())+1;let g=0;up.forEach(([k,x])=>{const y=q[k];if(!y||y.a!==x.a||y.c!==x.c||y.c<=m||!revNew(y,K[k]))return;if(K[k])q[k]=K[k];else delete q[k];g++});
+  if(g)devSet(revKey(uid),q);return n+g}
+/* 23.12.2026 (Part 5a): the last score of each practised set (Savol turlari), on this device only:
+   edunest_ielts:prac:<uid> = {"<test>:<its first question>": [when, right, questions, question type]} */
+const pracKey=uid=>'edunest_ielts:prac:'+uid,pracGet=uid=>devGet(pracKey(uid));
+function pracMark(uid,test,n,right,q,now,type){const o=pracGet(uid);o[test+':'+n]=[+now,right,q,type||''];return devSet(pracKey(uid),o)}
+/* the small sounds (ovoz/: one free set by 3 MAIN PLATFORMS for the three sites, one home for every page of this one; the big night, 23.12.2026). A sound answers a press: never by itself, never before the first press, never in a
+   running test, a recording or a Writing task. One setting on this device (edunest-ovoz: on unless switched off). ovozOn(address) brings them when the first card or the result is on screen;
+   ovoz(name) plays one (which sound when: sfx's README: tap a choice, right, wrong, crack the ice breaks, page the next question, melt a repaired mistake, win once at the end, all right); ovozBtn(b, address) makes an empty button the small speaker */
+let OVZ=null,OVQ=false;const ovozQuiet=v=>{OVQ=!!v;if(self.Sfx)self.Sfx.quiet(OVQ)};   /* true: nothing can sound, also when the file comes later (test.html, tahlil/edn.js: everywhere but on the clear result) */
+const ovoz=n=>{if(self.Sfx)self.Sfx.play(n)};
+const ovozOn=u=>self.Sfx?Promise.resolve():OVZ||(OVZ=new Promise((ok,no)=>{const s=document.createElement('script');s.dataset.names='tap right wrong crack page join melt win';s.onload=()=>{if(!self.Sfx)return no(new Error('sfx'));if(OVQ)self.Sfx.quiet(true);self.Sfx.load('right wrong crack');ok()};s.onerror=()=>{OVZ=null;s.remove();no(new Error('sfx'))};s.src=u;document.head.append(s)}));
+const ovozBtn=(b,u)=>{b.hidden=true;if(u)ovozOn(u).then(()=>{self.Sfx.button(b);b.hidden=false},()=>{})};
+
+self.OVOZ_SRC="../ovoz/sfx.js?v=6921acdc6e";
+/* the visitor's page savol/ (IELTS - WORK - JS, 23.12.2026): five questions, or the one a friend sent (savol/#<id>). app/dars.js does the work, as in the app; here are
+   only the few things it takes from the app. The storage is the site's own, so what a visitor did is there after the sign-in (body.html enter → darsKeep). */
+const ST='edunest_ielts:',$=s=>document.querySelector(s),VIEWS={},ui={},P=null;
+let toastT=0;const toast=s=>{const t=$('#svToast');t.textContent=s;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},3200)};
+
+const KARTA_M=(()=>{
+/* ---------- karta: the one-card player (IELTS - WORK - JS, 23.12.2026, «5 savol · 4 daqiqa») ----------
+   One question on one screen, five in a round: «5 savol» (t 'tfng': a short text, a statement, three buttons; the daily question also 'gap': a sentence with ____,
+   'choice': a question, 'pair': what the word `word` means here, each with two answers in the order of the file), «Parafraz» (t 'juft': a phrase,
+   three answers) and «Bir xilmi, teskarimi?» (t 'teng'). The same file for the guest, the friend's link, the room «Dars» and, later, the test
+   page and Tahlil olami: no globals, no imports, loaded at the first tap, never inside app.js. The page gives it the cards, the marking
+   (norm of shared/score.js), the look's two calls (fx/yoriq.js: muz, yoriq) and what happens at the end; it saves nothing itself.
+   A first miss lights up the words that matter and gives a second try: the same look for TRUE, FALSE and NOT GIVEN, or it would give the
+   answer away. The crack runs only where a sentence proves the answer. Markup and names: notes/2026-12-23-karta-contract.md. */
+
+/* ---- the rules, without a page (server/test/unit/karta_test.mjs) ---- */
+const DAYS=[1,3,7,14],OPP='teskari',SAME='bir',TEXT=c=>/^(tfng|gap|choice|pair)$/.test(c.t);
+/* is this answer right: tfng as scoreAll in shared/score.js marks it, a pair by its id */
+function kartaMark(c,v,norm){const k=c.k||[];if(v==null)return false;if(c.t==='juft'||c.t==='teng')return k.includes(v);const a=norm(v);return a!==''&&k.some(x=>norm(x)===a)}
+/* the next day of a card (x = {l step, d day, c day of the last check}, null = new): found at once = it does not come back; missed = tomorrow;
+   then 3, 7, 14 days, as the mistakes of the tests do (score.js revStep) */
+function kartaStep(x,ok,day){const N=DAYS.length;if(!ok)return {l:0,d:day+DAYS[0],c:day};if(!x||x.l>=N)return {l:N,d:0,c:day};if(day<x.d)return {l:x.l,d:x.d,c:day};
+  const l=x.l+1;return {l,d:l<N?day+DAYS[l]:0,c:day}}
+/* the trap that caught most often in a round (res: 'ok' | 'no' for each card); '' = none */
+function kartaTrap(cards,res){const n={},L=[];cards.forEach((c,i)=>{const t=c.trapName;if(res[i]!=='no'||!t)return;if(!n[t]){n[t]=0;L.push(t)}n[t]++});return L.sort((a,b)=>n[b]-n[a])[0]||''}
+/* a text cut into pieces {s, pf: in the proof, h: lights up at the second try, w: the word's meaning, q: the asked word}. A word with help is marked once, where it
+   stands first; the hint never cuts such a word in two */
+function kartaText(p,c){
+  const W=[],rg=r=>Array.isArray(r)&&r[1]>r[0]?[Math.max(0,r[0]),Math.min(p.length,r[1])]:null,pf=rg(c.proof),h=rg(c.hint),q=rg(c.word);
+  (c.help||[]).forEach(([w,uz])=>{const m=new RegExp('(^|[^A-Za-z])('+String(w).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')(?![A-Za-z])','i').exec(p);if(!m)return;const a=m.index+m[1].length,b=a+m[2].length;
+    if(!W.some(x=>a<x[1]&&b>x[0]))W.push([a,b,uz])});
+  if(h)W.forEach(x=>{if(h[0]>x[0]&&h[0]<x[1])h[0]=x[0];if(h[1]>x[0]&&h[1]<x[1])h[1]=x[1]});
+  const C=[...new Set([0,p.length].concat(...[pf,h,q].filter(Boolean),...W.map(x=>[x[0],x[1]])))].sort((a,b)=>a-b),inn=(r,a)=>!!r&&a>=r[0]&&a<r[1];
+  return C.slice(0,-1).map((a,i)=>({s:p.slice(a,C[i+1]),pf:inn(pf,a),h:inn(h,a),w:(W.find(x=>inn(x,a))||[])[2]||'',q:inn(q,a)}))}
+
+const textOf=id=>String(id).replace(/-[^-]*$/,''),mix=(L,r)=>{const a=L.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+/* what comes first: due today, then new ones (easy first), then the ones seen longest ago; equal ones in random order */
+const order=(L,o,r)=>{const D=new Set(o.due||[]),S=o.seen||{},key=c=>D.has(c.id)?-1:S[c.id]==null?+c.lvl||1:1e6+ +S[c.id];return mix(L,r).map(c=>[key(c),c]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])};
+/* five questions: one a text, all three answers, none more than three times; the easy ones first; NOT GIVEN, where nothing cracks, comes third at
+   the earliest and never more than twice; never the same answer three times running */
+function savol(L,n,o,r){const all=Math.min(n,new Set(L.map(c=>String(c.k[0]))).size),max=Math.ceil(n/2);let best=[],top=-1;
+  for(let go=0;go<60&&top<all;go++){const Q=order(L,o,r),R=[],T=new Set(),A={};
+    for(const strict of [2,1,0])for(const c of Q){if(R.length>=n)break;const t=textOf(c.id),a=String(c.k[0]);if(R.includes(c)||(strict&&T.has(t))||(strict>1&&(A[a]||0)>=(a==='NOT GIVEN'?Math.min(2,max):max)))continue;R.push(c);T.add(t);A[a]=(A[a]||0)+1}
+    const k=Object.keys(A).length;if(k>top){top=k;best=R}}
+  const fair=Q=>!Q.slice(0,2).some(c=>c.k[0]==='NOT GIVEN')&&Q.every((c,i)=>i<2||c.k[0]!==Q[i-1].k[0]||c.k[0]!==Q[i-2].k[0]);
+  for(let go=0;go<120;go++){const m=mix(best,r),Q=go<60?m.sort((a,b)=>(+a.lvl||1)-(+b.lvl||1)):m;if(fair(Q))return Q}return best}
+/* pairs that share a word (in a phrase or in the meaning) can both fit, so they never meet in one round (the rule of IELTS materials' pick.js) */
+const stems=p=>new Set(((p.a+' '+p.b+' '+p.uz+' '+(p.uza||'')).toLowerCase().replace(/[\u2018\u2019'\u02bb\u02bc]/g,'').match(/[a-z]{4,}/g)||[]).map(x=>x.slice(0,5)));
+function juftlar(L,n,o,r,R=[],U=new Set()){const b0=new Set(R.map(p=>p.b.toLowerCase())),q0=new Set(R.map(p=>textOf(p.id)));
+  for(const p of order(L,o,r)){if(R.length>=n)break;const s=stems(p),b=p.b.toLowerCase(),q=textOf(p.id);if(b0.has(b)||q0.has(q)||[...s].some(w=>U.has(w)))continue;R.push(p);b0.add(b);q0.add(q);s.forEach(w=>U.add(w))}return R}
+const juftCard=(R,r)=>R.map(p=>({id:p.id,t:'juft',a:p.a,b:p.b,uz:p.uz,lvl:p.lvl,k:[p.id],opts:mix([p,...mix(R.filter(q=>q!==p),r).slice(0,2)],r).map(q=>({v:q.id,b:q.b,uz:q.uz}))})),
+  tengCard=R=>R.map(p=>({id:p.id,t:'teng',a:p.a,b:p.b,uz:p.uz,uza:p.uza||'',lvl:p.lvl,k:[p.opp?OPP:SAME],opts:[{v:SAME},{v:OPP}]}));
+/* one round: kind 'savol' | 'juft' | 'teng'; allow(card) = may this student see it; seen = {id: when}; due = [ids that come back today];
+   ids = these cards in this order (a round opened again, a friend's link; an id that is not known any more is left out) → cards */
+function kartaPick(bank,o){const r=o.rnd||Math.random,n=o.n||5,ok=o.allow||(()=>true),P=(bank.pairs||[]).filter(ok),C=(bank.cards||[]).filter(c=>(o.ids?TEXT(c):c.t==='tfng')&&ok(c)),
+    by=L=>o.ids.map(id=>L.find(c=>c.id===id)).filter(Boolean);
+  if(o.kind==='juft'){const R=o.ids?by(P):juftlar(P.filter(p=>!p.opp),n,o,r);return R.length<3?[]:juftCard(R,r)}
+  if(o.kind==='teng'){if(o.ids)return tengCard(by(P));const U=new Set(),R=juftlar(P.filter(p=>p.opp),Math.min(n,2+Math.floor(r()*2)),o,r,[],U);juftlar(P.filter(p=>!p.opp),n,o,r,R,U);
+    return R.length<2||!R.some(p=>!p.opp)||!R.some(p=>p.opp)?[]:tengCard(mix(R,r))}
+  return o.ids?by(C):savol(C,n,o,r)}
+
+/* ---- the player ---- */
+const KARTA_TEXT={again:lit=>['Hali emas.',lit?'Yoritilgan so‘zlarni qayta o‘qing.':'Matnni diqqat bilan qayta o‘qing.'],was:(v,lit)=>[`Testda: ${v.replace(' ','\u00A0')}.`,lit?'Yoritilgan so‘zlarni qayta o‘qing.':'Matnni diqqat bilan qayta o‘qing.'],ok:'Topdingiz.',safe:(t,once)=>`Bu savolda “${t}” tuzog‘i bor edi.${once?' Siz unga tushmadingiz.':''}`,miss:k=>k?`Tuzoq edi. To‘g‘risi:\u00A0${k.replace(' ','\u00A0')}.`:'Tuzoq edi.',next:'Keyingi savol',last:'Natijani ko‘rish',close:'Yopish',
+  pcs:(i,n)=>`${i}-savol, jami ${n} ta`,ans:'Javoblar',same:'Bir xil',opp:'Teskari',no:uz=>['Yo‘q.',`Bu “${uz}” degani.`],right:b=>`To‘g‘risi: ${b}.`,mine:uz=>`Siz bosgan javob “${uz}” degani.`,
+  both:uz=>`Ikkalasi ham “${uz}” degani.`,two:(uza,uz)=>`Biri “${uza}”, ikkinchisi “${uz}” degani.`,isOpp:'Yo‘q. Ular teskari.',isSame:'Yo‘q. Ular bir xil.'};
+/* five pieces of ice, one a question; a finished one is cracked */
+const ICE=['M4 8 10 1.5 20 3.5 23.5 12 18.5 22 7.5 22.5 1.5 15.5Z','M6 3 16 1.5 23 8 21.5 17.5 13.5 23.5 4 20 1.5 10.5Z','M3 5.5 12.5 1.5 22 5 23.5 15 16.5 22.5 5.5 21.5 1.5 13Z','M5 4.5 14.5 1.5 22.5 7 22 18 12 23.5 2.5 19 2 9Z','M7 2 18.5 2.5 23.5 11.5 19.5 21.5 9 23.5 1.5 17 2.5 7.5Z'],
+  CK=['M12.4 2 10.5 9 14 12.5 11 17.5 12.6 22.6','M2 10.6 8.6 12.4 12 9.4 16.6 13.4 22.4 12.4','M14 2 11.4 8 14.6 12 10.4 16 11.6 22','M4 6.5 9.6 9.4 12.4 14.4 17 15.6 21 20','M20.4 5 15 9.6 13.6 14 8.6 16.4 5.4 21'];
+const pcs=(D,res,now,n,big,label)=>{const o=D.createElement('ol');o.className='kp-pcs'+(big?' kp-big':'');o.setAttribute('aria-label',label);
+  for(let i=0;i<n;i++){const li=D.createElement('li');li.dataset.s=res[i]||(i===now?'now':'');li.innerHTML=`<svg viewBox="0 0 25 25" aria-hidden="true"><path d="${ICE[i%5]}"/><path class="kp-ck" d="${CK[i%5]}"/></svg>`;o.append(li)}return o};
+
+/* el: an empty box of the page. o = {cards, paras, norm, at (how many are done), res (their results), who: 'guest' | 'friend' | 'user', line (above the card: a text or i => text),
+   fx: {muz, yoriq} or null, calm, night, text, onAnswer(card, ok, tries, res), end(res) → {h, p: [], main: [label, fn], more: [[label, fn], …]},
+   tail: [[label, fn], …] (after the last card in place of the end), onClose, sound(name): a small sound that answers a press (tap, wrong, crack, right, page, win),
+   speaker(button): makes this empty button the small speaker (shown while the question is asked)} → {destroy()} */
+function kartaRun(el,o){
+  const D=el.ownerDocument,V=D.defaultView,T=Object.assign({},KARTA_TEXT,o.text||{}),cards=o.cards,n=cards.length,res=(o.res||[]).slice(0,o.at||0),fx=o.fx||{},calm=()=>!!(typeof o.calm==='function'?o.calm():o.calm);
+  const E=(tag,cls,txt)=>{const e=D.createElement(tag);if(cls)e.className=cls;if(tag==='button')e.type='button';if(txt!=null)e.textContent=txt;return e},night=!!o.night,now=()=>V.performance.now();
+  let i=o.at||0,root=null,slab=null,st='',t0=0,crack=null,tm=0,ro=null,tip=null,tries=0,cut=[0,0];
+  const snd=x=>{if(o.sound)try{o.sound(x)}catch(e){}},mode=c=>TEXT(c)?'savol':c.t,set=s=>{st=s;root.dataset.st=s};
+  const shell=()=>{V.clearTimeout(tm);if(ro)ro.disconnect();crack=tip=null;const s=E('section','kp');s.dataset.who=o.who||'user';if(night)s.dataset.night='1';s.tabIndex=-1;el.replaceChildren(s);root=s};
+  const top=()=>{const t=E('div','kp-top'),x=E('button','kp-x');x.setAttribute('aria-label',T.close);x.onclick=()=>{if(o.onClose)o.onClose()};if(o.onClose)t.append(x);const s=E('div','kp-say');s.setAttribute('role','status');t.append(s);if(o.speaker){const b=E('button','kp-snd');t.append(b);o.speaker(b)}if(n>1)t.append(pcs(D,res,i,n,false,T.pcs(Math.min(i+1,n),n)));return t};
+
+  function draw(){const c=cards[i];shell();tries=0;root.dataset.mode=mode(c);if(TEXT(c)&&!c.proof)root.dataset.ng='';
+    root.append(top());const line=typeof o.line==='function'?o.line(i):o.line;if(line){root.dataset.line='';root.querySelector('.kp-say').append(E('p','kp-line',line))}
+    slab=E('div','kp-slab');const f=E('div','kp-face');slab.append(E('i','kp-side'),f);f.append(E('canvas','kp-cv'));
+    if(TEXT(c)){const box=E('div','kp-txt'),p=E('p');box.lang='en';let pf=null;
+      kartaText(o.paras[c.p],c).forEach(x=>{const cls=[x.h?'kp-h':'',x.w?'kp-w':'',x.q?'kp-ask':''].filter(Boolean).join(' '),e=cls?E('span',cls,x.s):D.createTextNode(x.s);
+        if(x.w){e.setAttribute('role','button');e.tabIndex=0;e.setAttribute('aria-expanded','false');e.dataset.uz=x.w}
+        if(x.pf){if(!pf){pf=E('span','kp-pf');p.append(pf)}pf.append(e)}else p.append(e)});
+      box.append(p);const q=E('p','kp-q'),[g0,g1]=c.t==='gap'?c.text.split(/_{3,}/):[c.text];q.append(g0);if(g1!=null)q.append(E('span','kp-gap','\u00A0'),g1);q.lang='en';q.id='kpQ';f.append(box,E('i','kp-gr'),q)}
+    else{const a=E('p','kp-fr',c.a);a.lang='en';a.id='kpQ';f.append(a);if(c.t==='teng'){const b=E('p','kp-fr',c.b);b.lang='en';f.append(E('i','kp-and'),b)}}
+    const A=E('div','kp-ans'+(c.t==='juft'?' kp-col':''));A.dataset.n=c.opts.length;if(TEXT(c)&&c.opts.some(x=>x.length>16))A.dataset.long='';A.setAttribute('role','group');A.setAttribute('aria-label',T.ans);A.setAttribute('aria-describedby','kpQ');
+    c.opts.forEach(x=>{const v=typeof x==='string'?x:x.v,b=E('button','',typeof x==='string'?x:c.t==='teng'?(v===OPP?T.opp:T.same):x.b);b.dataset.v=v;if(c.t!=='teng')b.lang='en';b.onclick=e=>answer(v,b,e);A.append(b)});
+    if(c.t==='juft')root.append(slab,A);else{f.append(A);root.append(slab)}
+    const dk=E('div','kp-dock'),fb=E('div','kp-fb'),nx=E('button','kp-next');fb.setAttribute('role','status');nx.hidden=true;nx.onclick=next;dk.append(fb,nx);root.append(dk);
+    set('ask');t0=now();
+    root.addEventListener('click',e=>{const w=e.target.closest('.kp-w');if(w)help(w);else shut();if(crack&&!crack.done&&crack.ev!==e)crack.end()});   /* not the very press that started it */
+    root.addEventListener('keydown',e=>{const w=e.target.closest&&e.target.closest('.kp-w');if(w&&(e.key==='Enter'||e.key===' ')){e.preventDefault();help(w)}else if(e.key==='Escape')shut()});
+    ice();if(D.fonts&&D.fonts.status!=='loaded')D.fonts.ready.then(()=>{if(slab&&slab.isConnected)ice()});
+    if(V.ResizeObserver){ro=new V.ResizeObserver(()=>{const x=f.offsetWidth,y=f.offsetHeight;if(!x||(Math.abs(x-cut[0])<1&&Math.abs(y-cut[1])<1))return;shut();if(crack&&!crack.done)crack.end();ice();if(crack)crack.again()});ro.observe(f)}
+    if(c.was){const b=[...root.querySelectorAll('.kp-ans button')].find(x=>kartaMark({t:c.t,k:[c.was]},x.dataset.v,o.norm));if(b){b.classList.add('no');b.setAttribute('aria-disabled','true');tries=1;set('again');say(...T.was(c.was,!!c.hint))}}
+    if(i>(o.at||0)||o.focus)root.focus({preventScroll:true})}
+  /* the ice is cut for one size (cut): again when that changes, also when the page was drawn before its frame had a size (an app's window) */
+  const ice=()=>{if(fx.muz)try{fx.muz(slab,{seed:cards[i].id,night})}catch(e){}const f=slab.querySelector('.kp-face');cut=[f.offsetWidth,f.offsetHeight]};
+
+  /* the meaning of a word: one at a time, inside the slab; the next tap closes it */
+  function help(w){const was=tip&&tip.w===w;shut();if(was)return;snd('tap');const f=slab.querySelector('.kp-face'),t=E('span','kp-tip',w.dataset.uz),R=f.getBoundingClientRect(),q=w.getClientRects()[0]||w.getBoundingClientRect();
+    t.setAttribute('role','status');f.append(t);const W=t.offsetWidth,Hh=t.offsetHeight,x=Math.max(10,Math.min(q.left-R.left+q.width/2-W/2,R.width-W-10)),under=q.bottom-R.top+7,y=under+Hh<R.height-8?under:q.top-R.top-Hh-7;
+    t.style.left=Math.round(x)+'px';t.style.top=Math.round(y)+'px';w.setAttribute('aria-expanded','true');tip={w,t}}
+  function shut(){if(!tip)return;tip.t.remove();tip.w.setAttribute('aria-expanded','false');tip=null}
+
+  /* a tap in the first moment of a card belongs to the button that stood there before */
+  function answer(v,b,e){const c=cards[i];if((st!=='ask'&&st!=='again')||now()-t0<300||b.getAttribute('aria-disabled')==='true')return;shut();tries++;
+    if(kartaMark(c,v,o.norm))return finish(true,v,e);
+    b.classList.add('no');b.setAttribute('aria-disabled','true');
+    if(st==='ask'&&c.opts.length>2){set('again');t0=now();snd('wrong');const x=c.opts.find(q=>q&&q.v===v);say(...(c.t==='juft'?T.no(x.uz):T.again(!!c.hint)));return}
+    finish(false,v,e)}
+  function say(h,...ps){delete root.dataset.line;root.querySelector('.kp-say').replaceChildren(E('h3','',h));root.querySelector('.kp-fb').replaceChildren(...ps.filter(Boolean).map(x=>typeof x==='string'?E('p','kp-why',x):x))}
+  function finish(ok,v,ev){const c=cards[i],B=[...root.querySelectorAll('.kp-ans button')],right=B.find(x=>kartaMark(c,x.dataset.v,o.norm)),pf=slab.querySelector('.kp-pf');
+    B.forEach(x=>{x.setAttribute('aria-disabled','true');if(x===right)x.classList.add('ok');else if(!x.classList.contains('no'))x.classList.add('off')});
+    res[i]=ok?'ok':'no';set(ok?'right':'miss');const li=root.querySelectorAll('.kp-pcs li')[i];if(li)li.dataset.s=res[i];
+    if(o.onAnswer)o.onAnswer(c,ok,tries,res.slice());
+    let late=false;const told=()=>{if(told.y)return;told.y=1;V.clearTimeout(tm);tell(c,ok,v);t0=now();if(late)snd('right')};   /* the ice cracks, then the words come: two sounds of one press */
+    if(fx.yoriq&&right){const make=()=>{try{return fx.yoriq(slab,{from:right,proof:pf,mode:mode(c),opp:c.k[0]===OPP,ok,seed:c.id,night})}catch(e){return null}};let y=make();
+      if(y){crack={ev,done:false,end(){if(this.done)return;this.done=true;y.finish();told()},again(){y=make();if(y)y.finish()}};
+        if(calm()){snd(ok?'right':'wrong');return crack.end()}late=ok;snd(ok?'crack':'wrong');y.run();const k=crack;tm=V.setTimeout(told,y.say||700);V.setTimeout(()=>{k.done=true},y.ms||900);return}}
+    snd(ok?'right':'wrong');told()}
+  function tell(c,ok,v){const nx=root.querySelector('.kp-next'),L=[];
+    if(TEXT(c)){L.push(ok?T.ok:T.miss(right(c).length>12?'':right(c)),c.why);const gp=slab.querySelector('.kp-gap');if(gp){gp.textContent=right(c);gp.classList.add('on')};if(!ok&&c.trapName){const t=E('p','kp-trap');t.append(E('b','',c.trapName),' '+(c.trapLine||''));L.push(t)}else if(c.trapName)L.push(E('p','kp-safe',T.safe(c.trapName,tries===1)))}
+    else if(c.t==='juft'){const x=c.opts.find(q=>q.v===v);L.push(ok?T.ok:T.right(c.b),ok?'':T.mine(x.uz),T.both(c.uz))}
+    else L.push(ok?T.ok:c.k[0]===OPP?T.isOpp:T.isSame,c.k[0]===OPP?T.two(c.uza,c.uz):T.both(c.uz));
+    say(...L);
+    if(i===n-1&&o.tail){nx.remove();o.tail.forEach(([t,f],k)=>{const b=E('button',k?'kp-2':'kp-next',t);b.onclick=f;root.querySelector('.kp-dock').append(b)})}
+    else{nx.textContent=i<n-1?T.next:T.last;nx.hidden=false}
+    const b=root.querySelector('.kp-next');if(b){b.focus({preventScroll:true});const q=b.getBoundingClientRect();if(q.bottom>V.innerHeight)b.scrollIntoView({block:'end',behavior:calm()?'auto':'smooth'})}}
+  const right=c=>c.k[0];
+  function next(){if(now()-t0<300)return;i++;if(i<n){snd('page');draw()}else end(true)}
+  function end(pressed){if(pressed)snd(res.every(x=>x==='ok')?'win':'page');shell();root.dataset.st='end';const r=o.end(res.slice()),box=E('div','kp-end');box.append(pcs(D,res,-1,n,true,r.h),E('h2','',r.h),...(r.p||[]).filter(Boolean).map(x=>E('p','',x)));
+    const m=E('button','kp-next',r.main[0]);m.onclick=r.main[1];box.append(m);(r.more||[]).forEach(([t,f],k)=>{const b=E('button',k?'kp-3':'kp-2',t);b.onclick=f;box.append(b)});root.append(box);if(fx.besh)try{fx.besh(box.querySelector('.kp-pcs'),res,{night})}catch(e){}root.focus({preventScroll:true});root.dispatchEvent(new V.CustomEvent('karta-end',{bubbles:true}))}
+
+  if(i<n)draw();else end();
+  return {destroy(){V.clearTimeout(tm);if(ro)ro.disconnect();el.replaceChildren()}}}
+
+return {kartaRun,kartaPick,kartaStep,kartaTrap}})();
+self.KARTA_NOW=Object.assign({fx:(()=>{
+/* ---------- «Yoriq»: the ice of «5 savol · 4 daqiqa» (IELTS - DESIGN - CSS, 23.12.2026) ----------
+   Loaded together with the player (fx/karta.js) and css/karta.css. No imports, no globals, nothing runs by itself; the player works without it too.
+   Started from the page the teacher pressed and liked (3 MAIN PLATFORMS, test-copies/ice-crack). Its one idea: the left edge is where the ice breaks.
+
+   muz(slab, {seed})      slab = .kp-slab: cuts it (and the three answers of «Parafraz» after it) out of ice and draws the ice. Again after a resize.
+   yoriq(slab, {from, proof, mode, opp, ok, seed})  →  {ms, say, run(slow), finish()}      from = the button of the right answer
+       a proof (.kp-pf)   the ice breaks from that button, along the left margin, to the sentence. Over no word, a red point at its head.
+       no proof           NOT GIVEN: the red point and a light go over the whole text and find nothing. The ice stays whole.
+       mode 'juft'        the right answer moves up: the piece that fits.      mode 'teng'   the two halves melt together, or tear apart (opp).
+       ok: false          the answer after a second miss: calmer, no jolt, no flying ice.
+       run() plays it once; finish() = the last picture at once (less motion, a tap while it runs). say = the moment for the words, ms = the end.
+   besh(ol, res)          the end of a round: the five pieces come up from the water and grow together into one slab. */
+const NS='http://www.w3.org/2000/svg',EDGE=6;                                   // EDGE: how deep a broken edge goes, up and down
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),eo=x=>1-Math.pow(1-cl(x),3),f1=n=>n.toFixed(1);
+const D=P=>'M'+P.map(p=>f1(p[0])+' '+f1(p[1])).join('L');
+const el=(n,a,p)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
+function rng(s){let h=1779033703^s.length;for(const c of s){h=Math.imul(h^c.charCodeAt(0),3432918353);h=h<<13|h>>>19}
+  return()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}}
+/* less motion asked for, or the site's light version (app/lite.js always writes data-lite; "off" = full motion) */
+const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches||!['off',null].includes(document.documentElement.getAttribute('data-lite'));
+const isNight=e=>getComputedStyle(e).getPropertyValue('--kp-night').trim()==='1';
+
+/* ---------- a piece of ice: its outline and what is inside ---------- */
+function outline(W,H,r,top,bot){                                                // top, bot: a broken edge shared with the next piece
+  const s=cl(H/200,.45,1),a=(8+r()*5)*s,b=(13+r()*8)*s,c=(12+r()*8)*s,d=(9+r()*6)*s,x=W*(.6+r()*.22),y=H*(.5+r()*.22),z=H*(.24+r()*.2),n=3.2*s;
+  const T=top?top.map(p=>[p[0]*W,EDGE+p[1]]):[[a,0],[x-10,0],[x-3,n],[x+8,0],[W-b,0],[W,b*.75]],
+    B=bot?bot.map(p=>[p[0]*W,H-EDGE+p[1]]).reverse():[[W,H-c],[W-c*1.15,H],[d*1.3,H],[0,H-d]];
+  return[...T,...(H>90?[[W,y-9],[W-n,y],[W,y+11]]:[]),...B,...(H>90?[[0,z+9],[n,z],[0,z-10]]:[]),...(top?[]:[[0,a*1.1]])]}
+function paint(cv,W,H,P,seed,night){
+  const q=Math.min(2,devicePixelRatio||1),g=cv.getContext('2d'),r=rng('ice'+seed),lt=night?'186,220,240':'255,255,255',dk=night?'2,9,16':'66,106,136';
+  cv.width=Math.round(W*q);cv.height=Math.round(H*q);g.scale(q,q);g.lineJoin='round';
+  for(let i=0,n=Math.round(cl(H/26,4,12));i<n;i++){                             // planes that start at the edges, so the words in the middle stay calm
+    const s=i%4,k=.06+r()*.88,a=s===0?[k*W,0]:s===1?[W,k*H]:s===2?[k*W,H]:[0,k*H],t=Math.atan2(H/2-a[1],W/2-a[0])+(r()-.5)*1.7,l=Math.min(H*.9,55+r()*130),w=.18+r()*.42,
+      b=[a[0]+Math.cos(t-w)*l,a[1]+Math.sin(t-w)*l],m=l*(.55+r()*.7),c=[a[0]+Math.cos(t+w)*m,a[1]+Math.sin(t+w)*m],G=g.createLinearGradient(a[0],a[1],(b[0]+c[0])/2,(b[1]+c[1])/2),on=i%3!==1;
+    G.addColorStop(0,`rgba(${on?lt:dk},${on?(night?.2:.95):(night?.42:.17)})`);G.addColorStop(1,`rgba(${on?lt:dk},0)`);
+    g.fillStyle=G;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.lineTo(c[0],c[1]);g.closePath();g.fill();
+    for(const[co,al,o]of[[dk,night?.7:.3,1],[lt,night?.45:1,0]]){const L=g.createLinearGradient(a[0],a[1],b[0],b[1]);L.addColorStop(0,`rgba(${co},${al})`);L.addColorStop(1,`rgba(${co},0)`);
+      g.strokeStyle=L;g.lineWidth=1;g.beginPath();g.moveTo(a[0]+o,a[1]+o);g.lineTo(b[0]+o,b[1]+o);g.stroke()}}
+  if(H>90)for(let k=0;k<4;k++){let x=k%2?W-7-r()*12:7+r()*12,y=H*(.16+r()*.7);  // chains of bubbles, as in lake ice
+    for(let i=0,n=2+r()*4|0;i<n;i++){const R=.6+r()*r()*2.6;g.beginPath();g.arc(x,y,R,0,7);g.fillStyle=`rgba(${lt},${night?.3:.95})`;g.fill();g.strokeStyle=`rgba(${dk},${night?.6:.38})`;g.lineWidth=.6;g.stroke();x+=(r()-.5)*11;y+=4+r()*13}}
+  for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],dx=b[0]-a[0],dy=b[1]-a[1],n=Math.hypot(dx,dy)||1,k=(dy/n)*-.5+(-dx/n)*-.86;   // the cut edge: bright where light falls
+    g.strokeStyle=k>0?`rgba(${lt},${night?.35+.5*k:1})`:`rgba(${dk},${night?.75:.2+.3*-k})`;g.lineWidth=k>0?4:3.4;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke()}
+  if(H<90)return;
+  const I=P.map(p=>[W/2+(p[0]-W/2)*(1-13/W),H/2+(p[1]-H/2)*(1-13/H)]);
+  for(const[co,al,o]of[[dk,night?.35:.13,.8],[lt,night?.16:.9,0]]){g.strokeStyle=`rgba(${co},${al})`;g.lineWidth=1;g.beginPath();I.forEach((p,i)=>i?g.lineTo(p[0]+o,p[1]+o):g.moveTo(p[0]+o,p[1]+o));g.closePath();g.stroke()}}
+function frost(cv,W,H,night){                                                   // small six-armed needles, drawn once
+  const q=Math.min(2,devicePixelRatio||1),g=cv.getContext('2d'),r=rng('frost');cv.width=Math.round(W*q);cv.height=Math.round(H*q);g.scale(q,q);g.lineCap='round';
+  for(let i=0,n=W*H/560;i<n;i++){const x=r()*W,y=r()*H,a0=r()*6.3,l=3+r()*r()*15,arms=2+(r()*4|0);
+    g.strokeStyle=`rgba(${night?'190,220,238':'255,255,255'},${(night?.07:.5)+r()*(night?.17:.5)})`;g.lineWidth=.5+r()*.7;g.beginPath();
+    for(let j=0;j<arms;j++){const a=a0+j*Math.PI/3,c=Math.cos(a),s=Math.sin(a);g.moveTo(x,y);g.lineTo(x+c*l,y+s*l);
+      if(l>7)for(const z of[-1,1]){g.moveTo(x+c*l*.55,y+s*l*.55);g.lineTo(x+c*l*.55+Math.cos(a+z*1.05)*l*.35,y+s*l*.55+Math.sin(a+z*1.05)*l*.35)}}
+    g.stroke()}}
+const add1=(p,tag,cls)=>{let e=p.querySelector(':scope>'+(cls?'.'+cls:tag));if(!e){e=document.createElement(tag);if(cls)e.className=cls;e.setAttribute('aria-hidden','true');p.insertBefore(e,p.firstChild)}return e};
+function carve(box,seed,top,bot){
+  const face=box.querySelector('.kp-face'),side=box.querySelector('.kp-side'),W=face.offsetWidth,H=face.offsetHeight;if(!W||!H)return;
+  const P=outline(W,H,rng('cut'+seed),top,bot),cp='polygon('+P.map(p=>f1(p[0])+'px '+f1(p[1])+'px').join(',')+')';
+  face.style.clipPath=cp;if(side)side.style.clipPath=cp;paint(add1(face,'canvas','kp-cv'),W,H,P,seed,isNight(face))}
+/* a broken edge that two pieces have in common: places across (0…1) and how far up or down */
+function jag(seed){const r=rng('jag'+seed),P=[[0,(r()-.5)*4]];let x=0,s=r()<.5?-1:1;for(;;){x+=.045+r()*.06;if(x>.96)break;s=r()<.8?-s:s;P.push([x,s*(1.6+r()*4)])}P.push([1,(r()-.5)*4]);return P}
+/* an answer of «Parafraz»: its words move into a face of ice with a side under it (once) */
+function dress(b){if(b.querySelector('.kp-face'))return;const f=document.createElement('span'),s=document.createElement('i');f.className='kp-face';s.className='kp-side';f.append(...b.childNodes);b.append(s,f);b.classList.add('kp-pc')}
+const answers=slab=>{const n=slab.nextElementSibling;return n&&n.classList.contains('kp-col')?[...n.children]:[]};
+function muz(slab,o={}){
+  const seed=String(o.seed||'1'),face=slab.querySelector('.kp-face'),opts=answers(slab),J=opts.length?jag(seed):null,tx=face.querySelector('.kp-txt'),and=face.querySelector('.kp-and');slab.querySelectorAll('.kp-s').forEach(e=>e.remove());
+  carve(slab,seed,null,J);opts.forEach((b,i)=>{dress(b);b.style.transform='';carve(b,seed+'b'+i,J)});
+  if(tx){const v=add1(tx,'div','kp-veil');frost(add1(v,'canvas'),v.offsetWidth,v.offsetHeight,isNight(face))}
+  if(and)middle(face,and,seed).at(THIN);
+  const y=slab._yoriq;if(y){y.stop();answer(slab,y.o).finish()}}                                // an answered card keeps its answer
+
+/* ---------- lines, gaps, light ---------- */
+function rough(P,r,step=9,amp=1.4){const Q=[P[0]];for(let i=1;i<P.length;i++){const[a,b]=P[i-1],[c,e]=P[i],L=Math.hypot(c-a,e-b)||1,n=Math.max(1,Math.round(L/step));
+    for(let k=1;k<=n;k++){const f=k/n,o=k===n?0:(r()-.5)*2*amp;Q.push([a+(c-a)*f-(e-b)/L*o,b+(e-b)*f+(c-a)/L*o])}}return Q}
+function gap(P,wf,r){                                                           // a hole along P that can be drawn up to the share p: the hole, its bright edge, its dark edge
+  const L=[0];for(let i=1;i<P.length;i++)L.push(L[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));const T=L[L.length-1]||1,N=P.map(()=>[.62+r()*.76,.62+r()*.76]);
+  const at=p=>{const t=T*cl(p);let i=1;while(i<P.length-1&&L[i]<t)i++;const k=cl((t-L[i-1])/(L[i]-L[i-1]||1));return[P[i-1][0]+(P[i][0]-P[i-1][0])*k,P[i-1][1]+(P[i][1]-P[i-1][1])*k,i]};
+  return{T,at,share:i=>L[i]/T,draw(p,open){if(p<=.004)return null;const h=at(p),Q=P.slice(0,h[2]).concat([[h[0],h[1]]]),A=[],B=[];
+    for(let i=0;i<Q.length;i++){const a=Q[Math.max(0,i-1)],b=Q[Math.min(Q.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,s=i<Q.length-1?L[i]/T:p,tip=Math.min(1,.12+(p-s)*T/20),
+        w=wf(s)/2*open*tip,nx=-(b[1]-a[1])/l,ny=(b[0]-a[0])/l,m=N[Math.min(i,N.length-1)];A.push([Q[i][0]+nx*w*m[0],Q[i][1]+ny*w*m[0]]);B.push([Q[i][0]-nx*w*m[1],Q[i][1]-ny*w*m[1]])}
+    return{gap:D(A)+'L'+D(B.slice().reverse()).slice(1)+'Z',lit:D(A),low:D(B)}}}}
+function under(x0,x1,y,r){const P=[[x0,y+(r()-.5)]];let x=x0;for(;;){x+=13+r()*20;if(x1-x<=5)break;P.push([x,y+(r()-.5)*2.4])}P.push([x1,y+(r()-.5)]);return P}
+const rects=(n,rel)=>{const g=document.createRange();g.selectNodeContents(n);return[...g.getClientRects()].map(rel).filter(q=>q.r-q.l>2)};
+function rows(R){const L=[];R.sort((a,b)=>a.t-b.t||a.l-b.l).forEach(q=>{const k=L.find(o=>Math.abs((o.t+o.b)/2-(q.t+q.b)/2)<7);if(k){k.l=Math.min(k.l,q.l);k.r=Math.max(k.r,q.r)}else L.push({...q})});return L}
+/* the way of the red point: out of the button, along the gap over the answers, up the margin beside the words, to the height y1 */
+function route(face,btn,y1,r){
+  const R=face.getBoundingClientRect(),rel=q=>({l:q.left-R.left,r:q.right-R.left,t:q.top-R.top,b:q.bottom-R.top}),b=rel(btn.getBoundingClientRect()),
+    st=rects(face.querySelector('.kp-q'),rel),sb=Math.max(...st.map(q=>q.b)),tl=Math.min(...rects(face.querySelector('.kp-txt p'),rel).map(q=>q.l)),mx=tl*.5,
+    ax=cl(b.l+(b.r-b.l)*.34,b.l+14,b.r-14),yc=(sb+b.t)/2,x0=ax-4,x1=mx+3,d=Math.max(0,x0-x1),n=Math.max(1,Math.round(d/28)),amp=Math.max(1,Math.min(4,(b.t-sb)/2-4)),P=[[ax,b.t+1],[x0,yc+1.5]];
+  for(let i=1;i<=n;i++)P.push([x0-d*i/n+(i<n?(r()-.5)*9:0),yc+(i%2?-1:1)*amp*(.4+r()*.6)]);
+  const turn=P.length-1,y0=yc-8,h=Math.max(8,y0-y1),m=Math.max(1,Math.round(h/33));let s=r()<.5?-1:1;P.push([mx-1.5,y0]);
+  for(let i=1;i<=m;i++){s=-s;P.push([mx+s*mx*.40*(.5+r()*.5),i<m?y0-h*i/m+(r()-.5)*9:y1])}
+  return{P,turn,rel,b,sb,tl,mx,ax,yc}}
+function layers(face){face.querySelectorAll('.kp-s').forEach(e=>e.remove());return['kp-wn','kp-cr','kp-sh'].map(c=>el('svg',{class:'kp-s '+c,'aria-hidden':'true'},face))}
+function point(svg){const E=[[15,'#FF3B47',.3],[4.6,'#E3101F',1],[1.8,'#fff',1]].map(([r,f,k])=>[el('circle',{r,fill:f,opacity:0},svg),k]);
+  return(p,o)=>E.forEach(([e,k])=>{if(p){e.setAttribute('cx',f1(p[0]));e.setAttribute('cy',f1(p[1]))}e.setAttribute('opacity',o*k)})}
+const jolt=(box,t,k)=>{const j=t>60&&t<330?Math.sin((t-60)/270*Math.PI*3)*(1-(t-60)/270)*k:0;box.style.transform=j?`translateY(${f1(j*2.6)}px) rotate(${(j*.17).toFixed(3)}deg)`:''};
+/* plays at(ms) up to its end */
+function player(at,ms,say){let raf=0,over=false;const stop=()=>{over=true;cancelAnimationFrame(raf)},finish=()=>{stop();at(ms)};
+  return{ms,say,at,stop,finish,run(slow=1){if(still()){finish();return}const t0=performance.now();(function f(now){if(over)return;const t=Math.max(0,(now-t0)/slow);at(Math.min(t,ms));if(t<ms)raf=requestAnimationFrame(f);else over=true})(t0)}}}
+
+/* ---------- the crack ---------- */
+function crack(face,o){
+  const r=rng('y'+(o.seed||'1')),nt=isNight(face),box=face.parentNode,veil=face.querySelector('.kp-veil'),calm=o.ok===false,[wn,cr,sh]=layers(face),R0=face.getBoundingClientRect(),
+    rel0=q=>({l:q.left-R0.left,r:q.right-R0.left,t:q.top-R0.top,b:q.bottom-R0.top}),L=rows(rects(o.proof,rel0)),
+    {P:line,turn,b,tl,mx,ax,yc}=route(face,o.from,L[0].b+1.5,r),j=k=>(r()-.5)*k;
+  const C=nt?{lit:'#fff',low:'rgba(120,180,210,.5)',shade:'rgba(1,7,12,.6)',fa:'rgba(190,224,242,.24)',fb:'rgba(2,9,16,.4)',g:['#EAF7FF','#A9D3EA','#6FA6C6']}
+             :{lit:'#fff',low:'rgba(28,66,92,.6)',shade:'rgba(48,88,116,.32)',fa:'rgba(255,255,255,.95)',fb:'rgba(66,106,136,.26)',g:['#0B2C40','#0A2233','#03101A']};
+  const id='kpg'+Math.random().toString(36).slice(2,8),gd=el('linearGradient',{id,gradientUnits:'userSpaceOnUse',x1:0,y1:L[0].t,x2:0,y2:b.t},el('defs',{},cr));
+  C.g.forEach((c,i)=>el('stop',{offset:i/2,'stop-color':c},gd));
+  const mk=(fill,stroke,w,p=cr)=>el('path',{fill:fill||'none',stroke:stroke||'none','stroke-width':w||0,'stroke-linejoin':'round','stroke-linecap':'round'},p),set=(e,d)=>d?e.setAttribute('d',d):e.removeAttribute('d');
+  // the proof melts free: one clear window over its lines
+  const win=L.map(q=>D([[q.l-5,q.t-3+j(2)],[(q.l*2+q.r)/3,q.t-4+j(2)],[(q.l+q.r*2)/3,q.t-3+j(2)],[q.r+5,q.t-4+j(2)],[q.r+7+j(2),(q.t+q.b)/2],[q.r+4,q.b+5+j(2)],[(q.l+q.r)/2,q.b+4+j(2)],[q.l-4,q.b+5+j(2)],[q.l-6+j(1.5),(q.t+q.b)/2]])+'Z').join(''),
+    W=[['none','#E3101F',15],['none','#FF3B47',6],['none','var(--kp-rim)',2.6],['var(--kp-clear)','none',0]].map(([f,s,w])=>el('path',{d:win,fill:f,stroke:s,'stroke-width':w,'stroke-linejoin':'round',opacity:0},wn));
+  // the crack itself: thin over the answers, wide in the margin, a point at the top
+  const P=rough(line,r);let k0=0;{const c=line[turn];let best=1e9;P.forEach((p,i)=>{const d=Math.hypot(p[0]-c[0],p[1]-c[1]);if(d<best){best=d;k0=i}})}
+  let s0=.3;const wide=Math.min(9.5,mx*.66),main=gap(P,s=>s<s0?2+2.4*s/s0:s<s0+.12?4.4+(wide-4.4)*(s-s0)/.12:wide-(wide-2.6)*(s-s0-.12)/(.88-s0),r);s0=main.share(k0);
+  const lens=line.map(c=>{let i=0,best=1e9;P.forEach((p,n)=>{const d=Math.hypot(p[0]-c[0],p[1]-c[1]);if(d<best){best=d;i=n}});return main.share(i)});
+  const fac=[],br=[],add=(p,w,at,sp)=>br.push({g:gap(rough(p,r,8,.9),()=>w,r),at,sp,e:mk('url(#'+id+')'),l:mk('',C.lit,.9)});
+  for(let i=turn+1;i<line.length-1;i++){const[x,y]=line[i],lf=x<mx,z=line[i+1];
+    [[-1,C.fa],[1,C.fb]].forEach(([k,f])=>{const x2=k<0?0:tl-3,h=9+r()*13;fac.push({e:el('path',{d:D([[x,y],[x2,y-h*(k<0?1:.4)],[(x+z[0])/2,(y+z[1])/2]])+'Z',fill:f,opacity:0},cr),at:lens[i]})});
+    if(lf)add([[x,y],[x*.45,y-3-r()*6],[-2,y-5-r()*9]],3.6,lens[i],.12);else add([[x,y],[(x+tl)/2,y-3-r()*4],[tl-4,y-2-r()*8]],2.2,lens[i],.1)}
+  add([[mx,yc-4],[mx*.4,yc+4+j(4)],[-2,yc+5+j(8)]],4.4,s0,.12);                 // the corner breaks out to the edge
+  const nb=[...face.querySelectorAll('.kp-ans button')].map(e=>rel0(e.getBoundingClientRect()));                              // and down between the answers it passes
+  nb.slice(1).forEach((q,i)=>{const x=(nb[i].r+q.l)/2;if(x<ax-10)add([[x,yc],[x+j(3),b.t+6],[x+j(3),b.t+16+r()*12]],2,Math.max(.02,s0*(ax-x)/Math.max(1,ax-mx)),.12)});
+  const shade=mk(C.shade),body=mk('url(#'+id+')'),low=mk('',C.low,1),lit=mk('',C.lit,1.6);shade.setAttribute('transform','translate(3 2.4)');
+  // a hair from the crack to the sentence, then a clear line under its words
+  const U=[],ink=(d,c,w,at,sp,op=1)=>U.push({e:el('path',{d,pathLength:1,fill:'none',stroke:c,'stroke-width':w,'stroke-linejoin':'round','stroke-dasharray':'1 1','stroke-dashoffset':1,opacity:op},cr),at,sp});
+  const passes=y=>{for(let k=s0;k<1;k+=.02)if(main.at(k)[1]<=y)return k;return 1};
+  const near=L.some(q=>q.l-tl<8);                                               // no hair under words that are not the proof, if another line of it starts at the margin
+  L.slice().reverse().forEach((q,n)=>{const y=q.b+1.5,s=passes(y),x=main.at(s)[0],at=.08+n*Math.min(.16,.37/Math.max(1,L.length-1));if(q.l-x>5&&(q.l-tl<8||!near)){const h=under(x,q.l-1,y,r);ink(D(h),'var(--kp-line)',1.5,0,.16,q.l-tl>8?.55:1)}
+    const u=under(q.l,q.r,y,r);ink(D(u),'var(--kp-line)',2.4,at,.55);ink(D(u.map(p=>[p[0],p[1]+1.7])),'var(--kp-line2)',1,at,.55)});
+  // thin ice breaks off the sentence, chips fly from the pressed answer
+  const S=[],chips=[];if(!calm){const per=L.length>1?Math.max(2,Math.floor(6/L.length)):4;L.slice(0,3).forEach(q=>{let x=q.l-5;const w=(q.r-q.l+10)/per;for(let i=0;i<per;i++){const a=j(18),z=j(18),x1=i===per-1?q.r+5:x+w,t=q.t-3,u=q.b+5;
+        S.push({e:el('path',{d:D([[x+(i?a:0),t],[x1+(i<per-1?z:0),t],[x1-(i<per-1?z:0),u],[x-(i?a:0),u]])+'Z',fill:nt?'rgba(60,92,116,.92)':'rgba(240,248,253,.95)',stroke:nt?'rgba(200,230,246,.7)':'rgba(96,136,164,.7)','stroke-width':1,opacity:0},sh),x:j(34),y:-10-r()*24,a:j(44),cx:(x+x1)/2,cy:(t+u)/2});x=x1}});
+    for(let i=0;i<9;i++){const s=3+r()*4.5,a=r()*6.3;chips.push({e:el('path',{d:D([[Math.cos(a)*s,Math.sin(a)*s],[Math.cos(a+2)*s*.8,Math.sin(a+2)*s*.8],[Math.cos(a+4.1)*s,Math.sin(a+4.1)*s]])+'Z',fill:nt?'#BFDDEE':'#fff',stroke:nt?'#6E9AB6':'#86A8BF','stroke-width':.9,opacity:0},sh),vx:j(120),vy:-46-r()*66,s:j(520)})}}
+  const dot=point(sh),END=1950;
+  function at(t){
+    o.from.classList.toggle('kp-dn',t<130);if(!calm)jolt(box,t,1);
+    const p=eo((t-80)/470),q=cl((t-560)/260),open=.6+.4*eo((t-420)/300);
+    if(veil)veil.style.opacity=cl((t-330)/200)*(1-.68*cl((t-1200)/700));
+    const M=t>80?main.draw(p,open):null;set(body,M&&M.gap);set(shade,M&&M.gap);set(lit,M&&M.lit);set(low,M&&M.low);
+    br.forEach(x=>{const g=x.g.draw(t>80?cl((p-x.at)/x.sp):0,open);set(x.e,g&&g.gap);set(x.l,g&&g.lit)});fac.forEach(x=>x.e.setAttribute('opacity',cl((p-x.at)*5)));
+    dot(main.at(p),t>80&&t<900?1-cl((t-600)/260):0);
+    chips.forEach(c=>{const k=(t-60)/470;c.e.setAttribute('opacity',k>0&&k<1?1-k*k:0);c.e.setAttribute('transform',`translate(${f1(ax+c.vx*k)} ${f1(b.t+c.vy*k+92*k*k)}) rotate(${f1(c.s*k)})`)});
+    S.forEach(s=>{const k=eo(q);s.e.setAttribute('opacity',t<560?0:1-k);s.e.setAttribute('transform',`translate(${f1(s.x*k)} ${f1(s.y*k)}) rotate(${f1(s.a*k)} ${f1(s.cx)} ${f1(s.cy)})`)});
+    const cool=cl((t-600)/800),a=cl((t-550)/70);W[0].setAttribute('opacity',a*.34*(1-cool));W[1].setAttribute('opacity',a*.85*(1-cool)*(1-cool));W[2].setAttribute('opacity',a*cl(.2+cool));W[3].setAttribute('opacity',a);
+    face.classList.toggle('kp-open',t>=560);U.forEach(u=>{const k=cl((q-u.at)/u.sp);u.e.setAttribute('stroke-dashoffset',1-k);u.e.style.visibility=k?'':'hidden'});
+    if(t>=END)sh.textContent=''}
+  at(0);return player(at,END,640)}
+
+/* ---------- NOT GIVEN: the light goes over the whole text, the ice stays whole ---------- */
+function search(face,o){
+  const r=rng('n'+(o.seed||'1')),box=face.parentNode,[wn,,sh]=layers(face),R=face.getBoundingClientRect(),tx=face.querySelector('.kp-txt').getBoundingClientRect(),top=tx.top-R.top,bot=tx.bottom-R.top,
+    {P:line,turn}=route(face,o.from,top+14,r),way=gap(rough(line,r),()=>1,r),dot=point(sh),id='kpl'+Math.random().toString(36).slice(2,8),
+    g=el('linearGradient',{id,x1:0,y1:0,x2:0,y2:1},el('defs',{},wn)),nt=isNight(face),END=1250;
+  [[0,0],[.45,nt?.2:.58],[.55,nt?.2:.58],[1,0]].forEach(([k,a])=>el('stop',{offset:k,'stop-color':nt?'#CFE8F6':'#fff','stop-opacity':a},g));
+  const lamp=el('rect',{x:0,width:R.width,height:76,fill:`url(#${id})`,opacity:0},wn);
+  let s0=.3;{let i=0,best=1e9;const P=line[turn];for(let k=0;k<=1;k+=.01){const p=way.at(k),d=Math.hypot(p[0]-P[0],p[1]-P[1]);if(d<best){best=d;i=k}}s0=i}
+  function at(t){
+    o.from.classList.toggle('kp-dn',t<130);if(o.ok!==false)jolt(box,t,.6);
+    const k=t<260?s0*eo((t-80)/180):s0+(1-s0)*cl((t-260)/700),p=way.at(k),f=cl((t-240)/80)*(1-cl((t-960)/240));
+    dot(p,t>80?1-cl((t-980)/200):0);lamp.setAttribute('y',f1(cl(p[1]-38,top-30,bot-46)));lamp.setAttribute('opacity',f);
+    if(t>=END){sh.textContent='';wn.textContent=''}}
+  at(0);return player(at,END,760)}
+
+/* ---------- «Parafraz»: the piece that fits ---------- */
+function join(slab,o){
+  const b=o.from,f=slab.querySelector('.kp-face');b.style.transform='';slab.querySelectorAll('.kp-seam').forEach(e=>e.remove());
+  /* a missed (amber) piece takes the next free place under it: nothing is covered, whatever the order */
+  const all=[...b.parentNode.children],down=all.filter(e=>e.classList.contains('no')).map((e,i)=>[e,all[i+1].offsetTop-e.offsetTop]);down.forEach(([e])=>e.style.transform='');
+  /* the reason comes up under the ice, over the room of the pieces that melted away */
+  const fb=slab.parentNode.querySelector('.kp-fb'),step=all[1]?all[1].offsetTop-all[0].offsetTop:0,free=step*all.filter(e=>e!==b&&!e.classList.contains('no')).length;
+  const d=b.getBoundingClientRect().top-f.getBoundingClientRect().bottom+EDGE*2,W=f.offsetWidth,H=f.offsetHeight,s=el('svg',{class:'kp-s kp-seam','aria-hidden':'true'},slab),p=D(jag(String(o.seed||'1')).map(q=>[q[0]*W,H-EDGE+q[1]])),
+    G=[['#E3101F',11],['#FF3B47',5],['#fff',2.2]].map(([c,w])=>el('path',{d:p,fill:'none',stroke:c,'stroke-width':w,'stroke-linejoin':'round',opacity:0},s)),END=1250,hit=430;
+  function at(t){
+    const k=cl((t-70)/(hit-70)),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2,n=t>hit&&t<hit+240?Math.sin((t-hit)/240*Math.PI)*(o.ok===false?1.5:3.4):0,a=t<hit?0:1;
+    b.style.transform=`translateY(${f1((t<70?5:0)-d*e+n)}px)`;down.forEach(([q,h])=>q.style.transform=`translateY(${f1(h*e)}px)`);if(fb)fb.style.transform=t>=510&&free?`translateY(${f1(-free)}px)`:'';slab.style.transform=n?`translateY(${f1(n)}px)`:'';
+    const c=cl((t-hit)/760);G[0].setAttribute('opacity',a*.32*(1-c));G[1].setAttribute('opacity',a*.8*(1-c)*(1-c));G[2].setAttribute('opacity',a*(1-cl((t-hit-200)/600)));if(t>=END)s.textContent=''}
+  at(0);return player(at,END,520)}
+
+/* ---------- «Bir xilmi, teskarimi?»: a thin break between the phrases; it melts together or tears ---------- */
+const THIN=2.8;
+function middle(face,and,seed){
+  const R=face.getBoundingClientRect(),q=and.getBoundingClientRect(),W=face.offsetWidth,y=(q.top+q.bottom)/2-R.top,nt=isNight(face),r=rng('mid'+seed);face.querySelectorAll('.kp-mid').forEach(e=>e.remove());
+  const s=el('svg',{class:'kp-s kp-mid','aria-hidden':'true'},face),J=[[-4,y],...jag(seed).map(p=>[p[0]*W,y+p[1]*1.5]),[W+4,y]],g=gap(rough(J,r,12,1),()=>1,r),P=rough(J,r,12,1).map(p=>p),
+    mk=(f,c,w)=>el('path',{fill:f,stroke:c,'stroke-width':w,'stroke-linejoin':'round'},s),glow=[mk('none','#E3101F',12),mk('none','#FF3B47',5)],body=mk(nt?'#02070C':'#0A2233','none',0),low=mk('none',nt?'rgba(120,180,210,.5)':'rgba(28,66,92,.6)',1),lit=mk('none','#fff',1.7);
+  glow.forEach(e=>{e.setAttribute('d',D(P));e.setAttribute('opacity',0)});
+  const N=P.map(()=>[.7+r()*.6,.7+r()*.6]);
+  return{at(w,heat=0,white=0){const A=P.map((p,i)=>[p[0],p[1]-w/2*N[i][0]]),B=P.map((p,i)=>[p[0],p[1]+w/2*N[i][1]]);body.setAttribute('d',D(A)+'L'+D(B.slice().reverse()).slice(1)+'Z');body.setAttribute('opacity',w>.15?1:0);
+      lit.setAttribute('d',D(B));lit.setAttribute('opacity',Math.max(white,cl(w/2)));low.setAttribute('d',D(A));low.setAttribute('opacity',cl(w/2));glow[0].setAttribute('opacity',.3*heat);glow[1].setAttribute('opacity',.8*heat*heat)},y,W,g}}
+function halves(slab,o){
+  const face=slab.querySelector('.kp-face'),m=middle(face,face.querySelector('.kp-and'),String(o.seed||'1')),F=[...face.querySelectorAll('.kp-fr')],nt=isNight(face),calm=o.ok===false,r=rng('ch'+o.seed),j=k=>(r()-.5)*k;
+  if(!o.opp)return player(t=>{const k=eo((t-80)/360),c=cl((t-330)/800);o.from.classList.toggle('kp-dn',t<130);m.at(THIN*(1-k),t<80?0:k*(1-c),k*(1-cl((t-500)/600)));F.forEach((e,i)=>e.style.transform=`translateY(${f1((i?-1:1)*k*5)}px)`);if(!calm)jolt(slab,t-250,.5)},1200,520);
+  const chips=calm?[]:Array.from({length:14},(_,i)=>{const s=3+r()*5,a=r()*6.3;return{e:el('path',{d:D([[Math.cos(a)*s,Math.sin(a)*s],[Math.cos(a+2)*s*.8,Math.sin(a+2)*s*.8],[Math.cos(a+4.1)*s,Math.sin(a+4.1)*s]])+'Z',fill:nt?'#BFDDEE':'#fff',stroke:nt?'#6E9AB6':'#86A8BF','stroke-width':.9,opacity:0},face.querySelector('.kp-mid')),x:m.W*(i+.5)/14+j(20),vx:j(70),vy:-30-r()*46,s:j(520)}});
+  return player(t=>{const k=eo((t-80)/420);o.from.classList.toggle('kp-dn',t<130);m.at(THIN+13*k);F.forEach((e,i)=>e.style.transform=`translateY(${f1((i?1:-1)*k*5)}px) rotate(${((i?1:-1)*k*.5).toFixed(2)}deg)`);if(!calm)jolt(slab,t,1);
+    chips.forEach(c=>{const q=(t-90)/520;c.e.setAttribute('opacity',q>0&&q<1?1-q*q:0);c.e.setAttribute('transform',`translate(${f1(c.x+c.vx*q)} ${f1(m.y+c.vy*q+88*q*q)}) rotate(${f1(c.s*q)})`)})},1000,460)}
+
+const answer=(slab,o)=>{const f=slab.querySelector('.kp-face');return o.mode==='juft'?join(slab,o):o.mode==='teng'?halves(slab,o):o.proof?crack(f,o):search(f,o)};
+function yoriq(slab,o){if(slab._yoriq)slab._yoriq.stop();const y=answer(slab,o);slab._yoriq={o,stop:y.stop};return y}
+
+/* ---------- the end of a round: five pieces grow together into one slab ---------- */
+function besh(ol,res){
+  const W=Math.max(240,Math.min(560,ol.clientWidth||336)),H=Math.round(cl(W*.29,84,130)),n=res.length,r=rng('besh'+res.join('')),T=9,q=()=>r()-.5;
+  /* the n+1 edges from left to right: a cut side, n-1 broken ones, a cut side; each from top to bottom */
+  const E=Array.from({length:n+1},(_,i)=>i===0?[[8,0],[0,9],[0,H-8],[9,H]]:i===n?[[W-10,0],[W,8],[W,H-10],[W-8,H]]:(x=>Array.from({length:5},(_,k)=>[x+(k&&k<4?(k%2?-1:1)*(3+r()*7):q()*6),H*k/4]))(W/n*i+q()*W*.03));
+  const li=document.createElement('li'),id='kpf'+Math.random().toString(36).slice(2,8);li.className='kp-one';li.setAttribute('role','presentation');ol.classList.add('kp-on5');ol.append(li);
+  const s=el('svg',{class:'kp-five',viewBox:`-10 -6 ${W+20} ${H+T+18}`,'aria-hidden':'true'},li),df=el('defs',{},s);
+  for(const[k,c]of[['ok',['#FFFFFF','#E2F1F9','#A9CFE2']],['no',['#FFE4AE','#F9BF55','#E99C1B']]]){const g=el('linearGradient',{id:id+k,x1:0,y1:0,x2:.25,y2:1},df);c.forEach((v,i)=>el('stop',{offset:i/2,'stop-color':v},g))}
+  res.forEach((v,i)=>{const P=[...E[i+1],...E[i].slice().reverse()],mx=(E[i][1][0]+E[i+1][1][0])/2,my=H/2,o=i-(n-1)/2,ok=v==='ok',
+      g=el('g',{style:`--x:${f1(o*11)}px;--y:${f1(30+r()*34)}px;--r:${f1((i%2?1:-1)*(7+r()*8))}deg;--gx:${f1(o*2)}px;--d:${120+i*85}ms`},s);
+    el('path',{d:D(P.map(p=>[p[0],p[1]+T]))+'Z',fill:ok?'#3F7898':'#9A6206'},g);el('path',{d:D(P)+'Z',fill:`url(#${id}${ok?'ok':'no'})`,stroke:'#fff','stroke-width':1.4,'stroke-opacity':.9,'stroke-linejoin':'round'},g);
+    if(ok){const c=rough([[mx+q()*18,3],[mx-8+r()*4,H*.3],[mx+9,H*.62],[mx-3+r()*8,H-3]],r,9,1.6);el('path',{d:D(c),fill:'none',stroke:'#2B6382','stroke-width':1.5,opacity:.45},g);el('path',{d:D(c.map(p=>[p[0]+1.4,p[1]])),fill:'none',stroke:'#fff','stroke-width':1},g)}
+    el('path',{d:ok?`M${f1(mx-10)} ${f1(my+1)}l7 7 13-15`:`M${f1(mx-7)} ${f1(my-7)}l14 14m0-14l-14 14`,fill:'none',stroke:ok?'#0F7A44':'#6B4100','stroke-width':4,'stroke-linecap':'round','stroke-linejoin':'round'},g)});
+  if(still())s.classList.add('kp-whole');else requestAnimationFrame(()=>requestAnimationFrame(()=>s.classList.add('kp-whole')))}
+
+return {muz,yoriq,besh}})(),bank:{"v":1,"p":["An octopus has eight arms, three hearts and no bones. Its body is so soft that it can go through very small holes.","The Aral Sea lies between Kazakhstan and Uzbekistan. In 1960, it was the fourth largest lake in the world.","When a honey bee finds good flowers, she flies home and dances. The dance is like a map for the other bees.","Chocolate is made from the seeds of the cocoa tree, which grows only in hot, wet places. For most of its history, chocolate was a drink, not a food.","In the Sahara, the days are very hot, but the nights can be cold. Many animals there hide from the sun and look for food at night.","An octopus has eight arms, three hearts and no bones. It can change colour in less than a second to hide from its enemies.","We spend about a third of our lives asleep. Teenagers need more sleep than adults: eight to ten hours a night.","A desert is any place with very little rain or snow. The largest one in the world is Antarctica. In the Sahara, the days are very hot, but the nights can be cold.","A honey bee dances when she finds good flowers. The dance is like a map for the other bees. It shows them which way to fly and how far to go.","Louis Braille went to a school for blind children in Paris. At fifteen, he invented a better system for reading: each letter had between one and six small dots.","The Aral Sea became smaller and saltier. The town of Moynaq was once a busy port, but now old ships stand there on dry sand.","A honey bee flies home and dances. The bees’ home is dark, so the others cannot see the dance well. They stand very close and feel it.","In the 1850s, the streets of London were full of horses, and journeys were slow. In 1863, the world’s first underground railway opened there.","The Aztecs of Mexico drank chocolate. They mixed it with water and spices, and it tasted bitter. They also used cocoa seeds as money.","An octopus has eight arms, three hearts and no bones. It is one of the cleverest animals in the sea.","A honey bee dances when she finds good flowers. She shakes her body: a long shake means “far”, and a short one means “near”.","At fifteen, Louis Braille invented a better system for blind readers. Today it is used all over the world, even for music.","Ulugh Beg ruled Samarkand in the 15th century. In the 1420s, he built an observatory, a large building for studying the stars.","In 1863, the world’s first underground railway opened in London. Its trains used steam engines. In 1890, the city’s first electric underground line opened.","In a vertical farm, plants grow indoors on shelves, one above another. The weather outside does not matter, so the farm can work all year.","Louis Braille was born in France in 1809. At three, he hurt one eye in his father’s workshop, and by five he was blind.","In the 1500s, chocolate came to Spain, and the Spanish added sugar. The first modern chocolate bar was made in England in 1847.","Tired students often make mistakes and find it hard to listen. Doctors advise us to turn off our phones at least half an hour before bed.","In a vertical farm, plants do not need the sun, because they grow under lamps. But the lamps need a lot of electricity, so the vegetables are often expensive.","Many kinds of octopus live only one or two years. Most mother octopuses do not eat while they look after their eggs, and they die soon after the eggs open."],"cards":[{"id":"st3-1","t":"tfng","p":0,"text":"An octopus has more than one heart.","opts":["TRUE","FALSE","NOT GIVEN"],"k":["TRUE"],"proof":[0,53],"hint":[27,39],"why":"«more than one» (bittadan ko‘p) = «three» (uchta).","tt":"scope","trapName":"Kichik so‘z, katta farq","trapLine":"«all», «only», «most», «more than» kabi kichik so‘zlar javobni o‘zgartiradi.","help":[["octopus","sakkizoyoq"],["bones","suyaklar"],["holes","teshiklar"]],"lvl":1},{"id":"st1-1","t":"tfng","p":1,"text":"In 1960, the Aral Sea was the largest lake in the world.","opts":["TRUE","FALSE","NOT GIVEN"],"k":["FALSE"],"proof":[53,106],"hint":[69,87],"why":"«the largest» (eng katta) ≠ «the fourth largest» (kattaligi bo‘yicha to‘rtinchi).","tt":"echo","trapName":"Tanish so‘z, boshqa ma’no","trapLine":"Savoldagi so‘z matnda bor, lekin matn boshqa narsani aytadi.","help":[["lies","joylashgan"],["lake","ko‘l"]],"lvl":1},{"id":"st5-1","t":"tfng","p":2,"text":"Honey bees like yellow flowers best.","opts":["TRUE","FALSE","NOT GIVEN"],"k":["NOT GIVEN"],"proof":null,"hint":[23,35],"why":"Matnda gullarning rangi haqida hech narsa aytilmagan.","tt":"ngf","trapName":"FALSE yoki NOT GIVEN","trapLine":"FALSE — matn teskarisini aytadi. NOT GIVEN — matn bu haqda gapirmaydi.","help":[["honey bee","asalari"],["map","xarita"]],"lvl":1},{"id":"st6-1","t":"tfng","p":3,"text":"The cocoa tree can grow in cold places.","opts":["TRUE","FALSE","NOT GIVEN"],"k":["FALSE"],"proof":[0,88],"hint":[64,87],"why":"«only in hot, wet places»: faqat issiq va nam joylarda, sovuq joyda emas.","tt":"scope","trapName":"Kichik so‘z, katta farq","trapLine":"«all», «only», «most», «more than» kabi kichik so‘zlar javobni o‘zgartiradi.","help":[["seeds","urug‘lari"],["cocoa tree","kakao daraxti"]],"lvl":1},{"id":"st4-3","t":"tfng","p":4,"text":"The Sahara is sometimes cold.","opts":["TRUE","FALSE","NOT GIVEN"],"k":["TRUE"],"proof":[0,65],"hint":[53,64],"why":"«sometimes cold» (ba’zan sovuq) = «can be cold» (sovuq bo‘lishi mumkin).","tt":"para","trapName":"Boshqa so‘z, bir xil ma’no","trapLine":"Matnda xuddi shu ma’no boshqa so‘zlar bilan aytilgan.","help":[["Sahara","Sahroi Kabir cho‘li"],["hide from","…dan yashirinadi"]],"lvl":1},{"id":"st3-2","t":"tfng","p":5,"text":"An octopus needs a few minutes to change colour.","opts":["TRUE","FALSE","NOT GIVEN"],"k":["FALSE"],"proof":[54,122],"hint":[78,96],"why":"«a few minutes» (bir necha daqiqa) ≠ «less than a second» (bir soniyadan kam).","tt":"echo","trapName":"Tanish so‘z, boshqa ma’no","trapLine":"Savoldagi so‘z matnda bor, lekin matn boshqa narsani aytadi.","help":[["octopus","sakkizoyoq"],["hide","yashirinish"],["enemies","dushmanlari"]],"lvl":1},{"id":"st2-1","t":"tfng","p":6,"text":"Women usually sleep longer than men.","opts":["TRUE","FALSE","NOT GIVEN"],"k":["NOT GIVEN"],"proof":null,"hint":[59,81],"why":"Matnda ayollar va erkaklarning uyqusi solishtirilmagan.","tt":"ngf","trapName":"FALSE yoki NOT GIVEN","trapLine":"FALSE — matn teskarisini aytadi. NOT GIVEN — matn bu haqda gapirmaydi.","help":[["a third","uchdan bir qismi"],["Teenagers","o‘smirlar"]],"lvl":1},{"id":"st4-1","t":"tfng","p":7,"text":"The Sahara is the largest desert in the world.","opts":["TRUE","FALSE","NOT GIVEN"],"k":["FALSE"],"proof":[53,96],"hint":[85,95],"why":"Eng katta cho‘l — Antarktida («Antarctica»), Sahroi Kabir («The Sahara») emas.","tt":"place","trapName":"To‘g‘ri mavzu, boshqa gap","trapLine":"Tanish so‘z bir gapda, javob esa boshqa gapda.","help":[["desert","cho‘l"],["snow","qor"]],"lvl":2},{"id":"st5-2","t":"tfng","p":8,"text":"A bee dances to give information to other bees.","opts":["TRUE","FALSE","NOT GIVEN"],"k":["TRUE"],"proof":[92,141],"hint":[95,122],"why":"«give information» (ma’lumot bermoq) = «shows them which way to fly» (qaysi tomonga uchishni ko‘rsatadi).","tt":"para","trapName":"Boshqa so‘z, bir xil ma’no","trapLine":"Matnda xuddi shu ma’no boshqa so‘zlar bilan aytilgan.","help":[["honey bee","asalari"],["map","xarita"],["how far","qancha uzoqqa"]],"lvl":2},{"id":"st7-3","t":"tfng","p":9,"text":"Louis was a teenager when he invented his system.","opts":["TRUE","FALSE","NOT GIVEN"],"k":["TRUE"],"proof":[60,160],"hint":[60,70],"why":"«a teenager» (o‘smir) = «At fifteen» (o‘n besh yoshida).","tt":"para","trapName":"Boshqa so‘z, bir xil ma’no","trapLine":"Matnda xuddi shu ma’no boshqa so‘zlar bilan aytilgan.","help":[["blind","ko‘zi ojiz"],["invented","ixtiro qilgan"],["dots","nuqtalar"]],"lvl":1},{"id":"st1-3","t":"tfng","p":10,"text":"Moynaq is still a busy port today.","opts":["TRUE","FALSE","NOT GIVEN"],"k":["FALSE"],"proof":[41,124],"hint":[60,68],"why":"«still» (hali ham) ≠ «was once» (bir paytlar bo‘lgan).","tt":"echo","trapName":"Tanish so‘z, boshqa ma’no","trapLine":"Savoldagi so‘z matnda bor, lekin matn boshqa narsani aytadi.","help":[["saltier","sho‘rroq"],["port","kemalar to‘xtaydigan joy"],["ships","kemalar"]],"lvl":1},{"id":"st5-4","t":"tfng","p":11,"text":"The bees’ home is full of light.","opts":["TRUE","FALSE","NOT GIVEN"],"k":["FALSE"],"proof":[35,99],"hint":[53,57],"why":"«full of light» (yorug‘) ≠ «dark» (qorong‘i).","tt":"ngf","trapName":"FALSE yoki NOT GIVEN","trapLine":"FALSE — matn teskarisini aytadi. NOT GIVEN — matn bu haqda gapirmaydi.","help":[["honey bee","asalari"],["close","yaqin"],["feel","sezadi"]],"lvl":1},{"id":"st8-1","t":"tfng","p":12,"text":"The oldest underground railway in the world is in London.","opts":["TRUE","FALSE","NOT GIVEN"],"k":["TRUE"],"proof":[81,141],"hint":[90,107],"why":"«The oldest» (eng eski) = «the world’s first» (dunyoda birinchi).","tt":"para","trapName":"Boshqa so‘z, bir xil ma’no","trapLine":"Matnda xuddi shu ma’no boshqa so‘zlar bilan aytilgan.","help":[["journeys","safarlar, qatnov"],["underground railway","yer osti temir yo‘li, metro"]],"lvl":2},{"id":"st6-2","t":"tfng","p":13,"text":"The Aztecs could pay for things with cocoa seeds.","opts":["TRUE","FALSE","NOT GIVEN"],"k":["TRUE"],"proof":[97,133],"hint":[124,132],"why":"«pay for things» (narsalar uchun pul to‘lamoq) = «as money» (pul sifatida).","tt":"para","trapName":"Boshqa so‘z, bir xil ma’no","trapLine":"Matnda xuddi shu ma’no boshqa so‘zlar bilan aytilgan.","help":[["spices","ziravorlar"],["bitter","achchiq, taxir"],["seeds","urug‘lari"]],"lvl":2},{"id":"st3-3","t":"tfng","p":14,"text":"Octopuses are cleverer than dolphins.","opts":["TRUE","FALSE","NOT GIVEN"],"k":["NOT GIVEN"],"proof":null,"hint":[60,80],"why":"Matnda delfinlar haqida hech narsa aytilmagan.","tt":"echo","trapName":"Tanish so‘z bor, javob yo‘q","trapLine":"Savoldagi ba’zi so‘zlar matnda bor, lekin savolning javobi yo‘q.","help":[["octopus","sakkizoyoq"],["bones","suyaklar"]],"lvl":2},{"id":"st5-3","t":"tfng","p":15,"text":"A long shake means that the flowers are near.","opts":["TRUE","FALSE","NOT GIVEN"],"k":["FALSE"],"proof":[48,124],"hint":[69,93],"why":"Uzoq vaqt silkinish «far» (gullar olisda) degani, «near» (yaqin) emas.","tt":"echo","trapName":"Tanish so‘z, boshqa ma’no","trapLine":"Savoldagi so‘z matnda bor, lekin matn boshqa narsani aytadi.","help":[["honey bee","asalari"],["shakes","silkitadi"]],"lvl":1},{"id":"st7-5","t":"tfng","p":16,"text":"More than ten million people use the system today.","opts":["TRUE","FALSE","NOT GIVEN"],"k":["NOT GIVEN"],"proof":null,"hint":[87,105],"why":"Matnda bu tizimdan qancha odam foydalanishi aytilmagan.","tt":"echo","trapName":"Tanish so‘z bor, javob yo‘q","trapLine":"Savoldagi ba’zi so‘zlar matnda bor, lekin savolning javobi yo‘q.","help":[["invented","ixtiro qilgan"],["blind","ko‘zi ojiz"],["even","hatto"]],"lvl":2},{"id":"st10-2","t":"tfng","p":17,"text":"The observatory was the tallest building in Samarkand.","opts":["TRUE","FALSE","NOT GIVEN"],"k":["NOT GIVEN"],"proof":null,"hint":[86,102],"why":"Matnda bu bino eng baland bo‘lgani haqida hech narsa aytilmagan.","tt":"echo","trapName":"Tanish so‘z bor, javob yo‘q","trapLine":"Savoldagi ba’zi so‘zlar matnda bor, lekin savolning javobi yo‘q.","help":[["ruled","boshqargan"],["observatory","rasadxona"]],"lvl":2},{"id":"st8-4","t":"tfng","p":18,"text":"London had electric underground trains before 1900.","opts":["TRUE","FALSE","NOT GIVEN"],"k":["TRUE"],"proof":[96,155],"hint":[96,103],"why":"«before 1900» (1900-yildan oldin): matnda «In 1890» (1890-yilda) deyilgan.","tt":"para","trapName":"Boshqa so‘z, bir xil ma’no","trapLine":"Matnda xuddi shu ma’no boshqa so‘zlar bilan aytilgan.","help":[["underground railway","yer osti temir yo‘li, metro"],["steam engines","bug‘ dvigatellari"],["line","yo‘l, liniya"]],"lvl":2},{"id":"st9-2","t":"tfng","p":19,"text":"A vertical farm can grow food in winter, too.","opts":["TRUE","FALSE","NOT GIVEN"],"k":["TRUE"],"proof":[71,138],"hint":[129,137],"why":"«in winter, too» (qishda ham) = «all year» (butun yil).","tt":"para","trapName":"Boshqa so‘z, bir xil ma’no","trapLine":"Matnda xuddi shu ma’no boshqa so‘zlar bilan aytilgan.","help":[["indoors","bino ichida"],["shelves","tokchalar"],["does not matter","muhim emas"]],"lvl":2},{"id":"st7-1","t":"tfng","p":20,"text":"Louis Braille was born blind.","opts":["TRUE","FALSE","NOT GIVEN"],"k":["FALSE"],"proof":[42,119],"hint":[98,105],"why":"U ko‘zi ojiz bo‘lib tug‘ilmagan: besh yoshga kelib ko‘rmay qolgan («by five»).","tt":"echo","trapName":"Tanish so‘z, boshqa ma’no","trapLine":"Savoldagi so‘z matnda bor, lekin matn boshqa narsani aytadi.","help":[["hurt","shikastlab olgan"],["workshop","ustaxona"],["blind","ko‘zi ojiz"]],"lvl":1},{"id":"st6-3","t":"tfng","p":21,"text":"In Spain, only rich people could buy chocolate.","opts":["TRUE","FALSE","NOT GIVEN"],"k":["NOT GIVEN"],"proof":null,"hint":[24,37],"why":"Matnda Ispaniyada shokoladni kim sotib olgani aytilmagan.","tt":"echo","trapName":"Tanish so‘z bor, javob yo‘q","trapLine":"Savoldagi ba’zi so‘zlar matnda bor, lekin savolning javobi yo‘q.","help":[["added","qo‘shgan"],["bar","plitka"]],"lvl":2},{"id":"st2-5","t":"tfng","p":22,"text":"Doctors think that we should not use our phones just before bed.","opts":["TRUE","FALSE","NOT GIVEN"],"k":["TRUE"],"proof":[63,137],"hint":[84,103],"why":"«should not use» (ishlatmaslik kerak) = «turn off» (o‘chirib qo‘yish).","tt":"para","trapName":"Boshqa so‘z, bir xil ma’no","trapLine":"Matnda xuddi shu ma’no boshqa so‘zlar bilan aytilgan.","help":[["Tired","charchagan"],["advise","maslahat beradi"],["at least","kamida"]],"lvl":2},{"id":"st9-4","t":"tfng","p":23,"text":"Food from vertical farms can cost a lot of money.","opts":["TRUE","FALSE","NOT GIVEN"],"k":["TRUE"],"proof":[79,158],"hint":[142,157],"why":"«can cost a lot of money» (qimmat turishi mumkin) = «often expensive» (ko‘pincha qimmat).","tt":"para","trapName":"Boshqa so‘z, bir xil ma’no","trapLine":"Matnda xuddi shu ma’no boshqa so‘zlar bilan aytilgan.","help":[["electricity","elektr energiyasi"],["vegetables","sabzavotlar"]],"lvl":2},{"id":"st3-5","t":"tfng","p":24,"text":"Mother octopuses eat a lot while they look after their eggs.","opts":["TRUE","FALSE","NOT GIVEN"],"k":["FALSE"],"proof":[50,155],"hint":[72,82],"why":"«eat a lot» (ko‘p yeydi) ≠ «do not eat» (ovqat yemaydi).","tt":"echo","trapName":"Tanish so‘z, boshqa ma’no","trapLine":"Savoldagi so‘z matnda bor, lekin matn boshqa narsani aytadi.","help":[["octopus","sakkizoyoq"],["look after","qaraydi, g‘amxo‘rlik qiladi"]],"lvl":1}],"pairs":[]}},KARTA_M);
+/* ---------- Dars xonasi (#/me/dars): the page of the "Dars" tab, and everything around the one-card player (IELTS - WORK - JS, 23.12.2026,
+   «5 savol · 4 daqiqa»): the room's three doors, the red door for Asosiy, the guest's first five, a friend's question, and what is kept.
+   The player (fx/karta.js), the ice (fx/yoriq.js) and the questions load at the first tap, their look (css/karta.css) with the view: KARTA_SRC = {karta, yoriq, css, bank} holds
+   their addresses (savol/make.py writes it at the build; the visitor's page savol/ and the private page put the loaded parts into KARTA_NOW). Without either the tab stays as it was:
+   it opens Asosiy (shell.js me()). KARTA_ON=false switches everything off.
+   Kept on this device only: edunest_ielts:krt:<uid> = {c: {"<card>": {l step, d day it comes back, c day of the last check}}, r: {"<kind>": {ids, res}},
+   d: {"<kind>": the day of the last finished round}} (r = a round that is not finished; ids only, never texts; a pair in «Bir xilmi» = "=<id>"). A guest's own is krt:mehmon; it moves to the student at the
+   sign-in (darsKeep). A round never touches band, km, the ranking or a test's result. ---------- */
+self.KARTA_SRC=self.KARTA_SRC||/*__KARTA__*/null;
+const KARTA_ON=true,DARS_K=[['savol','5 savol','Gapni matndan tekshiring'],['juft','Parafraz','Boshqa so‘z, bir xil ma’no'],['teng','Bir xilmi, teskarimi?','Ikki iborani solishtiring']];
+const KRT={},krtKey=(kind,id)=>(kind==='teng'?'=':'')+id;
+const krtGet=uid=>{if(!KRT[uid]){const o=devGet(ST+'krt:'+uid);const ob=x=>x&&typeof x==='object'?x:{};KRT[uid]={c:ob(o.c),r:ob(o.r),d:ob(o.d)}}return KRT[uid]};   /* held here too: a browser that keeps nothing still remembers while the page is open */
+const krtSave=uid=>devSet(ST+'krt:'+uid,krtGet(uid));
+const kartaIs=()=>KARTA_ON&&!!(self.KARTA_NOW||self.KARTA_SRC);
+/* the look (css/karta.css), once, as soon as the view is there: the room, the red door and the cards «Yuklanmoqda…» and «Savollar ochilmadi» need it before
+   the first round. A lost line: the next tap tries again */
+let KARTA_L=null,KARTA_P=null;
+function kartaLook(){if(self.KARTA_NOW||!self.KARTA_SRC)return Promise.resolve();
+  return KARTA_L||(KARTA_L=new Promise((ok,no)=>{const l=document.createElement('link');l.rel='stylesheet';l.href=KARTA_SRC.css;l.onload=ok;l.onerror=()=>{l.remove();KARTA_L=null;no(new Error('css'))};document.head.append(l)}))}
+/* the player, the ice and the questions, once, at the first tap; a lost line: the next tap tries again */
+function kartaLoad(){if(self.KARTA_NOW)return Promise.resolve(self.KARTA_NOW);const U=self.KARTA_SRC;
+  return KARTA_P||(KARTA_P=Promise.all([fetchRetry(U.karta).then(()=>import(U.karta)),fetchRetry(U.yoriq).then(()=>import(U.yoriq)).catch(()=>null),fetchRetry(U.bank).then(r=>r.json()),kartaLook().catch(()=>{})])
+    .then(([k,fx,bank])=>Object.assign({fx,bank},{kartaRun:k.kartaRun,kartaPick:k.kartaPick,kartaStep:k.kartaStep,kartaTrap:k.kartaTrap})).catch(e=>{KARTA_P=null;throw e}))}
+/* the days: what comes back today, what was seen */
+function krtDue(uid,kind,day){const o=krtGet(uid).c,due=[],seen={};Object.keys(o).forEach(k=>{if((k[0]==='=')!==(kind==='teng'))return;const id=k.replace(/^=/,''),x=o[k];seen[id]=x.c||0;if(x.l<4&&x.d<=day)due.push(id)});return {due,seen}}
+const krtOpen=(uid,kind)=>{const r=krtGet(uid).r[kind];return r&&Array.isArray(r.ids)&&Array.isArray(r.res)&&r.res.length&&r.res.length<r.ids.length?r:null};
+/* what a guest did today or yesterday goes with the sign-in (older answers may be somebody else's on a shared phone); the student's own days win */
+function darsKeep(uid){const g=krtGet('mehmon'),o=krtGet(uid),new_=x=>x>=darsDay()-1;let n=0;Object.keys(g.c).forEach(k=>{if(!o.c[k]&&new_(g.c[k].c)){o.c[k]=g.c[k];n++}});
+  if(n){Object.keys(g.d).forEach(k=>{if(new_(g.d[k])&&!(o.d[k]>=g.d[k]))o.d[k]=g.d[k]});Object.keys(g.r).forEach(k=>{if(!krtOpen(uid,k)&&krtOpen('mehmon',k))o.r[k]=g.r[k]});krtSave(uid)}
+  KRT.mehmon={c:{},r:{},d:{}};krtSave('mehmon');return n}
+/* a round of this kind was finished today */
+const darsDone=(uid,kind)=>krtGet(uid).d[kind||'savol']===darsDay();
+
+const darsDay=()=>revDay(Date.now()),darsCalm=()=>{const l=document.documentElement.dataset.lite;return !!(self.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)||(!!l&&l!=='off')};   /* less motion, or the site's light version (app/lite.js writes "off" for full motion) */
+const darsSum=res=>{const k=res.filter(x=>x==='ok').length,n=res.length;return k===n?(n===5?'Beshtasini ham topdingiz.':'Hammasini topdingiz.'):k?`${n} tadan ${k}\u00A0tasini topdingiz.`:`Bu safar ${n} ta tuzoq bilan tanishdingiz.`};
+/* the small sounds of the player (shared/score.js ovoz): they load after the first card is there. The header's switch belongs to the site's older clicks (app/sound.js, off at first); «off» on
+   either one makes everything quiet */
+const darsSfx=()=>self.OVOZ_SRC||(self.KARTA_SRC&&KARTA_SRC.sfx)||'',darsSnd={sound:ovoz,speaker(b){ovozBtn(b,darsSfx());b.addEventListener('click',()=>setTimeout(()=>{if(typeof SND!=='undefined'&&SND.on&&self.Sfx&&!Sfx.on)SND.toggle()},0))}};
+let DARS_RUN=null;
+const darsStop=()=>{if(DARS_RUN){DARS_RUN.destroy();DARS_RUN=null}document.body.classList.remove('kp-on')};
+function darsErr(box,again){box.innerHTML='<div class="kp-err" role="alert"><p>Savollar ochilmadi. Internetni tekshirib, qayta urinib ko‘ring.</p><button class="kp-next" type="button">Qayta urinish</button></div>';box.querySelector('button').onclick=again}
+/* one round of a student or a guest in an empty box. o = {uid, kind, who, line, onClose, end(res, cards, K) → the end's words and buttons} */
+async function darsRound(box,o){const again=()=>darsRound(box,o);let K;box.innerHTML='<div class="kp-wait" role="status">Yuklanmoqda…</div>';
+  try{K=await kartaLoad()}catch(e){if(box.isConnected)darsErr(box,again);return}
+  if(!box.isConnected)return;
+  const S0=krtGet(o.uid),day=darsDay(),r=krtOpen(o.uid,o.kind);let cards=r?K.kartaPick(K.bank,{kind:o.kind,ids:r.ids}):[],at=r?r.res.length:0,res=r?r.res.slice():[];
+  if(!r||cards.length!==r.ids.length){cards=K.kartaPick(K.bank,Object.assign({kind:o.kind,n:5},krtDue(o.uid,o.kind,day)));at=0;res=[];S0.r[o.kind]={ids:cards.map(c=>c.id),res:[]};krtSave(o.uid)}
+  if(!cards.length){darsErr(box,again);return}
+  if(DARS_RUN)DARS_RUN.destroy();if(o.who==='user')document.body.classList.add('kp-on');   /* not before: until the question is there, the header and the menu are the way out */
+  DARS_RUN=K.kartaRun(box,{cards,paras:K.bank.p||[],norm,at,res,who:o.who,line:o.line,fx:K.fx,calm:darsCalm,night:o.night,onClose:o.onClose,focus:o.focus,...darsSnd,
+    onAnswer(c,ok,tries,all){const s=krtGet(o.uid),k=krtKey(o.kind,c.id);s.c[k]=K.kartaStep(s.c[k],ok,darsDay());const r=s.r[o.kind];if(r){r.res=all.slice();if(!ok||tries>1)r.f=(r.f||[]).concat(c.id)}if(all.length>=cards.length)s.d[o.kind]=darsDay();krtSave(o.uid)},
+    end(all){const s=krtGet(o.uid),f=(s.r[o.kind]||{}).f||[];delete s.r[o.kind];s.d[o.kind]=darsDay();krtSave(o.uid);return o.end(all,cards,K,f)}})}
+const darsAgain=(box,o)=>()=>darsRound(box,Object.assign({},o,{focus:true}));
+
+/* a student: from Asosiy's red door or from the room */
+function darsUser(box,kind,uid){const o={uid,kind,who:'user',night:document.body.classList.contains('dark'),onClose:()=>{location.hash='#/me/dars'},
+    end:(res,L,K,f)=>{const back=res.filter(x=>x==='no').length;return {h:darsSum(res),p:[back?`${back} tasi ertaga qaytadi.`:kind==='savol'&&!f.length?'Bu safar tuzoqqa tushmadingiz.':''],main:['Yana 5 ta',darsAgain(box,o)],more:[['Dars xonasi',()=>{location.hash='#/me/dars'}]]}}};
+  return darsRound(box,o)}
+/* a guest's first five. o = {save(): to the sign-in, share(card, fell), uid: somebody who is signed in here: their own days, save() = home} */
+function darsGuest(box,{save,share,uid}){const o={uid:uid||'mehmon',kind:'savol',who:'guest',line:i=>i?'':'IELTS’da qaysi tuzoqqa tushasiz?',
+    end:(res,cards,K,f)=>{const t=K.kartaTrap(cards,res),all=res.every(x=>x==='ok'),k=all?cards.findIndex(x=>f.includes(x.id)):res.indexOf('no'),c=cards[k<0?cards.length-1:k];
+      return {h:darsSum(res),p:[all?(k<0?'Bu safar tuzoqqa tushmadingiz.':''):t?`Bu safar siz “${t}” tuzog‘iga tushdingiz.`:'',t?(cards.find(x=>x.trapName===t)||{}).trapLine:''],...(uid?{main:['Yana 5 ta',darsAgain(box,o)],more:[['Do‘stimga yuborish',()=>share(c,k>=0)],['Asosiy sahifa',save]]}:{main:['Natijani saqlash',save],more:[['Do‘stimga yuborish',()=>share(c,k>=0)],['Yana 5 ta',darsAgain(box,o)]]})}}};
+  return darsRound(box,o)}
+/* a friend's link (savol/#<id>): that very question; then five of their own */
+async function darsFriend(box,id,{five,share,uid}){const again=()=>darsFriend(box,id,{five,share,uid}),me=uid||'mehmon';let K;try{K=await kartaLoad()}catch(e){if(box.isConnected)darsErr(box,again);return}
+  if(!box.isConnected)return;const cards=K.kartaPick(K.bank,{kind:'savol',ids:[id]});if(!cards.length){five();return}
+  if(DARS_RUN)DARS_RUN.destroy();
+  DARS_RUN=K.kartaRun(box,{cards,paras:K.bank.p||[],norm,who:'friend',line:'Do‘stingiz shu savolni yubordi. Topa olasizmi?',fx:K.fx,calm:darsCalm,...darsSnd,
+    onAnswer(c,ok,tries){DARS_RUN.fell=!ok||tries>1;const s=krtGet(me);s.c[c.id]=K.kartaStep(s.c[c.id],ok,darsDay());krtSave(me)},tail:[['Yana 5 ta',five],['Do‘stimga yuborish',()=>share(cards[0],DARS_RUN.fell)]]})}
+/* the words and the address of a question for a friend */
+const darsMsg=(id,fell)=>({text:fell?'Men shu savolda tuzoqqa tushdim. Sen-chi?':'Men bu tuzoqqa tushmadim. Sen-chi?',url:new URL(self.KARTA_NOW?'./':'savol/',document.baseURI).href+'#'+encodeURIComponent(id)});
+/* the phone's own share sheet; a browser without one: Telegram's share page */
+async function darsShare(c,fell){const m=darsMsg(c.id,fell);if(navigator.share)try{await navigator.share(m);return}catch(e){if(e&&e.name==='AbortError')return}
+  const u='https://t.me/share/url?url='+encodeURIComponent(m.url)+'&text='+encodeURIComponent(m.text);if(!self.open(u,'_blank'))location.href=u}
+
+/* the room: rows only for what works (a kind without enough cards has no row) */
+const darsRow=(uid,[k,t,s],i)=>{const r=krtOpen(uid,k);return `<li><a class="kp-door${i?'':' on'}" href="#/me/dars/${k}" data-k="${k}"><b>${t}</b><small>${r?`${r.res.length+1}-savoldan davom etasiz`:s}</small></a></li>`};
+/* the shelf of the short Reading lessons «Qadam-baqadam» (3 MAIN PLATFORMS' own page qadam/; KARTA_SRC.qadam, savol/make.py QADAM_DOORS): one card that leads there. The page keeps its own note on
+   this device, qadam-1 = {done: {"<lesson>": times}}: how many of the eight are done */
+const darsQadam=()=>{const u=self.KARTA_SRC&&KARTA_SRC.qadam;if(!u)return '';const d=(devGet('qadam-1')||{}).done||{},n=['tfng','ynng','headings','info','match','gaps','choice','short'].filter(k=>d[k]).length;
+  return `<li><a class="kp-door" href="${u}?from=ielts" data-k="qadam"><b>Qadam-baqadam</b><small>${!n?'Avval ko‘ring, keyin o‘zingiz yeching':n<8?`${n} / 8 dars tugadi`:'Hamma darslar tugadi'}</small></a></li>`};
+const darsRoom=(uid,has)=>`<section class="kp-room"><h1>Dars</h1><ul class="kp-doors">${DARS_K.filter(x=>!has||has(x[0])).map((x,i)=>darsRow(uid,x,i)).join('')}${darsQadam()}</ul></section>`;
+/* Asosiy's one red door, in the place and with the shape of the old «Keyingi qadam» (.as-next) */
+const darsDoor=uid=>{const r=krtOpen(uid,'savol');return `<a class="as-next kp-home" href="#/me/dars/savol"><span class="as-nt"><b>5 savol · 4 daqiqa</b></span><small>${r?`${r.res.length+1}-savoldan davom etasiz`:''}</small><i aria-hidden="true">→</i></a>`};
+/* on a slow line the room waits for its look (three seconds at most): it never stands there bare */
+function darsBare(){const r=$('.kp-room');if(!r||self.KARTA_NOW)return;const show=()=>{r.style.visibility=''};r.style.visibility='hidden';kartaLook().then(show,show);setTimeout(show,3000)}
+const darsKind=()=>DARS_K.some(x=>x[0]===ui.sub)?ui.sub:'';
+/* the player's box is the same text at every draw, so fresh data in the background never touch a running round (drawMe) */
+if(kartaIs()){kartaLook().catch(()=>{});VIEWS.dars={html:p=>darsKind()?'<div class="kp-box" id="kpBox"></div>':darsRoom(p.user.uid,self.KARTA_NOW&&KARTA_NOW.has),
+    bind(){const k=darsKind();if(k)darsUser($('#kpBox'),k,P.user.uid);else{darsStop();darsBare()}if(typeof setBack==='function')setBack(k?'#/me/dars':null,'Dars')}};
+  addEventListener('hashchange',()=>{if(!/^#\/me\/dars\/\w/.test(location.hash))darsStop()})}
+
+
+/* somebody who is signed in on this device: their own days, and home in the place of the sign-in */
+const ME=(()=>{const s=devGet(ST+'session');return s.uid&&s.t?String(s.uid):''})();
+function open5(){let id='';try{id=decodeURIComponent(location.hash.replace(/^#\/?/,''))}catch(e){}
+  darsStop();const box=$('#kpBox'),five=()=>{if(location.hash)history.replaceState(null,'',location.pathname);open5()};
+  if(id)darsFriend(box,id,{uid:ME,five,share:darsShare});else darsGuest(box,{uid:ME,save:()=>{location.href=ME?'../#/me':'../#/login'},share:darsShare});scrollTo(0,0)}
+addEventListener('hashchange',open5);open5();
+/* back to this page out of the browser's memory: somebody else may have signed in since, then it starts anew. If not, what is on the screen stays (a visitor's result,
+   after a look at the sign-in), and the days are read from the device again: a sign-in in between took them along, they are not this visitor's any more */
+addEventListener('pageshow',e=>{if(!e.persisted)return;const s=devGet(ST+'session');if((s.uid&&s.t?String(s.uid):'')!==ME)location.reload();else delete KRT[ME||'mehmon']});
+
+</script>
+</body>
+</html>

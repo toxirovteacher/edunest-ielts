@@ -1,0 +1,229 @@
+/* ---------- «5 savol · 4 daqiqa»: the look of the one-card player, its room and its door (IELTS - DESIGN - CSS, 23.12.2026) ----------
+   Loaded together with fx/karta.js and fx/yoriq.js. Every class begins with kp-. Markup: 10-ielts-work/notes/2026-12-23-karta-contract.md; all
+   states to press: css/karta-sheet.html.
+   One idea: the card is a slab of ice over dark water, and its left edge is where it breaks. The crack, the words and the verdict all stand on
+   that edge. The verdict comes in the place where the question was asked, so nothing jumps.
+   360 x 600 px holds the text, the statement and the answers. --kp-top = the height of a bar that stands above the player (default 0).
+   Snow ice is the look; data-night="1" on .kp = black ice, for a student who keeps the site dark. The water is dark in both. */
+.kp,.kp-err,.kp-wait,.kp-room,.kp-home{--kp-red:var(--red,#E3101F);--kp-disp:var(--font-display,Unbounded,system-ui,sans-serif);--kp-txt:var(--font-text,Inter,system-ui,sans-serif);
+  --kp-night:0;--kp-ice:linear-gradient(174deg,#FBFEFF 0%,#EAF5FB 30%,#D3E8F3 66%,#AFD0E1 100%);--kp-sd:linear-gradient(180deg,#8FC0D8 0%,#4C86A5 50%,#235068 100%);
+  --kp-tx:#1A2632;--kp-hd:#0A121A;--kp-g1:rgba(70,108,136,.42);--kp-g2:#fff;--kp-clear:#fff;--kp-rim:#8FB0C6;--kp-line:#17405A;--kp-line2:#fff;
+  --kp-fog:linear-gradient(165deg,rgba(246,251,254,.80),rgba(224,236,245,.72) 48%,rgba(240,247,252,.82));--kp-lit:#FFCB52;
+  --kp-b0:linear-gradient(180deg,#fff 0%,#E6F2F9 100%);--kp-bl:#A5C6D8;--kp-bs:#6FA0BB;--kp-bt:#0E1923;
+  --kp-water:radial-gradient(130% 640px at 50% 110px,#1D4660 0%,#12293C 36%,rgba(10,14,20,0) 80%) no-repeat,#0A0E14;
+  --kp-tick:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.6 8.6 6.4 12.3 13.4 4.2'/%3E%3C/svg%3E");
+  --kp-cross:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='2.8' stroke-linecap='round'%3E%3Cpath d='M3.8 3.8l8.4 8.4M12.2 3.8l-8.4 8.4'/%3E%3C/svg%3E")}
+.kp[data-night="1"]{--kp-night:1;--kp-ice:linear-gradient(172deg,#2B4458 0%,#1E3141 36%,#152431 72%,#101C27 100%);--kp-sd:linear-gradient(180deg,#1F3748 0%,#0E1C27 60%,#060D14 100%);
+  --kp-tx:#D9E6EF;--kp-hd:#fff;--kp-g1:rgba(2,8,14,.7);--kp-g2:rgba(190,222,240,.22);--kp-clear:#07111A;--kp-rim:#6E9AB6;--kp-line:#CFE8F6;--kp-line2:rgba(190,222,240,.22);
+  --kp-fog:linear-gradient(165deg,rgba(28,46,61,.80),rgba(19,33,45,.74) 48%,rgba(24,40,53,.82));--kp-lit:rgba(255,190,60,.42);
+  --kp-b0:linear-gradient(180deg,#35526A 0%,#243B4E 100%);--kp-bl:#4F7189;--kp-bs:#0A1620;--kp-bt:#fff}
+
+/* ---------- the water and the column ---------- */
+.kp{--fs:16px;--m:27px;--p:10px;--e:6px;--hh:50px;--dk:172px;position:relative;isolation:isolate;overflow:hidden;box-sizing:border-box;display:flex;flex-direction:column;max-width:none;margin:0;
+  min-height:calc(var(--vh,100vh) - var(--kp-top,0px));padding:0 max(var(--p),calc(50% - 330px)) max(11px,env(safe-area-inset-bottom));background:var(--kp-water);
+  color:#F4F8FB;font:400 16px/1.45 var(--kp-txt);letter-spacing:0;text-align:left;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+/* a browser without dvh would drop the whole line (calc with a variable has no fallback), so the unit comes in by itself */
+@supports(height:100dvh){.kp,.kp-err,.kp-wait{--vh:100dvh}}
+.kp *,.kp-err *,.kp-room *,.kp-home *{box-sizing:border-box}
+.kp:focus{outline:none}
+.kp p,.kp h2,.kp h3,.kp ol,.kp i,.kp b{margin:0;padding:0;font-style:normal}
+.kp button,.kp-err button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.kp :focus-visible,.kp-err :focus-visible,.kp-home:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.kp .kp-face :focus-visible{outline-color:#0A2233}.kp[data-night="1"] .kp-face :focus-visible{outline-color:#fff}
+.kp [hidden]{display:none!important}
+.kp::before{content:"";flex:3 0 0}
+/* while a round runs the app's own bars and margins step back */
+body.kp-on{background:#0A0E14}
+body.kp-on .stnav,body.kp-on #app .topbar{display:none!important}
+body.kp-on #app #view,body.kp-on #app #view>.wrap{max-width:none;margin:0;padding:0;animation:none;transform:none}
+body.kp-on #app #view>.wrap>*{animation:none}
+
+/* ---------- the voice above the ice: it asks, then it says what came out; the five pieces beside it ---------- */
+.kp-top{position:relative;flex:none;display:flex;align-items:center;gap:8px;min-height:var(--hh);padding:4px 4px 6px var(--e)}
+.kp .kp-x{flex:none;position:relative;width:44px;height:44px;margin:-4px 0 -4px -10px;padding:0;border:0;border-radius:12px;background:none}
+.kp-x::before,.kp-x::after{content:"";position:absolute;left:12px;top:21px;width:20px;height:2.4px;border-radius:2px;background:#D6E2EC;transform:rotate(45deg)}.kp-x::after{transform:rotate(-45deg)}
+.kp-say{flex:1;min-width:0}
+.kp .kp-say p,.kp .kp-say h3{font:700 19px/1.22 var(--kp-disp);letter-spacing:-.02em;color:#fff;text-align:left;overflow-wrap:break-word}
+.kp .kp-line{text-wrap:balance}
+.kp[data-line] .kp-top .kp-pcs{display:none}
+.kp[data-st=again] h3,.kp[data-st=miss] h3{color:#FFC861}
+.kp .kp-top .kp-pcs{flex:none;display:flex;gap:3px;list-style:none}
+.kp[data-st=miss] .kp-top .kp-pcs{align-self:flex-start;margin-top:5px}
+.kp-pcs li{display:block;margin:0;padding:0;transition:margin .5s cubic-bezier(.16,1,.3,1)}
+.kp-top .kp-pcs [data-s=ok]+[data-s=ok],.kp-top .kp-pcs [data-s=ok]+[data-s=no],.kp-top .kp-pcs [data-s=no]+[data-s=ok],.kp-top .kp-pcs [data-s=no]+[data-s=no]{margin-left:-5px}   /* answered ones grow together */.kp-pcs li::marker{content:none}
+.kp-top .kp-pcs svg{display:block;width:20px;height:20px;overflow:visible}
+.kp-pcs [data-s] path{fill:rgba(214,226,236,.10);stroke:rgba(214,226,236,.45);stroke-width:1.4;stroke-linejoin:round}
+.kp-pcs [data-s=now] path{fill:rgba(221,235,245,.36);stroke:#fff}.kp-pcs [data-s=ok] path{fill:#E9F6FC;stroke:#fff}.kp-pcs [data-s=no] path{fill:#F6A81F;stroke:#FFE1A8}
+.kp .kp-pcs [data-s] .kp-ck{display:none;fill:none;stroke:#0B2C40;stroke-width:2.2}.kp .kp-pcs [data-s=ok] .kp-ck{display:block}
+
+/* ---------- the slab: a face, a side under it, its shadow on the water ---------- */
+.kp-slab{position:relative;z-index:1;flex:none;margin-bottom:8px}
+.kp-slab::before{content:"";position:absolute;left:3%;right:3%;bottom:-32px;height:60px;background:radial-gradient(closest-side,rgba(1,6,11,.85),rgba(1,6,11,0))}
+.kp-side{position:absolute;inset:0;display:block;transform:translateY(8px);background:var(--kp-sd)}
+.kp-face{position:relative;display:block;isolation:isolate;overflow:hidden;background:var(--kp-ice);color:var(--kp-tx)}
+.kp-cv{position:absolute;inset:0;z-index:-1;width:100%;height:100%;pointer-events:none}
+.kp-txt{position:relative;padding:12px 13px 9px var(--m)}
+.kp .kp-txt p{position:relative;font:400 var(--fs)/1.53 var(--kp-txt);color:inherit;overflow-wrap:break-word}
+.kp-veil{position:absolute;inset:0;z-index:2;opacity:0;pointer-events:none;background:var(--kp-fog);-webkit-backdrop-filter:blur(1.6px);backdrop-filter:blur(1.6px)}
+.kp-veil canvas{position:absolute;inset:0;width:100%;height:100%}
+html[data-lite]:not([data-lite="off"]) .kp-veil{-webkit-backdrop-filter:none;backdrop-filter:none}
+.kp-pf{position:relative}.kp-open .kp-pf{z-index:4;color:var(--kp-hd)}
+.kp-w{position:relative;cursor:pointer;border-radius:3px;-webkit-tap-highlight-color:transparent;text-decoration:underline;text-decoration-color:var(--kp-rim);text-decoration-thickness:1.5px;text-underline-offset:4px;text-decoration-skip-ink:none}
+.kp-w::after{content:"";position:absolute;inset:-9px -5px}
+.kp-w[aria-expanded=true]{text-decoration-color:currentColor;text-decoration-thickness:2px}
+.kp-tip{position:absolute;z-index:7;max-width:calc(100% - 20px);padding:8px 13px 9px;border-radius:10px;background:#0A1621;color:#fff;font:600 16px/1.25 var(--kp-txt);box-shadow:0 8px 20px -6px rgba(3,18,30,.7);animation:kp-in .16s ease-out}
+.kp[data-night="1"] .kp-tip{background:#F4F8FB;color:#0A121A}
+/* the first miss: the words that matter light up. The same light for TRUE, FALSE and NOT GIVEN */
+.kp[data-st=again] .kp-h{background:linear-gradient(var(--kp-lit),var(--kp-lit)) 0 0/100% 100% no-repeat;color:var(--kp-hd);border-radius:2px;animation:kp-lit .5s ease-out}
+.kp-gr{position:relative;z-index:1;display:block;height:3px;background:linear-gradient(var(--kp-g1) 0 50%,var(--kp-g2) 50% 100%)}
+.kp .kp-q{position:relative;padding:10px 13px 0 var(--m);font:600 calc(var(--fs) + .5px)/1.34 var(--kp-txt);color:var(--kp-hd);overflow-wrap:break-word;text-wrap:pretty}
+
+/* ---------- the answers: blocks of ice that go down ---------- */
+.kp-ans{position:relative;display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:9px;padding:16px 12px 16px}
+.kp-ans[data-n="2"]{grid-template-columns:1fr 1fr}
+.kp .kp-ans button{--bs:var(--kp-bs);position:relative;display:flex;align-items:center;justify-content:center;min-width:0;min-height:52px;margin:0;padding:2px 4px;border:1px solid var(--kp-bl);border-radius:11px;background:var(--kp-b0);color:var(--kp-bt);
+  font:700 15px/1.12 var(--kp-txt);letter-spacing:.01em;text-align:center;box-shadow:0 6px 0 var(--bs),0 13px 14px -6px rgba(8,34,52,.45),inset 0 1.5px 0 rgba(255,255,255,.75);transition:transform .09s ease-out,box-shadow .09s ease-out,opacity .25s}
+.kp[data-night="1"] .kp-ans button{box-shadow:0 6px 0 var(--bs),0 13px 14px -6px rgba(0,0,0,.6),inset 0 1.5px 0 rgba(200,228,243,.35)}
+.kp .kp-ans button:active,.kp .kp-ans button.kp-dn,.kp .kp-ans button.no,.kp[data-night="1"] .kp-ans button:active,.kp[data-night="1"] .kp-ans button.kp-dn,.kp[data-night="1"] .kp-ans button.no{transform:translateY(5px);box-shadow:0 1px 0 var(--bs),0 3px 5px -2px rgba(8,34,52,.5),inset 0 1.5px 0 rgba(255,255,255,.5)}
+.kp .kp-ans .ok{--bs:#17814A;background:linear-gradient(180deg,#7FE5AE,#37C67A);border-color:#1E9A58;color:#07130C}
+.kp .kp-ans .no{--bs:#A96C05;background:linear-gradient(180deg,#FFD68A,#F7AE2C);border-color:#C98307;color:#2A1A00;cursor:default}
+.kp .kp-ans .off{opacity:.45;cursor:default}
+.kp-ans .ok::after,.kp-ans .no::after{content:"";position:absolute;z-index:1;top:-9px;right:-5px;width:24px;height:24px;border-radius:50%;background:#0E7A43 var(--kp-tick) center/14px no-repeat;box-shadow:0 0 0 2px #fff,0 3px 7px 1px rgba(3,18,30,.35);animation:kp-pop .22s cubic-bezier(.3,1.6,.6,1)}
+.kp-ans .no::after{background:#8A5600 var(--kp-cross) center/12px no-repeat}
+/* a new question comes up out of the water (shorter than the 300 ms in which the player takes no answer); a first miss: the ice holds */
+.kp[data-st=ask] .kp-slab{animation:kp-rise .29s cubic-bezier(.16,1,.3,1)}.kp[data-st=ask] .kp-col{animation:kp-rise .29s cubic-bezier(.16,1,.3,1)}
+.kp[data-st=again] .kp-slab{animation:kp-thud .24s ease-out}
+.kp-s{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.kp-wn,.kp-cr,.kp-mid{z-index:3}.kp-sh{z-index:5}.kp-seam{z-index:6}
+
+/* ---------- on the water under the ice: the reason, the trap, the one red button ---------- */
+.kp-dock{flex:2 1 var(--dk);display:flex;flex-direction:column;gap:8px;padding:11px 4px 0 var(--e)}
+.kp[data-st=ask] .kp-dock{padding-top:0}
+.kp-fb{display:grid;gap:6px}.kp-fb:empty{display:none}
+.kp .kp-fb p{font:400 16px/1.38 var(--kp-txt);color:#E6EEF5;text-wrap:pretty;overflow-wrap:break-word;animation:kp-up .34s cubic-bezier(.16,1,.3,1) backwards}
+.kp .kp-fb .kp-trap,.kp .kp-fb .kp-safe{position:relative;padding:0 0 1px 14px;color:#D6E2EC;font-size:15.5px;line-height:1.36;animation-delay:.06s}
+.kp-trap::before,.kp-safe::before,.kp-end p+p::before{content:"";position:absolute;left:0;top:2px;bottom:2px;width:5px;background:#F6A81F;clip-path:polygon(0 0,100% 6%,55% 34%,100% 58%,40% 100%,0 92%)}
+.kp-safe::before{background:#3CCB80}
+.kp-trap b{display:block;font-weight:700;font-size:16px;color:#FFC861}
+.kp-next,.kp .kp-2,.kp .kp-3{display:block;flex:none;width:100%;margin:0;font-weight:700;font-size:17px;line-height:1.2;text-align:center}
+.kp-next{min-height:52px;padding:8px 18px;border:0;border-radius:12px;background:var(--kp-red);color:#fff;font-family:var(--kp-txt);letter-spacing:0;box-shadow:0 14px 28px -14px rgba(227,16,31,.85);transition:background .15s,transform .09s}
+.kp-dock .kp-next{margin-top:auto}
+.kp-next:hover{background:#C70D1A}.kp-next:active{transform:translateY(2px)}
+.kp .kp-2{min-height:52px;padding:8px 18px;border:1.5px solid rgba(214,226,236,.5);border-radius:12px;background:rgba(10,14,20,.3);color:#fff;font-weight:600}
+.kp .kp-2:hover{border-color:#fff}
+.kp .kp-3{width:auto;align-self:center;min-height:46px;margin:-4px 0 -6px;padding:0 16px;border:0;background:none;color:#D6E2EC;font-weight:500;font-size:16px;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
+
+/* ---------- «Parafraz»: a phrase in the ice, three broken pieces under it, one of them fits ---------- */
+.kp .kp-fr{position:relative;padding:0 16px 0 var(--m);font:600 22px/1.26 var(--kp-disp);letter-spacing:-.02em;color:var(--kp-hd);overflow-wrap:break-word;text-wrap:balance}
+.kp[data-mode=juft] .kp-face{display:grid;align-content:center}
+.kp[data-mode=juft] .kp-slab .kp-face{min-height:102px;padding:15px 0 21px}
+.kp-ans.kp-col{z-index:2;flex:none;grid-template-columns:minmax(0,1fr);gap:13px;margin-top:9px;padding:0 0 7px}
+.kp .kp-col button{font-size:17px;line-height:1.3;font-weight:600;text-align:left;justify-content:flex-start;padding:8px 14px 8px var(--m);letter-spacing:0;color:var(--kp-hd)}
+.kp .kp-col button.kp-pc{display:block;min-height:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;transition:opacity .25s}
+.kp-pc .kp-side{transform:translateY(7px)}
+.kp-pc .kp-face{display:flex;align-items:center;min-height:55px;padding:12px 46px 8px var(--m);transition:transform .09s ease-out}
+.kp .kp-col button.kp-pc:active,.kp .kp-col button.kp-pc.no,.kp .kp-col button.kp-pc.kp-dn{transform:none}
+.kp-pc:active .kp-face,.kp-pc.no .kp-face{transform:translateY(5px)}
+.kp .kp-col button.kp-pc.off{opacity:0;visibility:hidden;transform:translateY(12px);transition:opacity .3s,transform .4s,visibility 0s .3s}   /* not needed any more: melts away */
+.kp-pc.no .kp-face{background:linear-gradient(174deg,#FFE9BF,#FFD27C 50%,#F5AE33);color:#2A1A00}.kp-pc.no .kp-side{background:linear-gradient(#B9780C,#5E3B02)}.kp-pc.no .kp-cv{opacity:.35}
+/* a wrong piece tries, does not fit and falls back. Its inside moves: the piece itself is moved by yoriq.js */
+.kp-pc.no .kp-face{animation:kp-back .36s ease-out}.kp-pc.no .kp-side{animation:kp-backs .36s ease-out}
+.kp .kp-col button.ok{z-index:3}
+.kp-col .ok::after,.kp-col .no::after{top:calc(50% - 10px);right:14px}
+
+/* ---------- «Bir xilmi, teskarimi?»: one slab with a thin break in it ---------- */
+.kp[data-mode=teng] .kp-fr{font-size:20px}
+.kp[data-mode=teng] .kp-fr:nth-of-type(1){padding-top:20px}
+.kp-and{display:block;position:relative;height:34px}
+.kp[data-mode=teng] .kp-ans{padding-top:24px}
+
+/* ---------- the end of a round ---------- */
+.kp[data-st=end]::before{flex:1 0 0}
+.kp-end{flex:1 0 auto;display:flex;flex-direction:column;gap:10px;padding:14px 4px 0 var(--e)}
+.kp-end .kp-pcs{display:flex;gap:9px;margin:0 -4px 12px calc(-1*var(--e));list-style:none}.kp-big svg{display:block;width:54px;height:54px;overflow:visible}
+.kp-end .kp-on5{display:block}.kp-on5>li:not(.kp-one){display:none}
+.kp .kp-five{display:block;width:100%;height:auto;max-width:600px;overflow:visible;filter:drop-shadow(0 16px 12px rgba(1,6,11,.6))}
+.kp-five g{transform-box:fill-box;transform-origin:center;opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r));transition:transform .75s cubic-bezier(.3,1.25,.4,1) var(--d),opacity .25s ease-out var(--d)}
+.kp-five.kp-whole g{opacity:1;transform:translate(var(--gx),0)}
+.kp .kp-end h2{font:700 27px/1.2 var(--kp-disp);letter-spacing:-.025em;color:#fff;text-align:left;text-wrap:balance}
+.kp .kp-end p{font:600 17.5px/1.42 var(--kp-txt);color:#fff;text-wrap:pretty}
+/* the trap's plain line */
+.kp .kp-end p+p{position:relative;padding-left:14px;font-weight:400;font-size:16.5px;color:#D6E2EC}
+.kp-end .kp-next{margin-top:auto}
+
+/* ---------- waiting, and no internet ---------- */
+.kp-wait,.kp-err{display:grid;align-content:center;justify-items:stretch;gap:0;box-sizing:border-box;min-height:calc(var(--vh,100vh) - var(--kp-top,0px));margin:0;padding:20px max(14px,calc(50% - 220px));background:var(--kp-water);color:#fff;font:600 17px/1.45 var(--kp-txt);text-align:center}
+.kp-err p{margin:0;padding:30px 24px 32px 34px;background:var(--kp-ice);color:var(--kp-hd);font:600 18px/1.45 var(--kp-txt);text-align:left;clip-path:polygon(12px 0,62% 0,64% 3px,67% 0,calc(100% - 16px) 0,100% 13px,100% calc(100% - 15px),calc(100% - 17px) 100%,13px 100%,0 calc(100% - 11px),0 12px)}
+.kp-err .kp-next{margin-top:20px}
+
+/* ---------- the red door on the home: the old card's place, now a red piece of ice ---------- */
+#app .kp-home,.kp-home{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 14px;margin:0 0 8px;padding:17px 18px 17px 22px;border:0;border-radius:0;background:none;box-shadow:none;color:#fff;text-align:left;text-decoration:none}
+.kp-home::before,.kp-home::after,.kp-door.on::before,.kp-door.on::after{content:"";position:absolute;inset:0;z-index:-1;clip-path:polygon(13px 0,calc(62% - 10px) 0,62% 4px,calc(62% + 12px) 0,calc(100% - 18px) 0,100% 14px,100% calc(100% - 15px),calc(100% - 17px) 100%,14px 100%,0 calc(100% - 11px),0 58%,4px 52%,0 46%,0 12px)}
+.kp-home::before,.kp-door.on::before{z-index:-2;transform:translateY(8px);background:linear-gradient(#A80A16,#5C040B)}
+.kp-home::after,.kp-door.on::after{background:linear-gradient(116deg,rgba(255,255,255,0) 71%,rgba(255,255,255,.13) 71.3% 84%,rgba(255,255,255,0) 84.3%),linear-gradient(66deg,rgba(90,0,8,0) 83%,rgba(90,0,8,.26) 83.3%),linear-gradient(174deg,#F5303D 0%,#E3101F 42%,#C70D1A 100%);box-shadow:inset 0 2px 0 rgba(255,255,255,.38)}
+#app .kp-home:hover{transform:none}
+#app .kp-home:active,.kp-home:active,.kp-door.on:active{transform:translateY(5px)}
+.kp-home .as-nt,.kp-home b{display:block;font:700 21px/1.22 var(--kp-disp);letter-spacing:-.025em;color:#fff}
+#app .kp-home small,.kp-home small{grid-column:1;font:500 15.5px/1.35 var(--kp-txt);color:#fff}.kp-home small:empty{display:none}#app .kp-home small:empty+i,.kp-home small:empty+i{grid-row:1}
+#app .kp-home i,.kp-home i{grid-area:1/2/3;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.18);font:600 22px/1 var(--kp-txt);font-style:normal}
+
+/* ---------- the room «Dars»: only rows that work ---------- */
+.kp-room{font:400 16px/1.45 var(--kp-txt)}
+.kp-room h1{margin:2px 0 16px;font:700 30px/1.15 var(--kp-disp);letter-spacing:-.03em;color:var(--ink,#0E141B)}
+.kp-doors{display:grid;gap:14px;margin:0;padding:0;list-style:none}.kp-doors li{margin:0;padding:0}.kp-doors li::marker{content:none}
+.kp-room .kp-door{--ic:none;position:relative;isolation:isolate;display:grid;grid-template-columns:58px minmax(0,1fr) 20px;align-content:center;align-items:center;gap:3px 14px;min-height:90px;padding:13px 16px 13px 14px;border:1px solid var(--line,#D6E2EC);border-radius:16px;background:var(--card,#fff);color:var(--ink,#0E141B);text-align:left;text-decoration:none}
+.kp-door b{grid-column:2;align-self:end;font:700 18px/1.25 var(--kp-disp);letter-spacing:-.02em;color:var(--ink,#0E141B)}
+.kp-door small{grid-column:2;align-self:start;font:400 15.5px/1.35 var(--kp-txt);color:var(--mute,#5B6B7F)}.kp-door small:empty{display:none}
+.kp-door:not(.on)::before{content:"";grid-area:1/1/3/2;width:58px;height:58px;background:var(--ic) center/contain no-repeat}
+.kp-door:not(.on)::after{content:"";grid-area:1/3/3/4;width:11px;height:11px;border:solid var(--mute,#5B6B7F);border-width:2.6px 2.6px 0 0;transform:rotate(45deg);justify-self:center}
+.kp-door:not(.on):hover{border-color:var(--kp-rim)}.kp-door:not(.on):active{transform:translateY(1px)}
+.kp-door:focus-visible{outline:3px solid var(--ink,#0E141B);outline-offset:3px}
+.kp-door[data-k=juft]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 58 58' stroke='%238FB0C6' stroke-width='1.6' stroke-linejoin='round' fill='%23CFE4F0'%3E%3Cpath d='M8 8 50 5 52 26 43 30 35 24 26 31 17 25 6 29Z'/%3E%3Cpath d='M6 35 17 31 26 37 35 30 43 36 52 32 50 53 9 55Z'/%3E%3C/svg%3E")!important}
+.kp-door[data-k=teng]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 58 58' stroke='%238FB0C6' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath fill='%23CFE4F0' d='M7 12 25 6 29 18 23 28 28 40 22 51 6 46Z'/%3E%3Cpath fill='%237FA9C2' d='M34 5 52 10 53 45 35 53 40 41 34 29 41 18Z'/%3E%3C/svg%3E")!important}
+.kp-door[data-k=qadam]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 58 58' stroke='%238FB0C6' stroke-width='1.6' stroke-linejoin='round' fill='%23CFE4F0'%3E%3Cpath d='M5 38 18 36 19 53 6 54Z'/%3E%3Cpath d='M22 25 35 23 36 53 23 54Z'/%3E%3Cpath fill='%237FA9C2' d='M39 9 52 6 53 52 40 53Z'/%3E%3C/svg%3E")!important}
+.kp-room .kp-door.on{grid-template-columns:minmax(0,1fr) 24px;min-height:104px;margin-bottom:8px;padding:18px 24px 18px 24px;border:0;border-radius:0;background:none;color:#fff}
+.kp-door.on b{grid-column:1;font-size:24px;letter-spacing:-.025em;color:#fff}.kp-door.on small{grid-column:1;color:#fff}
+
+/* ---------- the switch at the very top of the private page ---------- */
+.kp-sw{display:flex;align-items:center;justify-content:center;gap:4px;box-sizing:border-box;height:44px;padding:4px 10px;background:#05080C}
+.kp-sw button{flex:0 1 150px;min-width:0;height:36px;margin:0;padding:0 12px;border:0;border-radius:9px;background:rgba(214,226,236,.12);color:#D6E2EC;font:600 15px/1 Inter,system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.kp-sw [aria-pressed=true]{background:#F4F8FB;color:#0A0E14}
+.kp-sw button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+
+/* inside #app every element takes its parent's font ("#app *"), so the headline font needs the weight of an id */
+:is(.kp-say h3,.kp-line,.kp-fr,.kp-end h2,.kp-room h1,.kp-door b,.kp-home b,.kp-home .as-nt):not(#kp-0){font-family:var(--kp-disp)}
+:is(.kp-door small,.kp-home small):not(#kp-0):not(#kp-1){font-size:15.5px}
+
+@keyframes kp-in{from{opacity:0}}
+@keyframes kp-up{from{opacity:0;transform:translateY(12px)}}
+@keyframes kp-rise{from{opacity:0;transform:translateY(30px) rotate(.5deg)}}
+@keyframes kp-pop{from{opacity:0;transform:scale(.3)}}
+@keyframes kp-lit{from{background-size:0 100%}}
+@keyframes kp-thud{30%{transform:translateY(2.4px) rotate(.12deg)}65%{transform:translateY(-1.2px) rotate(-.08deg)}}
+@keyframes kp-back{30%{transform:translateY(-8px)}68%{transform:translateY(8px)}}
+@keyframes kp-backs{30%{transform:translateY(-3px)}68%{transform:translateY(9px)}}
+
+/* ---------- sizes ---------- */
+@media(max-width:345px){.kp{--m:24px;--p:8px}.kp .kp-say p,.kp .kp-say h3{font-size:17px}.kp-ans{gap:7px;padding-left:10px;padding-right:10px}.kp .kp-ans button{letter-spacing:0}.kp .kp-col button{font-size:16.5px}.kp .kp-fr{font-size:20px}.kp .kp-end h2{font-size:23px}.kp-top .kp-pcs svg{width:17px;height:17px}
+  .kp-room .kp-door:not(.on){grid-template-columns:48px minmax(0,1fr) 16px;gap:3px 11px;padding:12px 12px 12px 11px}.kp-door:not(.on)::before{width:48px;height:48px}.kp-door b{font-size:16.5px}.kp-door.on b{font-size:21px}.kp-home b,.kp-home .as-nt{font-size:18.5px}}
+@media(max-height:560px){.kp-pc .kp-face{min-height:53px}.kp[data-mode=juft] .kp-slab .kp-face{min-height:94px;padding:12px 0 18px}.kp-ans.kp-col{gap:11px}}
+@media(max-height:560px) and (max-width:345px){.kp{--hh:46px}.kp-txt{padding-top:11px;padding-bottom:9px}.kp-dock{padding-top:10px;gap:7px}.kp-fb{gap:5px}.kp-pc .kp-face{min-height:52px}.kp[data-mode=juft] .kp-slab .kp-face{min-height:92px;padding:11px 0 18px}.kp-ans.kp-col{gap:11px}}
+@media(min-width:380px){.kp{--p:12px;--m:29px}}
+@media(min-height:640px){.kp-pc .kp-face{min-height:60px}.kp[data-mode=juft] .kp-slab .kp-face{min-height:118px}.kp-ans.kp-col{gap:15px;margin-top:11px}.kp{--fs:17px;--hh:58px;--dk:190px}.kp-txt{padding-top:16px;padding-bottom:13px}.kp .kp-q{padding-top:12px}.kp-ans{padding-top:19px;padding-bottom:21px}.kp .kp-ans button,.kp-next{min-height:54px}.kp-dock{padding-top:16px;gap:11px}.kp-fb{gap:9px}}
+@media(min-height:640px) and (min-width:350px){.kp .kp-say p,.kp .kp-say h3{font-size:20px}.kp-top .kp-pcs svg{width:21px;height:21px}.kp .kp-fr{font-size:24px}}
+@media(min-height:720px) and (min-width:350px){.kp{--fs:18.5px;--hh:66px;--dk:206px}.kp .kp-say p,.kp .kp-say h3{font-size:21.5px}.kp .kp-fb p{font-size:17px}.kp .kp-ans button{min-height:58px}.kp-pc .kp-face{min-height:66px}.kp[data-mode=juft] .kp-slab .kp-face{min-height:140px}.kp .kp-fr{font-size:26px}.kp[data-mode=teng] .kp-fr{font-size:23px}}
+@media(min-width:700px){.kp{--fs:19px;--m:46px;--e:14px;--p:20px;--hh:78px;--dk:196px}.kp::before{flex:1 0 0}.kp-dock{flex:1 1 var(--dk)}.kp .kp-say p,.kp .kp-say h3{font-size:25px}.kp-top .kp-pcs{gap:5px}.kp-top .kp-pcs svg{width:26px;height:26px}
+  .kp-txt{padding:26px 34px 20px var(--m)}.kp .kp-q{padding:16px 34px 0 var(--m)}.kp-ans{padding:22px 34px 26px var(--m);gap:12px}.kp .kp-fr{padding-right:34px;font-size:29px}.kp[data-mode=teng] .kp-fr{font-size:25px}.kp[data-mode=teng] .kp-fr:nth-of-type(1){padding-top:28px}.kp-ans.kp-col{padding:0 0 7px;gap:15px}.kp .kp-col button{font-size:19px}
+  .kp .kp-fb p,.kp .kp-fb .kp-trap,.kp .kp-fb .kp-safe,.kp-trap b{font-size:18px}.kp-dock .kp-next,.kp-end .kp-next,.kp .kp-2{max-width:360px}.kp-dock .kp-next{margin-top:12px}.kp[data-st=miss] .kp-top .kp-pcs{align-self:center;margin-top:0}.kp .kp-3{align-self:flex-start;padding-left:2px}.kp .kp-end h2{font-size:36px}.kp .kp-end p{font-size:20px}.kp .kp-end p+p{font-size:18px}.kp-end .kp-next{margin-top:18px}.kp-end{flex:0 0 auto}.kp[data-st=end]::after{content:"";flex:1.3 0 0}
+  .kp-doors{gap:16px}.kp-door.on b{font-size:28px}.kp-home b,.kp-home .as-nt{font-size:23px}}
+@media(prefers-reduced-motion:reduce){.kp *,.kp *::before,.kp *::after,.kp-tip,.kp-room *,.kp-home{animation:none!important;transition:none!important}}
+html[data-lite]:not([data-lite="off"]) .kp *,html[data-lite]:not([data-lite="off"]) .kp *::after{animation:none!important;transition:none!important}
+
+/* ---------- added by IELTS - WORK - JS, 23.12.2026, big night: the daily question's new kinds; IELTS design may restyle or move them ---------- */
+.kp .kp-ans[data-long]{grid-template-columns:minmax(0,1fr);gap:15px}
+.kp .kp-ans[data-long] button{padding:6px 14px;font-weight:600;line-height:1.25;text-align:left}
+.kp .kp-ans[data-n="2"]:not([data-long]){grid-template-columns:1fr 1fr}
+.kp-ask{border-radius:3px;padding:1px 3px;margin:0 -3px;background:rgba(23,64,90,.16);font-weight:700}
+.kp-gap{display:inline-block;min-width:4.2em;padding:0 .3em;border-bottom:2px solid currentColor;line-height:1.1;text-align:center}.kp-gap.on{min-width:0;font-weight:700}
+/* the small speaker, only while the question is asked, so the words of the answer keep their whole line (IELTS - WORK - JS, 23.12.2026; the icon: sfx/sfx.js) */
+.kp .kp-snd{flex:none;display:grid;place-items:center;width:48px;height:48px;margin:-6px 0;padding:0;border:0;border-radius:12px;background:none;color:#A9BBCB}.kp .kp-snd[hidden],.kp:not([data-st=ask]) .kp-snd{display:none}
