@@ -198,10 +198,12 @@ const pictureScene=end=>scene('pic'+(end?' end':''),`<div class="hd"><h1>Har kun
 // the picture is as large as the screen lets it be (e stands in the page already)
 const fit=e=>{const o=e.querySelector('.hd').offsetHeight+e.querySelector('.below').offsetHeight+66;return Math.round(Math.max(Math.min(ph.clientWidth-24,400,(scr.clientHeight-o)*.8),210))};
 async function toPicture(){S.at='pic';const e=pictureScene(false);tap(e.querySelector('.red'),'pic',toQuestion);
-  await swap(e,async(old,neu)=>{R&&R.stop();R=Rasm(neu.querySelector('.rasm'),fit(neu));R.set(open());R.next(piece());R.go();await Promise.all([old&&move(old,[{opacity:1},{opacity:0}],{duration:260}),move(neu,[{opacity:0},{opacity:1}],{duration:420}),glint(420)])});later(()=>readyQ(S.q))}
+  await swap(e,async(old,neu)=>{R&&R.stop();R=Rasm(neu.querySelector('.rasm'),fit(neu));R.set(open());R.next(piece());R.go();await Promise.all([old&&move(old,[{opacity:1},{opacity:0}],{duration:260}),move(neu,[{opacity:0},{opacity:1}],{duration:420})])});
+  // the light runs without holding the button: «Boshlash» works as soon as it can be seen (24.12.2026: a press in that second was lost)
+  glint().catch(()=>{}).then(()=>later(()=>readyQ(S.q)))}
 function readyQ(q){if(!q||S.at!=='pic'&&S.at!=='end'||ready(Q,q))return;clean();const e=questionScene(q);e.q=q;e.w=ph.clientWidth;pre.appendChild(e);e.paint();Q=e}
 // light runs once over the ice
-async function glint(delay=0){if(calm.matches)return;const g=mk('div','',R.inn);Object.assign(g.style,{width:'60%',background:'linear-gradient(100deg,rgba(255,255,255,0) 0%,rgba(236,249,255,.55) 48%,rgba(255,255,255,0) 100%)'});await move(g,[{transform:'translateX(-110%) skewX(-14deg)'},{transform:'translateX(290%) skewX(-14deg)'}],{duration:900,delay,easing:'ease-in-out'});g.remove()}
+async function glint(){if(calm.matches)return;const g=mk('div','',R.inn);Object.assign(g.style,{width:'60%',background:'linear-gradient(100deg,rgba(255,255,255,0) 0%,rgba(236,249,255,.55) 48%,rgba(255,255,255,0) 100%)'});await move(g,[{transform:'translateX(-110%) skewX(-14deg)'},{transform:'translateX(290%) skewX(-14deg)'}],{duration:900,easing:'ease-in-out'});g.remove()}
 
 /* ---------- the question on a slab of ice ---------- */
 function questionScene(n){const q=QS[n-1],pair=q.t==='pair',tf=q.t==='tfng',long=q.opts.some(o=>o.length>12),none=q.k==='NOT GIVEN';
