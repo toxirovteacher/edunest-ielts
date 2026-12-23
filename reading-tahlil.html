@@ -50,6 +50,8 @@ async function fetchBin(name,onp){
 async function loadDoc(file,ik){return JSON.parse(new TextDecoder().decode(await decrypt(await fetchBin(file),ik)))}
 
 const AN=['rp1','rp2','rp3','rp4','rp5','rp6','rp7','rp8','rp9','rp10','rp11','rp12','rp13','rp14','rp15','rp16','rp17','rp18','rp19','rp20','rp21','rp22','rp23','rp24','rp25','rp26','r27','rp28','rp29','rp30'];
+/* the number students see for the Reading tests without a name (r1–r10; r10 = Test 9): build.py fills it */
+const NR={};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function say(h,p,link,lt){document.getElementById('box').innerHTML=`<h1>${esc(h)}</h1><p>${esc(p)}</p>`+(link?`<a href="${esc(link)}">${esc(lt)}</a>`:'')}
 /* the save hook: its text (Function.prototype.toString) runs in the written page, called with C; this copy never runs */
@@ -74,6 +76,62 @@ function scoreAll(doc,A){
   for(let q=1;q<=N;q++)if(ok[q])raw++;
   return {ok,raw,parts:doc.parts.map(p=>{let c=0;for(let q=p.from;q<=p.to;q++)if(ok[q])c++;return c})};
 }
+/* a small object kept on this device (localStorage, JSON); {} when missing or broken */
+const devGet=k=>{try{const o=JSON.parse(localStorage.getItem(k)||'{}');return o&&typeof o==='object'&&!Array.isArray(o)?o:{}}catch(e){return {}}};
+const devSet=(k,o)=>{try{localStorage.setItem(k,JSON.stringify(o))}catch(e){}return o};
+/* 23.12.2026: an attempt counts for the mistakes that come back and for the accuracy by question type only with at least 20 answers (the km
+   rule): a test opened and left almost empty gives no "mistakes" */
+const attOk=r=>{const A=r&&r.ans;return !!A&&typeof A==='object'&&Object.keys(A).filter(k=>String(A[k]==null?'':A[k]).trim()!=='').length>=20};
+/* 23.12.2026 (BIG-STEPS Part 5e): a mistake comes back after 1, 3, 7 and 14 days. One item per wrong question of a test's latest attempt,
+   kept on this device (and on the server: revSync) (edunest_ielts:rev:<uid> = {"<test>:<n>": {a: that attempt's time, l: the step 0–4, d: the day it is due, c: the
+   day it was last checked}}; days are Tashkent days). Step 0 comes back the day after the attempt; checked right on (or after) its day it
+   goes on (1 → 3 → 7 → 14 days, then learned, l = 4); checked wrong it comes back the next day (step 0); a right answer before its day
+   changes nothing. A new attempt of the test starts its mistakes again. Practice only: never a result, a band, km or a place. */
+const REV_D=[1,3,7,14],REV_MAX=20;
+const revDay=t=>Math.floor((+t+5*36e5)/864e5);
+function revItem(o,test,n,at){const x=o&&o[test+':'+n];return x&&x.a===+at&&x.l>=0?x:{a:+at,l:0,d:revDay(at)+REV_D[0]}}
+const revDue=(x,now)=>x.l<REV_D.length&&revDay(now)>=x.d;
+function revStep(x,ok,now){const c=revDay(now);if(!ok)return {a:x.a,l:0,d:c+REV_D[0],c};if(!revDue(x,now))return x;
+  const l=x.l+1;return {a:x.a,l,d:l<REV_D.length?c+REV_D[l]:x.d,c}}
+const revKey=uid=>'edunest_ielts:rev:'+uid,revGet=uid=>devGet(revKey(uid));
+/* res: [[n, right?], …] of one test's attempt (its time at), checked at now */
+function revMark(uid,test,at,res,now){const o=revGet(uid);res.forEach(([n,ok])=>{o[test+':'+n]=revStep(revItem(o,test,n,at),ok,now)});return devSet(revKey(uid),o)}
+/* today's review of the mistakes L = [{id, at, ns: the wrong numbers}] (newest attempt first): at most REV_MAX questions a day, the ones
+   already checked today count; first those already in the cycle, then new ones in L's order.
+   → {G: [{id, ns}], n (questions today), left (due, but over today's limit), next (the first later day something is due, or null), nn (how
+   many come that day, never more than the limit), w (how many mistakes are on each step: 1, 3, 7, 14 days, learned)} */
+function revPlan(o,L,now){const day=revDay(now),due=[],w=[0,0,0,0,0],at={};let next=null;
+  L.forEach((g,i)=>g.ns.forEach(n=>{const x=revItem(o,g.id,n,g.at);w[Math.min(x.l,4)]++;
+    if(revDue(x,now))due.push({i,n,k:x.c?0:1});else if(x.l<REV_D.length){at[x.d]=(at[x.d]||0)+1;if(next==null||x.d<next)next=x.d}}));
+  due.sort((a,b)=>a.k-b.k||a.i-b.i||a.n-b.n);
+  const T=due.slice(0,Math.max(0,REV_MAX-Object.values(o||{}).filter(x=>x&&x.c===day).length)),left=due.length-T.length;
+  return {G:L.map((g,i)=>({id:g.id,ns:T.filter(x=>x.i===i).map(x=>x.n).sort((a,b)=>a-b)})).filter(g=>g.ns.length),n:T.length,left,next:left?day+1:next,
+    nn:Math.min(REV_MAX,left?left+(at[day+1]||0):at[next]||0),w}}
+/* the same days on every device (SITE & SERVER's idue / idues, 23.12.2026): the server keeps the newest record of each mistake, as this log
+   has it. Newer = a newer attempt, else a later check, else the lower step (a wrong answer that day): the same rule there and here, so
+   sending twice, late or from two devices is safe. revSync takes what is newer there and sends what is newer here (at most 1000 at a time,
+   the rest at the next visit) → how many records came; null = no answer in 8 s, or the server before this: this device goes on alone.
+   A mistake this device had checked before and another one has answered wrong since is not «Tuzatildi» here any more (revUnfix: the numbers
+   the player keeps in edunest_ielts:fix:<uid>:<test>:<attempt>).
+   A check of a day that has not come (this phone's date was ahead for a while) would win over every later one and keep its mistake away for
+   weeks. The server never takes one (due.ts): what it did not take, and what is a day to come by this phone's date too, goes. What it has or
+   takes is real, also when this phone's date is behind */
+const revUnfix=(uid,id,at)=>{const [t,n]=id.split(':'),k='edunest_ielts:fix:'+uid+':'+t+':'+at;try{const a=JSON.parse(localStorage.getItem(k)||'[]');
+  if(Array.isArray(a)&&a.some(x=>+x===+n))localStorage.setItem(k,JSON.stringify(a.filter(x=>+x!==+n)))}catch(e){}};
+const revNew=(x,y)=>!y||x.a>y.a||(x.a===y.a&&((x.c||0)>(y.c||0)||((x.c||0)===(y.c||0)&&x.l<y.l)));
+async function revSync(url,uid,t){
+  const ask=rev=>Promise.race([(rev?fetch(url,{method:'POST',body:JSON.stringify({action:'idues',id:uid,t,rev})}):fetch(url+'?'+new URLSearchParams({action:'idue',id:uid,t}))).then(r=>r.json()).catch(()=>null),
+    new Promise(r=>setTimeout(r,8e3,null))]);
+  const j=await ask(),R=j&&j.ok&&j.rev;if(!R||typeof R!=='object')return null;
+  const o=revGet(uid);let n=0;Object.keys(R).forEach(k=>{const x=R[k],y=o[k];if(!x||!revNew(x,y))return;if(y&&y.a===x.a&&x.c&&!x.l)revUnfix(uid,k,x.a);o[k]=x;n++});if(n)devSet(revKey(uid),o);
+  const up=Object.entries(o).filter(([k,x])=>x&&x.c&&revNew(x,R[k])).slice(0,1000);if(!up.length)return n;
+  const w=await ask(Object.fromEntries(up)),K=w&&w.ok&&w.rev;if(!K||typeof K!=='object')return n;
+  const q=revGet(uid),m=revDay(Date.now())+1;let g=0;up.forEach(([k,x])=>{const y=q[k];if(!y||y.a!==x.a||y.c!==x.c||y.c<=m||!revNew(y,K[k]))return;if(K[k])q[k]=K[k];else delete q[k];g++});
+  if(g)devSet(revKey(uid),q);return n+g}
+/* 23.12.2026 (Part 5a): the last score of each practised set (Savol turlari), on this device only:
+   edunest_ielts:prac:<uid> = {"<test>:<its first question>": [when, right, questions, question type]} */
+const pracKey=uid=>'edunest_ielts:prac:'+uid,pracGet=uid=>devGet(pracKey(uid));
+function pracMark(uid,test,n,right,q,now,type){const o=pracGet(uid);o[test+':'+n]=[+now,right,q,type||''];return devSet(pracKey(uid),o)}
 /* ===== V2 (local, not live; 06.12.2026, IEL-01): a finished attempt is kept on this device until the server says it saved it =====
    ob:<uid> = [{aid, test, at, raw, band, parts, mins, ans, secs, free, first, an, F, st, tries}] — one list per signed-in student, so
    another student signing in on the same phone never sees or sends it. It is written BEFORE the running test's state is cleared and is
@@ -474,7 +532,7 @@ setTimeout(flush,1500);addEventListener('online',flush);
 const id=location.hash.replace('#','').split('/')[0];
 if(!AN.includes(id)){say('Test topilmadi','Havola noto‘g‘ri. Bosh sahifadan testni tanlang.','./#/me','Bosh sahifa');return}
 let S=null;try{S=JSON.parse(localStorage.getItem(ST+'session')||'null')}catch(e){}
-if(!S){say('Avval kiring','Testni ishlash uchun Telegram orqali kiring — 10 soniya.','./#/login','Telegram orqali kirish');return}
+if(!S){say('Avval kiring','Testni ishlash uchun avval kiring — 10 soniya.','./#/login','Kirish');return}
 try{sessionStorage.removeItem(ST+'want')}catch(e){}   /* the skill chosen before sign-in has done its job (as in test.html) */
 /* the old player's attempt of this test on this device: test.html's loadState (a half-done test) or an unsent one in the outbox */
 const get=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(ST+k)||'null');return v==null?d:v}catch(e){return d}};
@@ -482,7 +540,7 @@ const run=get('run:'+S.uid+':'+id,null),ob=get('ob:'+S.uid,[]);
 if((run&&run.A&&run.end&&(run.end>Date.now()||Object.keys(run.A).some(k=>String(run.A[k]).trim())))||(Array.isArray(ob)&&ob.some(a=>a&&a.aid&&a.test===id&&a.via!=='t'))){location.replace('test.html#'+id);return}
 const me=await fetch(CLOUD_URL+'?'+new URLSearchParams({action:'imy',id:S.uid,t:S.t})).then(r=>r.json()).catch(()=>null);
 if(!me){say('Internet yo‘q','Ulanishni tekshirib, sahifani yangilang.','javascript:location.reload()','Qayta urinish');return}
-if(!me.ok||!me.ik){say('Qayta kiring','Kirish muddati tugagan. Telegram orqali qayta kiring.','./#/login','Telegram orqali kirish');return}
+if(!me.ok||!me.ik){say('Qayta kiring','Kirish muddati tugagan. Qayta kiring.','./#/login','Kirish');return}
 let tpl,js,T;
 try{
   const [t,b,x]=await Promise.all([fetch('tahlil-template.html',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('net');return r.text()}),fetchBin('ielts-'+id+'-an'),fetchBin('ielts-'+id)]);
@@ -490,8 +548,8 @@ try{
   tpl=t;js=new TextDecoder().decode(jb);T=JSON.parse(new TextDecoder().decode(jx));
   if(JSON.parse(js).id!==id||tpl.indexOf('/*DATA*/')<0||/<\/script/i.test(js)||!Array.isArray(T.parts)||!T.parts.length||!T.answers)throw new Error('bad');
 }catch(e){say('Yuklanmadi','Testni ochib bo‘lmadi. Sahifani yangilang.','javascript:location.reload()','Qayta urinish');return}
-/* every test in AN is named "December-January Prediction Test <its number>" in TESTS (build.py checks) */
-const title='December-January Prediction Test '+id.replace(/\D/g,'');
+/* every other test in AN is named "December-January Prediction Test <its number>" in TESTS (build.py checks) */
+const title=NR[id]?'Test '+NR[id]:'December-January Prediction Test '+id.replace(/\D/g,'');
 /* name, tgu: the signed-in student, for the watermark (redesign Task 18, spec 8.2: EDN_NAME, EDN_WMARK) */
 const C={uid:S.uid,test:id,url:CLOUD_URL,st:ST,title,name:String((me.user&&me.user.name)||S.name||''),tgu:String((me.user&&me.user.tgu)||S.tgu||''),
   doc:{minutes:+T.minutes||60,parts:T.parts.map(p=>({title:String(p.title||''),from:+p.from,to:+p.to})),answers:T.answers,groups:T.groups||[]},

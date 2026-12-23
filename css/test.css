@@ -40,8 +40,8 @@
    panes, --ink text. Right answers green (--correct), wrong ones amber (--wrong), never red: fills and borders take the tokens as they
    are, text takes them deepened toward --ink (--okt, --badt; next/theme.css does the same). Red stays for actions, the score, progress
    and focus. Calm: nothing moves (no transition, no animation but the loading spinner), no sound but Listening audio, no 3D. */
-:root{--mist:var(--snow);--line:var(--frost);--paper:#fff;--ok:var(--correct);--bad:var(--wrong);--okt:color-mix(in srgb,var(--correct) 60%,var(--ink));
-  --badt:color-mix(in srgb,var(--wrong) 60%,var(--ink));--okbg:rgba(47,191,113,.12);--badbg:rgba(245,158,11,.13);--field:color-mix(in srgb,var(--slate) 55%,#fff);--hl:#FFE58A;--fs:17px}
+:root{--mist:var(--snow);--line:var(--frost);--paper:#fff;--ok:var(--correct);--bad:var(--wrong);--okt:#227B4F;
+  --badt:#996711;--okbg:rgba(47,191,113,.12);--badbg:rgba(245,158,11,.13);--field:#A5AEB9;--hl:#FFE58A;--fs:17px}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{font-family:var(--font-text);color:var(--ink);background:var(--mist);font-size:var(--fs);-webkit-text-size-adjust:100%}
@@ -184,7 +184,7 @@ td.key-cell{background:var(--okbg)}td.bad-cell{background:var(--badbg)}
 .reviewbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:8px 14px;background:var(--okbg);border-bottom:1px solid var(--line);font-size:14px;font-weight:600}
 .reviewbar .rvn{flex-basis:100%;order:9;font-size:13px;color:var(--slate)}
 .reviewbar audio{height:36px;flex:1;max-width:520px}
-.reviewbar .btn{min-height:38px;padding:0 14px;font-size:14px}
+.reviewbar .btn{min-height:38px;padding:0 14px;font-size:14px;text-align:center}
 
 /* ----- options popover ----- */
 .opts{position:fixed;top:64px;right:12px;z-index:70;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px;width:250px;box-shadow:0 16px 40px rgba(0,0,0,.18)}

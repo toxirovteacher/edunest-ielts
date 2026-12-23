@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>EDUNEST IELTS · A'zamjon Toxirov</title><meta name="description" content="EDUNEST IELTS: to‘liq Listening va Reading testlari, darhol band ball, sertifikat va har bir savolning to‘g‘ri javobi. Ustoz A'zamjon Toxirov (IELTS 7.5, C1). Telegram orqali 10 soniyada kiring."><meta property="og:title" content="EDUNEST IELTS · A'zamjon Toxirov, IELTS 7.5"><meta property="og:description" content="IELTS’ga haqiqiy imtihon sharoitida tayyorlaning. Bepul Listening qo‘llanmasi ham bor."><meta property="og:site_name" content="EDUNEST Academy"><meta property="og:url" content="https://toxirovteacher.github.io/edunest-ielts/"><meta property="og:image" content="https://toxirovteacher.github.io/edunest-ielts/og-preview.jpg?v=1"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="2400"><meta property="og:image:height" content="1260"><meta property="og:image:alt" content="A'zamjon Toxirov · EDUNEST IELTS"><meta name="twitter:card" content="summary_large_image"><meta property="og:type" content="website">
+<title>EDUNEST IELTS · A'zamjon Toxirov</title><meta name="description" content="EDUNEST IELTS: to‘liq Listening va Reading testlari, darhol band ball, sertifikat va har bir savolning to‘g‘ri javobi. Ustoz A'zamjon Toxirov (IELTS 7.5, C1). Telegram yoki email bilan kiring."><meta property="og:title" content="EDUNEST IELTS · A'zamjon Toxirov, IELTS 7.5"><meta property="og:description" content="IELTS’ga haqiqiy imtihon sharoitida tayyorlaning. Bepul Listening qo‘llanmasi ham bor."><meta property="og:site_name" content="EDUNEST Academy"><meta property="og:url" content="https://toxirovteacher.github.io/edunest-ielts/"><meta property="og:image" content="https://toxirovteacher.github.io/edunest-ielts/og-preview.jpg?v=2"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="2400"><meta property="og:image:height" content="1260"><meta property="og:image:alt" content="A'zamjon Toxirov · EDUNEST IELTS"><meta name="twitter:card" content="summary_large_image"><meta property="og:type" content="website">
 <link rel="icon" id="fav">
 <script>/* ---- The living loader (redesign "Break the Ice", 10.12.2026, plan Task 9) ----
    NOT part of js/app.js: build.py puts this file in index.html's head, BEFORE the stylesheet, so it runs as soon as the page's first bytes
@@ -76,22 +76,22 @@ let lplReady=()=>{};
 
 /* upgrade U8 (13.12.2026, IELTS - WORK - JS): a signed-out visitor bound for the landing. The head boot marks <html data-lp> with it
    before the body is parsed, so IELTS - DESIGN - CSS's first.css shows #landing without waiting for js/app.js; body.html's show() removes
-   the mark when it routes. The hashes that never show the landing are body.html route()'s (guide, c1, teacher, login, me, ustoz); a
+   the mark when it routes. The hashes that never show the landing are body.html route()'s (guide, c1, teacher, login, parol, me, ustoz); a
    signed-in visitor, a return from Telegram (?tgn) or blocked storage: no mark, app.js routes as today */
 function lpFirst(st,loc){try{if(st.getItem('edunest_ielts:session'))return false;if(/[?&]tgn=/.test(loc.search||''))return false;
-  const h=String(loc.hash||'').replace(/^#\/?/,'').split('/')[0];return !['guide','c1','teacher','login','me','ustoz'].includes(h)}catch(e){return false}}
+  const h=String(loc.hash||'').replace(/^#\/?/,'').split('/')[0];return !['guide','c1','teacher','login','parol','me','ustoz'].includes(h)}catch(e){return false}}
 
 /* the app flag (13.12.2026, IELTS - WORK - JS, from IELTS - SITE & SERVER's sweep: on a slow line a signed-in student saw a blank page
    until css/app.css and js/app.js came): a signed-in student bound for student mode. The head boot marks <html data-app> with it before
    the first paint, so IELTS - DESIGN - CSS's first.css draws the student frame without waiting for js/app.js; body.html's show() removes
    the mark when it routes (for Asosiy in the same step in which stShow() puts body.st-mode on). It reads the session as body.html does
    (its S: the stored JSON, when it parses to something) and takes the hashes that route() shows in student mode to a signed-in visitor:
-   none, #/me and its tabs, and #/login (which goes on to #/me). Elsewhere (ustoz, guide, c1, teacher, the landing's), on a return from
-   Telegram (?tgn) or with blocked storage: no mark.
+   none, #/me and its tabs, and #/login (which goes on to #/me; not #/login/unutdim, the sign-in card for a signed-in student too).
+   Elsewhere (parol, ustoz, guide, c1, teacher, the landing's), on a return from Telegram (?tgn) or with blocked storage: no mark.
    16.12.2026 (IELTS - DESIGN - CSS, the always-night Orbita home): the mark says where: 'night' for Asosiy (none, #/, #/me, #/me/ and
    #/login, which goes on to #/me), so first.css paints the night bar first; '1' for the other student pages (#/me/<tab>) */
 function appFirst(st,loc){try{if(!JSON.parse(st.getItem('edunest_ielts:session')||'null'))return false;if(/[?&]tgn=/.test(loc.search||''))return false;
-  const p=String(loc.hash||'').replace(/^#\/?/,'').split('/'),h=p[0];if(!['','me','login'].includes(h))return false;return h==='me'&&p[1]?'1':'night'}catch(e){return false}}
+  const p=String(loc.hash||'').replace(/^#\/?/,'').split('/'),h=p[0];if(!['','me','login'].includes(h)||(h==='login'&&p[1]==='unutdim'))return false;return h==='me'&&p[1]?'1':'night'}catch(e){return false}}
 
 /* a script of ours that the network dropped (13.12.2026, IELTS - WORK - JS, from IELTS - SITE & SERVER's Task 22 Step 5 run): Wi-Fi
    off and on while the page loads; on Slow 4G js/app.js still downloads seconds after the first paint. Chrome never fetches a failed
@@ -141,6 +141,8 @@ function bootRetry(W){
     setTimeout(()=>{H.classList.remove('lpl-on','lpl-out');const L=D.getElementById('lpLoader');if(L)L.hidden=true},calm?150:OUT);
   });
 })();
+
+try{if(localStorage.getItem('edunest_ielts:session'))addEventListener('load',()=>['test.html','css/test.css?v=2a3a260768','js/test.js?v=cfe2439831'].forEach(h=>{const l=document.createElement('link');l.rel='prefetch';l.href=h;document.head.append(l)}))}catch(e){}
 </script><style id="first">/* next/first.css (U8, IELTS design): inline first paint, copies of css/app.css (firstcss.mjs). ASCII, max 16 KB */
 @font-face{font-family:'Unbounded';font-style:normal;font-display:swap;font-weight:200 900;
   src:url(fonts/unbounded-latin-wght-normal.woff2) format('woff2-variations'),url(fonts/unbounded-latin-wght-normal.woff2) format('woff2');
@@ -327,7 +329,7 @@ html:not([data-css]) #appWait .spin{width:22px;height:22px;border:3px solid var(
   :is([data-app],:not([data-css])>.st-mode) #stBar{gap:6px;padding:8px 10px}
   :is([data-app],:not([data-css])>.st-mode) #stBar .lg{height:30px}
   html:not([data-css]) #stBar :is(.bt,.bs){display:none}
-}</style><link rel="preload" href="css/app.css?v=05e97fb961" as="style" onload="this.onload=null;this.rel='stylesheet';document.documentElement.dataset.css=1" onerror="var l=this,r=function(){l.rel='stylesheet';l.href+='&r=1'};l.onerror=null;navigator.onLine?setTimeout(r,1500):window.addEventListener('online',r,{once:true})"><noscript><link rel="stylesheet" href="css/app.css?v=05e97fb961"></noscript><link rel="prefetch" href="test.html"><link rel="prefetch" href="css/test.css?v=8317905eec"><link rel="prefetch" href="js/test.js?v=00aae9b639"><script defer src="vendor/gsap-3.15.1/gsap.min.js"></script><script defer src="vendor/gsap-3.15.1/ScrollTrigger.min.js"></script><script defer src="vendor/gsap-3.15.1/SplitText.min.js"></script><script defer src="vendor/lenis-1.3.30/lenis.min.js"></script>
+}</style><link rel="preload" href="css/app.css?v=fe42af3f5d" as="style" onload="this.onload=null;this.rel='stylesheet';document.documentElement.dataset.css=1" onerror="var l=this,r=function(){l.rel='stylesheet';l.href+='&r=1'};l.onerror=null;navigator.onLine?setTimeout(r,1500):window.addEventListener('online',r,{once:true})"><noscript><link rel="stylesheet" href="css/app.css?v=fe42af3f5d"></noscript><script defer src="vendor/gsap-3.15.1/gsap.min.js"></script><script defer src="vendor/gsap-3.15.1/ScrollTrigger.min.js"></script><script defer src="vendor/gsap-3.15.1/SplitText.min.js"></script><script defer src="vendor/lenis-1.3.30/lenis.min.js"></script>
 <link rel="preload" href="demo.json" as="fetch" crossorigin fetchpriority="low">
 </head>
 <body class="ie">
@@ -407,7 +409,7 @@ html:not([data-css]) #appWait .spin{width:22px;height:22px;border:3px solid var(
         <p class="lpx-try-more">Shunday izoh 30 ta Reading testida bor: Tahlil olami.</p>
       </div>
       <a class="lpx-link lpx-try-tg" id="lpTryTg" href="#/login">Telegram orqali boshlash</a>
-      <p class="lpx-note">39 ta Listening va 39 ta Reading testi — bepul. Ro‘yxatdan o‘tish 10 soniya, parol kerak emas.</p>
+      <p class="lpx-note">39 ta Listening va 39 ta Reading testi — bepul. Ro‘yxatdan o‘tish 10 soniya.</p>
     </div>
     <figure class="lpx-portrait" id="lpPortrait">
       <div class="lpx-ph"><img class="tph" id="tPhoto" alt="A'zamjon Toxirov" width="1086" height="1448"><div class="lpx-gl" id="lpHeroGL" aria-hidden="true"></div></div>
@@ -492,7 +494,7 @@ html:not([data-css]) #appWait .spin{width:22px;height:22px;border:3px solid var(
      <h2 class="lpx-h2" id="lpEnrollH" data-kt>Ustoz bilan IELTS’ga tayyorlanish</h2>
      <p class="lpx-lead">Jonli darslar va shaxsiy maslahat uchun markazimizga keling yoki ustozga to‘g‘ridan-to‘g‘ri yozing.</p>
      <div class="lpx-actions"><a class="lpx-btn ie-tgbtn" href="#/login"><svg class="tgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.7.8l-4.8-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2L6.4 13.2l-4.7-1.5c-1-.3-1-1 .2-1.5L20.5 3c.9-.3 1.6.2 1.4 1.3z"/></svg>Telegram orqali boshlash</a></div>
-     <p class="lpx-note">Ro‘yxatdan o‘tish 10 soniya, parol kerak emas.</p>
+     <p class="lpx-note">Ro‘yxatdan o‘tish 10 soniya.</p>
     </div>
     <div class="lpx-ways">
       <div class="lpx-way"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg><div><small>Markaz</small><b>Yangi Hayot filiali</b></div></div>
@@ -538,7 +540,7 @@ html:not([data-css]) #appWait .spin{width:22px;height:22px;border:3px solid var(
     </div>
     <div class="c1more">
       <h3>Bu usulni to‘liq testda sinab ko‘ring</h3>
-      <p>EDUNEST IELTS’da Listening testini ishlagach, transcript bilan qayta tinglab, xatolaringizni shu usulda tahlil qilasiz.</p>
+      <p>EDUNEST IELTS’da Listening testini ishlagach, to‘g‘ri javoblarni ko‘rib, audioni qayta tinglaysiz va xatolaringizni tahlil qilasiz.</p>
       <div class="lp-actions"><a class="lp-btn ie-tgbtn" href="#/login">Telegram orqali boshlash</a></div>
     </div>
   </article>
@@ -610,7 +612,7 @@ html:not([data-css]) #appWait .spin{width:22px;height:22px;border:3px solid var(
 
 <div class="ie-toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/app.js?v=3ab00da8f1"></script>
+<script src="js/app.js?v=02fcba51a4"></script>
 <script src="intro/edunest-intro.js?v=1"></script>
 <script>EdunestIntro.init({platform:"ielts"});</script>
 </body>

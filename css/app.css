@@ -2759,6 +2759,39 @@ body.lpx-signin .lp-btn.ie-tgbtn:hover{background:var(--red);transform:translate
 body.lpx-signin .ie-stat .dot{background:var(--red-light)}
 body.lpx-signin .ie-spin{border-color:rgba(214,226,236,.2);border-top-color:var(--red)}
 body.lpx-signin #appFoot{border-top-color:var(--edge);color:var(--fog)}
+/* 23.12.2026 email sign-in beside Telegram (spec docs/superpowers/specs/2026-12-23-ielts-email-login-design.md, his «Approve» of the pictures).
+   Markup, texts and states: 9-ielts-design/notes/2026-12-23-email-kirish.md. .ie-lcard.kr holds: #tgBox (Telegram, first), p.kr-or, form.kr-f
+   (label, input, span.kr-pw > input + button.kr-eye[aria-pressed], p.kr-err, the red button), p.kr-ln (links), ul.kr-ul (the "sent" screen).
+   .kr.tg = the Telegram steps are open: only they show. The fields' colours are variables: Profil's card (theme.css) sets its own */
+.kr{--kf:#232D3A;--kl:#74818E;--ki:#F4F8FB;--km:#A3B3C2;--ke:#FFC2C6;--keb:rgba(255,77,87,.14)}
+#app .kr{overflow-wrap:anywhere}#app .kr h1{font-size:28px;text-wrap:balance}   /* a long word or email never widens the card */
+#app .kr>.ie-muted b{color:var(--ki);overflow-wrap:anywhere}
+#app .kr-or{display:flex;align-items:center;gap:12px;margin:18px 0 14px;font-size:14px;color:var(--km)}
+#app .kr-or::before,#app .kr-or::after{content:"";flex:1;height:1px;background:var(--kl);opacity:.5}
+#app .kr-f{margin:0}
+#app .kr-f label{display:block;margin:0 0 6px;font:600 14.5px/1.35 var(--font-text);color:var(--ki)}
+#app .kr-f input{display:block;width:100%;box-sizing:border-box;min-height:52px;margin:0 0 14px;padding:0 14px;border:1.5px solid var(--kl);border-radius:14px;background:var(--kf);color:var(--ki);
+  font:500 17px/1.3 var(--font-text);appearance:none}   /* 17 px: an iPhone zooms into a field under 16 px */
+#app .kr-f input:focus{outline:3px solid var(--ki);outline-offset:0;border-color:var(--ki)}
+#app .kr-f input[aria-invalid="true"]{border-color:#FF4D57}
+#app .kr-f input:-webkit-autofill{-webkit-text-fill-color:var(--ki);box-shadow:0 0 0 99px var(--kf) inset;caret-color:var(--ki)}   /* a saved password must not turn the field white */
+#app .kr-pw{position:relative;display:block}#app .kr-pw input{padding-right:58px}
+#app .kr-pw input::-ms-reveal{display:none}   /* Edge draws its own eye beside ours; a rule of its own, other browsers drop the whole rule */
+#app .kr-eye{position:absolute;right:4px;top:4px;display:grid;place-items:center;width:46px;height:44px;padding:0;border:0;border-radius:11px;background:none;color:var(--km);cursor:pointer}
+#app .kr-eye svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#app .kr-eye[aria-pressed="false"] .x{display:none}#app .kr-eye[aria-pressed="true"]{color:var(--ki)}
+#app .kr-err{margin:0 0 14px;padding:11px 14px;border-radius:12px;background:var(--keb);color:var(--ke);font:600 15px/1.42 var(--font-text)}
+#app .kr-err:empty{display:none}#app .kr-err a{color:inherit;text-underline-offset:3px}
+#app .kr [aria-busy="true"]{pointer-events:none}
+#app .kr [aria-busy="true"]::before{content:"";width:18px;height:18px;margin-right:10px;border-radius:50%;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;animation:ies 1s linear infinite}
+#app .kr-ln{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 14px;margin:10px 0 0}
+#app .kr-ln a{display:inline-flex;align-items:center;min-width:44px;min-height:44px;font:600 15px/1.3 var(--font-text);color:var(--ki);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+#app .kr>.ie-tlink{display:flex;margin:10px 0 -10px;padding-top:4px;border-top:1px solid var(--edge)}
+#app .kr-ul{margin:0 0 20px;padding-left:20px;color:#D6E2EC;font-size:15.5px;line-height:1.5}#app .kr-ul li+li{margin-top:6px}
+#app .kr.tg :is(.kr-or,.kr-f,.kr-ln:not(.kr-bk)),#app .kr.tg>.ie-muted,#app .kr:not(.tg) :is(.ie-why,.kr-bk){display:none}
+#app .kr.tg #tgBox{margin-top:16px}
+@media (max-width:360px){#app .kr h1{font-size:24px}.ie-lcard.kr{padding:24px 18px}#app .kr-ln a{font-size:14.5px}#app .kr .ie-tgbtn{padding:0 12px}}   /* «Telegram orqali kirish» on one line at 320 */
+@media (prefers-reduced-motion:reduce){#app .kr [aria-busy="true"]::before{animation:none}}
 
 /* phones and tablets */
 @media (max-width:899px){
@@ -2940,9 +2973,10 @@ html.lpl-out .lpl-n,html.lpl-out .lpl-bar,html.lpl-out[data-lite]:not([data-lite
   --paper:var(--snow);--card:#fff;--line:var(--frost);--mute:var(--slate);--head:var(--ink);--solid:var(--ink);--ink2:var(--ink);
   --navy:var(--night);--navy-2:var(--deep);--red-d:#B80C18;--red-l:rgba(227,16,31,.08);
   /* green and amber: today's stack colours text with them as much as fills. The tokens themselves (--correct, --wrong) are too light for
-     text on snow or white (2.4:1 and 2.2:1), so on light pages they are deepened with ink (4.9:1 and 4.6:1 on snow); dark keeps them */
-  --green:color-mix(in srgb,var(--correct) 60%,var(--ink));--green-l:rgba(47,191,113,.12);
-  --amber:color-mix(in srgb,var(--wrong) 60%,var(--ink));--amber-l:rgba(245,158,11,.13);
+     text on snow or white (2.4:1 and 2.2:1), so on light pages they are deepened with ink, 60 : 40 (4.9:1 and 4.6:1 on snow; plain hex: Chrome before 111 and an iPhone before
+     iOS 16.2 have no color-mix(), and the band pills were white on white there); dark keeps them */
+  --green:#227B4F;--green-l:rgba(47,191,113,.12);
+  --amber:#996711;--amber-l:rgba(245,158,11,.13);
   --zebra:rgba(91,107,127,.05);--hover:rgba(91,107,127,.08);--track:rgba(91,107,127,.16);--input:#fff;
   --shadow:0 1px 2px rgba(14,20,27,.05),0 10px 30px rgba(14,20,27,.06);
   --disp:var(--font-display);--body:var(--font-text);--serif:var(--font-text);
@@ -2974,6 +3008,10 @@ body.dark.st-mode .topbar{background:rgba(10,14,20,.86)}
 #app .topbar .iconbtn:hover{border-color:var(--slate)}
 #app .topbar .iconbtn[aria-pressed="true"]{color:var(--ink)}
 #app .backbtn{min-height:44px;border-radius:14px;box-shadow:none;font-size:16px;font-weight:600}
+/* a phone's top bar: a long way back (Imtihon xonasi) never pushes the three buttons out of the screen; the logo gives way first (home is in the tab bar) */
+@media (max-width:600px){#app .topbar .backbtn{flex:0 1 auto;min-width:0;line-height:1.15;text-align:left}}
+@media (max-width:379px){#app .topbar .backbtn:not(.hide)~.brand{display:none}}
+@media (max-width:340px){#app .topbar .backbtn{gap:5px;padding:0 10px 0 8px;font-size:15px}}
 
 /* focus: a red ring on everything that can be clicked */
 #app a:focus-visible,#app button:focus-visible,#app input:focus-visible,#app select:focus-visible,#app [tabindex]:focus-visible,
@@ -3037,13 +3075,17 @@ body.dark #app .stnav a.on{color:#FF7A82}   /* and on its red tint in the dark (
 #app .dsk-t strong small{opacity:1}
 #app a.tl-ai{display:inline-flex;align-items:center;min-height:44px;padding-top:0;padding-bottom:0}
 #app .dw-r{min-height:44px}
+#app .tls-n{grid-template-columns:repeat(3,minmax(min-content,1fr))}   /* Tahlil: oxirgi, eng yaxshi, o‘rtacha; even thirds, a label never leaves its tile */
+#app .pfn{min-width:0}#app .pfn h1{overflow-wrap:anywhere}   /* Profil: the longest surname stays on its card */
+@media (max-width:340px){#app .pfh{grid-template-columns:minmax(0,1fr)}}
+#app .lgtg b{max-width:100%}   /* Reyting: a long name ends in ... and never lies on the place's number */
 #app .xb-hero{background:radial-gradient(120% 140% at 100% 0%,rgba(214,226,236,.16) 0%,transparent 60%),linear-gradient(150deg,var(--deep) 0%,var(--night) 100%)}
 
 /* ---- Asosiy, the student's home (plan Task 13, 10.12.2026): the greeting; one big red "Keyingi qadam" button; the newest band per
    skill with the target band (Maqsad) and the gap; km and days in a row. Red on the button, the bands' bars and the Reyting link only.
    The root is .asosiy (plat.css's .as is Multi-Level's assignment line). The bars grow once per page load (transform only), never in
    Lite or with reduced motion; a redraw (a new goal) marks the root .still. */
-#app .asosiy{display:grid;gap:16px;margin:0 0 16px}
+#app .asosiy{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin:0 0 16px}
 #app .as-hi{display:flex;align-items:center;gap:14px}
 #app .as-hi small{display:block;color:var(--mute);font-weight:600}
 #app .as-hi h1{margin:2px 0 0;font-size:clamp(28px,5vw,40px);font-weight:700;line-height:1.05;color:var(--head)}
@@ -3199,7 +3241,7 @@ body.st-night #themeToggle{display:none}
 #app .xz-c{display:block;width:100%;aspect-ratio:240/300}
 #app .xz-c svg.cry{display:block;width:100%;height:100%}
 #app .xz-n{font-weight:600;font-size:15px;line-height:1.3}
-#app .xz-m{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14px;color:var(--mute)}
+#app .xz-m{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 8px;font-size:14px;color:var(--mute)}
 #app .xz-m b{font-family:var(--font-display);font-size:22px;font-weight:600;color:var(--ink)}
 #app .xz-empty{margin:24px 0;padding:28px 22px;border-radius:20px;border:1px dashed var(--line);background:var(--card);text-align:center}
 #app .xz-empty .xz-eh{margin:0 0 8px;font-family:var(--font-display);font-size:22px;font-weight:600;color:var(--ink)}
@@ -3248,7 +3290,7 @@ html.vt-lite::view-transition-new(root){animation:frFade .2s ease both}
 #app .ie-tlinks{row-gap:0}
 #app .ie-tlinks a{display:inline-flex;align-items:center;min-height:44px}
 #app .ie-teach .ie-tlinks{margin-top:-3px}
-#app .rtx .rlk{row-gap:10px}
+#app .rtx .rlk{row-gap:12px}
 #app .rtx .rlk a{position:relative}
 #app .rtx .rlk a::before{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
 /* Xatolarim's two tabs (42) and its cards' links (33; their words stay where they were) */
@@ -3282,7 +3324,7 @@ html.vt-lite::view-transition-new(root){animation:frFade .2s ease both}
 #view:has(.asosiy.ob){overflow-x:clip}
 #app:has(.asosiy.ob) .stnav{display:none}
 #app .lp:has(.asosiy.ob),body:has(.asosiy.ob){background:var(--night)}
-#app .ob-stage{--ob-bar:68px;position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);
+#app .ob-stage{--ob-bar:68px;position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);grid-template-rows:auto minmax(0,1fr);
   gap:18px 24px;min-height:calc(100vh - var(--ob-bar));min-height:calc(100svh - var(--ob-bar));margin:-22px calc(50% - 50vw) 0;
   padding:22px max(32px,calc(50vw - 600px)) 32px;color:var(--snow);
   background:radial-gradient(60% 60% at 50% 55%,#2A1B57 0%,#120B26 55%,var(--night) 100%)}
@@ -3291,7 +3333,9 @@ html.vt-lite::view-transition-new(root){animation:frFade .2s ease both}
 #app .ob-sky :is(.glbback,.glbz,.glbhint){display:none}
 #app .ob .as-hi{grid-column:1;grid-row:1;align-self:start}
 #app .ob .as-hi small{color:rgba(214,226,236,.8)}
-#app .ob .as-hi h1{color:var(--snow);font-size:clamp(24px,2.4vw,30px)}
+#app .ob .as-hi>div{min-width:0}
+#app .ob .as-hi h1{color:var(--snow);font-size:clamp(24px,2.4vw,30px);overflow-wrap:anywhere}   /* a long first name takes two lines, never runs under the card */
+@media (min-width:701px) and (max-width:850px){#app .ob-stage{grid-template-columns:minmax(0,1fr) minmax(0,400px);column-gap:12px}}
 #app .ob .as-meta{display:none}
 #app .ob .as-hi .avi{background:var(--snow);box-shadow:0 0 0 2px rgba(214,226,236,.25)}
 #app .ob .as-hi .avi:not(.em){color:#C40D1A}
@@ -3337,13 +3381,13 @@ html.vt-lite::view-transition-new(root){animation:frFade .2s ease both}
   #app .ob .as-next{grid-column:1;grid-row:3;justify-self:stretch;max-width:none;padding:11px 12px 11px 18px}
   #app .ob-menu{grid-column:1;grid-row:4;margin:0 -14px;padding:14px 12px 16px;border-radius:24px 24px 0 0;background:rgba(10,14,20,.86);
     border-top:1px solid rgba(214,226,236,.14);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
-    grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:none;grid-template-areas:none;gap:8px 4px;pointer-events:auto}
-  #app .ob-menu .ob-i{grid-area:auto;translate:none;flex-direction:column;justify-content:center;gap:6px;min-height:0;padding:6px 0;
+    display:flex;flex-wrap:wrap;gap:8px 4px;pointer-events:auto}   /* four in a row; three when the phone's own text size makes the words too wide */
+  #app .ob-menu .ob-i{flex:1 1 22%;grid-area:auto;translate:none;flex-direction:column;justify-content:center;gap:6px;min-height:0;padding:6px 0;
     background:none;border:0;border-radius:14px;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;text-align:center}
   #app .ob-i .ob-ic{width:52px;height:52px;border-radius:16px}
   #app .ob-i b{font-size:var(--fs-label);font-weight:600;white-space:nowrap}
   #app .ob-i em{display:none}
-  #app .ob-sp{grid-column:1/-1;grid-row:auto;width:auto;justify-self:stretch;margin-bottom:6px}
+  #app .ob-sp{flex:1 1 40%;width:auto;margin-bottom:6px}
 }
 @media (max-width:700px) and (max-height:700px){
   #app .ob-stage{grid-template-rows:auto minmax(80px,1fr) auto auto;gap:10px}
@@ -3363,11 +3407,11 @@ html.vt-lite::view-transition-new(root){animation:frFade .2s ease both}
 #app .ob-sp{position:relative}   /* the long line, where it has no room, is read but not seen (a screen reader and the link's text keep it) */
 @media (max-width:900px) and (min-width:701px){#app .ob-sp small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}#app .ob-sp b{grid-row:1/3;align-self:center}}
 @media (max-width:700px){
-  #app .ob-sp{grid-column:span 2;width:auto;translate:none;margin-bottom:6px;padding:9px 10px 9px 9px;grid-template-columns:auto minmax(0,1fr);column-gap:10px}
+  #app .ob-sp{width:auto;translate:none;margin-bottom:6px;padding:9px 10px 9px 9px;grid-template-columns:auto minmax(0,1fr);column-gap:10px}
   #app .ob-sp.ob-wr{translate:none}
   #app .ob-sp small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-  #app .ob-sp b{font-size:16px;white-space:nowrap}
-  #app .ob-sp em{grid-column:2;grid-row:2;justify-self:start;align-self:start;margin:3px 0 0;padding:2px 8px}
+  #app .ob-sp b{font-size:16px}   /* one line; two when the phone enlarges the words */
+  #app .ob-sp em{grid-column:2;grid-row:2;justify-self:start;align-self:start;max-width:100%;margin:3px 0 0;padding:2px 8px;border-radius:12px;white-space:normal}
 }
 @media (max-width:380px){#app .ob-sp{column-gap:8px;padding:8px}#app .ob-sp em{position:absolute;width:1px;height:1px;padding:0;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}#app .ob-sp b{align-self:center;grid-row:1/3;font-size:14px}
   #app .ob-sp .ob-ic{width:34px;height:34px;border-radius:11px}#app .ob-sp .ob-ic svg{width:20px;height:20px}}
@@ -3377,4 +3421,283 @@ body.dark #app .iesp:not(.iewr) .dx-go{color:#C4B5FD}   /* Speaking's arrow in t
 #app .iewr .dx-ic{background:#C2410C}#app .iewr:hover{border-color:#C2410C}#app .iewr .dx-go{color:#C2410C}
 #app .iewr .iesp-b{background:#FFEDD5;color:#9A3412}
 body.dark #app .iewr .dx-go{color:#FDBA74}body.dark #app .iewr:hover{border-color:#FDBA74}
+
+/* ===== 23.12.2026 «Savol turlari» (BIG STEPS Part 5 (a)+(b); look and Uzbek texts IELTS design's, markup IELTS work's JS) =====
+   Practise one IELTS question type at a time from the existing tests; practice never counts in band or ranking.
+   1. The way in, on Imtihon xonasi: first thing inside the skill's section, before its tiles:
+      <a class="qt-in" href="#/me/turlar/<skill>"><i class="qt-ic" aria-hidden="true">svg</i><span><b>Savol turlari bo‘yicha mashq</b>
+        <small>Bitta turni tanlang, faqat shu savollarni ishlang</small></span><em>Bandga qo‘shilmaydi</em></a>
+   2. The page #/me/turlar/<skill>:
+      <section class="qt listening|reading" aria-labelledby="qtH">
+        <header class="xn-h"><h1 class="pgh" id="qtH">Savol turlari</h1>
+          <p class="muted">IELTS’dagi har bir savol turini alohida mashq qiling. Savollar EDUNEST testlaridan olinadi.</p></header>
+        <div class="qt-row"><nav class="xsw" aria-label="Bo‘limlar"> the same two links as Imtihon xonasi, to #/me/turlar/<skill> </nav>
+          <p class="qt-note">Mashq natijasi bandga ham, reytingga ham qo‘shilmaydi.</p></div>
+        <div class="qt-list">  one tile a type; the weakest first when there is enough data, else the order of the tag file
+          <a class="qt-c" href="…" data-lv="weak|mid|good|none">
+            <span class="qt-n">True / False / Not Given</span>
+            <span class="qt-d">the type's Uzbek line (9-ielts-design/notes/2026-12-23-savol-turlari.md)</span>
+            <span class="qt-m"><b>86</b> ta savol · 11 ta testda</span>
+            <span class="qt-acc"><i style="--p:62%"></i><b>62%</b> to‘g‘ri</span>   with no answers yet: <span class="qt-acc">Hali ishlanmagan</span>
+            [<em class="qt-tag">Eng zaif</em>]   only on the first weak tile
+            <span class="qt-go">Mashq qilish →</span></a>
+        </div></section>
+      data-lv from the type's accuracy over the student's exam-format answers: weak < 60 %, mid 60–79 %, good ≥ 80 %, none = fewer
+      than 10 answers (then the bar is not drawn and qt-acc says «Hali 4 ta javob»).
+   3. Accuracy by type in Tahlil (b), after the skills block:
+      <section class="card qa" aria-labelledby="qaH"><h2 id="qaH">Savol turlari bo‘yicha</h2>
+        <p class="muted">Imtihon formatidagi testlaringizdan. Eng zaifi birinchi.</p>
+        [<nav class="xsw">…</nav>]   Listening | Reading, only when both have answers (the same two links as on Imtihon xonasi)
+        <ol class="qa-l"><li><a class="qa-r" href="#/me/turlar/<skill>/<type>" data-lv="weak">
+            <span class="qa-n">Matching headings</span><span class="qa-b"><i style="--p:43%"></i></span>
+            <span class="qa-v"><b>6</b> / 14</span><em class="qa-t">Zaif joy</em></a></li>…</ol>
+        <p class="qa-dm muted">…only when both months have 10+ answers: «Bu oy 71% · o‘tgan oy 63%» on the row as <small class="qa-mo">+8%</small></p>
+      </section>
+      qa-t, the plan's three labels: data-lv weak with 20+ answers «Zaif joy» (confirmed), weak with 10–19 «Zaif bo‘lishi mumkin»
+      (possible, add class .p), fewer than 10 «Ma’lumot kam» (data-lv none). mid/good rows have no label. */
+#app .qt{display:grid;gap:16px;margin:0 0 16px}
+#app .qt-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px}
+#app .qt-note{margin:0;font-size:14px;font-weight:600;color:var(--mute)}
+#app .qt-note::before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:var(--amber);vertical-align:1px}
+#app .qt-err .btn{margin-top:12px}   /* the type file did not load: air above «Qayta urinish» */
+#app .qt-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:12px}
+#app .qt-c{--c:#7B3FE4;position:relative;display:flex;flex-direction:column;gap:6px;min-height:168px;padding:16px;border-radius:18px;
+  background:var(--card);border:1.5px solid var(--line);border-left:5px solid var(--c);color:var(--ink);text-decoration:none;
+  transition:transform .15s,box-shadow .15s}
+#app .qt.reading .qt-c,#app .qt-c.reading{--c:#13797D}
+#app .qt-c:hover{transform:translateY(-2px);box-shadow:0 14px 30px -20px rgba(20,27,45,.45)}
+#app .qt-n{font:700 18px/1.25 var(--font-display)}@media (min-width:601px){#app .qt-c[data-lv="weak"]:first-child .qt-n{padding-right:84px}}   /* room for the tag */
+#app .qt-d{font-size:14px;line-height:1.45;color:var(--mute)}
+#app .qt-m{font-size:13.5px;font-weight:600;color:var(--mute)}#app .qt-m b{color:var(--ink)}
+#app .qt-acc{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 5px;font-size:14px;font-weight:600;color:var(--mute)}
+#app .qt-acc i{flex:0 0 100%;height:8px;border-radius:99px;background:linear-gradient(90deg,var(--lv,var(--c)) var(--p,0%),var(--track) 0)}
+#app .qt-acc b{font-size:16px;color:var(--ink)}
+#app [data-lv="weak"]{--lv:#C2410C}#app [data-lv="mid"]{--lv:#B45309}#app [data-lv="good"]{--lv:#0C7F48}
+body.dark #app [data-lv="weak"]{--lv:#FB923C}body.dark #app [data-lv="mid"]{--lv:#FBBF24}body.dark #app [data-lv="good"]{--lv:#4ADE80}
+#app .qt-tag{position:absolute;top:14px;right:14px;padding:4px 10px;border-radius:99px;background:#FFEDD5;color:#9A3412;
+  font:700 var(--fs-label)/1.2 var(--font-text);font-style:normal}
+#app .qt-go{margin-top:auto;padding-top:4px;font-weight:800;font-size:14.5px;color:var(--c)}
+body.dark #app .qt-c{--c:#A78BFA}body.dark #app .qt.reading .qt-c,body.dark #app .qt-c.reading{--c:#2DD4BF}
+body.dark #app .qt-tag{background:rgba(251,146,60,.16);color:#FDBA74}
+/* phones: up to 15 types a skill, so shorter tiles: the tag beside the name, the action beside the accuracy. Nothing is absolute here: the
+   phone's own text size (Telegram's browser on Android enlarges the words, not the boxes) then gives the action a line of its own */
+@media (max-width:600px){#app .qt-c{flex-flow:row wrap;align-items:baseline;gap:6px 5px;min-height:0;padding:14px 16px}
+  #app .qt-c .qt-n{flex:1 1 0;order:-2}#app .qt-c .qt-tag{position:static;order:-1;margin-left:3px}#app .qt-c :is(.qt-d,.qt-m){flex:0 0 100%}
+  #app .qt-c .qt-acc{display:contents}#app .qt-c .qt-go{margin:0 0 0 auto;padding:0}}
+/* one type's sets, #/me/turlar/<skill>/<type> (IELTS work's page): .qt-row > p.qt-acc + p.qt-note · section.qt-g > h2 + .qt-sl[data-g] >
+   a.qt-s(.on = the one to practise next) > b, small, em the last score, i → · details.qt-new > summary + p + .qt-sl (tests not done yet) */
+#app .qt-row .qt-acc{flex:1 1 300px;max-width:440px;margin:0;padding:0}
+#app .qt-g{display:grid;gap:10px}#app .qt-g h2{margin:4px 0 0;font-size:18px;line-height:1.3}
+#app .qt-sl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(380px,100%),1fr));gap:8px}
+#app .qt-s{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"b e i" "s e i";align-items:center;gap:2px 12px;min-height:60px;padding:10px 16px;
+  border-radius:14px;background:var(--card);border:1.5px solid var(--line);color:var(--ink);text-decoration:none}
+#app .qt-s b{grid-area:b;font-size:16px;font-weight:700;line-height:1.3}#app .qt-s small{grid-area:s;font-size:13.5px;line-height:1.4;color:var(--mute)}
+#app .qt-s em{grid-area:e;font-style:normal;font-size:13.5px;font-weight:700;color:var(--mute)}#app .qt-s i{grid-area:i;font-style:normal;font-size:18px;color:var(--mute)}
+#app .qt-s:hover{border-color:var(--mute)}
+#app .qt-s.on{background:var(--red);border-color:var(--red);color:#fff}#app .qt-s.on :is(small,em,i){color:#fff}
+#app .qt-new{padding:0 16px;border-radius:16px;border:1.5px dashed var(--line)}#app .qt-new[open]{padding-bottom:16px}
+#app .qt-new summary{display:flex;align-items:center;gap:12px;min-height:54px;padding:6px 0;line-height:1.35;text-wrap:balance;font-size:16px;font-weight:700;color:var(--ink);list-style:none;cursor:pointer}
+#app .qt-new summary::-webkit-details-marker{display:none}
+#app .qt-new summary::after{content:"";flex:none;width:9px;height:9px;margin:-5px 4px 0 auto;border:solid var(--mute);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+#app .qt-new[open] summary::after{margin-top:5px;transform:rotate(225deg)}
+#app .qt-new summary:focus-visible{outline:3px solid var(--red);outline-offset:2px;border-radius:14px}
+#app .qt-new>p{margin:0 0 12px;font-size:14.5px;line-height:1.5}
+@media (max-width:520px){#app .qt-s{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"b i" "s i" "e i"}#app .qt-new{padding:0 12px}}
+/* the way in, on Imtihon xonasi */
+#app .qt-in{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;margin:12px 0 4px;padding:12px 14px 12px 12px;
+  min-height:64px;border-radius:16px;background:var(--card);border:1.5px dashed var(--line);
+  color:var(--ink);text-decoration:none}
+#app .ie-skill:has(#xs-reading) .qt-in{--skc2:#13797D}
+#app .qt-ic{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;color:#fff;background:var(--skc2,#7B3FE4)}
+#app .qt-ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#app .qt-in b{display:block;font-size:16px;line-height:1.25}#app .qt-in small{display:block;margin-top:2px;font-size:13.5px;color:var(--mute)}
+#app .qt-in em{padding:4px 10px;border-radius:99px;background:var(--amber-l);color:#854D0E;font:700 var(--fs-label)/1.2 var(--font-text);font-style:normal;white-space:nowrap}
+#app .qt-in:hover{border-style:solid}
+@media (max-width:520px){#app .qt-in{grid-template-columns:auto minmax(0,1fr)}#app .qt-in em{grid-column:2;justify-self:start}}
+/* accuracy by type, in Tahlil */
+#app .qa{padding:16px 18px 10px;margin:0 0 16px}#app .qa h2{margin:0;font-size:20px;line-height:1.25}#app .qa>p{margin:6px 0 8px;font-size:14.5px}
+#app .qa-l{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+#app .qa-r{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n v" "b b" "t t";align-items:center;gap:6px 12px;
+  min-height:44px;padding:10px 8px;margin:0 -8px;border-radius:12px;color:var(--ink);text-decoration:none}
+#app .qa-r:hover{background:var(--hover)}
+#app .qa-n{grid-area:n;font-weight:700;font-size:15px}
+#app .qa-v{grid-area:v;font-size:14px;font-weight:600;color:var(--mute);white-space:nowrap}#app .qa-v b{color:var(--ink);font-size:16px}
+#app .qa-b{grid-area:b;height:8px;border-radius:99px;background:var(--track);overflow:hidden}
+#app .qa-b i{display:block;height:100%;width:var(--p,0%);border-radius:inherit;background:var(--lv,var(--slate))}
+#app .qa-t{grid-area:t;justify-self:start;padding:3px 9px;border-radius:99px;background:#FFEDD5;color:#9A3412;font:700 var(--fs-label)/1.2 var(--font-text);font-style:normal}
+#app .qa-t.p{background:var(--amber-l);color:#854D0E}
+#app [data-lv="none"] .qa-t{background:var(--track);color:#4A586A}   /* amber and slate on their tints were 4.4:1 */
+body.dark #app .qt-in em,body.dark #app .qa-t.p{color:#FBBF24}body.dark #app [data-lv="none"] .qa-t{color:#B4C0CE}
+body.dark #app .qa-t:not(.p){background:rgba(251,146,60,.16);color:#FDBA74}body.dark #app [data-lv="none"] .qa-t{background:var(--track);color:#B4C0CE}
+#app .qa-mo{margin-left:6px;font-size:13px;font-weight:700;color:var(--green)}#app .qa-mo.dn{color:var(--amber)}
+@media (min-width:700px){#app .qa-l{grid-template-columns:minmax(160px,auto) minmax(120px,1fr) auto auto;column-gap:14px}   /* one grid for all rows: the bars line up */
+  #app .qa-l li{display:grid;grid-column:1/-1;grid-template-columns:subgrid}
+  #app .qa-r{grid-column:1/-1;grid-template-columns:minmax(160px,1fr) minmax(120px,1fr) 72px 150px;grid-template-columns:subgrid;grid-template-areas:"n b v t"}   /* Chrome before 117 has no subgrid: it keeps the plain columns */
+  #app .qa-v{justify-self:end}#app .qa-t{justify-self:start}}
+@media (prefers-reduced-motion:reduce){#app .qt-c{transition:none}#app .qt-c:hover{transform:none}}
+
+/* ===== 23.12.2026 «Bugungi reja»: 3 tasks for today (BIG STEPS Part 5 (d)), on the home in the place of Keyingi qadam (same spot, about the
+   same height, so the first screen stays clean). One task is lit: the first one not done, the same red card as before (a.as-next); the
+   other two are small links under it. All three done: one green line. Too little data for three tasks: IELTS work keeps today's
+   Keyingi qadam card as it is. Markup (IELTS work's home.js; texts: 9-ielts-design/notes/2026-12-23-bugungi-reja.md):
+   <section class="ob-day" aria-labelledby="odH">
+     <h2 class="od-h" id="odH">Bugungi reja <span>1 / 3 bajarildi</span></h2>      read first, drawn on the lit card's top edge
+     <ol class="od-l">                                                             in the plan's order; CSS puts the lit one on top
+       <li class="ok"><a class="od-c" href="…"><i aria-hidden="true">✓</i><b>Xatolarim: 8 ta</b><small>Bajarildi</small></a></li>
+       <li class="on"><a class="as-next" href="…"><span class="as-nt"><b>Matching headings</b></span><small>Nega shu? …</small><i aria-hidden="true">→</i></a></li>
+       <li><a class="od-c" href="…"><i aria-hidden="true">3</i><b>Listening · Test 2</b><small>Nega shu? …</small></a></li>   (small: read, not seen)
+     </ol></section>
+   all done: <section class="ob-day fin"><a class="od-fin" href="…"><i aria-hidden="true">✓</i><b>Bugungi reja bajarildi</b><small>Yana mashq: Listening · Test 2 →</small></a></section> */
+#app .ob-day{position:relative;grid-column:2;grid-row:1;align-self:start;justify-self:end;width:min(440px,100%);min-width:0}
+/* the plan's name lies on the red card: in the flow, 33 px high, and the card is pulled up under it; with enlarged words it grows and the card moves down */
+#app .ob-day .od-h{position:relative;z-index:1;margin:0 0 -33px;padding:11px 12px 4px 21px;color:#fff;font:700 var(--fs-label)/18px var(--font-text);letter-spacing:0;white-space:nowrap;pointer-events:none}
+#app .ob-day .od-h span{margin-left:6px;padding:1px 8px;border-radius:99px;background:rgba(10,14,20,.34);font-weight:700}
+#app .od-l{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#app .od-l li{display:grid;min-width:0}
+#app .od-l .on{grid-column:1/-1;grid-row:1}
+#app .ob-day .as-next{grid-area:1/1;max-width:none;justify-self:stretch;padding-top:33px}   /* as wide as the plan (not in .as-next's own 2nd column): the plan's name lies on it */
+#app .od-l li:not(.on):last-child:nth-child(2),#app .od-l li:not(.on):first-child:nth-last-child(2){grid-column:1/-1}   /* a plan of two: the other one full width */
+#app .od-c{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:9px;min-height:48px;padding:6px 10px 6px 8px;border-radius:14px;
+  color:var(--snow);text-decoration:none;background:rgba(14,18,30,.8);border:1px solid rgba(214,226,236,.18);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);transition:border-color .2s}
+#app .od-c i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:rgba(214,226,236,.16);color:var(--snow);font:700 13px/1 var(--font-text)}
+#app .od-c b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font-size:14px;font-weight:600;line-height:1.25}
+#app .od-c small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#app .od-l .ok .od-c i,#app .od-fin i{background:#15803D;color:#fff}
+#app .od-l .ok .od-c b{color:rgba(214,226,236,.82)}
+#app .od-fin{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;align-items:center;min-height:60px;padding:10px 16px 10px 12px;border-radius:18px;
+  color:var(--snow);text-decoration:none;background:rgba(12,40,30,.86);border:1px solid rgba(47,191,113,.55);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+#app .od-fin i{grid-row:1/3;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;font:700 18px/1 var(--font-text)}
+#app .od-fin b{font:700 16px/1.25 var(--font-display)}#app .od-fin small{font-size:14px;line-height:1.35;color:rgba(232,238,245,.9)}
+@media (hover:hover){#app .od-c:hover{border-color:rgba(214,226,236,.46)}#app .od-fin:hover{border-color:rgba(47,191,113,.9)}}
+#app :is(.od-c,.od-fin):focus-visible{outline:3px solid var(--frost);outline-offset:3px}
+@media (max-width:700px){#app .ob-day{grid-column:1;grid-row:3;justify-self:stretch;width:auto}#app .ob-day .as-next{padding-top:32px}#app .ob-day .od-h{margin-bottom:-32px;padding:11px 12px 3px 19px}
+  #app .ob-stage:has(.ob-day){grid-template-rows:auto minmax(84px,1fr) auto auto}}
+@media (max-width:380px){#app .od-c{padding:4px 8px 4px 7px;gap:6px}#app .od-c i{width:22px;height:22px}#app .od-c b{font-size:13px;line-height:1.2}}
+@media (max-width:700px) and (max-height:700px){#app .ob-day .as-next i{width:34px;height:34px;font-size:20px;font-weight:700}#app .od-l{gap:6px}#app .od-c{min-height:44px}
+  #app .ob-stage:has(.ob-day){grid-template-rows:auto minmax(48px,1fr) auto auto}}
+@media (max-width:340px){#app .ob-stage:has(.ob-day){gap:7px;grid-template-rows:auto minmax(28px,1fr) auto auto}}   /* the longest test names: the menu still ends on the first screen */
+@media (min-width:701px) and (max-height:790px){#app .ob-stage:has(.ob-day) .ob-menu{row-gap:14px}}   /* a low laptop screen: the AI pair stays on the first screen */
+
+/* ===== 23.12.2026 «Maqsadga yo‘l»: the way to the target band (BIG STEPS Part 5 (c)): from today's band to the goal, one step a question
+   type with the right answers it can give. In the place of .as-wk on the home, and first on the skill's Tahlil page. Markup and texts:
+   9-ielts-design/notes/2026-12-23-maqsadga-yol.md:
+   section.card.gw[data-k] > h2, p.gw-t, ol.gw-l > li.gw-a (now) · li > a > em +N, span > b type + small, i → · li.gw-r (the rest) · li.gw-z (goal), p.gw-n */
+#app .gw{--c:#7B3FE4;padding:18px 20px 16px;scroll-margin-top:84px}#app .gw[data-k="reading"]{--c:#13797D}
+:is(body.dark,body:has(.asosiy.ob)) #app .gw{--c:#A78BFA}:is(body.dark,body:has(.asosiy.ob)) #app .gw[data-k="reading"]{--c:#2DD4BF}
+#app .gw h2{margin:0;font-size:20px;line-height:1.25}
+#app .gw-t{margin:6px 0 12px;font-size:15px;line-height:1.45;color:var(--mute)}#app .gw-t b{color:var(--ink)}
+#app :not(.asosiy)>.gw{margin-bottom:16px}
+#app .gw-l{list-style:none;margin:0;padding:0;position:relative;max-width:560px}
+#app .gw-l::before{content:"";position:absolute;left:21px;top:22px;bottom:22px;width:3px;border-radius:3px;background:linear-gradient(var(--track),var(--c))}   /* the way itself */
+#app .gw-l li{position:relative}
+#app .gw-l :is(a,.gw-a,.gw-r,.gw-z){color:var(--ink)}
+#app .gw-l :is(a,.gw-r,.gw-a,.gw-z){display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;column-gap:12px;min-height:52px}
+#app .gw-l a{text-decoration:none;border-radius:14px;padding:3px 6px 3px 0}
+#app .gw-l em{justify-self:center;display:grid;place-items:center;min-width:38px;height:30px;padding:0 6px;border-radius:99px;background:var(--card);
+  border:2px solid var(--c);color:var(--c);font:700 15px/1 var(--font-text);font-style:normal;font-variant-numeric:tabular-nums}
+#app .gw-l a b{display:block;font-size:15.5px;font-weight:700;line-height:1.25}
+#app .gw-l small{display:block;margin-top:1px;font-size:13.5px;line-height:1.35;color:var(--mute)}
+#app .gw-l a i{font-style:normal;font-size:18px;color:var(--c)}
+#app .gw-l .gw-r{color:var(--mute);font-size:14.5px}#app .gw-r em{border-style:dashed}
+#app .gw-l :is(.gw-a,.gw-z)>b{position:relative;justify-self:center;display:grid;place-items:center;min-width:44px;height:44px;padding:0 4px;border-radius:22px;
+  background:var(--card);border:3px solid var(--track);font:700 15px/1 var(--font-display);color:var(--ink)}
+#app .gw-l .gw-a>b{border-color:var(--slate)}
+#app .gw-l .gw-z>b{background:var(--c);border-color:var(--c);color:#fff}
+:is(body.dark,body:has(.asosiy.ob)) #app .gw-l .gw-z>b{color:#0A0E14}
+#app .gw-l :is(.gw-a,.gw-z)>span{font-size:14.5px;font-weight:600;color:var(--mute)}#app .gw-l .gw-z>span{color:var(--ink)}
+#app .gw-n{margin:12px 0 0;font-size:13.5px;color:var(--mute)}
+@media (hover:hover){#app .gw-l a:hover{background:linear-gradient(90deg,transparent 44px,var(--hover) 44px)}}
+#app .gw-l a:focus-visible{outline:3px solid var(--ink);outline-offset:1px}
+@media (min-width:760px){#app .gw-l :is(a,.gw-r,.gw-a,.gw-z){min-height:48px}}
+
+/* ===== 23.12.2026 «Xatolar qaytadi»: mistakes that come back after 1, 3, 7 and 14 days (BIG STEPS Part 5 (e)), on Xatolarim between the hero
+   and the tabs. Markup and texts: 9-ielts-design/notes/2026-12-23-xatolar-qaytadi.md:
+   section.xk > h2 > b count · p · ul.xk-l > li > a(.on = the first) > b test, em count, i → · ul.xk-w > li(.ok) > b count, span step;
+   section.xk.none = nothing due today. In a mistake's card: i.xc-d(.on today, .ok learnt) at the end of .xc-h */
+#app .xk{margin:0 0 12px;padding:18px 18px 16px;border-radius:22px;background:var(--card);border:1.5px solid var(--line);box-shadow:var(--shadow)}
+#app .xk h2{margin:0;font-size:20px;line-height:1.25}
+#app .xk h2 b{display:inline-block;margin-left:4px;padding:2px 11px;border-radius:99px;background:var(--red);color:#fff;font:700 15px/1.5 var(--font-text)}
+#app .xk p{margin:6px 0 12px;font-size:14.5px;line-height:1.45;color:var(--mute)}
+#app .xk-l{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px}
+#app .xk-l a{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px;min-height:48px;padding:8px 16px;border-radius:14px;
+  border:1.5px solid var(--line);color:var(--ink);text-decoration:none}
+#app .xk-l b{font-size:15.5px;font-weight:700;line-height:1.25;text-wrap:balance}#app .xk-l em{font-style:normal;font-size:14px;font-weight:700;color:var(--mute);white-space:nowrap}
+#app .xk-l i{font-style:normal;font-size:18px;color:var(--mute)}
+#app .xk-l a.on{min-height:54px;background:var(--red);border-color:var(--red);color:#fff}#app .xk-l a.on :is(em,i){color:#fff}
+#app .xk-w{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(max-content,1fr);gap:6px}   /* the ladder: a mistake moves right each time it is answered right; five even steps, «Yodda» never leaves its green one */
+#app .xk-w li{--k:#B45309;position:relative;display:grid;justify-items:center;gap:1px;padding:9px 2px 8px;border-radius:12px;background:var(--track);color:var(--ink)}
+#app .xk-w li:nth-child(2){--k:#A16207}#app .xk-w li:nth-child(3){--k:#4D7C0F}#app .xk-w li:nth-child(4){--k:#15803D}#app .xk-w .ok{--k:#166534}
+#app .xk-w li:not(:last-child)::after{content:"";position:absolute;right:-6.5px;top:50%;width:7px;height:7px;border:solid var(--mute);border-width:2px 2px 0 0;transform:translateY(-50%) rotate(45deg);z-index:1}
+#app .xk-w b{font:700 19px/1.2 var(--font-display);font-variant-numeric:tabular-nums}#app .xk-w span{font-size:var(--fs-label);font-weight:600;line-height:1.3;color:var(--ink);text-align:center}
+#app .xk-w .ok{background:var(--k)}#app .xk-w .ok :is(b,span){color:#fff}
+body.dark #app .xk-w li{--k:#F59E0B}body.dark #app .xk-w li:nth-child(2){--k:#EAB308}body.dark #app .xk-w li:nth-child(3){--k:#84CC16}body.dark #app .xk-w li:nth-child(4){--k:#22C55E}
+body.dark #app .xk-w li.ok{--k:#166534}
+#app .xk.none h2::before{content:"✓";display:inline-grid;place-items:center;width:28px;height:28px;margin-right:10px;border-radius:50%;background:#15803D;color:#fff;font:700 15px/1 var(--font-text);vertical-align:2px}
+#app .xc-d{margin-left:auto;padding:3px 10px;border-radius:99px;background:var(--track);color:var(--ink);font:700 var(--fs-label)/1.35 var(--font-text);font-style:normal;white-space:nowrap}
+#app .xc-d.on{background:var(--red);color:#fff}#app .xc-d.ok{background:#15803D;color:#fff}
+@media (hover:hover){#app .xk-l a:not(.on):hover{border-color:var(--slate)}}
+#app .xk-l a:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+@media (max-width:520px){#app .xk-w b{font-size:16px}}
+@media (max-width:340px){#app .xk{padding:16px 14px 14px}#app .xk-w{gap:5px}#app .xk-w li:not(:last-child)::after{right:-5.5px;width:6px;height:6px}}
+
+/* ===== 23.12.2026 the way in to the full IELTS mock (IELTS AI's mock.html; BIG STEPS Parts 5 and 6), on Imtihon xonasi under the page title,
+   in the place of the grey intro paragraph (.xn-h p). Markup and texts: 9-ielts-design/notes/2026-12-23-toliq-mock-karta.md:
+   a.xf > b title · small line · i.xf-go → · span.xf-l > i(.ok finished, .on next) > the letter + u the rest of the name.
+   The strip's pieces are as long as the sections: 30, 60, 60 and 14 minutes. The card is dark on the light and the dark page */
+#app .xf{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 14px;padding:16px 16px 16px 18px;border-radius:22px;color:var(--snow);text-decoration:none;
+  background:radial-gradient(80% 130% at 100% 0%,rgba(214,226,236,.2),rgba(214,226,236,0) 62%),linear-gradient(160deg,var(--deep),var(--night)) var(--night);
+  border:1px solid rgba(214,226,236,.18);box-shadow:var(--shadow);transition:transform .2s}
+#app .xf b{font:700 20px/1.2 var(--font-display);color:#fff}
+#app .xf small{grid-column:1;font-size:14.5px;line-height:1.42;color:#C9D6E1}
+#app .xf-go{grid-column:2;grid-row:1/3;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--red);color:#fff;font:700 20px/1 var(--font-text);font-style:normal}
+#app .xf-l{grid-column:1/-1;display:grid;grid-template-columns:30fr 60fr 60fr minmax(24px,14fr);gap:4px;margin-top:8px}
+#app .xf-l i{display:block;padding:8px 0;overflow:hidden;background:#2A3542;color:#E6EEF5;font:700 14px/18px var(--font-text);font-style:normal;text-align:center;white-space:nowrap}
+#app .xf-l i:first-child{border-radius:10px 0 0 10px}#app .xf-l i:last-child{border-radius:0 10px 10px 0}
+#app .xf-l u{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);text-decoration:none}   /* a phone shows the letter, a screen reader the name */
+#app .xf-l i.ok{background:#15803D;color:#fff}#app .xf-l i.on{background:#fff;color:#0E141B}
+#app .xf:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+@media (hover:hover){#app .xf:hover{transform:translateY(-2px)}}
+@media (max-width:340px){#app .xf{padding:14px 12px 14px 14px;gap:6px 10px}#app .xf b{font-size:17px}#app .xf-go{width:44px;height:44px}}
+@media (min-width:760px){#app .xf{padding:20px 22px}#app .xf b{font-size:23px}#app .xf small{font-size:15.5px}#app .xf-l{grid-template-columns:30fr 60fr 60fr minmax(88px,14fr)}
+  #app .xf-l u{position:static;width:auto;height:auto;clip-path:none}}
+@media (prefers-reduced-motion:reduce){#app .xf{transition:none}#app .xf:hover{transform:none}}
+
+/* ===== 23.12.2026 email sign-in: the card «Email bilan kirish» on Profil, before «Ovoz va tebranish» (the fields: next/landing.css, .kr).
+   Markup and texts: 9-ielts-design/notes/2026-12-23-email-kirish.md: section.card.kr.kr-p > p · p.kr-me > b the email + span · the button ·
+   form.kr-f with div.kr-2 > the red button + «Bekor qilish» */
+#app .kr-p{--kf:var(--card);--kl:#7B8794;--ki:var(--ink);--km:var(--mute);--ke:#A50D18;--keb:#FDECEE;padding:18px}
+body.dark #app .kr-p{--kf:#232D3A;--kl:#74818E;--ke:#FFC2C6;--keb:rgba(255,77,87,.14)}
+#app .kr-p>p{margin:0 0 14px;font-size:15px;line-height:1.5;color:var(--mute)}
+#app .kr-p .kr-me b{display:block;font-size:17px;line-height:1.35;color:var(--ink);overflow-wrap:anywhere}
+#app .kr-p .btn{width:100%;min-height:52px}
+#app .kr-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:10px}
+#app .kr-p .kr-ln{margin:6px 0 -8px}
+/* Ustoz paneli's list: a student's email (a mailto link) wraps in its cell; the line that says the reset mails do not go out */
+#app .ie-tw a[href^="mailto:"]{overflow-wrap:anywhere}
+#app .ie-mb{margin:12px 0 14px;padding:11px 14px;border-radius:12px;background:#FDECEE;color:#A50D18;font-size:15px;line-height:1.45}
+@media (min-width:760px){#app .kr-p{padding:22px 24px}#app .kr-p :is(.kr-f,.kr-ln){max-width:440px}#app .kr-p>.btn{width:auto;min-width:220px}}
+
+/* 23.12 small texts, measured on every student page in both themes (server/test/pages-next/dark.mjs). In the dark the brand red is 3.4:1 on a card:
+   small red text is --red-light there (5:1 and more), #FF7A82 on a red tint (5.6:1); white on the bright green and amber was 2.2-2.4:1 */
+#app .ob .ie-guidecard small,body.dark #app .ie-guidecard small,body.dark #app .dx-go,body.dark #app .wk.td small,body.dark #app .dw-d.td small,
+body.dark #app .dw-n small.dn,body.dark #app .dsk-tr.dn,body.dark #app .tls-n b.dn,body.dark #app .rtx .rlk a,body.dark #app .xc-l a,
+body.dark #app .lgme p b{color:var(--red-light)}
+#app .xg-n:not(.z){color:var(--red-d)}body.dark #app .xg-n:not(.z){color:#FF7A82}   /* the count on its pink disc: the brand red was 4.2:1, 2.9 in the dark */
+body.dark #app .dw-d.on i,body.dark #app .rsc.g,body.dark #app .rsc.y{color:var(--night)}
+#app .xb-t button small{opacity:1}
+/* an avatar's initials on a solid disc (1.7-3.2:1 on the race's dark lane and in the dark); the home's own rule stays */
+#app .avi:not(.em){background:#FDEBEC;color:var(--red-d)}body.dark #app .avi:not(.em){background:var(--snow);color:#C40D1A}
+/* the gold and bronze numbers: dark ink, as on the silver one (white was 1.3-4.2:1) */
+#app .lgl-md.m1,#app .lgl-md.m3,#app .lg2 .lgn.m1,#app .lg2 .lgn.m3{color:#2B1A00}
+/* the league's names (last week's winners, the list): on two lines when they have to be, so a name and «Siz» are never cut */
+#app .lgl b,#app .lgw b{white-space:normal;overflow-wrap:anywhere}
+/* the message box at the bottom (toast): the same on every page, a fixed dark ground with a thin light line. Its ground was --ink, which is nearly
+   white in the dark: white on white. As wide as its words (it wrapped at half the screen), and above the tab bar where there is one */
+.ie-toast{width:max-content;max-width:min(480px,calc(100vw - 28px));background:var(--deep);color:var(--snow);border:1px solid rgba(214,226,236,.28);
+  box-shadow:0 14px 34px rgba(0,0,0,.34);font-family:var(--font-text);line-height:1.4;text-align:center}
+body:has(#app .stnav) .ie-toast{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 90px)}body:has(#app .asosiy.ob) .ie-toast{bottom:24px}
+/* tints of a skill's or a step's colour, where the browser can mix colours (Chrome 111, Safari 16.2); without it: a plain line, no halo, a grey ground */
+@supports (color:color-mix(in srgb,red 50%,blue)){#app .qt-in{border-color:color-mix(in srgb,var(--skc2,#7B3FE4) 45%,var(--line))}
+  #app .gw-l .gw-z>b{box-shadow:0 0 0 5px color-mix(in srgb,var(--c) 22%,transparent)}#app .xk-w li{background:color-mix(in srgb,var(--k) 12%,var(--card))}}
 

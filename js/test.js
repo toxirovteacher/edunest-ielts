@@ -42,6 +42,62 @@ function scoreAll(doc,A){
   for(let q=1;q<=N;q++)if(ok[q])raw++;
   return {ok,raw,parts:doc.parts.map(p=>{let c=0;for(let q=p.from;q<=p.to;q++)if(ok[q])c++;return c})};
 }
+/* a small object kept on this device (localStorage, JSON); {} when missing or broken */
+const devGet=k=>{try{const o=JSON.parse(localStorage.getItem(k)||'{}');return o&&typeof o==='object'&&!Array.isArray(o)?o:{}}catch(e){return {}}};
+const devSet=(k,o)=>{try{localStorage.setItem(k,JSON.stringify(o))}catch(e){}return o};
+/* 23.12.2026: an attempt counts for the mistakes that come back and for the accuracy by question type only with at least 20 answers (the km
+   rule): a test opened and left almost empty gives no "mistakes" */
+const attOk=r=>{const A=r&&r.ans;return !!A&&typeof A==='object'&&Object.keys(A).filter(k=>String(A[k]==null?'':A[k]).trim()!=='').length>=20};
+/* 23.12.2026 (BIG-STEPS Part 5e): a mistake comes back after 1, 3, 7 and 14 days. One item per wrong question of a test's latest attempt,
+   kept on this device (and on the server: revSync) (edunest_ielts:rev:<uid> = {"<test>:<n>": {a: that attempt's time, l: the step 0–4, d: the day it is due, c: the
+   day it was last checked}}; days are Tashkent days). Step 0 comes back the day after the attempt; checked right on (or after) its day it
+   goes on (1 → 3 → 7 → 14 days, then learned, l = 4); checked wrong it comes back the next day (step 0); a right answer before its day
+   changes nothing. A new attempt of the test starts its mistakes again. Practice only: never a result, a band, km or a place. */
+const REV_D=[1,3,7,14],REV_MAX=20;
+const revDay=t=>Math.floor((+t+5*36e5)/864e5);
+function revItem(o,test,n,at){const x=o&&o[test+':'+n];return x&&x.a===+at&&x.l>=0?x:{a:+at,l:0,d:revDay(at)+REV_D[0]}}
+const revDue=(x,now)=>x.l<REV_D.length&&revDay(now)>=x.d;
+function revStep(x,ok,now){const c=revDay(now);if(!ok)return {a:x.a,l:0,d:c+REV_D[0],c};if(!revDue(x,now))return x;
+  const l=x.l+1;return {a:x.a,l,d:l<REV_D.length?c+REV_D[l]:x.d,c}}
+const revKey=uid=>'edunest_ielts:rev:'+uid,revGet=uid=>devGet(revKey(uid));
+/* res: [[n, right?], …] of one test's attempt (its time at), checked at now */
+function revMark(uid,test,at,res,now){const o=revGet(uid);res.forEach(([n,ok])=>{o[test+':'+n]=revStep(revItem(o,test,n,at),ok,now)});return devSet(revKey(uid),o)}
+/* today's review of the mistakes L = [{id, at, ns: the wrong numbers}] (newest attempt first): at most REV_MAX questions a day, the ones
+   already checked today count; first those already in the cycle, then new ones in L's order.
+   → {G: [{id, ns}], n (questions today), left (due, but over today's limit), next (the first later day something is due, or null), nn (how
+   many come that day, never more than the limit), w (how many mistakes are on each step: 1, 3, 7, 14 days, learned)} */
+function revPlan(o,L,now){const day=revDay(now),due=[],w=[0,0,0,0,0],at={};let next=null;
+  L.forEach((g,i)=>g.ns.forEach(n=>{const x=revItem(o,g.id,n,g.at);w[Math.min(x.l,4)]++;
+    if(revDue(x,now))due.push({i,n,k:x.c?0:1});else if(x.l<REV_D.length){at[x.d]=(at[x.d]||0)+1;if(next==null||x.d<next)next=x.d}}));
+  due.sort((a,b)=>a.k-b.k||a.i-b.i||a.n-b.n);
+  const T=due.slice(0,Math.max(0,REV_MAX-Object.values(o||{}).filter(x=>x&&x.c===day).length)),left=due.length-T.length;
+  return {G:L.map((g,i)=>({id:g.id,ns:T.filter(x=>x.i===i).map(x=>x.n).sort((a,b)=>a-b)})).filter(g=>g.ns.length),n:T.length,left,next:left?day+1:next,
+    nn:Math.min(REV_MAX,left?left+(at[day+1]||0):at[next]||0),w}}
+/* the same days on every device (SITE & SERVER's idue / idues, 23.12.2026): the server keeps the newest record of each mistake, as this log
+   has it. Newer = a newer attempt, else a later check, else the lower step (a wrong answer that day): the same rule there and here, so
+   sending twice, late or from two devices is safe. revSync takes what is newer there and sends what is newer here (at most 1000 at a time,
+   the rest at the next visit) → how many records came; null = no answer in 8 s, or the server before this: this device goes on alone.
+   A mistake this device had checked before and another one has answered wrong since is not «Tuzatildi» here any more (revUnfix: the numbers
+   the player keeps in edunest_ielts:fix:<uid>:<test>:<attempt>).
+   A check of a day that has not come (this phone's date was ahead for a while) would win over every later one and keep its mistake away for
+   weeks. The server never takes one (due.ts): what it did not take, and what is a day to come by this phone's date too, goes. What it has or
+   takes is real, also when this phone's date is behind */
+const revUnfix=(uid,id,at)=>{const [t,n]=id.split(':'),k='edunest_ielts:fix:'+uid+':'+t+':'+at;try{const a=JSON.parse(localStorage.getItem(k)||'[]');
+  if(Array.isArray(a)&&a.some(x=>+x===+n))localStorage.setItem(k,JSON.stringify(a.filter(x=>+x!==+n)))}catch(e){}};
+const revNew=(x,y)=>!y||x.a>y.a||(x.a===y.a&&((x.c||0)>(y.c||0)||((x.c||0)===(y.c||0)&&x.l<y.l)));
+async function revSync(url,uid,t){
+  const ask=rev=>Promise.race([(rev?fetch(url,{method:'POST',body:JSON.stringify({action:'idues',id:uid,t,rev})}):fetch(url+'?'+new URLSearchParams({action:'idue',id:uid,t}))).then(r=>r.json()).catch(()=>null),
+    new Promise(r=>setTimeout(r,8e3,null))]);
+  const j=await ask(),R=j&&j.ok&&j.rev;if(!R||typeof R!=='object')return null;
+  const o=revGet(uid);let n=0;Object.keys(R).forEach(k=>{const x=R[k],y=o[k];if(!x||!revNew(x,y))return;if(y&&y.a===x.a&&x.c&&!x.l)revUnfix(uid,k,x.a);o[k]=x;n++});if(n)devSet(revKey(uid),o);
+  const up=Object.entries(o).filter(([k,x])=>x&&x.c&&revNew(x,R[k])).slice(0,1000);if(!up.length)return n;
+  const w=await ask(Object.fromEntries(up)),K=w&&w.ok&&w.rev;if(!K||typeof K!=='object')return n;
+  const q=revGet(uid),m=revDay(Date.now())+1;let g=0;up.forEach(([k,x])=>{const y=q[k];if(!y||y.a!==x.a||y.c!==x.c||y.c<=m||!revNew(y,K[k]))return;if(K[k])q[k]=K[k];else delete q[k];g++});
+  if(g)devSet(revKey(uid),q);return n+g}
+/* 23.12.2026 (Part 5a): the last score of each practised set (Savol turlari), on this device only:
+   edunest_ielts:prac:<uid> = {"<test>:<its first question>": [when, right, questions, question type]} */
+const pracKey=uid=>'edunest_ielts:prac:'+uid,pracGet=uid=>devGet(pracKey(uid));
+function pracMark(uid,test,n,right,q,now,type){const o=pracGet(uid);o[test+':'+n]=[+now,right,q,type||''];return devSet(pracKey(uid),o)}
 /* ===== V2 (local, not live; 06.12.2026, IEL-01): a finished attempt is kept on this device until the server says it saved it =====
    ob:<uid> = [{aid, test, at, raw, band, parts, mins, ans, secs, free, first, an, F, st, tries}] — one list per signed-in student, so
    another student signing in on the same phone never sees or sends it. It is written BEFORE the running test's state is cleared and is
@@ -796,7 +852,17 @@ let S=null;try{S=JSON.parse(ls.get('session')||'null')}catch(e){}
 /* test.html#l2 = the test; #l2/review = its latest saved attempt, read-only; #l2/redo = only that attempt's wrong questions (02.12.2026);
    #l2/cert = the certificate of its latest saved attempt (09.12.2026, one flow: Tahlil olami's "Sertifikatni olish" links here, as its
    tests never reach this player's result screen) */
-const HP=location.hash.replace('#','').split('/'),TID=HP[0],MODE=['review','redo','cert'].includes(HP[1])?HP[1]:'';
+const HP=location.hash.replace('#','').split('/'),TID=HP[0],MODE=['review','redo','cert','mashq','takror'].includes(HP[1])?HP[1]:'';
+/* 23.12.2026 (BIG-STEPS Part 5): #<id>/mashq/<n,n,…>/<type> = practise only these questions (Savol turlari, app/xona.js; the type: for the
+   way back and the practice log); #<id>/takror/<n,n,…> = today's review of these mistakes of the latest attempt (Xatolarim). Both: no result,
+   no band, no km (openPractice); a review sends only the days its mistakes come back (shared/score.js revSync), a practice sends nothing */
+const PTY=/^[a-z_]{2,16}$/.test(HP[3]||'')?HP[3]:'';
+/* a practice opened from the app's own pages: the type's name and the sets to go on with (app/xona.js qtNote, this tab only) */
+const PNT=(()=>{try{const o=JSON.parse(sessionStorage.getItem(ST+'qtn')||'null');return o&&o.c===PTY&&Array.isArray(o.S)?o:{S:[]}}catch(e){return {S:[]}}})();
+const PRAC=MODE==='mashq'||MODE==='takror'?MODE:'',PNS=PRAC?[...new Set(String(HP[2]||'').split(',').map(Number).filter(n=>Number.isInteger(n)&&n>0))]:[];
+/* #<id>/mock = one step of IELTS AI's full mock (mock.html): the exam as always, also for a test with Tahlil olami and always with the
+   clock (retry); its result's first button goes on with the mock */
+const MOCKST=HP[1]==='mock';
 /* V2 (local, not live): test.html#demo = the public 3-question demo (demo.json, plain, no sign-in, nothing sent or kept) */
 /* V2: the public demo. 09.12.2026 his "Show it anyway": ON, knowing demo.json is a plain public file with 4 Reading 27 answers and their
    explanations (every other test's evidence stays inside its encrypted file) */
@@ -843,8 +909,8 @@ async function boot(){
     document.title='EDUNEST IELTS · 3 savollik demo';DQ1=demoQ1();intro(null);return}
   /* 09.12.2026 (one flow): a test with Tahlil olami opens there (#<id>, /review and /redo alike), unless this device holds an attempt
      of it for this player (half-done, or finished and not sent): that one is finished here first. /cert stays here (openCert) */
-  if(AN.includes(TID)&&MODE!=='cert'&&!(S&&oldRun())){location.replace('reading-tahlil.html#'+TID);return}
-  if(!S){fail('Avval kiring','Testni ishlash uchun Telegram orqali kiring — 10 soniya.','./#/login','Telegram orqali kirish');return}
+  if(AN.includes(TID)&&MODE!=='cert'&&!PRAC&&!MOCKST&&!(S&&oldRun())){location.replace('reading-tahlil.html#'+TID);return}
+  if(!S){fail('Avval kiring','Testni ishlash uchun avval kiring — 10 soniya.','./#/login','Kirish');return}
   try{sessionStorage.removeItem(ST+'want')}catch(e){}   /* V2: the skill chosen before sign-in has done its job */
   /* api-ielts v2: imy = what ime gives + every own result with its saved answers (the result screen, review, redo); the old server
      (v1) answers imy with 'bad request': then ime, as before */
@@ -855,7 +921,7 @@ async function boot(){
     const a=OB.list(S.uid).filter(x=>x.test===TID&&x.via!=='t'&&Array.isArray(x.pt)).sort((x,y)=>(y.at||0)-(x.at||0))[0];   /* via 't' = made in Tahlil olami: its own page */
     if(a&&!MODE){USER={name:S.name||''};DOC={title:a.title||TID,parts:a.pt.map(([title,from,to])=>({title,from,to})),answers:{},shim:1};reopen(a);return}
     fail('Internet yo‘q','Ulanishni tekshirib, sahifani yangilang.','javascript:location.reload()','Qayta urinish');return}
-  if(!me.ok||!me.ik){ls.set('session',null);fail('Qayta kiring','Kirish muddati tugagan. Telegram orqali qayta kiring.');return}
+  if(!me.ok||!me.ik){ls.set('session',null);fail('Qayta kiring','Kirish muddati tugagan. Qayta kiring.');return}
   IK=me.ik;USER=me.user;ALL=(me.results||[]).filter(r=>r&&r.test).sort((x,y)=>(y.at||0)-(x.at||0));
   try{DOC=JSON.parse(new TextDecoder().decode(await decrypt(await fetchBin(T.file),IK)))}catch(e){fail('Yuklanmadi','Testni ochib bo‘lmadi. Sahifani yangilang.','javascript:location.reload()','Qayta urinish');return}
   /* the number students see = the test's place among its skill in TESTS (1–9, as on the home page); the file and its id keep the pack's number;
@@ -870,9 +936,15 @@ async function boot(){
   if(pend){reopen(pend);return}
   const saved=loadState();
   /* 09.12.2026 (one flow): nothing of this player's is left for a Tahlil olami test (its kept attempt was already saved): it goes there */
-  if(AN.includes(TID)&&!saved){location.replace('reading-tahlil.html#'+TID);return}
+  if(AN.includes(TID)&&!saved&&!MOCKST){location.replace('reading-tahlil.html#'+TID);return}
+  if(MOCKST&&!saved&&mockGot()){location.replace('mock.html');return}
   intro(saved);
 }
+/* the mock running on this device (IELTS AI's edunest_ielts:mock:<uid>, read only) already has its result of this test: the way on is
+   mock.html, not the same test again. mock.html's own rule (its pickUp), so the two pages never send the student back and forth: a result
+   newer than base (the newest one before the step, by the server's clock); a step begun offline has no base: from its start on */
+function mockGot(){const m=devGet(ST+'mock:'+S.uid),s=m.v===1&&[m.L,m.R].find(x=>x&&x.test===TID);
+  return !!s&&(s.band!=null||!!s.st&&ALL.some(r=>r.test===TID&&(s.base!=null?+r.at>+s.base:+r.at>=s.st-120000)))}
 /* 09.12.2026 (one flow): this device holds an attempt of this test for this player: half-done (loadState), or finished and not yet sent
    (an outbox entry not made in Tahlil olami). The same rule as the loader's and the app's (data.js oldRun) */
 function oldRun(){return !!loadState()||OB.list(S.uid).some(a=>a.test===TID&&a.via!=='t')}
@@ -996,7 +1068,9 @@ function bindTop(){
   const v=$('#vol');if(v){v.oninput=()=>{if(audio)audio.volume=+v.value;ls.set('vol',v.value)}}
   $('#prev').onclick=()=>stepQ(-1);$('#next').onclick=()=>stepQ(1);
   $('#flag').onclick=flagToggle;$('#xgrid').onclick=qmap;
-  $('#sub').onclick=()=>ui.mode==='review'?(DEMO?results2():location.href='./#/me'):ui.mode==='redo'?check():ui.mode==='checked'?location.href='./#/me/xato':confirmSubmit();
+  /* the button that checked becomes the way back at the same place: the second tap of a double tap (0.7 s) must not take the student away
+     from the answers */
+  $('#sub').onclick=()=>ui.mode==='checked'&&Date.now()-ui.chkAt<700?0:ui.mode==='review'?(DEMO?results2():location.href='./#/me'):ui.mode==='redo'?check():ui.mode==='checked'?location.href=PRAC?pracBack()[0]:'./#/me/xato':confirmSubmit();
   $$('#mtabs button').forEach(b=>b.onclick=()=>{$$('#mtabs button').forEach(x=>x.classList.toggle('on',x===b));$('#body').classList.toggle('show-q',b.dataset.v==='q')});
   const d=$('#div');if(d){let drag=false;d.onpointerdown=e=>{drag=true;d.setPointerCapture(e.pointerId)};d.onpointerup=()=>drag=false;
     d.onpointermove=e=>{if(!drag)return;const r=$('#body').getBoundingClientRect();const p=Math.min(72,Math.max(28,(e.clientX-r.left)/r.width*100));$('#body').style.setProperty('--left',p+'%')}}
@@ -1041,8 +1115,8 @@ function showPart(i){
   if($('#pp')){$('#pp').innerHTML=p.passage;$('#pp').scrollTop=0}
   $('#pq').innerHTML=p.questions;$('#pq').scrollTop=0;
   $$('.part').forEach(x=>x.classList.toggle('on',+x.dataset.i===i));
-  if(!(ui.cur>=p.from&&ui.cur<=p.to))ui.cur=p.from;   /* the current question (⚑ flags it) is in the part on screen */
-  wire();if(ui.mode==='review'||ui.mode==='checked')mark();else if(ui.mode==='redo')lockRight();
+  if(!(ui.cur>=p.from&&ui.cur<=p.to))ui.cur=PRAC?Math.min(...[...OPEN].filter(n=>n>=p.from&&n<=p.to),p.to):p.from;   /* the current question (⚑ flags it) is in the part on screen */
+  wire();if(ui.mode==='review'||ui.mode==='checked')mark();else if(ui.mode==='redo'&&!PRAC)lockRight();if(PRAC)pracHide();
   paintNav();setCur(ui.cur);HL.scan();
   if(ui.mode==='review'||$('#trp'))trpShow(i);
 }
@@ -1080,13 +1154,14 @@ function goQ(n,flash){const i=partOf(n);if(i!==ui.part)showPart(i);
     if(flash){const b=el.closest('[data-k=q],[data-k=row],tr,p,li,[data-grp]')||el;b.classList.remove('xflash');void b.offsetWidth;b.classList.add('xflash');setTimeout(()=>b.classList.remove('xflash'),1900)}}
   setCur(n);if(ui.mode==='review')trpTo(n)}
 function setCur(n){ui.cur=n;$$('.num').forEach(b=>b.classList.toggle('now',+b.dataset.n===n));flagBtn()}
-function stepQ(d){const n=Math.min(QT(),Math.max(1,(ui.cur||DOC.parts[ui.part].from-(d>0?1:0))+d));goQ(n)}
+function stepQ(d){if(PRAC){const q=[...OPEN].sort((a,b)=>a-b),i=q.indexOf(ui.cur),n=q[i<0?0:Math.min(q.length-1,Math.max(0,i+d))];if(n)goQ(n);return}const n=Math.min(QT(),Math.max(1,(ui.cur||DOC.parts[ui.part].from-(d>0?1:0))+d));goQ(n)}
 const answered=n=>isAnswered(A,n);
 /* a question's state in the navigator and the grid: answered / empty (exam), right / wrong (review, a checked redo), open / right (redo) */
-const qState=n=>ui.mode==='exam'?(answered(n)?'an':''):ui.mode==='redo'?(OPEN.has(n)?(answered(n)?'an':''):'ok'):RESULT&&RESULT.ok?(RESULT.ok[n]?'ok':'bad'):'';
+const qState=n=>PRAC&&!OPEN.has(n)?'':ui.mode==='exam'?(answered(n)?'an':''):ui.mode==='redo'?(OPEN.has(n)?(answered(n)?'an':''):'ok'):RESULT&&RESULT.ok?(RESULT.ok[n]?'ok':'bad'):'';
 function paintNav(){
-  $$('.num').forEach(b=>{const n=+b.dataset.n,s=qState(n);b.classList.toggle('ans',s==='an');b.classList.toggle('right',s==='ok');b.classList.toggle('wrong',s==='bad');b.classList.toggle('fl',ui.mode==='exam'&&!!FL[n])});
-  DOC.parts.forEach((p,i)=>{let c=0,k=0;for(let q=p.from;q<=p.to;q++){if(answered(q))c++;if(qState(q)==='ok')k++}const e=$('#cnt'+i);if(e)e.textContent=ui.mode==='exam'?c+' of '+(p.to-p.from+1):k+' / '+(p.to-p.from+1)});
+  $$('.num').forEach(b=>{const n=+b.dataset.n,s=qState(n);b.classList.toggle('ans',s==='an');b.classList.toggle('right',s==='ok');b.classList.toggle('wrong',s==='bad');b.classList.toggle('fl',ui.mode==='exam'&&!!FL[n]);if(PRAC)b.hidden=!OPEN.has(n)});
+  if(PRAC)$$('#parts .part').forEach(x=>{const p=DOC.parts[+x.dataset.i];x.style.display=[...OPEN].some(n=>n>=p.from&&n<=p.to)?'':'none'});   /* .part is a flex box: [hidden] would not hide it */
+  DOC.parts.forEach((p,i)=>{let c=0,k=0;for(let q=p.from;q<=p.to;q++){if(answered(q))c++;if(qState(q)==='ok')k++}const e=$('#cnt'+i);if(e)e.textContent=ui.mode==='exam'?c+' of '+(p.to-p.from+1):k+' / '+(PRAC?[...OPEN].filter(n=>n>=p.from&&n<=p.to).length:p.to-p.from+1)});
   const g=$('#xgn');if(g){let a=0;for(let q=1;q<=QT();q++)if(answered(q))a++;g.textContent=ui.mode==='exam'?a+'/'+QT():''}
   flagBtn()}
 /* ⚑: flag / unflag the current question (kept with the test in progress) */
@@ -1098,11 +1173,11 @@ function qmap(){
   const ex=ui.mode==='exam',rev=!ex&&ui.mode!=='redo';let a=0,k=0;for(let q=1;q<=QT();q++){if(answered(q))a++;if(qState(q)==='ok')k++}const fl=Object.keys(FL).length;
   const cell=n=>{const s=qState(n);let c=s;if(ex&&FL[n])c+=' fl';if(n===ui.cur)c+=' now';
     return `<button type="button" class="qc ${c}" data-n="${n}" aria-label="${n}-savol: ${s==='ok'?'to‘g‘ri':s==='bad'?'xato':s==='an'?'javob berilgan':'bo‘sh'}${ex&&FL[n]?', belgilangan':''}">${n}</button>`};
-  const parts=DOC.parts.map((p,i)=>{const ns=[];for(let q=p.from;q<=p.to;q++)ns.push(q);const d=ns.filter(n=>ex?answered(n):qState(n)==='ok').length;
+  const parts=DOC.parts.map((p,i)=>{const ns=[];for(let q=p.from;q<=p.to;q++)if(!PRAC||OPEN.has(q))ns.push(q);if(!ns.length)return '';const d=ns.filter(n=>ex?answered(n):qState(n)==='ok').length;
     return `<div class="qm-p${i===ui.part?' on':''}"><b>${esc(p.title)}<em>${d}/${ns.length}</em></b><div class="qm-g">${ns.map(cell).join('')}</div></div>`}).join('');
   const d=document.createElement('div');d.className='ov qm';
   d.innerHTML=`<div class="md" role="dialog" aria-modal="true" aria-label="Savollar"><div class="qm-h"><h3>Savollar</h3><button type="button" class="qm-x" aria-label="Yopish">✕</button></div>
-    <p class="qm-s">${ex?`${a} / ${QT()} javob · ${QT()-a} ta bo‘sh${fl?' · '+fl+' ta belgilangan':''}`:ui.mode==='redo'?`${OPEN.size} ta xato ochiq · ${a-(QT()-OPEN.size)>0?a-(QT()-OPEN.size):0} tasiga javob yozildi`:`✓ ${k} to‘g‘ri · ✗ ${QT()-k} xato`}</p>
+    <p class="qm-s">${ex?`${a} / ${QT()} javob · ${QT()-a} ta bo‘sh${fl?' · '+fl+' ta belgilangan':''}`:PRAC?`${OPEN.size} ta savol`:ui.mode==='redo'?`${OPEN.size} ta xato ochiq · ${a-(QT()-OPEN.size)>0?a-(QT()-OPEN.size):0} tasiga javob yozildi`:`✓ ${k} to‘g‘ri · ✗ ${QT()-k} xato`}</p>
     <div class="qm-l">${rev?'<span><i class="qc ok"></i>to‘g‘ri</span><span><i class="qc bad"></i>xato</span>':ui.mode==='redo'?'<span><i class="qc ok"></i>to‘g‘ri</span><span><i class="qc an"></i>javob yozildi</span><span><i class="qc"></i>bo‘sh</span>':'<span><i class="qc an"></i>javob berilgan</span><span><i class="qc"></i>bo‘sh</span><span><i class="qc fl"></i>belgilangan</span>'}</div>
     <div class="qm-b">${parts}</div><p class="qm-tip">${rev?'Raqamni bosing: o‘sha savol va to‘g‘ri javobi ochiladi.':'Raqamni bosing: o‘sha savolga o‘tasiz.'+(ex?' Savolni belgilash uchun pastdagi ⚑ tugmasini bosing.':'')}</p></div>`;
   document.body.appendChild(d);const prev=document.activeElement;
@@ -1149,7 +1224,7 @@ function confirmSubmit(){let miss=0;for(let q=1;q<=QT();q++)if(!answered(q))miss
 /* norm(), isAnswered(), scoreAll(): shared/score.js */
 /* 06.12.2026 (Multi-Level §51, the Booster update): a test done before = its 2nd or later try: no time limit, the time spent is recorded
    (the result's mins, as always) and shown on the result next to the first try's */
-const retry=()=>ALL.some(x=>x.test===TID);
+const retry=()=>!MOCKST&&ALL.some(x=>x.test===TID);
 const firstMins=()=>{const f=ALL.filter(x=>x.test===TID).sort((a,b)=>(a.at||0)-(b.at||0))[0];return f&&+f.mins>0?+f.mins:0};
 const mmss=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
 function submit(auto){
@@ -1235,7 +1310,7 @@ function demoRes(r,wrong){
     ${err}
     <p class="dm-line">Xuddi shu ko‘nikma · TRUE / FALSE / NOT GIVEN</p>
     <button class="btn dm-go" type="button" id="fresh">Yana bitta savol</button>
-    <div class="dm-full"><h3>To‘liq test</h3><p>Telegram orqali · 10 soniya · parol kerak emas</p><div class="v2-pick"><a href="./#/login/listening">Listening<small>40 savollik testlar · audio bilan</small></a><a href="./#/login/reading">Reading<small>40 savollik testlar · 60 daqiqa</small></a></div></div>
+    <div class="dm-full"><h3>To‘liq test</h3><p>Bepul · kirish 10 soniya</p><div class="v2-pick"><a href="./#/login/listening">Listening<small>40 savollik testlar · audio bilan</small></a><a href="./#/login/reading">Reading<small>40 savollik testlar · 60 daqiqa</small></a></div></div>
     <p class="dm-links"><button class="dm-link" type="button" id="rv">Javoblarni ko‘rib chiqish</button><a href="./">Bosh sahifa</a></p></div>`);
   $('#screen .card').classList.add('res');document.body.classList.add('rnight');   /* screen() took rnight away (rvOff); the next screen does again */
   $('#rv').onclick=()=>review(0);$('#fresh').onclick=fresh;
@@ -1268,8 +1343,9 @@ function results2(){
   /* 09.12.2026: the Reading analysis of this test (AN), opened from the server's copy of the attempt: only once the server has it */
   const an=!DEMO&&V2&&AN.includes(TID)?`<div class="v2-fix"><span class="tag">Reading tahlili</span><h3>Tahlil olami</h3><p>Har bir xato alohida kartada: matndagi dalil gap, savol va matndagi so‘z juftlari, tuzoq va yana bir urinish. Oxirida — sinonim o‘yini.</p><span id="anAct">${anAct()}</span></div>`:'';
   const demoNext=!DEMO?'':`<div class="v2-fix"><span class="tag">Yangi savol · xuddi shu ko‘nikma (TRUE / FALSE / NOT GIVEN)</span><h3>Yana bitta savol</h3><p>Xatoni ko‘rib chiqqach, shu ko‘nikmani boshqa savolda sinab ko‘ring.</p><button class="btn ink" type="button" id="fresh">Yangi savolni ochish</button></div>
-    <div class="v2-fix"><h3>To‘liq testni tanlang</h3><p>Kirish Telegram orqali — taxminan 10 soniya, parol kerak emas. Kirgach, tanlagan bo‘limingiz ochiladi.</p><div class="v2-pick"><a href="./#/login/listening">Listening<small>40 savollik testlar · audio bilan</small></a><a href="./#/login/reading">Reading<small>40 savollik testlar · 60 daqiqa</small></a></div></div>`;
+    <div class="v2-fix"><h3>To‘liq testni tanlang</h3><p>Kirish taxminan 10 soniya. Kirgach, tanlagan bo‘limingiz ochiladi.</p><div class="v2-pick"><a href="./#/login/listening">Listening<small>40 savollik testlar · audio bilan</small></a><a href="./#/login/reading">Reading<small>40 savollik testlar · 60 daqiqa</small></a></div></div>`;
   screen(`${brandHTML()}${lab}<h1>${esc(DOC.title)} — natija</h1>
+    ${MOCKST?'<a class="btn wide" id="mockGo" href="mock.html">Mockni davom ettirish →</a>':''}
     ${DEMO?'':rvHTML()}
     <div class="v2-hero"><div class="v2-main"><span class="v2-raw">${r.raw}<small> / ${N}</small></span><small>to‘g‘ri javob${r.auto?' · vaqt tugadi':''}</small>${pv?'<br>'+pv:''}<p class="v2-est">${est}</p></div>${bd}</div>
     ${rcptHTML()}
@@ -1407,8 +1483,9 @@ function nextStep(r,wrong){
   else{h=`${wrong.length} ta xato ustida ishlash`;p=`Eng ko‘p xato: ${esc(per.t)} (${per.w} ta). Faqat xato savollar ochiladi, vaqt yo‘q, natija o‘zgarmaydi.`;
     act=`<span id="nxAct">${nxAct()}</span>`}
   return `<div class="v2-fix"><span class="tag">Keyingi qadam · tavsiya</span><h3>${h}</h3><p>${p}</p>${act}<span class="v2-pmeta">Tavsiya shu bitta urinishdagi xatolar asosida — umumiy darajangiz haqida xulosa emas.</span></div>`}
-/* the redo opens the server's copy of the attempt: only once the server has it */
-const nxAct=()=>RST==='ok'||!RESULT.a?`<a class="btn ink" href="test.html#${TID}/redo">Xatolarni qayta ishlash</a>`:'<small class="v2-pmeta">Natija ustozga yuborilgach ochiladi.</small>';
+/* the redo opens the server's copy of the attempt: only once the server has it. /shu = this very attempt, when it is too short to count
+   (attOk): the words above say its own number of mistakes */
+const nxAct=()=>RST==='ok'||!RESULT.a?`<a class="btn ink" href="test.html#${TID}/redo${RESULT.a&&!attOk(RESULT.a)?'/shu':''}">Xatolarni qayta ishlash</a>`:'<small class="v2-pmeta">Natija ustozga yuborilgach ochiladi.</small>';
 const anAct=()=>RST==='ok'||!RESULT.a?`<a class="btn ink" href="reading-tahlil.html#${TID}">Tahlil olamini ochish</a>`:'<small class="v2-pmeta">Natija ustozga yuborilgach ochiladi.</small>';
 /* V2 (I2-03): the evidence of question n, from the test file itself (DOC.evid, inside the encrypted .bin; 09.12.2026: never in a public
    plain file, as the quotes and explanations give the answers away), or null */
@@ -1479,12 +1556,14 @@ function review(i,n){
   showPart(i||0);if(n)goQ(n,true);
 }
 /* test.html#<id>/review and #<id>/redo (from Xatolarim and the home page): the student's latest saved attempt of this test, whose answers
-   api-ielts v2 sends. Review = read-only with the right answers; redo = only its wrong questions open, no timer, "Tekshirish" */
+   api-ielts v2 sends. Review = read-only with the right answers; redo = only its wrong questions open, no timer, "Tekshirish" (of the
+   latest attempt that counts, attOk, as in Xatolarim: xato.js xList; redo/shu, from a result screen: the very latest) */
 function openSaved(){
   if(MODE==='cert'){openCert();return}
+  if(PRAC){openPractice(PNS);return}
   const top=`${brandHTML()}<h1>${esc(DOC.title)}</h1>`,home='<a class="btn wide" href="./#/me">Bosh sahifa</a>';
   if(!V2){screen(`${top}<p class="muted">${MODE==='review'?'Javoblarni ko‘rib chiqish hozircha mavjud emas.':'Xatolar ustida ishlash hozircha mavjud emas.'}</p>${home}`);return}
-  const R=ALL.find(x=>x.test===TID);
+  const R=(MODE==='redo'&&HP[2]!=='shu'&&ALL.find(x=>x.test===TID&&attOk(x)))||ALL.find(x=>x.test===TID);
   if(!R){screen(`${top}<p class="muted">Bu testni hali ishlamagansiz.</p><a class="btn wide" href="test.html#${TID}">Testni boshlash</a>`);return}
   const ans=R.ans&&typeof R.ans==='object'?R.ans:{};
   if(!Object.keys(ans).length&&+R.raw>0){screen(`${top}<p class="muted">Bu urinishning javoblari saqlanmagan.</p>${home}`);return}
@@ -1513,6 +1592,63 @@ function openCert(){
     <button class="btn wide certb" id="cert">Sertifikatni olish</button>${AN.includes(TID)?`<a class="btn ink wide" href="reading-tahlil.html#${TID}">Tahlil olami</a>`:''}<a class="btn line wide" href="./#/me">Bosh sahifa</a>`);
   $('#cert').onclick=certificate;certificate();
 }
+/* where a practice came from: this type's sets, or Xatolarim */
+const pracBack=()=>PRAC==='takror'?['./#/me/xato','Xatolarim']:['./#/me/turlar/'+T.kind+(PTY?'/'+PTY:''),'Savol turlari'];
+/* only the questions ns are open; the blocks and the parts without any of them are hidden (pracHide, paintNav) */
+function openPractice(ns){
+  const top=`${brandHTML()}<h1>${esc(DOC.title)}</h1>`,B=pracBack(),back=`<a class="btn wide" href="${B[0]}">${B[1]}</a>`;
+  ns=ns.filter(n=>n<=QT());
+  if(PRAC==='takror'){LAST=V2?ALL.find(x=>x.test===TID&&attOk(x))||null:null;   /* the mistakes belong to the latest attempt that counts (as in Xatolarim) */
+    if(!LAST){screen(`${top}<p class="muted">Bu testni hali ishlamagansiz.</p>${back}`);return}}
+  if(!ns.length){screen(`${top}<p class="muted">Savollar topilmadi.</p>${back}`);return}
+  /* the days of the mistakes, once: this phone's own can be old or empty (a tab left open, Xatolarim opened without an answer), and an answer
+     marked from those would start a mistake's days again */
+  if(PRAC==='takror'&&!ui.revIn){ui.revIn=1;revSync(CLOUD_URL,S.uid,S.t)}
+  OPEN=new Set(ns);GRP().forEach(g=>{if(g.q.some(q=>OPEN.has(q)))g.q.forEach(q=>OPEN.add(q))});   /* a set opens whole */
+  A={};RESULT=null;ui.mode='redo';ui.cur=0;
+  if(!$('#exam .nav'))shell();else $('#sub').textContent='Tekshirish';
+  $('#timer').textContent=PRAC==='takror'?'Takrorlash':'Mashq';
+  const pt=DOC.parts.filter(p=>[...OPEN].some(n=>n>=p.from&&n<=p.to)).map(p=>p.title).join(', ');
+  savedBar((PRAC==='takror'?`Takrorlash: ${OPEN.size} ta savol ochiq. Javob yozib, «Tekshirish»ni bosing.`:`Mashq: ${PNT.en?`<b>${esc(PNT.en)}</b>, `:''}${OPEN.size} ta savol. Natija bandga qo‘shilmaydi.`)
+    +(T.kind==='listening'?` Audioni yuklab, ${esc(pt)} ni tinglang.`:''),'',B);
+  const n0=Math.min(...OPEN);showPart(partOf(n0));setCur(n0);
+  /* a page block can mix two types (Listening): start at this set's own heading, "Questions 15-20" (the block's title, or a plain line inside
+     it: Listening 5), not at the locked ones above it */
+  const hn=e=>+((e.dataset.k==='gtitle'?/(\d+)/:/^\s*Questions?\s+(\d+)/i).exec(e.textContent)||[0,999])[1];
+  const h=[...$$('#pq [data-k="gtitle"],#pq p')].filter(e=>hn(e)<=n0&&e.getClientRects().length).pop();if(h)h.scrollIntoView({block:'start'});
+}
+/* a set of the test that is open: its part and questions (its test's name says nothing new) */
+const pracName=q=>{const p=DOC.parts.find(p=>q[0]>=p.from&&q[0]<=p.to);return (p?p.title+' · ':'')+(q.length>1?q[0]+'–'+q[q.length-1]+'-savollar':q[0]+'-savol')};
+/* the set to go on with after this one: another test's before this test's other parts, in each one never practised, else the longest ago.
+   Only when the practice was opened from the app (PNT); never a test the student has not done yet */
+function pracNext(){const pr=pracGet(S.uid),L=PNT.S.filter(s=>Array.isArray(s)&&TESTS[s[0]]&&Array.isArray(s[1])&&s[1].length&&!(s[0]===TID&&s[1][0]===PNS[0])).map(s=>({s,l:+(pr[s[0]+':'+s[1][0]]||[0])[0]||0}));
+  L.sort((x,y)=>(x.s[0]===TID)-(y.s[0]===TID)||x.l-y.l);return L.length?L[0].s:null}
+/* «Tekshirish» in a practice: the open questions are scored here (with some still empty: asked first, as the answers show at once). Kept on
+   this device: the set's first score (pracMark), or each mistake's next day (revMark), both in shared/score.js; the days go to the server
+   too (revSync), so another device has the same ones. A mistake answered right in a review is fixed, as after the redo (fixSave) */
+function checkPractice(sure){
+  const q=[...OPEN].sort((a,b)=>a-b),miss=q.filter(n=>!answered(n)).length;
+  if(miss&&sure!==true){modal(`<h2>Tekshirilsinmi?</h2><p class="muted"><b>${miss} ta savol</b> javobsiz qoldi. Tekshirgandan keyin to‘g‘ri javoblar ko‘rinadi.</p>
+    <div class="row2"><button class="btn line" id="mNo">Qaytish</button><button class="btn" id="mYes">Tekshirish</button></div>`);
+    $('#mNo').onclick=closeModal;$('#mYes').onclick=()=>{closeModal();checkPractice(true)};return}
+  const sc=scoreAll(DOC,A),left=q.filter(n=>!sc.ok[n]),now=Date.now(),k=q.length-left.length,first=!ui.pracOnce;ui.pracOnce=1;
+  if(PRAC==='takror'){const R=PNS.filter(n=>OPEN.has(n));revMark(S.uid,TID,LAST.at,R.map(n=>[n,!!sc.ok[n]]),now);fixSave(R.filter(n=>sc.ok[n]),R.filter(n=>!sc.ok[n]));revSync(CLOUD_URL,S.uid,S.t)}
+  else if(first)pracMark(S.uid,TID,q[0],k,q.length,now,PTY);
+  RESULT={ok:sc.ok};ui.mode='checked';ui.chkAt=Date.now();$('#sub').textContent=pracBack()[1];
+  savedBar(!left.length?`${q.length} ta savolning hammasi to‘g‘ri. Barakalla!`:`${q.length} tadan ${k} tasi to‘g‘ri.`+(PRAC==='takror'&&first?(k?' To‘g‘rilari keyinroq qaytadi, xatolari':' Xatolari')+' ertaga yana chiqadi.':''),'',false);
+  const bar=$('#rbar .reviewbar'),nx=PRAC==='mashq'?pracNext():null;
+  if(left.length){bar.insertAdjacentHTML('beforeend','<button class="btn ink" id="again">Qolganlarini qayta ishlash</button>');$('#again').onclick=()=>openPractice(left)}
+  if(nx)bar.insertAdjacentHTML('beforeend',`<a class="btn ${left.length?'line':'ink'}" id="pNext" href="test.html#${nx[0]}/mashq/${nx[1].map(Number).join(',')}/${PTY}">${nx[0]===TID?'Keyingi mashq: '+esc(pracName(nx[1].map(Number))):'Keyingi test: '+esc(nx[2]||'')}</a>`);
+  showPart(ui.part);
+}
+/* a practice: a block of questions with none open is hidden, and so is a question's own box; a gap of an open text that is not open
+   stays in its place, locked and empty */
+const nsOf=x=>{if(x.type==='checkbox'){const b=x.closest('[data-grp]'),g=b&&grpOf(+b.dataset.grp.split('-')[0]);return g?g.q:[]}return [+(x.dataset.q||String(x.name||'').replace(/^q/,''))]};
+function pracHide(){
+  const open=x=>nsOf(x).some(n=>OPEN.has(n));
+  $$('#pq [data-k="group"],#pq [data-k="q"]').forEach(b=>{const f=[...b.querySelectorAll('input,select')];if(f.length)b.hidden=!f.some(open)});
+  $$('#pq input, #pq select').forEach(x=>{if(!open(x))x.disabled=true});
+}
 function openRedo(wrong){
   OPEN=new Set(wrong);wrong.forEach(n=>delete A[n]);
   GRP().forEach(g=>{if(g.q.some(q=>OPEN.has(q)))g.q.forEach(q=>delete A[q])});   /* a set's letters are one list: it opens whole */
@@ -1525,29 +1661,33 @@ function openRedo(wrong){
 /* the bar above a saved attempt: what this is, the test's audio on request (Listening; loaded only when asked, never played by itself;
    kept when the bar changes), Xatolarim */
 function savedBar(html,note,link){const au=$('#rbar audio');
-  $('#rbar').innerHTML=`<div class="reviewbar"><span>${html}</span>${T.kind==='listening'?'<button class="btn line" id="aud">Audioni yuklash</button>':''}${link?'<a class="btn line" href="./#/me/xato">Xatolarim</a>':''}${note?`<span class="rvn">${note}</span>`:''}</div>`;
+  $('#rbar').innerHTML=`<div class="reviewbar"><span>${html}</span>${T.kind==='listening'?'<button class="btn line" id="aud">Audioni yuklash</button>':''}${link?`<a class="btn line" href="${link===true?'./#/me/xato':link[0]}">${link===true?'Xatolarim':link[1]}</a>`:''}${note?`<span class="rvn">${note}</span>`:''}</div>`;
   const b=$('#aud');if(!b)return;if(au){b.replaceWith(au);return}
   b.onclick=async()=>{b.disabled=true;
     try{const u=await getAudio(p=>{b.textContent='Audio yuklanmoqda… '+Math.round(p*100)+'%'});const a=document.createElement('audio');a.controls=true;a.preload='auto';a.src=u;b.replaceWith(a)}
     catch(e){b.disabled=false;b.textContent='Audio yuklanmadi — qayta urinish'}}}
-/* "Tekshirish" (redo): the open questions are scored again; the ones now right are kept on this device as fixed (Xatolarim reads them).
-   Nothing is sent: no new result, no km */
+/* the mistakes of the latest attempt answered right since, kept on this device (Xatolarim's «Tuzatildi» reads them): the redo and a review
+   add the right ones; one answered wrong in a review is taken out again (a Tahlil olami test has no redo, only reviews) */
+function fixSave(right,wrong){const k=ST+'fix:'+S.uid+':'+TID+':'+LAST.at;let had=[];try{had=JSON.parse(localStorage.getItem(k)||'[]')}catch(e){}
+  if(!Array.isArray(had))had=[];const o=new Set([...had,...right]);wrong.forEach(n=>o.delete(n));
+  if(right.length||had.some(n=>!o.has(n)))try{localStorage.setItem(k,JSON.stringify([...o].sort((x,y)=>x-y)))}catch(e){}}
+/* "Tekshirish" (redo): the open questions are scored again; the ones now right are kept as fixed. Nothing is sent: no new result, no km */
 function check(){
+  if(PRAC){checkPractice();return}
   const sc=scoreAll(DOC,A),fixed=[...OPEN].filter(n=>sc.ok[n]),left=[...OPEN].filter(n=>!sc.ok[n]);
-  const k=ST+'fix:'+S.uid+':'+TID+':'+LAST.at;let had=[];try{had=JSON.parse(localStorage.getItem(k)||'[]')}catch(e){}
-  if(fixed.length)try{localStorage.setItem(k,JSON.stringify([...new Set([...(Array.isArray(had)?had:[]),...fixed])].sort((x,y)=>x-y)))}catch(e){}
-  RESULT={ok:sc.ok};ui.mode='checked';$('#sub').textContent='Xatolarim';
+  fixSave(fixed,[]);
+  RESULT={ok:sc.ok};ui.mode='checked';ui.chkAt=Date.now();$('#sub').textContent='Xatolarim';
   savedBar(`${fixed.length} ta xato tuzatildi`+(left.length?` · ${left.length} ta hali xato`:'. Barakalla!'),'',false);
   if(left.length){$('#rbar .reviewbar').insertAdjacentHTML('beforeend','<button class="btn ink" id="again">Qolganlarini qayta ishlash</button>');$('#again').onclick=()=>openRedo(left)}
   showPart(ui.part);
 }
 function mark(){
   $$('#pq input, #pq select').forEach(x=>x.disabled=true);evidence();
-  GRP().forEach(g=>{const box=$(`#pq [data-grp="${g.q[0]}-${g.q[g.q.length-1]}"]`);if(!box)return;
+  GRP().forEach(g=>{const box=$(`#pq [data-grp="${g.q[0]}-${g.q[g.q.length-1]}"]`);if(!box||(PRAC&&!g.q.some(q=>OPEN.has(q))))return;
     box.querySelectorAll('input[type=checkbox]').forEach(c=>{const l=c.closest('label');if(!l)return;
       if(g.ans.includes(c.value))l.classList.add('key-opt');else if(c.checked)l.classList.add('bad-opt')})});
   for(let n=DOC.parts[ui.part].from;n<=DOC.parts[ui.part].to;n++){
-    if(grpOf(n))continue;
+    if(grpOf(n)||(PRAC&&!OPEN.has(n)))continue;
     /* every key counts, as the score counts it (IELTS materials' Reading 12 Q10 = ["A","B"]); a gap's or a dropdown's chip shows the first */
     const ok=RESULT.ok[n],keys=DOC.answers[n]||[],key=keys.length?keys[0]:'';
     const g=$(`#pq input.gap[data-q="${n}"], #pq select[data-k=pick][data-q="${n}"]`);
@@ -1563,9 +1703,9 @@ function mark(){
 /* V2 (I2-03 / IEL-05): in review only (never during the test), a pilot question with evidence gets its passage text marked, why the key is
    right, why a tempting answer is wrong, and a different question of the same skill */
 function evidence(){if(ui.mode!=='review'&&ui.mode!=='checked')return;const p=DOC.parts[ui.part],pp=$('#pp');
-  for(let n=p.from;n<=p.to;n++){const e=evOf(n);if(!e)continue;const el=elFor(n);if(!el||el.querySelector('.evbox'))continue;
+  for(let n=p.from;n<=p.to;n++){const e=evOf(n);if(!e||(PRAC&&!OPEN.has(n)))continue;const el=elFor(n);if(!el||el.querySelector('.evbox'))continue;
     if(pp)e.ev.forEach(t=>evMark(pp,t,n));
-    const fr=e.fresh&&e.fresh!==n&&!DEMO?`<button class="btn line" type="button" data-evq="${e.fresh}">Shu ko‘nikmadagi boshqa savol: ${e.fresh}-savol</button>`:'';
+    const fr=e.fresh&&e.fresh!==n&&!DEMO&&!PRAC?`<button class="btn line" type="button" data-evq="${e.fresh}">Shu ko‘nikmadagi boshqa savol: ${e.fresh}-savol</button>`:'';
     el.insertAdjacentHTML('beforeend',`<div class="evbox" data-ev="${n}"><b>Dalil (matndan)</b>${e.ev.map(t=>`<q>${esc(t)}</q>`).join(' … ')}<b>Nega «${esc((DOC.answers[n]||['']).join(' / '))}»</b>${esc(e.why)}<b>Chalg‘ituvchi javob</b>${esc(e.trap)}<br><span class="draft">Izoh qoralama — ustoz hali tekshirmagan.</span><br>${pp?`<button class="btn line" type="button" data-evgo="${n}">Matnda ko‘rsatish</button> `:''}${fr}</div>`)}
   $$('#pq [data-evgo]').forEach(b=>b.onclick=()=>{const m=pp&&pp.querySelector(`mark.ev[data-ev="${b.dataset.evgo}"]`);if(!m)return;
     const tb=$('#mtabs button[data-v="p"]');if(tb&&getComputedStyle($('#mtabs')).display!=='none')tb.click();m.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});

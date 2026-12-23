@@ -588,11 +588,13 @@ function go(st){S.st=st;if(['scan','fix','syn','fin'].includes(st))S.an=st;save(
 function render(){clearInterval(timer);timer=null;wakeOff();document.body.className='';({start,exam,res,scan,fix,syn,fin}[S.st]||start)()}
 
 /* ---------- start: the test first; Tahlil olami stays locked until it is finished ---------- */
+// the test's family, from its own name: "Dec-Jan Prediction" or, for the old tests, "Academic Reading"
+const LABEL=esc(String(D.name||'').split(' · ')[0]);
 function start(){
  const sw=QN.length-score(D.sample).raw,re=retake(),fm=firstMins();
  app.innerHTML=`<div class="st"><div class="st-card">
  <div class="st-top"><div class="brand">EDUNEST <b>IELTS</b></div>${HOME}</div>
- <div class="kick" style="margin-top:18px">Dec-Jan Prediction${re?` · ${tries().length+1}-urinish`:''}</div>
+ <div class="kick" style="margin-top:18px">${LABEL}${re?` · ${tries().length+1}-urinish`:''}</div>
  <h1>Reading<br>Test ${D.num}</h1>
  <ul class="meta"><li>${D.parts.length} passage</li><li>${D.N} savol</li><li>${re?'vaqt cheklanmagan':D.minutes+' daqiqa'}</li></ul>
  ${re?`<p class="retry"><b>Qayta urinish: vaqt cheklanmagan</b> — shoshilmang. Sarflagan vaqtingiz yozib boriladi va natijada ko‘rsatiladi${fm?` (1-urinish: ${fm} daqiqa)`:''}. Km faqat birinchi urinishda beriladi.</p>`
@@ -630,7 +632,7 @@ function exam(){
 function expired(){const n=Object.values(S.ans).filter(v=>String(v).trim()).length;
  app.innerHTML=`<div class="st"><div class="st-card">
  <div class="st-top"><div class="brand">EDUNEST <b>IELTS</b></div>${HOME}</div>
- <div class="kick" style="margin-top:18px">Dec-Jan Prediction</div>
+ <div class="kick" style="margin-top:18px">${LABEL}</div>
  <h1>Reading<br>Test ${D.num}</h1>
  <p class="aerr" role="alert">Vaqt tugagan: sahifa yopiq turganda testning vaqti tugadi.</p>
  <p>Javoblaringiz shu qurilmada saqlangan (${n} ta javob). Ularni hozir topshirishingiz mumkin — natija vaqt tugagan paytdagi javoblar bo‘yicha hisoblanadi.</p>
