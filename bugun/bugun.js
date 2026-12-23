@@ -100,26 +100,38 @@ function Yoriq(root,o){            // root = the face of the slab; o: from, mine
   // up: the place lies right above the answers, so the crack comes down from the question (else it would be a scratch of a few pixels)
   let up=!none&&top.t-pe.t>(pe.b-last.b)*1.4;
   // NOT GIVEN: the crack ends in a hole with nothing in it
-  let tag=null,ho=null;if(none){tag=document.createElement('span');tag.className='hole';tag.textContent='Matnda bu aytilmagan';root.appendChild(tag);const w=tag.offsetWidth+40,h=46,hx=cl((b.l+b.r)/2-34,w/2+12,R.width-w/2-12),low=last.b+15+h/2<=pe.b-h/2-22,hy=(up=!low&&top.t-pe.t>=h+6)?(pe.t+top.t)/2-1:Math.min(last.b+15+h/2,pe.b-h/2-22);
+  const text=none?[...root.querySelectorAll('.sen .tx')].flatMap(e=>[...e.getClientRects()].map(rel)).filter(q=>q.r-q.l>4):[];
+  let tag=null,ho=null;if(none){tag=document.createElement('span');tag.className='hole';tag.textContent='Matnda bu aytilmagan';root.appendChild(tag);const w=tag.offsetWidth+40,h=46,hx=cl((b.l+b.r)/2-34,w/2+12,R.width-w/2-12),low=last.b+15+h/2<=pe.b-h/2-22,hy0=(up=!low&&top.t-pe.t>=h+6)?(pe.t+top.t)/2-1:Math.min(last.b+15+h/2,pe.b-h/2-22);
+    // it stands where it hides the fewest words: beside the short last line of a sentence there is mostly room for it (24.12.2026)
+    const hid=y=>text.reduce((n,q)=>n+Math.max(0,Math.min(q.r,hx+w/2-4)-Math.max(q.l,hx-w/2+4))*Math.max(0,Math.min(q.b-4,y+h/2)-Math.max(q.t+4,y-h/2)),0),Y=[hy0];
+    if(up)for(let y=pe.t+h/2+10;y<=top.t-h/2-10;y+=2)Y.push(y);else for(let y=last.b+13+h/2;y<=pe.b-h/2-16;y+=2)Y.push(y);
+    const y1=Y.sort((p,q)=>hid(p)-hid(q)||Math.abs(p-hy0)-Math.abs(q-hy0))[0],hy=hid(y1)<=hid(hy0)*.4?y1:hy0;   // half a gain is none: two lines cut in half read worse than one line covered
     tag.style.left=hx-w/2+20+'px';tag.style.top=hy-tag.offsetHeight/2+'px';const j=k=>(r()-.5)*k;
     ho={x:hx,y:hy,h,p:[[hx-w/2+10,hy-h/2+j(5)],[hx-w/5,hy-h/2-3+j(4)],[hx+w/6,hy-h/2+2+j(4)],[hx+w/2-8,hy-h/2-1+j(5)],[hx+w/2+3,hy+j(12)],[hx+w/2-12,hy+h/2+j(5)],[hx+w/8,hy+h/2+3+j(4)],[hx-w/4,hy+h/2-1+j(4)],[hx-w/2+6,hy+h/2+2+j(5)],[hx-w/2-4,hy+j(12)]]}}
-  const ax=(b.l+b.r)/2+(r()-.5)*(b.r-b.l)*.3,ay=b.t,sx=up?qq.l+(qq.r-qq.l)*(.3+r()*.4):ax,sy=up?qq.b+2:ay,to=up?top:last,bx=none?cl(sx,ho.x-40,ho.x+40):cl(up?sx+(r()<.5?-1:1)*(18+r()*26):sx,to.l+16,to.r-16),by=none?(up?ho.y-ho.h/2+2:ho.y+ho.h/2-2):up?top.t-4:last.b+4,ey=up?pe.t-1:pe.b+1,ex=cl(sx+(bx-sx)*.3,pe.l+22,pe.r-22),dn=up?-1:1;
+  // aside: other sentences stand between the edge and the place, so the crack goes up (or down) the left margin, over no word (24.12.2026: it hid a «not»)
+  const aside=!none&&(up?top.t-pe.t:pe.b-last.b)>26,to=up?top:last,mx=cl(to.l*.45,7,14);
+  // NOT GIVEN with other sentences between the edge and the hole: the crack looks for the way with the fewest words on it (mostly the end of the short lines)
+  const words=none?text.filter(q=>up?q.b<ho.y:q.t>ho.y):[],calm=aside||words.length>0;
+  const free=x0=>{const hit=x=>words.filter(q=>x>q.l-9&&x<q.r+9).length,H=ho.p.map(q=>q[0]),X=[];for(let x=Math.min(...H)+22;x<=Math.max(...H)-3;x+=1)X.push(x);return X.sort((a,b)=>hit(a)-hit(b)||Math.abs(a-x0)-Math.abs(b-x0))[0]},
+    rim=x=>{const Y=ho.p.flatMap((a,k)=>{const z=ho.p[(k+1)%ho.p.length];return (a[0]-x)*(z[0]-x)<=0&&a[0]!==z[0]?[a[1]+(z[1]-a[1])*(x-a[0])/(z[0]-a[0])]:[]});return up?Math.min(...Y)+3:Math.max(...Y)-3};   // the hole's edge right there: its ends are slanted
+  const ax=(b.l+b.r)/2+(r()-.5)*(b.r-b.l)*.3,ay=b.t,sx=up?qq.l+(aside?6+r()*18:(qq.r-qq.l)*(.3+r()*.4)):ax,sy=up?qq.b+2:ay,bx=none?(calm?free(sx):cl(sx,ho.x-40,ho.x+40)):aside?to.l-6:cl(up?sx+(r()<.5?-1:1)*(18+r()*26):sx,to.l+16,to.r-16),by=none?(calm?rim(bx):up?ho.y-ho.h/2+2:ho.y+ho.h/2-2):aside?(to.t+to.b)/2:up?top.t-4:last.b+4,ey=up?pe.t-1:pe.b+1,ex=aside?mx:calm?bx:cl(sx+(bx-sx)*.3,pe.l+22,pe.r-22),dn=up?-1:1;
+  const calmWay=(x0,y0,x1,y1)=>{const n=Math.max(2,Math.round(Math.abs(y1-y0)/20)),P=[[x0,y0]];for(let i=1;i<n;i++)P.push([x0+(i%2?1:-1)*(1+r()*2),y0+(y1-y0)*i/n]);P.push([x1,y1]);return P};
   // the proof melts free: one clear window over its lines
   const j=k=>(r()-.5)*k,win=lines.map(q=>D([[q.l-6,q.t-4+j(2)],[(q.l*2+q.r)/3,q.t-5+j(2)],[(q.l+q.r*2)/3,q.t-4+j(2)],[q.r+6,q.t-5+j(2)],[q.r+8+j(2),(q.t+q.b)/2],[q.r+5,q.b+6+j(2)],[(q.l+q.r)/2,q.b+5+j(2)],[q.l-5,q.b+6+j(2)],[q.l-8+j(2),(q.t+q.b)/2]])+'Z').join(''),
     W=[el('path',{d:win,fill:'none',stroke:'#E3101F','stroke-width':15,'stroke-linejoin':'round',opacity:0},wn),el('path',{d:win,fill:'none',stroke:'#FF3B47','stroke-width':6,'stroke-linejoin':'round',opacity:0},wn),
        el('path',{d:win,fill:'none',stroke:'var(--rim)','stroke-width':2.6,'stroke-linejoin':'round',opacity:0},wn),el('path',{d:win,fill:'var(--clear)',opacity:0},wn)];
   if(none)W[2].setAttribute('stroke-dasharray','5 5');
   // the crack itself
-  const line=way(ex,ey,bx,by,r),P=rough(line,r),main=gap(P,8.5,3.4,r),mk=(fill,stroke,w)=>el('path',{fill:fill||'none',stroke:stroke||'none','stroke-width':w||0,'stroke-linejoin':'round','stroke-linecap':'round'},cr);
-  const fac=[];for(let i=1;i<line.length-1;i++){const[c,e]=line[i],a=line[i-1],z=line[i+1],g=Math.atan2(z[1]-a[1],z[0]-a[0]),s=i%2?1:-1,l=17+r()*24;[[s,C.fa],[-s,C.fb]].forEach(([k,f])=>{const g2=g+k*(.95+r()*.5);
+  const line=calm?calmWay(ex,ey,bx,by):way(ex,ey,bx,by,r),P=rough(line,r,11,calm?1:1.7),main=gap(P,calm?7:8.5,3.4,r),mk=(fill,stroke,w)=>el('path',{fill:fill||'none',stroke:stroke||'none','stroke-width':w||0,'stroke-linejoin':'round','stroke-linecap':'round'},cr);
+  const fac=[];for(let i=1;i<line.length-1;i++){const[c,e]=line[i],a=line[i-1],z=line[i+1],g=Math.atan2(z[1]-a[1],z[0]-a[0]),s=i%2?1:-1,l=calm?5+r()*5:17+r()*24;[[s,C.fa],[-s,C.fb]].forEach(([k,f])=>{const g2=g+k*(.95+r()*.5);
       fac.push({e:el('path',{d:D([[c,e],[c+Math.cos(g2)*l,e+Math.sin(g2)*l],[(c+z[0])/2,(e+z[1])/2]])+'Z',fill:f,opacity:0},cr),at:i/line.length})})}
   const shade=mk(C.shade),hair=mk('',C.hair,1.5),hairL=mk('',C.lit,1);
   const br=[],add=(p,w,at,sp)=>br.push({g:gap(rough(p,r,9,1),w,.5,r),at,sp,e:mk('url(#'+id+')'),l:mk('',C.lit,.9)});
-  for(let i=1;i<line.length-1;i++){const[c,e]=line[i],a=line[i-1],z=line[i+1],g=Math.atan2(z[1]-a[1],z[0]-a[0])+(i%2?1:-1)*(.75+r()*.5),l=20+r()*24,g2=g+(r()-.5)*.6,m=[c+Math.cos(g)*l*.55,e+Math.sin(g)*l*.55];add([[c,e],m,[m[0]+Math.cos(g2)*l*.5,m[1]+Math.sin(g2)*l*.5]],3.1,i/line.length,.28)}
+  for(let i=1;i<line.length-1;i++){const[c,e]=line[i],a=line[i-1],z=line[i+1],g=Math.atan2(z[1]-a[1],z[0]-a[0])+(i%2?1:-1)*(.75+r()*.5),l=calm?5+r()*4:20+r()*24,g2=g+(r()-.5)*.6,m=[c+Math.cos(g)*l*.55,e+Math.sin(g)*l*.55];add([[c,e],m,[m[0]+Math.cos(g2)*l*.5,m[1]+Math.sin(g2)*l*.5]],3.1,i/line.length,.28)}
   [-1,1].forEach(s=>add([[ex,ey],[ex+s*(15+r()*8),ey-dn*(3+r()*4)],[ex+s*(34+r()*18),ey-dn*(2+r()*9)]],3,0,.2));
   const body=mk('url(#'+id+')'),low=mk('',C.low,1),lit=mk('',C.lit,1.7);
   // a hairline runs from the pressed answer, behind the question, to the edge of the passage
-  const hp=rough(way(sx,sy,ex,ey,r),r,12,1.3),hg=gap(hp,1,1,r),h2=up&&!none?gap(rough(way(ax,ay,cl(ax,last.l+10,last.r-10),last.b+5,r),r,12,1.3),1,1,r):null,hair2=mk('',C.hair,1.5),star=[-1.5,-.95,1.42].map((k,n)=>{const l=[22,8,13][n]+r()*8;return[[ax,ay],[ax+Math.sin(k)*l,ay-Math.cos(k)*l]]}).map(p=>({p,e:mk('',C.hair,1.2)}));
+  const hp=rough(aside&&!up?[[sx,sy],[sx-5,(sy+pe.b)/2],[ex+8,(sy+pe.b)/2+1],[ex,ey]]:aside?calmWay(sx,sy,ex,ey):way(sx,sy,ex,ey,r),r,12,1.3),hg=gap(hp,1,1,r),h2=up&&!none?gap(rough(way(ax,ay,cl(ax,last.l+10,last.r-10),last.b+5,r),r,12,1.3),1,1,r):null,hair2=mk('',C.hair,1.5),star=[-1.5,-.95,1.42].map((k,n)=>{const l=[22,8,13][n]+r()*8;return[[ax,ay],[ax+Math.sin(k)*l,ay-Math.cos(k)*l]]}).map(p=>({p,e:mk('',C.hair,1.2)}));
   // lines under the words, the box round the opposite word
   const U=[],OB=o.op?[...o.op.getClientRects()].map(rel).filter(q=>q.r-q.l>4):[],ln=(x0,x1,y,at,sp)=>{if(Math.abs(x1-x0)<6)return;const p=under(x0,x1,y,r);[['var(--line)',2.3,0],['var(--g2)',1,1.6]].forEach(([c,w,dy])=>U.push({e:el('path',{d:D(p.map(k=>[k[0],k[1]+dy])),pathLength:1,fill:'none',stroke:c,'stroke-width':w,'stroke-linejoin':'round','stroke-dasharray':'1 1','stroke-dashoffset':1},cr),at,sp}))};
   if(!none){(up?lines:lines.slice().reverse()).forEach((q,k)=>{const y=q.b+1.5,at=k*.22,sp=.55,opB=OB.find(b=>Math.abs(b.b-q.b)<4),cuts=opB?[[q.l,opB.l-6],[opB.r+6,q.r]]:[[q.l,q.r]];
@@ -207,7 +219,7 @@ async function glint(){if(calm.matches)return;const g=mk('div','',R.inn);Object.
 
 /* ---------- the question on a slab of ice ---------- */
 function questionScene(n){const q=QS[n-1],pair=q.t==='pair',tf=q.t==='tfng',long=q.opts.some(o=>o.length>12),none=q.k==='NOT GIVEN';
-  const e=scene('q1',`<p class="say" role="status">${pair?'Belgilangan so‘z bu yerda nimani anglatadi?':'Savol qaysi gap haqida? O‘sha gapni bosing.'}</p><div class="slab"><div class="side"></div><div class="face"><canvas></canvas><div class="q"><p lang="en">${esc(q.text).replace('____','<span class="gap"></span>')}</p></div><div class="gr"></div>
+  const e=scene('q1',`<p class="say" role="status">${pair?'Belgilangan so‘z bu yerda nimani anglatadi?':'Qalin yozuv — savol. Matndagi qaysi gap shu haqda? O‘shani bosing.'}</p><div class="slab"><div class="side"></div><div class="face"><canvas></canvas><div class="q"><p lang="en">${esc(q.text).replace('____','<span class="gap"></span>')}</p></div><div class="gr"></div>
   <div class="psg" lang="en">${q.s.map(x=>`<button type="button" class="sen"><span class="tx">${x.h}</span></button>`).join('')}<div class="veil"><canvas></canvas></div></div><div class="gr g2"></div>
   <div class="ans${tf?'':long?' col':' duo'}" lang="en">${q.opts.map(v=>`<button type="button" data-v="${esc(v)}"><span class="ic i1">${SVG(OKD)}</span><span class="ic i0">${SVG(NOD)}</span>${esc(v)}</button>`).join('')}${pair?'':'<div class="rime"><canvas></canvas></div>'}</div></div></div>
   ${q.help.length?`<p class="lug">${q.help.map(([a,b])=>`<span><b lang="en">${esc(a)}</b> — ${esc(b)}</span>`).join('')}</p>`:''}`);
