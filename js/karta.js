@@ -54,9 +54,9 @@ export function kartaPick(bank,o){const r=o.rnd||Math.random,n=o.n||5,ok=o.allow
   return o.ids?by(C):savol(C,n,o,r)}
 
 /* ---- the player ---- */
-export const KARTA_TEXT={again:lit=>['Hali emas.',lit?'Yoritilgan so‘zlarni qayta o‘qing.':'Matnni diqqat bilan qayta o‘qing.'],was:(v,lit)=>[`Testda: ${v.replace(' ','\u00A0')}.`,lit?'Yoritilgan so‘zlarni qayta o‘qing.':'Matnni diqqat bilan qayta o‘qing.'],ok:'Topdingiz.',safe:(t,once)=>`Bu savolda “${t}” tuzog‘i bor edi.${once?' Siz unga tushmadingiz.':''}`,miss:k=>k?`Tuzoq edi. To‘g‘risi:\u00A0${k.replace(' ','\u00A0')}.`:'Tuzoq edi.',next:'Keyingi savol',last:'Natijani ko‘rish',close:'Yopish',
-  pcs:(i,n)=>`${i}-savol, jami ${n} ta`,ans:'Javoblar',same:'Bir xil',opp:'Teskari',no:uz=>['Yo‘q.',`Bu “${uz}” degani.`],right:b=>`To‘g‘risi: ${b}.`,mine:uz=>`Siz bosgan javob “${uz}” degani.`,
-  both:uz=>`Ikkalasi ham “${uz}” degani.`,two:(uza,uz)=>`Biri “${uza}”, ikkinchisi “${uz}” degani.`,isOpp:'Yo‘q. Ular teskari.',isSame:'Yo‘q. Ular bir xil.'};
+export const KARTA_TEXT={again:lit=>['Hali emas.',lit?'Yoritilgan joyni qayta o‘qing.':'Matnni diqqat bilan qayta o‘qing.'],was:(v,lit)=>[`Testda: ${v.replace(' ','\u00A0')}.`,lit?'Yoritilgan joyni qayta o‘qing.':'Matnni diqqat bilan qayta o‘qing.'],ok:'Topdingiz.',safe:(t,once)=>`Bu savolda “${t}” tuzog‘i bor edi.${once?' Siz unga tushmadingiz.':''}`,miss:k=>k?`Tuzoq edi. To‘g‘risi:\u00A0${k.replace(' ','\u00A0')}.`:'Tuzoq edi.',next:'Keyingi savol',last:'Natijani ko‘rish',close:'Yopish',
+  pcs:(i,n)=>`${i}-savol, jami ${n} ta`,ans:'Javoblar',same:'Bir xil',opp:'Teskari',no:uz=>['Yo‘q.',`Bu “${uz}” degani.`],right:b=>`To‘g‘risi: ${b}.`,mine:(b,uz)=>`“${b}” — “${uz}” degani.`,
+  both:uz=>`Ikkalasi ham “${uz}” degani.`,bothOf:(a,b,uz)=>`“${a}” ham, “${b}” ham “${uz}” degani.`,two:(uza,uz)=>`Biri “${uza}”, ikkinchisi “${uz}” degani.`,isOpp:'Yo‘q. Ular teskari.',isSame:'Yo‘q. Ular bir xil.'};
 /* five pieces of ice, one a question; a finished one is cracked */
 const ICE=['M4 8 10 1.5 20 3.5 23.5 12 18.5 22 7.5 22.5 1.5 15.5Z','M6 3 16 1.5 23 8 21.5 17.5 13.5 23.5 4 20 1.5 10.5Z','M3 5.5 12.5 1.5 22 5 23.5 15 16.5 22.5 5.5 21.5 1.5 13Z','M5 4.5 14.5 1.5 22.5 7 22 18 12 23.5 2.5 19 2 9Z','M7 2 18.5 2.5 23.5 11.5 19.5 21.5 9 23.5 1.5 17 2.5 7.5Z'],
   CK=['M12.4 2 10.5 9 14 12.5 11 17.5 12.6 22.6','M2 10.6 8.6 12.4 12 9.4 16.6 13.4 22.4 12.4','M14 2 11.4 8 14.6 12 10.4 16 11.6 22','M4 6.5 9.6 9.4 12.4 14.4 17 15.6 21 20','M20.4 5 15 9.6 13.6 14 8.6 16.4 5.4 21'];
@@ -76,7 +76,7 @@ export function kartaRun(el,o){
   const top=()=>{const t=E('div','kp-top'),x=E('button','kp-x');x.setAttribute('aria-label',T.close);x.onclick=()=>{if(o.onClose)o.onClose()};if(o.onClose)t.append(x);const s=E('div','kp-say');s.setAttribute('role','status');t.append(s);if(o.speaker){const b=E('button','kp-snd');t.append(b);o.speaker(b)}if(n>1)t.append(pcs(D,res,i,n,false,T.pcs(Math.min(i+1,n),n)));return t};
 
   function draw(){const c=cards[i];shell();tries=0;root.dataset.mode=mode(c);if(TEXT(c)&&!c.proof)root.dataset.ng='';
-    root.append(top());const line=typeof o.line==='function'?o.line(i):o.line;if(line){root.dataset.line='';root.querySelector('.kp-say').append(E('p','kp-line',line))}
+    root.append(top());const line=typeof o.line==='function'?o.line(i):o.line;if(line){root.dataset.line='';root.querySelector('.kp-say').append(...(o.brand?[E('span','kp-brand',o.brand)]:[]),E('p','kp-line',line))}
     slab=E('div','kp-slab');const f=E('div','kp-face');slab.append(E('i','kp-side'),f);f.append(E('canvas','kp-cv'));
     if(TEXT(c)){const box=E('div','kp-txt'),p=E('p');box.lang='en';let pf=null;
       kartaText(o.paras[c.p],c).forEach(x=>{const cls=[x.h?'kp-h':'',x.w?'kp-w':'',x.q?'kp-ask':''].filter(Boolean).join(' '),e=cls?E('span',cls,x.s):D.createTextNode(x.s);
@@ -88,6 +88,7 @@ export function kartaRun(el,o){
     c.opts.forEach(x=>{const v=typeof x==='string'?x:x.v,b=E('button','',typeof x==='string'?x:c.t==='teng'?(v===OPP?T.opp:T.same):x.b);b.dataset.v=v;if(c.t!=='teng')b.lang='en';b.onclick=e=>answer(v,b,e);A.append(b)});
     if(c.t==='juft')root.append(slab,A);else{f.append(A);root.append(slab)}
     const dk=E('div','kp-dock'),fb=E('div','kp-fb'),nx=E('button','kp-next');fb.setAttribute('role','status');nx.hidden=true;nx.onclick=next;dk.append(fb,nx);root.append(dk);
+    if(o.hint&&i===(o.at||0)&&slab.querySelector('.kp-w'))fb.append(E('p','kp-hint',o.hint));   /* what the lines under some words are for: on the first card, until a word is pressed or an answer comes */
     set('ask');t0=now();
     root.addEventListener('click',e=>{const w=e.target.closest('.kp-w');if(w)help(w);else shut();if(crack&&!crack.done&&crack.ev!==e)crack.end()});   /* not the very press that started it */
     root.addEventListener('keydown',e=>{const w=e.target.closest&&e.target.closest('.kp-w');if(w&&(e.key==='Enter'||e.key===' ')){e.preventDefault();help(w)}else if(e.key==='Escape')shut()});
@@ -99,7 +100,7 @@ export function kartaRun(el,o){
   const ice=()=>{if(fx.muz)try{fx.muz(slab,{seed:cards[i].id,night})}catch(e){}const f=slab.querySelector('.kp-face');cut=[f.offsetWidth,f.offsetHeight]};
 
   /* the meaning of a word: one at a time, inside the slab; the next tap closes it */
-  function help(w){const was=tip&&tip.w===w;shut();if(was)return;snd('tap');const f=slab.querySelector('.kp-face'),t=E('span','kp-tip',w.dataset.uz),R=f.getBoundingClientRect(),q=w.getClientRects()[0]||w.getBoundingClientRect();
+  function help(w){const was=tip&&tip.w===w,h=root.querySelector('.kp-hint');shut();if(h)h.remove();if(was)return;snd('tap');const f=slab.querySelector('.kp-face'),t=E('span','kp-tip',w.dataset.uz),R=f.getBoundingClientRect(),q=w.getClientRects()[0]||w.getBoundingClientRect();
     t.setAttribute('role','status');f.append(t);const W=t.offsetWidth,Hh=t.offsetHeight,x=Math.max(10,Math.min(q.left-R.left+q.width/2-W/2,R.width-W-10)),under=q.bottom-R.top+7,y=under+Hh<R.height-8?under:q.top-R.top-Hh-7;
     t.style.left=Math.round(x)+'px';t.style.top=Math.round(y)+'px';w.setAttribute('aria-expanded','true');tip={w,t}}
   function shut(){if(!tip)return;tip.t.remove();tip.w.setAttribute('aria-expanded','false');tip=null}
@@ -122,7 +123,7 @@ export function kartaRun(el,o){
     snd(ok?'right':'wrong');told()}
   function tell(c,ok,v){const nx=root.querySelector('.kp-next'),L=[];
     if(TEXT(c)){L.push(ok?T.ok:T.miss(right(c).length>12?'':right(c)),c.why);const gp=slab.querySelector('.kp-gap');if(gp){gp.textContent=right(c);gp.classList.add('on')};if(!ok&&c.trapName){const t=E('p','kp-trap');t.append(E('b','',c.trapName),' '+(c.trapLine||''));L.push(t)}else if(c.trapName)L.push(E('p','kp-safe',T.safe(c.trapName,tries===1)))}
-    else if(c.t==='juft'){const x=c.opts.find(q=>q.v===v);L.push(ok?T.ok:T.right(c.b),ok?'':T.mine(x.uz),T.both(c.uz))}
+    else if(c.t==='juft'){const x=c.opts.find(q=>q.v===v);L.push(ok?T.ok:T.right(c.b),ok?'':T.mine(x.b,x.uz),ok?T.both(c.uz):T.bothOf(c.a,c.b,c.uz))}
     else L.push(ok?T.ok:c.k[0]===OPP?T.isOpp:T.isSame,c.k[0]===OPP?T.two(c.uza,c.uz):T.both(c.uz));
     say(...L);
     if(i===n-1&&o.tail){nx.remove();o.tail.forEach(([t,f],k)=>{const b=E('button',k?'kp-2':'kp-next',t);b.onclick=f;root.querySelector('.kp-dock').append(b)})}

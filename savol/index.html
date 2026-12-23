@@ -62,6 +62,7 @@ body.kp-on #app #view>.wrap>*{animation:none}
 .kp-say{flex:1;min-width:0}
 .kp .kp-say p,.kp .kp-say h3{font:700 19px/1.22 var(--kp-disp);letter-spacing:-.02em;color:#fff;text-align:left;overflow-wrap:break-word}
 .kp .kp-line{text-wrap:balance}
+.kp .kp-brand{display:block;margin:0 0 4px;font:700 12px/1.3 var(--kp-txt);letter-spacing:.08em;color:#FFA9AF}   /* whose page it is: a friend's link brings somebody who never saw the site */
 .kp[data-line] .kp-top .kp-pcs{display:none}
 .kp[data-st=again] h3,.kp[data-st=miss] h3{color:#FFC861}
 .kp .kp-top .kp-pcs{flex:none;display:flex;gap:3px;list-style:none}
@@ -118,6 +119,7 @@ html[data-lite]:not([data-lite="off"]) .kp-veil{-webkit-backdrop-filter:none;bac
 .kp[data-st=ask] .kp-dock{padding-top:0}
 .kp-fb{display:grid;gap:6px}.kp-fb:empty{display:none}
 .kp .kp-fb p{font:400 16px/1.38 var(--kp-txt);color:#E6EEF5;text-wrap:pretty;overflow-wrap:break-word;animation:kp-up .34s cubic-bezier(.16,1,.3,1) backwards}
+.kp .kp-fb .kp-hint{margin-top:8px;font-size:15px;color:#A9C0D1;animation:none}
 .kp .kp-fb .kp-trap,.kp .kp-fb .kp-safe{position:relative;padding:0 0 1px 14px;color:#D6E2EC;font-size:15.5px;line-height:1.36;animation-delay:.06s}
 .kp-trap::before,.kp-safe::before,.kp-end p+p::before{content:"";position:absolute;left:0;top:2px;bottom:2px;width:5px;background:#F6A81F;clip-path:polygon(0 0,100% 6%,55% 34%,100% 58%,40% 100%,0 92%)}
 .kp-safe::before{background:#3CCB80}
@@ -399,9 +401,9 @@ function kartaPick(bank,o){const r=o.rnd||Math.random,n=o.n||5,ok=o.allow||(()=>
   return o.ids?by(C):savol(C,n,o,r)}
 
 /* ---- the player ---- */
-const KARTA_TEXT={again:lit=>['Hali emas.',lit?'Yoritilgan so‘zlarni qayta o‘qing.':'Matnni diqqat bilan qayta o‘qing.'],was:(v,lit)=>[`Testda: ${v.replace(' ','\u00A0')}.`,lit?'Yoritilgan so‘zlarni qayta o‘qing.':'Matnni diqqat bilan qayta o‘qing.'],ok:'Topdingiz.',safe:(t,once)=>`Bu savolda “${t}” tuzog‘i bor edi.${once?' Siz unga tushmadingiz.':''}`,miss:k=>k?`Tuzoq edi. To‘g‘risi:\u00A0${k.replace(' ','\u00A0')}.`:'Tuzoq edi.',next:'Keyingi savol',last:'Natijani ko‘rish',close:'Yopish',
-  pcs:(i,n)=>`${i}-savol, jami ${n} ta`,ans:'Javoblar',same:'Bir xil',opp:'Teskari',no:uz=>['Yo‘q.',`Bu “${uz}” degani.`],right:b=>`To‘g‘risi: ${b}.`,mine:uz=>`Siz bosgan javob “${uz}” degani.`,
-  both:uz=>`Ikkalasi ham “${uz}” degani.`,two:(uza,uz)=>`Biri “${uza}”, ikkinchisi “${uz}” degani.`,isOpp:'Yo‘q. Ular teskari.',isSame:'Yo‘q. Ular bir xil.'};
+const KARTA_TEXT={again:lit=>['Hali emas.',lit?'Yoritilgan joyni qayta o‘qing.':'Matnni diqqat bilan qayta o‘qing.'],was:(v,lit)=>[`Testda: ${v.replace(' ','\u00A0')}.`,lit?'Yoritilgan joyni qayta o‘qing.':'Matnni diqqat bilan qayta o‘qing.'],ok:'Topdingiz.',safe:(t,once)=>`Bu savolda “${t}” tuzog‘i bor edi.${once?' Siz unga tushmadingiz.':''}`,miss:k=>k?`Tuzoq edi. To‘g‘risi:\u00A0${k.replace(' ','\u00A0')}.`:'Tuzoq edi.',next:'Keyingi savol',last:'Natijani ko‘rish',close:'Yopish',
+  pcs:(i,n)=>`${i}-savol, jami ${n} ta`,ans:'Javoblar',same:'Bir xil',opp:'Teskari',no:uz=>['Yo‘q.',`Bu “${uz}” degani.`],right:b=>`To‘g‘risi: ${b}.`,mine:(b,uz)=>`“${b}” — “${uz}” degani.`,
+  both:uz=>`Ikkalasi ham “${uz}” degani.`,bothOf:(a,b,uz)=>`“${a}” ham, “${b}” ham “${uz}” degani.`,two:(uza,uz)=>`Biri “${uza}”, ikkinchisi “${uz}” degani.`,isOpp:'Yo‘q. Ular teskari.',isSame:'Yo‘q. Ular bir xil.'};
 /* five pieces of ice, one a question; a finished one is cracked */
 const ICE=['M4 8 10 1.5 20 3.5 23.5 12 18.5 22 7.5 22.5 1.5 15.5Z','M6 3 16 1.5 23 8 21.5 17.5 13.5 23.5 4 20 1.5 10.5Z','M3 5.5 12.5 1.5 22 5 23.5 15 16.5 22.5 5.5 21.5 1.5 13Z','M5 4.5 14.5 1.5 22.5 7 22 18 12 23.5 2.5 19 2 9Z','M7 2 18.5 2.5 23.5 11.5 19.5 21.5 9 23.5 1.5 17 2.5 7.5Z'],
   CK=['M12.4 2 10.5 9 14 12.5 11 17.5 12.6 22.6','M2 10.6 8.6 12.4 12 9.4 16.6 13.4 22.4 12.4','M14 2 11.4 8 14.6 12 10.4 16 11.6 22','M4 6.5 9.6 9.4 12.4 14.4 17 15.6 21 20','M20.4 5 15 9.6 13.6 14 8.6 16.4 5.4 21'];
@@ -421,7 +423,7 @@ function kartaRun(el,o){
   const top=()=>{const t=E('div','kp-top'),x=E('button','kp-x');x.setAttribute('aria-label',T.close);x.onclick=()=>{if(o.onClose)o.onClose()};if(o.onClose)t.append(x);const s=E('div','kp-say');s.setAttribute('role','status');t.append(s);if(o.speaker){const b=E('button','kp-snd');t.append(b);o.speaker(b)}if(n>1)t.append(pcs(D,res,i,n,false,T.pcs(Math.min(i+1,n),n)));return t};
 
   function draw(){const c=cards[i];shell();tries=0;root.dataset.mode=mode(c);if(TEXT(c)&&!c.proof)root.dataset.ng='';
-    root.append(top());const line=typeof o.line==='function'?o.line(i):o.line;if(line){root.dataset.line='';root.querySelector('.kp-say').append(E('p','kp-line',line))}
+    root.append(top());const line=typeof o.line==='function'?o.line(i):o.line;if(line){root.dataset.line='';root.querySelector('.kp-say').append(...(o.brand?[E('span','kp-brand',o.brand)]:[]),E('p','kp-line',line))}
     slab=E('div','kp-slab');const f=E('div','kp-face');slab.append(E('i','kp-side'),f);f.append(E('canvas','kp-cv'));
     if(TEXT(c)){const box=E('div','kp-txt'),p=E('p');box.lang='en';let pf=null;
       kartaText(o.paras[c.p],c).forEach(x=>{const cls=[x.h?'kp-h':'',x.w?'kp-w':'',x.q?'kp-ask':''].filter(Boolean).join(' '),e=cls?E('span',cls,x.s):D.createTextNode(x.s);
@@ -433,6 +435,7 @@ function kartaRun(el,o){
     c.opts.forEach(x=>{const v=typeof x==='string'?x:x.v,b=E('button','',typeof x==='string'?x:c.t==='teng'?(v===OPP?T.opp:T.same):x.b);b.dataset.v=v;if(c.t!=='teng')b.lang='en';b.onclick=e=>answer(v,b,e);A.append(b)});
     if(c.t==='juft')root.append(slab,A);else{f.append(A);root.append(slab)}
     const dk=E('div','kp-dock'),fb=E('div','kp-fb'),nx=E('button','kp-next');fb.setAttribute('role','status');nx.hidden=true;nx.onclick=next;dk.append(fb,nx);root.append(dk);
+    if(o.hint&&i===(o.at||0)&&slab.querySelector('.kp-w'))fb.append(E('p','kp-hint',o.hint));   /* what the lines under some words are for: on the first card, until a word is pressed or an answer comes */
     set('ask');t0=now();
     root.addEventListener('click',e=>{const w=e.target.closest('.kp-w');if(w)help(w);else shut();if(crack&&!crack.done&&crack.ev!==e)crack.end()});   /* not the very press that started it */
     root.addEventListener('keydown',e=>{const w=e.target.closest&&e.target.closest('.kp-w');if(w&&(e.key==='Enter'||e.key===' ')){e.preventDefault();help(w)}else if(e.key==='Escape')shut()});
@@ -444,7 +447,7 @@ function kartaRun(el,o){
   const ice=()=>{if(fx.muz)try{fx.muz(slab,{seed:cards[i].id,night})}catch(e){}const f=slab.querySelector('.kp-face');cut=[f.offsetWidth,f.offsetHeight]};
 
   /* the meaning of a word: one at a time, inside the slab; the next tap closes it */
-  function help(w){const was=tip&&tip.w===w;shut();if(was)return;snd('tap');const f=slab.querySelector('.kp-face'),t=E('span','kp-tip',w.dataset.uz),R=f.getBoundingClientRect(),q=w.getClientRects()[0]||w.getBoundingClientRect();
+  function help(w){const was=tip&&tip.w===w,h=root.querySelector('.kp-hint');shut();if(h)h.remove();if(was)return;snd('tap');const f=slab.querySelector('.kp-face'),t=E('span','kp-tip',w.dataset.uz),R=f.getBoundingClientRect(),q=w.getClientRects()[0]||w.getBoundingClientRect();
     t.setAttribute('role','status');f.append(t);const W=t.offsetWidth,Hh=t.offsetHeight,x=Math.max(10,Math.min(q.left-R.left+q.width/2-W/2,R.width-W-10)),under=q.bottom-R.top+7,y=under+Hh<R.height-8?under:q.top-R.top-Hh-7;
     t.style.left=Math.round(x)+'px';t.style.top=Math.round(y)+'px';w.setAttribute('aria-expanded','true');tip={w,t}}
   function shut(){if(!tip)return;tip.t.remove();tip.w.setAttribute('aria-expanded','false');tip=null}
@@ -467,7 +470,7 @@ function kartaRun(el,o){
     snd(ok?'right':'wrong');told()}
   function tell(c,ok,v){const nx=root.querySelector('.kp-next'),L=[];
     if(TEXT(c)){L.push(ok?T.ok:T.miss(right(c).length>12?'':right(c)),c.why);const gp=slab.querySelector('.kp-gap');if(gp){gp.textContent=right(c);gp.classList.add('on')};if(!ok&&c.trapName){const t=E('p','kp-trap');t.append(E('b','',c.trapName),' '+(c.trapLine||''));L.push(t)}else if(c.trapName)L.push(E('p','kp-safe',T.safe(c.trapName,tries===1)))}
-    else if(c.t==='juft'){const x=c.opts.find(q=>q.v===v);L.push(ok?T.ok:T.right(c.b),ok?'':T.mine(x.uz),T.both(c.uz))}
+    else if(c.t==='juft'){const x=c.opts.find(q=>q.v===v);L.push(ok?T.ok:T.right(c.b),ok?'':T.mine(x.b,x.uz),ok?T.both(c.uz):T.bothOf(c.a,c.b,c.uz))}
     else L.push(ok?T.ok:c.k[0]===OPP?T.isOpp:T.isSame,c.k[0]===OPP?T.two(c.uza,c.uz):T.both(c.uz));
     say(...L);
     if(i===n-1&&o.tail){nx.remove();o.tail.forEach(([t,f],k)=>{const b=E('button',k?'kp-2':'kp-next',t);b.onclick=f;root.querySelector('.kp-dock').append(b)})}
@@ -736,6 +739,10 @@ const darsSum=res=>{const k=res.filter(x=>x==='ok').length,n=res.length;return k
 /* the small sounds of the player (shared/score.js ovoz): they load after the first card is there. The header's switch belongs to the site's older clicks (app/sound.js, off at first); «off» on
    either one makes everything quiet */
 const darsSfx=()=>self.OVOZ_SRC||(self.KARTA_SRC&&KARTA_SRC.sfx)||'',darsSnd={sound:ovoz,speaker(b){ovozBtn(b,darsSfx());b.addEventListener('click',()=>setTimeout(()=>{if(typeof SND!=='undefined'&&SND.on&&self.Sfx&&!Sfx.on)SND.toggle()},0))}};
+/* 24.12.2026 (fresh eyes on the live pages): whose page this is; what the underlined words do; what to do in the two word games: said once, on the first card */
+const DARS_BRAND='EDUNEST · IELTS READING',DARS_HINT='Tagi chizilgan so‘zni bosing: tarjimasi chiqadi.',DARS_TASK={juft:'Ma’nosi bir xilini toping.',teng:'Ma’nosi bir\u00A0xilmi, teskarimi?'};
+/* all right in the end, but not at the first press: said as it was, and the trap in that question gets its name (one wrong press does not prove that it was the trap) */
+const darsFell=(cards,f)=>{const c=cards.filter(x=>f.includes(x.id)&&x.trapName);return c.length>1?`${c.length} tasini ikkinchi urinishda topdingiz.`:c.length?`Bittasini ikkinchi urinishda topdingiz. Undagi tuzoq: “${c[0].trapName}”.`:''};
 let DARS_RUN=null;
 const darsStop=()=>{if(DARS_RUN){DARS_RUN.destroy();DARS_RUN=null}document.body.classList.remove('kp-on')};
 function darsErr(box,again){box.innerHTML='<div class="kp-err" role="alert"><p>Savollar ochilmadi. Internetni tekshirib, qayta urinib ko‘ring.</p><button class="kp-next" type="button">Qayta urinish</button></div>';box.querySelector('button').onclick=again}
@@ -747,25 +754,25 @@ async function darsRound(box,o){const again=()=>darsRound(box,o);let K;box.inner
   if(!r||cards.length!==r.ids.length){cards=K.kartaPick(K.bank,Object.assign({kind:o.kind,n:5},krtDue(o.uid,o.kind,day)));at=0;res=[];S0.r[o.kind]={ids:cards.map(c=>c.id),res:[]};krtSave(o.uid)}
   if(!cards.length){darsErr(box,again);return}
   if(DARS_RUN)DARS_RUN.destroy();if(o.who==='user')document.body.classList.add('kp-on');   /* not before: until the question is there, the header and the menu are the way out */
-  DARS_RUN=K.kartaRun(box,{cards,paras:K.bank.p||[],norm,at,res,who:o.who,line:o.line,fx:K.fx,calm:darsCalm,night:o.night,onClose:o.onClose,focus:o.focus,...darsSnd,
+  DARS_RUN=K.kartaRun(box,{cards,paras:K.bank.p||[],norm,at,res,who:o.who,line:o.line||(DARS_TASK[o.kind]?i=>i===at?DARS_TASK[o.kind]:'':undefined),brand:o.who==='user'?'':DARS_BRAND,hint:o.kind==='savol'&&(o.who!=='user'||!Object.keys(S0.c).length)?DARS_HINT:'',fx:K.fx,calm:darsCalm,night:o.night,onClose:o.onClose,focus:o.focus,...darsSnd,
     onAnswer(c,ok,tries,all){const s=krtGet(o.uid),k=krtKey(o.kind,c.id);s.c[k]=K.kartaStep(s.c[k],ok,darsDay());const r=s.r[o.kind];if(r){r.res=all.slice();if(!ok||tries>1)r.f=(r.f||[]).concat(c.id)}if(all.length>=cards.length)s.d[o.kind]=darsDay();krtSave(o.uid)},
     end(all){const s=krtGet(o.uid),f=(s.r[o.kind]||{}).f||[];delete s.r[o.kind];s.d[o.kind]=darsDay();krtSave(o.uid);return o.end(all,cards,K,f)}})}
 const darsAgain=(box,o)=>()=>darsRound(box,Object.assign({},o,{focus:true}));
 
 /* a student: from Asosiy's red door or from the room */
 function darsUser(box,kind,uid){const o={uid,kind,who:'user',night:document.body.classList.contains('dark'),onClose:()=>{location.hash='#/me/dars'},
-    end:(res,L,K,f)=>{const back=res.filter(x=>x==='no').length;return {h:darsSum(res),p:[back?`${back} tasi ertaga qaytadi.`:kind==='savol'&&!f.length?'Bu safar tuzoqqa tushmadingiz.':''],main:['Yana 5 ta',darsAgain(box,o)],more:[['Dars xonasi',()=>{location.hash='#/me/dars'}]]}}};
+    end:(res,L,K,f)=>{const back=res.filter(x=>x==='no').length;return {h:darsSum(res),p:[back?`${back} tasi ertaga qaytadi.`:kind!=='savol'?'':f.length?darsFell(L,f):'Bu safar tuzoqqa tushmadingiz.'],main:['Yana 5 ta',darsAgain(box,o)],more:[['Dars xonasi',()=>{location.hash='#/me/dars'}]]}}};
   return darsRound(box,o)}
 /* a guest's first five. o = {save(): to the sign-in, share(card, fell), uid: somebody who is signed in here: their own days, save() = home} */
 function darsGuest(box,{save,share,uid}){const o={uid:uid||'mehmon',kind:'savol',who:'guest',line:i=>i?'':'IELTS’da qaysi tuzoqqa tushasiz?',
     end:(res,cards,K,f)=>{const t=K.kartaTrap(cards,res),all=res.every(x=>x==='ok'),k=all?cards.findIndex(x=>f.includes(x.id)):res.indexOf('no'),c=cards[k<0?cards.length-1:k];
-      return {h:darsSum(res),p:[all?(k<0?'Bu safar tuzoqqa tushmadingiz.':''):t?`Bu safar siz “${t}” tuzog‘iga tushdingiz.`:'',t?(cards.find(x=>x.trapName===t)||{}).trapLine:''],...(uid?{main:['Yana 5 ta',darsAgain(box,o)],more:[['Do‘stimga yuborish',()=>share(c,k>=0)],['Asosiy sahifa',save]]}:{main:['Natijani saqlash',save],more:[['Do‘stimga yuborish',()=>share(c,k>=0)],['Yana 5 ta',darsAgain(box,o)]]})}}};
+      return {h:darsSum(res),p:[all?(k<0?'Bu safar tuzoqqa tushmadingiz.':darsFell(cards,f)):t?`Bu safar siz “${t}” tuzog‘iga tushdingiz.`:'',t?(cards.find(x=>x.trapName===t)||{}).trapLine:''],...(uid?{main:['Yana 5 ta',darsAgain(box,o)],more:[['Do‘stimga yuborish',()=>share(c,k>=0)],['Asosiy sahifa',save]]}:{main:['Natijani saqlash',save],more:[['Do‘stimga yuborish',()=>share(c,k>=0)],['Yana 5 ta',darsAgain(box,o)]]})}}};
   return darsRound(box,o)}
 /* a friend's link (savol/#<id>): that very question; then five of their own */
 async function darsFriend(box,id,{five,share,uid}){const again=()=>darsFriend(box,id,{five,share,uid}),me=uid||'mehmon';let K;try{K=await kartaLoad()}catch(e){if(box.isConnected)darsErr(box,again);return}
   if(!box.isConnected)return;const cards=K.kartaPick(K.bank,{kind:'savol',ids:[id]});if(!cards.length){five();return}
   if(DARS_RUN)DARS_RUN.destroy();
-  DARS_RUN=K.kartaRun(box,{cards,paras:K.bank.p||[],norm,who:'friend',line:'Do‘stingiz shu savolni yubordi. Topa olasizmi?',fx:K.fx,calm:darsCalm,...darsSnd,
+  DARS_RUN=K.kartaRun(box,{cards,paras:K.bank.p||[],norm,who:'friend',brand:DARS_BRAND,hint:DARS_HINT,line:'Do‘stingiz shu savolni yubordi. Topa olasizmi?',fx:K.fx,calm:darsCalm,...darsSnd,
     onAnswer(c,ok,tries){DARS_RUN.fell=!ok||tries>1;const s=krtGet(me);s.c[c.id]=K.kartaStep(s.c[c.id],ok,darsDay());krtSave(me)},tail:[['Yana 5 ta',five],['Do‘stimga yuborish',()=>share(cards[0],DARS_RUN.fell)]]})}
 /* the words and the address of a question for a friend */
 const darsMsg=(id,fell)=>({text:fell?'Men shu savolda tuzoqqa tushdim. Sen-chi?':'Men bu tuzoqqa tushmadim. Sen-chi?',url:new URL(self.KARTA_NOW?'./':'savol/',document.baseURI).href+'#'+encodeURIComponent(id)});

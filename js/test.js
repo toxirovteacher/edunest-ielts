@@ -1161,9 +1161,11 @@ function lockRight(){
     else if(x.checked){const c=x.closest('label')||x.closest('td');if(c)c.classList.add(c.tagName==='TD'?'key-cell':'key-opt')}})}
 function elFor(n){const g=grpOf(n);if(g)return $(`#pq [data-grp="${g.q[0]}-${g.q[g.q.length-1]}"]`);return $(`#pq [data-q="${n}"]`)||$(`#pq [data-n="${n}"]`)||($(`#pq input[name="q${n}"]`)||{}).closest&&$(`#pq input[name="q${n}"]`).closest('tr,[data-k=q],label')}
 function partOf(n){return DOC.parts.findIndex(p=>n>=p.from&&n<=p.to)}
+/* among the open mistakes a red ring round option A read as «your wrong answer»: a choice gets the focus there only from a keyboard (24.12.2026) */
+let KEYED=false;addEventListener('keydown',()=>{KEYED=true},true);addEventListener('pointerdown',()=>{KEYED=false},true);
 function goQ(n,flash){const i=partOf(n);if(i!==ui.part)showPart(i);
   if(window.innerWidth<=860&&T.kind==='reading'){$$('#mtabs button')[1].click()}
-  const el=elFor(n);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});const f=el.matches('input,select')?el:el.querySelector('input,select');if(f&&!f.disabled&&(ui.mode==='exam'||ui.mode==='redo'))setTimeout(()=>f.focus({preventScroll:true}),250);
+  const el=elFor(n);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});const f=el.matches('input,select')?el:el.querySelector('input,select');if(f&&!f.disabled&&(ui.mode==='exam'||ui.mode==='redo'&&(KEYED||!/radio|checkbox/.test(f.type))))setTimeout(()=>f.focus({preventScroll:true}),250);
     if(flash){const b=el.closest('[data-k=q],[data-k=row],tr,p,li,[data-grp]')||el;b.classList.remove('xflash');void b.offsetWidth;b.classList.add('xflash');setTimeout(()=>b.classList.remove('xflash'),1900)}}
   setCur(n);if(ui.mode==='review')trpTo(n)}
 function setCur(n){ui.cur=n;$$('.num').forEach(b=>b.classList.toggle('now',+b.dataset.n===n));flagBtn()}
@@ -1269,7 +1271,7 @@ function submit(auto){
    certificate). When its files do not come within 2.5 s the long page is shown at once. A mistake is repaired in this player: the redo with three questions of one part
    (openRedo), then back; what is right now is kept like every redo's (fixSave: Xatolarim's «Tuzatildi»); the result itself never changes. NTR = {R: the result, A: the
    answers as they were handed in, ok(): the repair's end}. NATIJA_OFF: the page suites of the long page. ---- */
-const NATIJA={js:new URL('js/natija.js?v=b70ff65e21',document.baseURI).href,css:new URL('css/natija.css?v=4121eb1f6e',document.baseURI).href,karta:new URL('js/karta.js?v=16f47aaa9b',document.baseURI).href,yoriq:new URL('js/yoriq.js?v=b48f94f76d',document.baseURI).href,kcss:new URL('css/karta.css?v=e062679a14',document.baseURI).href,es:new URL('js/eshit.js?v=31c6a636bb',document.baseURI).href,ecss:new URL('css/eshit.css?v=ad61a8fcdf',document.baseURI).href,sfx:new URL('ovoz/sfx.js?v=6921acdc6e',document.baseURI).href,qadam:new URL('qadam/',document.baseURI).href},NATIJA_ON=!!NATIJA&&!self.NATIJA_OFF,NTR={R:null,A:null,ok:null};let NTM=null,NT=null;
+const NATIJA={js:new URL('js/natija.js?v=e97096798a',document.baseURI).href,css:new URL('css/natija.css?v=4121eb1f6e',document.baseURI).href,karta:new URL('js/karta.js?v=b8865c0fde',document.baseURI).href,yoriq:new URL('js/yoriq.js?v=b48f94f76d',document.baseURI).href,kcss:new URL('css/karta.css?v=680d2e186e',document.baseURI).href,es:new URL('js/eshit.js?v=31c6a636bb',document.baseURI).href,ecss:new URL('css/eshit.css?v=ad61a8fcdf',document.baseURI).href,sfx:new URL('ovoz/sfx.js?v=6921acdc6e',document.baseURI).href,qadam:new URL('qadam/',document.baseURI).href},NATIJA_ON=!!NATIJA&&!self.NATIJA_OFF,NTR={R:null,A:null,ok:null};let NTM=null,NT=null;
 const natijaMod=()=>NTM||(NTM=Promise.all([fetchRetry(NATIJA.js).then(()=>import(NATIJA.js)),new Promise((ok,no)=>{const l=document.createElement('link');l.rel='stylesheet';l.href=NATIJA.css;l.onload=ok;l.onerror=()=>{l.remove();no(new Error('css'))};document.head.append(l)})]).then(x=>x[0]).catch(e=>{NTM=null;throw e}));
 /* the sounds: only while the clear result is on screen. A running test, a repair, a review with its audio: quiet (a moment later, so the tap on the button is heard to its end) */
 const ntQuiet=()=>setTimeout(()=>ovozQuiet(!NT||!!NTR.ok),300);ovozQuiet(true);
@@ -1666,7 +1668,7 @@ function openPractice(ns){
   if(!$('#exam .nav'))shell();else $('#sub').textContent='Tekshirish';
   $('#timer').textContent=PRAC==='takror'?'Takrorlash':'Mashq';if(ui.mt){mtClock();ui.mtI=setInterval(mtClock,1000)}
   const pt=DOC.parts.filter(p=>[...OPEN].some(n=>n>=p.from&&n<=p.to)).map(p=>p.title).join(', ');
-  savedBar((PRAC==='takror'?`Takrorlash: ${OPEN.size} ta savol ochiq. Javob yozib, «Tekshirish»ni bosing.`:MTX?`<b>Bitta matn</b>, ${OPEN.size} ta savol. ${kept&&Object.keys(A).length?'Javoblaringiz joyida.':'Natija bandga qo‘shilmaydi.'}`:`Mashq: ${PNT.en?`<b>${esc(PNT.en)}</b>, `:''}${OPEN.size} ta savol. Natija bandga qo‘shilmaydi.`)
+  savedBar((PRAC==='takror'?`Takrorlash: ${OPEN.size} ta savol ochiq. Javob berib, «Tekshirish»ni bosing.`:MTX?`<b>Bitta matn</b>, ${OPEN.size} ta savol. ${kept&&Object.keys(A).length?'Javoblaringiz joyida.':'Natija bandga qo‘shilmaydi.'}`:`Mashq: ${PNT.en?`<b>${esc(PNT.en)}</b>, `:''}${OPEN.size} ta savol. Natija bandga qo‘shilmaydi.`)
     +(T.kind==='listening'?` Audioni yuklab, ${esc(pt)} ni tinglang.`:''),'',B);
   const n0=Math.min(...OPEN);showPart(partOf(n0));setCur(n0);if(kept&&OPEN.has(+kept.c)&&+kept.c!==n0){goQ(+kept.c);return}
   /* a page block can mix two types (Listening): start at this set's own heading, "Questions 15-20" (the block's title, or a plain line inside
@@ -1714,7 +1716,7 @@ function openRedo(wrong){
   RESULT=null;ui.mode='redo';
   if(!$('#exam .nav'))shell();else $('#sub').textContent='Tekshirish';
   $('#timer').textContent='Xatolar ustida';
-  savedBar(`Faqat xatolar ochiq: ${OPEN.size} ta savol. Javob yozib, «Tekshirish»ni bosing.`,'',true);
+  savedBar(`Faqat xatolar ochiq: ${OPEN.size} ta savol. Javob berib, «Tekshirish»ni bosing.`,'',true);
   showPart(partOf(Math.min(...OPEN)));
 }
 /* the bar above a saved attempt: what this is, the test's audio on request (Listening; loaded only when asked, never played by itself;

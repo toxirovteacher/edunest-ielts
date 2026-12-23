@@ -44,7 +44,7 @@
 .ei-rise{opacity:0;transform:translateY(22px);transition:opacity .6s ease,transform .7s cubic-bezier(.2,.8,.2,1)}\
 .ei-sc.on .ei-rise{opacity:1;transform:none}\
 .ei-d1{transition-delay:.25s!important}.ei-d2{transition-delay:.55s!important}.ei-d3{transition-delay:.9s!important}.ei-d4{transition-delay:1.3s!important}\
-.ei-logo{position:absolute;left:50%;top:42%;width:34%;aspect-ratio:1;transform:translate(-50%,-50%) scale(.6);border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 0 0 0 rgba(227,16,31,.6),0 20px 60px rgba(0,0,0,.4);opacity:0;transition:transform .9s cubic-bezier(.2,1.4,.3,1),opacity .4s}\
+.ei-logo{overflow:hidden;position:absolute;left:50%;top:42%;width:34%;aspect-ratio:1;transform:translate(-50%,-50%) scale(.6);border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 0 0 0 rgba(227,16,31,.6),0 20px 60px rgba(0,0,0,.4);opacity:0;transition:transform .9s cubic-bezier(.2,1.4,.3,1),opacity .4s}\
 .ei-sc.on .ei-logo{opacity:1;transform:translate(-50%,-50%) scale(1);animation:eiPulse 1.6s .3s ease-out}\
 @keyframes eiPulse{from{box-shadow:0 0 0 0 rgba(227,16,31,.7),0 20px 60px rgba(0,0,0,.4)}to{box-shadow:0 0 0 40px rgba(227,16,31,0),0 20px 60px rgba(0,0,0,.4)}}\
 .ei-logo img{width:62%;height:auto}\
@@ -98,7 +98,7 @@
 .ei-load.gone{opacity:0;pointer-events:none}\
 .ei-ring{width:120px;height:120px;position:relative}\
 .ei-ring svg{width:100%;height:100%;transform:rotate(-90deg)}\
-.ei-ring .lg{position:absolute;inset:22px;border-radius:50%;background:#fff;display:grid;place-items:center}\
+.ei-ring .lg{position:absolute;inset:22px;border-radius:50%;overflow:hidden;background:#fff;display:grid;place-items:center}\
 .ei-ring .lg img{width:64%}\
 .ei-pct{font-weight:800;font-size:15px;color:#cfd5e3;letter-spacing:.08em}\
 .ei-start{display:none;flex-direction:column;align-items:center;gap:10px}\

@@ -2796,7 +2796,7 @@ VIEWS.tahlil={html:tahlilHTML,bind:bindTahlil,data:()=>{if(attAny(P)&&!accGet(P)
    Kept on this device only: edunest_ielts:krt:<uid> = {c: {"<card>": {l step, d day it comes back, c day of the last check}}, r: {"<kind>": {ids, res}},
    d: {"<kind>": the day of the last finished round}} (r = a round that is not finished; ids only, never texts; a pair in «Bir xilmi» = "=<id>"). A guest's own is krt:mehmon; it moves to the student at the
    sign-in (darsKeep). A round never touches band, km, the ranking or a test's result. ---------- */
-self.KARTA_SRC=self.KARTA_SRC||{karta:new URL('js/karta.js?v=16f47aaa9b',document.baseURI).href,yoriq:new URL('js/yoriq.js?v=b48f94f76d',document.baseURI).href,css:new URL('css/karta.css?v=e062679a14',document.baseURI).href,bank:new URL('js/savollar.json?v=46b1f1fed8',document.baseURI).href,sfx:new URL('ovoz/sfx.js?v=6921acdc6e',document.baseURI).href,qadam:new URL('qadam/',document.baseURI).href};
+self.KARTA_SRC=self.KARTA_SRC||{karta:new URL('js/karta.js?v=b8865c0fde',document.baseURI).href,yoriq:new URL('js/yoriq.js?v=b48f94f76d',document.baseURI).href,css:new URL('css/karta.css?v=680d2e186e',document.baseURI).href,bank:new URL('js/savollar.json?v=46b1f1fed8',document.baseURI).href,sfx:new URL('ovoz/sfx.js?v=6921acdc6e',document.baseURI).href,qadam:new URL('qadam/',document.baseURI).href};
 const KARTA_ON=true,DARS_K=[['savol','5 savol','Gapni matndan tekshiring'],['juft','Parafraz','Boshqa so‘z, bir xil ma’no'],['teng','Bir xilmi, teskarimi?','Ikki iborani solishtiring']];
 const KRT={},krtKey=(kind,id)=>(kind==='teng'?'=':'')+id;
 const krtGet=uid=>{if(!KRT[uid]){const o=devGet(ST+'krt:'+uid);const ob=x=>x&&typeof x==='object'?x:{};KRT[uid]={c:ob(o.c),r:ob(o.r),d:ob(o.d)}}return KRT[uid]};   /* held here too: a browser that keeps nothing still remembers while the page is open */
@@ -2826,6 +2826,10 @@ const darsSum=res=>{const k=res.filter(x=>x==='ok').length,n=res.length;return k
 /* the small sounds of the player (shared/score.js ovoz): they load after the first card is there. The header's switch belongs to the site's older clicks (app/sound.js, off at first); «off» on
    either one makes everything quiet */
 const darsSfx=()=>self.OVOZ_SRC||(self.KARTA_SRC&&KARTA_SRC.sfx)||'',darsSnd={sound:ovoz,speaker(b){ovozBtn(b,darsSfx());b.addEventListener('click',()=>setTimeout(()=>{if(typeof SND!=='undefined'&&SND.on&&self.Sfx&&!Sfx.on)SND.toggle()},0))}};
+/* 24.12.2026 (fresh eyes on the live pages): whose page this is; what the underlined words do; what to do in the two word games: said once, on the first card */
+const DARS_BRAND='EDUNEST · IELTS READING',DARS_HINT='Tagi chizilgan so‘zni bosing: tarjimasi chiqadi.',DARS_TASK={juft:'Ma’nosi bir xilini toping.',teng:'Ma’nosi bir\u00A0xilmi, teskarimi?'};
+/* all right in the end, but not at the first press: said as it was, and the trap in that question gets its name (one wrong press does not prove that it was the trap) */
+const darsFell=(cards,f)=>{const c=cards.filter(x=>f.includes(x.id)&&x.trapName);return c.length>1?`${c.length} tasini ikkinchi urinishda topdingiz.`:c.length?`Bittasini ikkinchi urinishda topdingiz. Undagi tuzoq: “${c[0].trapName}”.`:''};
 let DARS_RUN=null;
 const darsStop=()=>{if(DARS_RUN){DARS_RUN.destroy();DARS_RUN=null}document.body.classList.remove('kp-on')};
 function darsErr(box,again){box.innerHTML='<div class="kp-err" role="alert"><p>Savollar ochilmadi. Internetni tekshirib, qayta urinib ko‘ring.</p><button class="kp-next" type="button">Qayta urinish</button></div>';box.querySelector('button').onclick=again}
@@ -2837,25 +2841,25 @@ async function darsRound(box,o){const again=()=>darsRound(box,o);let K;box.inner
   if(!r||cards.length!==r.ids.length){cards=K.kartaPick(K.bank,Object.assign({kind:o.kind,n:5},krtDue(o.uid,o.kind,day)));at=0;res=[];S0.r[o.kind]={ids:cards.map(c=>c.id),res:[]};krtSave(o.uid)}
   if(!cards.length){darsErr(box,again);return}
   if(DARS_RUN)DARS_RUN.destroy();if(o.who==='user')document.body.classList.add('kp-on');   /* not before: until the question is there, the header and the menu are the way out */
-  DARS_RUN=K.kartaRun(box,{cards,paras:K.bank.p||[],norm,at,res,who:o.who,line:o.line,fx:K.fx,calm:darsCalm,night:o.night,onClose:o.onClose,focus:o.focus,...darsSnd,
+  DARS_RUN=K.kartaRun(box,{cards,paras:K.bank.p||[],norm,at,res,who:o.who,line:o.line||(DARS_TASK[o.kind]?i=>i===at?DARS_TASK[o.kind]:'':undefined),brand:o.who==='user'?'':DARS_BRAND,hint:o.kind==='savol'&&(o.who!=='user'||!Object.keys(S0.c).length)?DARS_HINT:'',fx:K.fx,calm:darsCalm,night:o.night,onClose:o.onClose,focus:o.focus,...darsSnd,
     onAnswer(c,ok,tries,all){const s=krtGet(o.uid),k=krtKey(o.kind,c.id);s.c[k]=K.kartaStep(s.c[k],ok,darsDay());const r=s.r[o.kind];if(r){r.res=all.slice();if(!ok||tries>1)r.f=(r.f||[]).concat(c.id)}if(all.length>=cards.length)s.d[o.kind]=darsDay();krtSave(o.uid)},
     end(all){const s=krtGet(o.uid),f=(s.r[o.kind]||{}).f||[];delete s.r[o.kind];s.d[o.kind]=darsDay();krtSave(o.uid);return o.end(all,cards,K,f)}})}
 const darsAgain=(box,o)=>()=>darsRound(box,Object.assign({},o,{focus:true}));
 
 /* a student: from Asosiy's red door or from the room */
 function darsUser(box,kind,uid){const o={uid,kind,who:'user',night:document.body.classList.contains('dark'),onClose:()=>{location.hash='#/me/dars'},
-    end:(res,L,K,f)=>{const back=res.filter(x=>x==='no').length;return {h:darsSum(res),p:[back?`${back} tasi ertaga qaytadi.`:kind==='savol'&&!f.length?'Bu safar tuzoqqa tushmadingiz.':''],main:['Yana 5 ta',darsAgain(box,o)],more:[['Dars xonasi',()=>{location.hash='#/me/dars'}]]}}};
+    end:(res,L,K,f)=>{const back=res.filter(x=>x==='no').length;return {h:darsSum(res),p:[back?`${back} tasi ertaga qaytadi.`:kind!=='savol'?'':f.length?darsFell(L,f):'Bu safar tuzoqqa tushmadingiz.'],main:['Yana 5 ta',darsAgain(box,o)],more:[['Dars xonasi',()=>{location.hash='#/me/dars'}]]}}};
   return darsRound(box,o)}
 /* a guest's first five. o = {save(): to the sign-in, share(card, fell), uid: somebody who is signed in here: their own days, save() = home} */
 function darsGuest(box,{save,share,uid}){const o={uid:uid||'mehmon',kind:'savol',who:'guest',line:i=>i?'':'IELTS’da qaysi tuzoqqa tushasiz?',
     end:(res,cards,K,f)=>{const t=K.kartaTrap(cards,res),all=res.every(x=>x==='ok'),k=all?cards.findIndex(x=>f.includes(x.id)):res.indexOf('no'),c=cards[k<0?cards.length-1:k];
-      return {h:darsSum(res),p:[all?(k<0?'Bu safar tuzoqqa tushmadingiz.':''):t?`Bu safar siz “${t}” tuzog‘iga tushdingiz.`:'',t?(cards.find(x=>x.trapName===t)||{}).trapLine:''],...(uid?{main:['Yana 5 ta',darsAgain(box,o)],more:[['Do‘stimga yuborish',()=>share(c,k>=0)],['Asosiy sahifa',save]]}:{main:['Natijani saqlash',save],more:[['Do‘stimga yuborish',()=>share(c,k>=0)],['Yana 5 ta',darsAgain(box,o)]]})}}};
+      return {h:darsSum(res),p:[all?(k<0?'Bu safar tuzoqqa tushmadingiz.':darsFell(cards,f)):t?`Bu safar siz “${t}” tuzog‘iga tushdingiz.`:'',t?(cards.find(x=>x.trapName===t)||{}).trapLine:''],...(uid?{main:['Yana 5 ta',darsAgain(box,o)],more:[['Do‘stimga yuborish',()=>share(c,k>=0)],['Asosiy sahifa',save]]}:{main:['Natijani saqlash',save],more:[['Do‘stimga yuborish',()=>share(c,k>=0)],['Yana 5 ta',darsAgain(box,o)]]})}}};
   return darsRound(box,o)}
 /* a friend's link (savol/#<id>): that very question; then five of their own */
 async function darsFriend(box,id,{five,share,uid}){const again=()=>darsFriend(box,id,{five,share,uid}),me=uid||'mehmon';let K;try{K=await kartaLoad()}catch(e){if(box.isConnected)darsErr(box,again);return}
   if(!box.isConnected)return;const cards=K.kartaPick(K.bank,{kind:'savol',ids:[id]});if(!cards.length){five();return}
   if(DARS_RUN)DARS_RUN.destroy();
-  DARS_RUN=K.kartaRun(box,{cards,paras:K.bank.p||[],norm,who:'friend',line:'Do‘stingiz shu savolni yubordi. Topa olasizmi?',fx:K.fx,calm:darsCalm,...darsSnd,
+  DARS_RUN=K.kartaRun(box,{cards,paras:K.bank.p||[],norm,who:'friend',brand:DARS_BRAND,hint:DARS_HINT,line:'Do‘stingiz shu savolni yubordi. Topa olasizmi?',fx:K.fx,calm:darsCalm,...darsSnd,
     onAnswer(c,ok,tries){DARS_RUN.fell=!ok||tries>1;const s=krtGet(me);s.c[c.id]=K.kartaStep(s.c[c.id],ok,darsDay());krtSave(me)},tail:[['Yana 5 ta',five],['Do‘stimga yuborish',()=>share(cards[0],DARS_RUN.fell)]]})}
 /* the words and the address of a question for a friend */
 const darsMsg=(id,fell)=>({text:fell?'Men shu savolda tuzoqqa tushdim. Sen-chi?':'Men bu tuzoqqa tushmadim. Sen-chi?',url:new URL(self.KARTA_NOW?'./':'savol/',document.baseURI).href+'#'+encodeURIComponent(id)});

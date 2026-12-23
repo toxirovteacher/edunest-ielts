@@ -3416,6 +3416,10 @@ html.vt-lite::view-transition-new(root){animation:frFade .2s ease both}
   #app .ob-i .ob-ic{width:44px;height:44px;border-radius:14px}
   #app .ob-menu{padding:10px 10px 12px;gap:4px}
 }
+/* 24.12.2026: on phones with the browser's own bars (360x600, 375x640, 412x680 …) the avatar lay on the planet's Reading place, up to 29 px of it: nearer the corner and smaller there, 63 sizes measured */
+@media (max-width:700px) and (max-height:780px){#app .ob .as-hi{margin:-13px 0 0 -10px}#app .ob .as-hi .avi{width:44px;height:44px}}
+@media (max-width:700px) and (max-height:630px){#app .ob .as-hi{margin:-16px 0 0 -12px}#app .ob .as-hi .avi{width:40px;height:40px}}
+@media (max-width:340px) and (max-height:630px){#app .ob .as-hi{margin:-17px 0 0 -13px}#app .ob .as-hi .avi{width:36px;height:36px}}
 /* 19.12.2026 Writing AI (IELTS work's 6da5044, his go in IELTS AI): a.ob-sp.ob-wr right after Speaking AI. The two AI links as a pair:
    side by side at the bottom centre on wide screens (each up to 400 px, 16 px apart), the top row of the phone panel (two halves, the
    badge under the name, the long line hidden), Writing in amber so the two are told apart at a glance */
