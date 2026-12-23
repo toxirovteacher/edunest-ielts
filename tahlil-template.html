@@ -501,6 +501,8 @@ body.in-exam .ex input{-webkit-user-select:text;user-select:text}
 (()=>{
 'use strict';
 const D=JSON.parse(document.getElementById('data').textContent);
+// one passage on its own (our own «Passage 1», 13 questions): no band, no certificate, no band crystal, because a band needs a whole test
+const SHORT=D.parts.length===1,TNAME=(SHORT?'Passage ':'Test ')+D.num;
 // on the IELTS site (its loader sets the EDN_ values, see the end of this script) the progress is kept per student
 const UID=window.EDN_UID?String(window.EDN_UID):'',KEY0='edunest-reading-analysis-'+D.id+'-v1',KEY=KEY0+(UID?'-'+UID:'');
 const app=document.getElementById('app');
@@ -510,7 +512,7 @@ const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SITE=!!window.EDN_SITE,HOOK=typeof window.EDN_SAVE==='function';
 const HOME=SITE?'<a class="home" href="./#/me">Bosh sahifa</a>':'';
 // the certificate is the IELTS site's (test.html#<id>/cert draws it from the newest saved attempt of this test)
-const CERT=SITE&&HOOK?'test.html#'+encodeURIComponent(D.id)+'/cert':'';
+const CERT=SITE&&HOOK&&!SHORT?'test.html#'+encodeURIComponent(D.id)+'/cert':'';
 // the IELTS site's watermark (EDN_WMARK, from the redesign: the student's name, faint and repeated, behind a passage's text) on each
 // passage shown: the exam's and each fix card's
 const wm=el=>{if(el&&typeof window.EDN_WMARK==='function')try{window.EDN_WMARK(el)}catch(e){}};
@@ -595,9 +597,9 @@ function start(){
  app.innerHTML=`<div class="st"><div class="st-card">
  <div class="st-top"><div class="brand">EDUNEST <b>IELTS</b></div>${HOME}</div>
  <div class="kick" style="margin-top:18px">${LABEL}${re?` · ${tries().length+1}-urinish`:''}</div>
- <h1>Reading<br>Test ${D.num}</h1>
+ <h1>Reading<br>${TNAME}</h1>
  <ul class="meta"><li>${D.parts.length} passage</li><li>${D.N} savol</li><li>${re?'vaqt cheklanmagan':D.minutes+' daqiqa'}</li></ul>
- ${re?`<p class="retry"><b>Qayta urinish: vaqt cheklanmagan</b> — shoshilmang. Sarflagan vaqtingiz yozib boriladi va natijada ko‘rsatiladi${fm?` (1-urinish: ${fm} daqiqa)`:''}. Km faqat birinchi urinishda beriladi.</p>`
+ ${re?`<p class="retry"><b>Qayta urinish: vaqt cheklanmagan</b> — shoshilmang. Sarflagan vaqtingiz yozib boriladi va natijada ko‘rsatiladi${fm?` (1-urinish: ${fm} daqiqa)`:''}.${SHORT?'':' Km faqat birinchi urinishda beriladi.'}</p>`
   :`<p>Testni haqiqiy imtihondagidek ishlang. Vaqt ${D.minutes} daqiqa. Vaqt tugasa, test avtomatik topshiriladi. Sahifani yopsangiz ham vaqt davom etadi (imtihondagidek).</p>`}
  <button class="btn red big" data-a="begin">Testni boshlash</button>
  <div class="lockt"><div class="lockt-h"><span class="lk">${ICON.lock}</span><div><b>Tahlil olami</b><small>Test tugagach ochiladi</small></div></div>
@@ -633,7 +635,7 @@ function expired(){const n=Object.values(S.ans).filter(v=>String(v).trim()).leng
  app.innerHTML=`<div class="st"><div class="st-card">
  <div class="st-top"><div class="brand">EDUNEST <b>IELTS</b></div>${HOME}</div>
  <div class="kick" style="margin-top:18px">${LABEL}</div>
- <h1>Reading<br>Test ${D.num}</h1>
+ <h1>Reading<br>${TNAME}</h1>
  <p class="aerr" role="alert">Vaqt tugagan: sahifa yopiq turganda testning vaqti tugadi.</p>
  <p>Javoblaringiz shu qurilmada saqlangan (${n} ta javob). Ularni hozir topshirishingiz mumkin — natija vaqt tugagan paytdagi javoblar bo‘yicha hisoblanadi.</p>
  <button class="btn red big" data-a="xsub">Javoblarni topshirish</button>
@@ -738,10 +740,10 @@ function res(){
   <div class="res-head"><div>
   <div class="kick">${esc(D.name)}${S.sample?' · namunaviy javoblar':''}${S.auto?' · vaqt tugadi':''}</div>
   <div class="res-score"><b id="rsc">${f.raw}</b><span>/${D.N}</span></div>
-  <div class="res-band" id="rbd">~${f.b}<small>mashq bahosi</small></div>
+  ${SHORT?'':`<div class="res-band" id="rbd">~${f.b}<small>mashq bahosi</small></div>`}
   </div>${cr?'<div class="rcry frost" id="rcry"></div>':''}</div>
   ${D.parts.map((p,i)=>{const n=p.to-p.from+1;return `<div class="rp"><span>${esc(p.title)}</span><div class="bar"><i style="width:${100*sc.parts[i]/n}%"></i></div><b>${sc.parts[i]}/${n}</b></div>`}).join('')}
-  ${D.N!==40?`<p class="small res-note">Testda ${D.N} ta savol bor: baho 40 ballik shkalaga moslab hisoblangan.</p>`:''}
+  ${SHORT?'<p class="small res-note">Bu bitta matn edi. Taxminiy bahoyingizni bilish uchun to‘liq test ishlang.</p>':D.N!==40?`<p class="small res-note">Testda ${D.N} ta savol bor: baho 40 ballik shkalaga moslab hisoblangan.</p>`:''}
  </div>
  ${S.sv?`<div id="rc">${rcHTML()}</div>`:S.srv&&CERT&&!S.sample?`<p class="certl"><a class="btn line" href="${CERT}">Sertifikatni olish</a></p>`:''}
  ${S.t0?`<p class="tline">⏱ Sarflangan vaqt: <b>${Math.floor(S.secs/60)} daqiqa ${S.secs%60} soniya</b>${S.free?' · vaqt cheklanmagan urinish':''}${S.free&&fm?` · 1-urinish: ${fm} daqiqa`:''}</p>`:''}
@@ -769,7 +771,7 @@ const lastTry=()=>tries().filter(t=>+t.at>0).sort((a,b)=>+a.at-+b.at).pop()||nul
 // point tells them apart, also after a re-take begun seconds after that save or with a phone clock minutes off the server's
 // (10 s more, for a very short attempt)
 const savedOf=v=>TR0&&+v.t0>0?TR0.filter(t=>+t.at>=+v.t0+500*(+v.secs||0)-1e4).sort((a,b)=>+a.at-+b.at)[0]||null:null;
-const cryOn=()=>typeof window.EDN_CRYSTAL==='function'&&!S.sample&&!!(S.ca||S.sv||(S.srv&&lastTry()));
+const cryOn=()=>!SHORT&&typeof window.EDN_CRYSTAL==='function'&&!S.sample&&!!(S.ca||S.sv||(S.srv&&lastTry()));
 const CRY={t:0,tm:0};
 function cryArgs(){if(S.ca)return S.ca;const v=S.sv;
  if(v){const b=+srvFig(score().raw).b;
@@ -849,12 +851,12 @@ function scan(){
  app.innerHTML=shell(0,`
  <section class="card hero">
   <div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="rb"/><circle cx="60" cy="60" r="52" class="rf" id="rf"/></svg><div class="rv"><b id="cnt">0</b><small>/${D.N}</small></div></div>
-  <div><div class="kick">Natijangiz rentgeni</div><div class="hb">~${B(sc.raw)}<small>mashq bahosi</small></div>
+  <div><div class="kick">Natijangiz rentgeni</div>${SHORT?'':`<div class="hb">~${B(sc.raw)}<small>mashq bahosi</small></div>`}
   <p class="mu">${D.N} ta savoldan ${sc.raw} tasi to‘g‘ri. ${wr.length?`<b style="color:#fff">${wr.length} ta xato</b> — har biri qaytarib olinadigan bitta ball.`:'Birorta ham xato yo‘q!'}</p></div>
  </section>
- <section class="card"><div class="h3">Passage’lar va vaqt</div>
+ <section class="card"><div class="h3">${SHORT?'Natija va vaqt':'Passage’lar va vaqt'}</div>
   ${D.parts.map((p,i)=>{const n=p.to-p.from+1,c=sc.parts[i];return `<div class="prow"><div class="pn">${esc(p.title)}<small>${esc(p.sub)}</small></div><div class="pbar"><i data-w="${100*c/n}"></i></div><div class="pc"><b>${c}/${n}</b><small>${tot?mins[i]+' daq':''}</small></div></div>`}).join('')}
-  ${tot?`<p class="tip">Jami ${tot} daqiqa. Eng ko‘p vaqt: ${esc(D.parts[mx].title)} (${mins[mx]} daq). Mo‘ljal: har bir passage’ga ~20 daqiqa.</p>`:''}
+  ${tot&&SHORT?`<p class="tip">Sarflangan vaqt: ${tot} daqiqa. Mo‘ljal: ~20 daqiqa.</p>`:tot?`<p class="tip">Jami ${tot} daqiqa. Eng ko‘p vaqt: ${esc(D.parts[mx].title)} (${mins[mx]} daq). Mo‘ljal: har bir passage’ga ~20 daqiqa.</p>`:''}
  </section>
  <section class="card"><div class="h3">Savol turlari</div>
   ${T.map(t=>`<div class="trow"><div class="tn">${esc(t.k)}</div><div class="dots">${t.qs.map(q=>`<i class="${sc.ok[q]?'g':'r'}" title="${q}"></i>`).join('')}</div><div class="tc">${t.c}/${t.qs.length}</div></div>`).join('')}
@@ -1010,7 +1012,7 @@ function answered(q,restore){const Q=NQ(q),F=S.fx[q],K=D.key[tgt(q)];
  const s3=$('#s3');s3.hidden=false;s3.innerHTML=whyHTML(q);
  if(!restore)setTimeout(()=>s3.scrollIntoView({block:'start',behavior:RM?'auto':'smooth'}),300)}
 function whyHTML(q){const Q=NQ(q),d=diag(q),T=TT[d.tt]||TT[Q.tt],k=optLabel(q,D.key[tgt(q)][0]),last=S.i+1>=wrongs().length;
- const pairs=Q.pairs.length?`<div class="pairs">${Q.pairs.map((p,i)=>`<div class="pair"><span class="a"><span class="tag">Savolda</span><mark class="c${i%4}">${esc(p[0])}</mark></span><span class="eq${p[3]==='x'?' ne':''}">${p[3]==='x'?'≠':'='}</span><span class="b"><span class="tag">Matnda</span><mark class="c${i%4}">${esc(p[1])}</mark></span><small>${esc(p[2])}</small></div>`).join('')}</div>`:'';
+ const pairs=Q.pairs.length?`<div class="pairs">${Q.pairs.map((p,i)=>`<div class="pair"><span class="a"><span class="tag">Savolda</span><mark class="c${i%4}">${esc(p[0])}</mark></span><span class="eq${p[3]==='x'?' ne':''}">${p[3]==='x'?'≠':p[3]?'≈':'='}</span><span class="b"><span class="tag">Matnda</span><mark class="c${i%4}">${esc(p[1])}</mark></span><small>${esc(p[2])}</small></div>`).join('')}</div>`:'';
  return `<div class="sh"><i>3</i>Nega «${esc(k)}»?</div>${pairs}<p class="why">${esc(Q.why)}</p>
  <div class="trap"><div class="trap-h">${ICON.trap}<span>Sizning tuzog‘ingiz:</span><b>${esc(T.n)}</b></div>${d.line?`<p class="me">${d.line}</p>`:''}${d.trap?`<p>${esc(Q.trap)}</p>`:''}<div class="shield">${ICON.shield}<span>${esc(T===TT.limit&&Q.lim?`Ko‘rsatmadagi so‘z chegarasini kuzating: bu savolda — ${limWord(Q.lim)}. Oshsa, to‘g‘ri bo‘lsa ham 0 ball.`:T.r)}</span></div></div>
  <button class="cta sm" data-a="next"><b>${last?'Davom etish →':'Keyingi xato →'}</b></button>`}
@@ -1055,9 +1057,9 @@ function fin(){
  app.innerHTML=shell(3,`<section class="card fin">
   <div class="kick">Bu test behuda ketmadi</div>
   <h1 class="fin-h">${!wr.length?'Mukammal natija!':fx*2>=wr.length?'Siz uni yengdingiz!':'Har bir xato — dars bo‘ldi!'}</h1>
-  <div class="duo"><div><small>Imtihonda</small><b>${sc.raw}<span>/${D.N}</span></b><em>~${B(sc.raw)}</em></div>
+  <div class="duo"><div><small>Imtihonda</small><b>${sc.raw}<span>/${D.N}</span></b>${SHORT?'':`<em>~${B(sc.raw)}</em>`}</div>
    <div class="arr">${ICON.arrow}</div>
-   <div class="sc1"><small>Tahlildan keyin</small><b>${pot}<span>/${D.N}</span></b><em>~${B(pot)}</em></div></div>
+   <div class="sc1"><small>Tahlildan keyin</small><b>${pot}<span>/${D.N}</span></b>${SHORT?'':`<em>~${B(pot)}</em>`}</div></div>
   <p class="mu sm">«Tahlildan keyin» — xatolaringizni o‘zingiz tuzatib isbotlagan balingiz: shu testdagi haqiqiy imkoniyatingiz.</p>
   <div class="stats"><div><b>${fx}/${wr.length}</b><small>xato tuzatildi</small></div><div><b>${self}</b><small>dalilni o‘zingiz topdingiz</small></div><div><b>${Y?Y.done.length+'/'+Y.p.length:'—'}</b><small>sinonim juftligi</small></div></div>
  </section>
@@ -1097,13 +1099,13 @@ async function png(){
  x.font=`500 28px ${F}`;x.fillStyle=MU;x.fillText('Imtihonda',112,505);x.fillText('Tahlildan keyin',602,505);
  const big=(v,X,col)=>{x.font=`800 88px ${U}`;x.fillStyle=col;x.fillText(String(v),X,612);const w=x.measureText(String(v)).width;x.font=`600 32px ${U}`;x.fillStyle=MU;x.fillText('/'+D.N,X+w+8,612)};
  big(sc.raw,112,'#F4F8FB');big(pot,602,'#FF4D57');
- x.font=`700 36px ${U}`;x.fillStyle='#F4F8FB';x.fillText('~'+B(sc.raw),112,672);x.fillStyle='#FF4D57';x.fillText('~'+B(pot),602,672);
+ if(!SHORT){x.font=`700 36px ${U}`;x.fillStyle='#F4F8FB';x.fillText('~'+B(sc.raw),112,672);x.fillStyle='#FF4D57';x.fillText('~'+B(pot),602,672)}
  x.font=`500 30px ${F}`;x.fillStyle='#F4F8FB';x.fillText(`Tuzatilgan xatolar: ${fx}/${wr.length}   ·   Dalilni o‘zim topdim: ${self}`,80,775);
  if(top.length){x.font=`700 30px ${U}`;x.fillStyle='#D6E2EC';x.fillText('Mening qoidalarim',80,865);
   let y=922;top.forEach(([t],i)=>{x.font=`700 28px ${U}`;x.fillStyle='#D6E2EC';x.fillText((i+1)+'.',80,y);x.font=`500 29px ${F}`;x.fillStyle='#F4F8FB';
    wrapText(x,TT[t].r,870).slice(0,2).forEach(l=>{x.fillText(l,125,y);y+=42});y+=22})}
  x.font=`500 26px ${F}`;x.fillStyle='#5B6B7F';x.fillText('EDUNEST IELTS · Reading tahlili',80,1290);
- c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`EDUNEST-IELTS-Reading-Test${D.num}-natija.png`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)},'image/png')}
+ c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`EDUNEST-IELTS-Reading-${TNAME.replace(' ','')}-natija.png`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)},'image/png')}
 
 /* ---------- events ---------- */
 /* the highlighter of the IELTS site's test player (12.12.2026): its hl.js v2 (the Multi-Level player's), unchanged. In the exam

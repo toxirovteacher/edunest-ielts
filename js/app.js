@@ -787,7 +787,7 @@ function running(){let best=null;TESTS.forEach(x=>{const st=runOf(x.id);if(st&&(
    taken in reading-tahlil.html#<id>, the test first, then its analysis. Only an attempt the old player (test.html) already holds on this
    device for one of them (half-done, or finished and not yet sent: oldRun, the same rule as test.html's and the loader's) is finished
    there. testHref = the link that opens a test (mode 'review' | 'redo': test.html's views of the latest saved attempt). */
-const AN=['rp1','rp2','rp3','rp4','rp5','rp6','rp7','rp8','rp9','rp10','rp11','rp12','rp13','rp14','rp15','rp16','rp17','rp18','rp19','rp20','rp21','rp22','rp23','rp24','rp25','rp26','r27','rp28','rp29','rp30'];
+const AN=['rp1','rp2','rp3','rp4','rp5','rp6','rp7','rp8','rp9','rp10','rp11','rp12','rp13','rp14','rp15','rp16','rp17','rp18','rp19','rp20','rp21','rp22','rp23','rp24','rp25','rp26','r27','rp28','rp29','rp30','r1','r2','r3','r4','r5','r6','r7','r8','r10'];
 function oldRun(id){if(!S)return false;if(OB.list(S.uid).some(a=>a.test===id&&a.via!=='t'))return true;
   try{const s=JSON.parse(ls.get('run:'+S.uid+':'+id)||'null');return !!(s&&s.A&&s.end&&(s.end>Date.now()||Object.keys(s.A).some(k=>String(s.A[k]).trim())))}catch(e){return false}}
 const testHref=(id,mode)=>AN.includes(id)&&!oldRun(id)?'reading-tahlil.html#'+id:'test.html#'+id+(mode?'/'+mode:'');

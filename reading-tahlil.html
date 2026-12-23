@@ -49,9 +49,9 @@ async function fetchBin(name,onp){
 /* a whole test (questions, passages, the key) as an object */
 async function loadDoc(file,ik){return JSON.parse(new TextDecoder().decode(await decrypt(await fetchBin(file),ik)))}
 
-const AN=['rp1','rp2','rp3','rp4','rp5','rp6','rp7','rp8','rp9','rp10','rp11','rp12','rp13','rp14','rp15','rp16','rp17','rp18','rp19','rp20','rp21','rp22','rp23','rp24','rp25','rp26','r27','rp28','rp29','rp30'];
+const AN=['rp1','rp2','rp3','rp4','rp5','rp6','rp7','rp8','rp9','rp10','rp11','rp12','rp13','rp14','rp15','rp16','rp17','rp18','rp19','rp20','rp21','rp22','rp23','rp24','rp25','rp26','r27','rp28','rp29','rp30','r1','r2','r3','r4','r5','r6','r7','r8','r10'];
 /* the number students see for the Reading tests without a name (r1–r10; r10 = Test 9): build.py fills it */
-const NR={};
+const NR={r1:1,r2:2,r3:3,r4:4,r5:5,r6:6,r7:7,r8:8,r10:9};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function say(h,p,link,lt){document.getElementById('box').innerHTML=`<h1>${esc(h)}</h1><p>${esc(p)}</p>`+(link?`<a href="${esc(link)}">${esc(lt)}</a>`:'')}
 /* the save hook: its text (Function.prototype.toString) runs in the written page, called with C; this copy never runs */

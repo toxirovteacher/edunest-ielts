@@ -877,7 +877,7 @@ const EXT=['lp1','lp2','lp3','lp4','lp5','lp6','lp7','lp8','lp9','lp10','rp1','r
    the same evening: "the student need to do the test before entering to the tahlil olami"): they are taken there, the test first, then
    its analysis; this player only finishes an attempt it already holds on this device (oldRun). This is the one list: build.py copies it
    into tahlil/reading-tahlil.html and the app (data.js) */
-const AN=['rp1','rp2','rp3','rp4','rp5','rp6','rp7','rp8','rp9','rp10','rp11','rp12','rp13','rp14','rp15','rp16','rp17','rp18','rp19','rp20','rp21','rp22','rp23','rp24','rp25','rp26','r27','rp28','rp29','rp30'];
+const AN=['rp1','rp2','rp3','rp4','rp5','rp6','rp7','rp8','rp9','rp10','rp11','rp12','rp13','rp14','rp15','rp16','rp17','rp18','rp19','rp20','rp21','rp22','rp23','rp24','rp25','rp26','r27','rp28','rp29','rp30','r1','r2','r3','r4','r5','r6','r7','r8','r10'];
 let IK=null,DOC=null,USER=null,audio=null,audioUrl=null;
 /* iPhone silent mode (06.12.2026, Multi-Level's fix of 02.12, lb.html LSES): the home page's sounds set the tab's audio session to
    'ambient' (FEEL.init({ambient:true})) and WebKit keeps that for the whole tab, so with the ring switch on silent the Listening audio
