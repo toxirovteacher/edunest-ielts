@@ -2491,7 +2491,7 @@ body.lpx-dark,body.lpx-signin{background:var(--night)}
 .lpx-lead{max-width:40em;margin:18px 0 0;color:var(--fog)}
 .lpx-note{margin:18px 0 0;font-size:16px;color:var(--fog)}
 .lpx-gl{position:absolute;inset:0}
-.lpx-gl:empty{display:none}
+.lpx-gl:empty:not(.lpx-frost){display:none}
 
 /* header (the ☰ menu on phones and tablets: body.html's menu code) */
 .lpx-bar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;padding:14px clamp(20px,5vw,56px);
@@ -2534,22 +2534,24 @@ body.lpx-dark,body.lpx-signin{background:var(--night)}
 .lpx-link{position:relative}   /* upgrade U8: a tap 44 px high (the link was 27) */
 .lpx-link::before{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
 
-/* hero: the copy, then his photo with the plate UNDER it (nothing on or beside the photo; the 3D frost of Task 10 is the photo itself);
-   since upgrade U6 his voice note's card under the plate (#lpVoice): the photo and the card are one group, centred beside the copy (the
-   empty first and last rows take the rest of its height) */
-.lpx-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,min(36vw,460px));grid-template-rows:1fr auto auto 1fr;
-  grid-template-areas:"copy ." "copy ph" "copy vc" "copy .";align-items:center;
-  column-gap:clamp(32px,5vw,80px);max-width:1280px;margin:0 auto;padding:clamp(28px,5vw,64px) clamp(20px,5vw,56px) clamp(48px,7vw,96px)}
+/* the first screen, «You come first» (23.12.2026): the headline, one sentence, his photo, one red button and two quiet ones, on every phone from
+   360 x 640 without scrolling. A phone: the photo takes the height that is left; a computer: the words beside the whole photo. Nothing on or
+   beside the photo. first.css has the same rules (firstcss.mjs compares them). */
+.lpx-hero{display:grid;grid-template-columns:minmax(0,1fr) clamp(260px,min(36vw,(100svh - 250px)*.75),460px);grid-template-rows:1fr auto auto 1fr auto;
+  grid-template-areas:". ph" "copy ph" "act ph" ". ph" ". vc";column-gap:clamp(32px,5vw,80px);max-width:1280px;margin:0 auto;
+  padding:clamp(20px,4vh,56px) clamp(20px,5vw,56px) clamp(24px,4vh,64px)}
 .lpx-copy{grid-area:copy;min-width:0;container-type:inline-size}
-/* the headline at mockup a1's size since upgrade U1 (13.12.2026; 19cqi before): two lines on a phone, so the try-it card's three choices
-   are on its first screen */
 .lpx-h1{margin:0;font-family:var(--font-display);font-size:var(--fs-hero);font-size:min(var(--fs-hero),15.5cqi);font-weight:var(--fw-hero);
   line-height:var(--lh-hero);letter-spacing:-.02em;text-transform:uppercase;color:var(--snow)}
-.lpx-sub{max-width:34em;margin:clamp(14px,2vw,24px) 0 0;color:var(--frost)}
+.lpx-sub{max-width:29em;margin:clamp(12px,3vh,28px) 0 0;font-size:clamp(17px,1.55vw,21px);line-height:1.5;color:var(--frost)}
+.lpx-act{grid-area:act;display:flex;flex-wrap:wrap;gap:12px;margin-top:clamp(20px,4vh,36px)}
+.lpx-act .lpx-btn{padding:0 22px;white-space:nowrap}
+.lpx-act .lpx-btn:first-child{min-width:190px}
+.lpx-act .tgi{flex:none;width:20px;height:20px;fill:currentColor}
 .lpx-portrait{grid-area:ph;min-width:0;margin:0}
-.lpx-ph{position:relative;overflow:hidden;aspect-ratio:1086/1448;border-radius:28px;background:var(--deep);box-shadow:0 40px 80px -40px #000}
-.lpx-ph img{display:block;width:100%;height:100%;object-fit:cover}
-.lpx-plate{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;margin-top:16px;font-size:15px}
+.lpx-foto{position:relative;overflow:hidden;aspect-ratio:1086/1448;border-radius:28px;background:var(--deep);box-shadow:0 40px 80px -40px #000}
+.lpx-foto img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 22%}
+.lpx-plate{position:relative;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;margin-top:16px;font-size:15px}
 .lpx-plate b{flex-basis:100%;font:700 18px/1.3 var(--font-display);color:var(--snow)}
 .lpx-plate a{font-weight:600;color:var(--frost);text-decoration:underline;text-decoration-color:rgba(214,226,236,.4);text-underline-offset:4px;border-radius:4px}
 .lpx-plate a:hover{text-decoration-color:currentColor}
@@ -2594,24 +2596,24 @@ body.lpx-dark,body.lpx-signin{background:var(--night)}
 .lpx-opt.bad .lpx-opt-tag{background:var(--wrong);color:#2A1700}
 .lpx-opt.ok .lpx-opt-tag{background:var(--correct);color:#04190C}
 .lpx-try-hint{margin:0;padding:2px 16px 14px;font-size:12.5px;line-height:1.45;color:var(--slate)}
-/* before the question comes: grey lines where its text will be, as many lines as it has at this card width (measured 13.12.2026: the
-   title and the paragraph, 4 lines at 632 px or wider … 11 under 300 px; the question 1–3 lines), so nothing under the card jumps */
+/* before the question comes: grey lines where its text will be, as many lines as it has at this card width (measured again 24.12.2026, at
+   every width: the title and the paragraph, 4 lines at 636 px or wider … 11 under 287 px; the question 1–3 lines), so nothing under the card jumps */
 .lpx-try-pass:empty::before,#lpTryQ:empty::before{content:"";display:block;
   background:repeating-linear-gradient(transparent 0 6px,#E6EDF3 6px 17px,transparent 17px 23.5px)}
 .lpx-try-pass:empty::before{height:144px}
 #lpTryQ:empty::before{height:43.5px;background:repeating-linear-gradient(transparent 0 5px,#E6EDF3 5px 16px,transparent 16px 21.75px)}
-@container lpxtry (min-width:632px){.lpx-try-pass:empty::before{height:120px}}
-@container lpxtry (min-width:620px){#lpTryQ:empty::before{height:22px}}
-@container lpxtry (max-width:509px){.lpx-try-pass:empty::before{height:167px}}
-@container lpxtry (max-width:459px){.lpx-try-pass:empty::before{height:190px}}
-@container lpxtry (max-width:399px){.lpx-try-pass:empty::before{height:214px}}
-@container lpxtry (max-width:339px){.lpx-try-pass:empty::before{height:238px}}
+@container lpxtry (min-width:636px){.lpx-try-pass:empty::before{height:120px}}
+@container lpxtry (min-width:587px){#lpTryQ:empty::before{height:22px}}
+@container lpxtry (max-width:516px){.lpx-try-pass:empty::before{height:167px}}
+@container lpxtry (max-width:446px){.lpx-try-pass:empty::before{height:190px}}
+@container lpxtry (max-width:388px){.lpx-try-pass:empty::before{height:214px}}
+@container lpxtry (max-width:342px){.lpx-try-pass:empty::before{height:238px}}
 @container lpxtry (max-width:329px){
   .lpx-try-opts{grid-template-columns:minmax(0,1fr);gap:14px}   /* side by side, the two answer labels would touch */
-  .lpx-try-pass:empty::before{height:261px}
   #lpTryQ:empty::before{height:65px}
 }
-@container lpxtry (max-width:299px){.lpx-try-pass:empty::before{height:285px}}
+@container lpxtry (max-width:325px){.lpx-try-pass:empty::before{height:261px}}
+@container lpxtry (max-width:286px){.lpx-try-pass:empty::before{height:285px}}
 #lpTry.is-ready .lpx-opt-sk{display:none}
 #lpTry.is-done .lpx-try-hint{display:none}
 /* demo.json never came: the card keeps its bar and offers the two ways on, on white */
@@ -2622,9 +2624,6 @@ body.lpx-dark,body.lpx-signin{background:var(--night)}
 .lpx-try-fail .lpx-btn-line{color:var(--ink);box-shadow:inset 0 0 0 2px #CFD9E3}
 .lpx-try-fail .lpx-btn-line:hover{box-shadow:inset 0 0 0 2px var(--ink)}
 .lpx-try-fail .lpx-btn-line small{color:var(--slate)}
-/* the text link under the card; once answered (or failed) the red button takes its place: one sign-in action, not two */
-.lpx-try-tg{min-height:44px;margin-top:14px}
-#lpTry.is-done~.lpx-try-tg,#lpTry.is-fail~.lpx-try-tg{display:none}
 /* the why box and the next steps (after an answer; tryit.js takes their [hidden] away and moves the focus to the why box) */
 .lpx-try-why{max-width:640px;margin-top:16px;padding:18px 20px;border:1px solid var(--edge);border-radius:16px;background:var(--deep)}
 .lpx-why-h{margin:0 0 6px;font:700 17px/1.3 var(--font-display);color:var(--snow)}
@@ -2671,15 +2670,20 @@ body.lpx-dark,body.lpx-signin{background:var(--night)}
 
 /* the teacher, in short (the whole story is on #/ustoz) */
 .lpx-split{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(28px,5vw,72px);align-items:center}
-/* "before → after" on one line where it fits (sized for the narrow column: 36 px numbers fit 378 px), else it wraps: never wider than
-   its column. The words "dan … ga," are for screen readers only (the arrow is hidden from them). */
-.lpx-stat{position:relative;display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 14px;padding:clamp(22px,3vw,36px);border-radius:24px;
-  background:var(--deep);border:1px solid var(--edge)}
-.lpx-stat small{flex-basis:100%;font:600 var(--fs-label)/1.2 var(--font-text);letter-spacing:.14em;text-transform:uppercase;color:var(--fog)}
-.lpx-stat b{font:800 clamp(26px,3vw,36px)/1 var(--font-display);font-variant-numeric:tabular-nums;color:var(--frost);white-space:nowrap}
-.lpx-stat b.hi{color:var(--red-light)}
-.lpx-stat i{font-style:normal;font-size:24px;line-height:1;color:var(--fog)}
-.lpx-stat span:not(.lpx-sr){flex-basis:100%;color:var(--fog)}
+/* his own road (23.12.2026): one feather of ice that grows from 5.0–5.5 to 7.5–8.0. It draws itself while it comes into view, where the browser can */
+.lpx-road{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:0 16px}   /* the result above the end of the road, the start under its beginning */
+.lpx-road b{font:700 clamp(18px,2vw,24px)/1 var(--font-display);font-variant-numeric:tabular-nums;color:var(--frost);white-space:nowrap}
+.lpx-road-i{grid-area:2/1/3/-1;display:block;width:100%;height:auto;margin:2px 0 10px;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.lpx-road .r1{stroke:#7FA6BF;stroke-width:1}.lpx-road .r2{stroke:#B9D5E6;stroke-width:1.1}.lpx-road .r3{stroke:#fff;stroke-width:1.2}.lpx-road .r0{stroke:#E6F2F9;stroke-width:2.6}
+.lpx-road>b:first-child{grid-area:3/1}
+.lpx-road-t{grid-area:3/2;text-align:right;color:var(--frost)}
+.lpx-road b.hi{grid-area:1/1/2/-1;justify-self:end;font-size:clamp(32px,4vw,46px);letter-spacing:-.03em;color:var(--snow)}
+@supports (animation-timeline:view()){@media (prefers-reduced-motion:no-preference){.lpx-road-i{animation:lpxRoad linear both;animation-timeline:view();animation-range:entry 60% cover 48%}}}
+@keyframes lpxRoad{from{clip-path:inset(-20% 100% -20% 0)}to{clip-path:inset(-20% -2% -20% 0)}}
+/* the real question, right under the first screen */
+.lpx-quiz{padding:clamp(36px,6vw,72px) 0 clamp(48px,7vw,88px)}
+.lpx-quiz .lpx-split{align-items:start}
+.lpx-quiz .lpx-try{margin-top:0}
 .lpx-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .lpx-q{margin:28px 0 0;padding:0 0 0 20px;border-left:3px solid var(--red);font-size:19px;line-height:1.55;color:var(--frost)}
 .lpx-q b{color:var(--snow)}
@@ -2796,8 +2800,15 @@ body.lpx-signin #appFoot{border-top-color:var(--edge);color:var(--fog)}
 
 /* phones and tablets */
 @media (max-width:899px){
-  .lpx-hero{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:"copy" "ph" "vc";row-gap:0}   /* the gaps are margins: */
-  .lpx-portrait{width:100%;max-width:440px;margin:44px auto 0}   /* a hidden #lpVoice leaves no gap behind */
+  .lpx-hero{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:"copy" "ph" "act" "vc";padding-top:14px}
+  .lpx-h1{font-size:min(10.4cqi,68px);letter-spacing:-.035em}
+  .lpx-sub{max-width:none;margin-top:8px;font-size:17px;line-height:1.45}
+  .lpx-portrait{width:100%;max-width:440px;margin:14px auto 0}
+  .lpx-foto{aspect-ratio:auto;height:clamp(min(56vw,300px),100svh - 415px,560px);border-radius:24px}
+  .lpx-portrait .lpx-plate{gap:2px 16px;margin-top:10px}
+  .lpx-act{width:100%;max-width:440px;margin:14px auto 0;gap:10px}
+  .lpx-act .lpx-btn{flex:1 1 auto;min-height:50px;padding:0 10px;gap:8px;font-size:15px}
+  .lpx-act .lpx-btn:first-child{flex-basis:100%;min-height:54px;font-size:17px}
   #lpVoice{width:100%;max-width:440px;margin:20px auto 0}
   .lpx-split{grid-template-columns:minmax(0,1fr)}
   .lpx-nav{display:none}
@@ -2826,6 +2837,8 @@ body.lpx-signin #appFoot{border-top-color:var(--edge);color:var(--fog)}
   .lpx-snd-row[aria-pressed="true"] .snd-pill::after{transform:translateX(16px)}
   .lpx-snd-row:focus-visible{outline:2px solid var(--frost);outline-offset:-2px}
 }
+@supports not (width:1cqi){.lpx-h1{font-size:min(6.6vw,96px)}@media (max-width:899px){.lpx-h1{font-size:min(9vw,68px)}}}   /* iOS 15 and older do not know cqi */
+@media (max-width:379px){.lpx-act .tgi{display:none}}
 /* the smallest phones (under 360 px): a smaller brand and tighter gaps, so Kirish and the menu still fit beside it, and smaller
    section headings, so their longest word ("O‘quvchilarimizning") fits the screen (Task 21) */
 @media (max-width:359px){
@@ -2899,14 +2912,19 @@ html.lpl-out .lpl-n,html.lpl-out .lpl-bar,html.lpl-out[data-lite]:not([data-lite
   html.lpl-out #lpLoader{transition:opacity 150ms linear!important}
 }
 
-/* ---- the hero (Task 10): the frost canvas of fx/frost.js over his photo (it fades in: the photo freezes over), or in Lite the photo
-   frozen by CSS with the warm photo above it through the gooey SVG mask (app/landing.js). A sideways drag stays on the photo (it melts);
-   an up-down one still scrolls the page, and two fingers still zoom. */
-.lpx-ph{touch-action:pan-y pinch-zoom}
-#lpHeroGL canvas{display:block;width:100%;height:100%;opacity:0;transition:opacity 600ms var(--ease-out)}
-#lpHeroGL canvas.on{opacity:1}
-.lpx-frozen #tPhoto{filter:grayscale(1) contrast(.9) brightness(1.08) sepia(.25) hue-rotate(180deg)}   /* grey, then about 10 % bluer: cold */
-.lpx-goo{position:absolute;inset:0;display:block;width:100%;height:100%}
+/* the frost on his photo (23.12.2026): milky glass, then feathers of ice (tools/frost/feather.mjs). It waits for the photo (data-in) and under the
+   loader and the opening film, melts once from the face outwards, the feathers last, and is gone: nothing stays on the photo. Less motion: none. */
+@property --ice{syntax:'<percentage>';inherits:true;initial-value:0%}
+.lpx-frost{z-index:1;pointer-events:none;animation:lpxMelt 2.1s cubic-bezier(.5,.05,.6,.95) .6s both}
+.lpx-frost::before,.lpx-frost::after{content:"";position:absolute;inset:0}
+.lpx-frost::before{background:linear-gradient(150deg,rgba(236,246,252,.72),rgba(188,212,228,.58) 55%,rgba(150,184,206,.66));
+  -webkit-backdrop-filter:blur(10px) saturate(.6);backdrop-filter:blur(10px) saturate(.6);
+  -webkit-mask-image:radial-gradient(farthest-corner at 50% 42%,transparent calc(var(--ice) - 16%),#000 var(--ice));mask-image:radial-gradient(farthest-corner at 50% 42%,transparent calc(var(--ice) - 16%),#000 var(--ice))}
+.lpx-frost::after{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 400' preserveAspectRatio='xMidYMid slice'%3E%3Cdefs%3E%3Cg id='f'%3E%3Cpath d='M0 0H98' stroke-width='1.5'/%3E%3Cpath d='M4 0l1.9 -2.5M4 0l2.9 4.6M8.1 0l4.9 -7.1M8.1 0l4.9 6.8M12.2 0l6.8 -10.8M12.2 0l6.4 8.7M16.3 0l10 -15.1M16.3 0l7.5 10.8M20.4 0l9.1 -13.6M20.4 0l8.3 14.1M24.5 0l9.1 -15M24.5 0l10 13.6M28.6 0l10 -14.2M28.6 0l11.7 18.7M32.7 0l8.5 -14.2M32.7 0l12.1 18.7M36.8 0l11.8 -20M36.8 0l11.6 19.3M40.9 0l14.6 -19.3M40.9 0l9.6 13.8M45 0l11.5 -15.1M45 0l8.1 13M49.1 0l9.9 -14.5M49.1 0l9.6 16M53.2 0l10.8 -17M53.2 0l9.4 13.5M57.3 0l8.1 -11.1M57.3 0l12.1 17.3M61.4 0l7.3 -11.2M61.4 0l8.8 11.7M65.5 0l8.5 -14.2M65.5 0l8.1 13.1M69.6 0l7.7 -12.8M69.6 0l6 9M73.7 0l7 -11.6M73.7 0l8.2 13.4M77.8 0l6 -10M77.8 0l7.7 11.6M81.9 0l6.8 -9M81.9 0l5.6 7.9M86 0l5 -7.5M86 0l4.7 7.9M90.1 0l3.4 -5.6M90.1 0l3.3 5.1M94.2 0l2.9 -4.3M94.2 0l2.4 3.3' stroke-width='.8'/%3E%3Cpath d='M14.5 -3.7l-1.7 -4.1M14.5 -3.7l4.4 -0.3M17.4 -8.2l-0.9 -2.3M17.4 -8.2l2.5 -0.1M14.4 3l4 0M14.4 3l-1.2 3.8M17.6 7.3l2 0M17.6 7.3l-0.6 1.9M19.7 -5.1l-2 -5.3M19.7 -5.1l5.7 -0.2M22.7 -9.6l-1.3 -3.5M22.7 -9.6l3.8 -0.1M18.8 3.7l4.5 0.1M18.8 3.7l-1.5 4.3M21.9 8.1l2.6 0M21.9 8.1l-0.9 2.4M23.5 -4.6l-1.9 -4.9M23.5 -4.6l5.3 -0.2M26.5 -9.1l-1.2 -3.1M26.5 -9.1l3.3 -0.1M23.2 4.8l5.3 0.5M23.2 4.8l-2.1 4.8M26 9.4l3.3 0.3M26 9.4l-1.4 3.1M27.6 -5.1l-2.2 -5.1M27.6 -5.1l5.6 -0.4M30.4 -9.7l-1.4 -3.3M30.4 -9.7l3.6 -0.3M27.9 4.6l5.4 -0.1M27.9 4.6l-1.7 5.1M31.1 9l3.5 0M31.1 9l-1.1 3.3M32 -4.8l-1.8 -5.2M32 -4.8l5.5 0M35.1 -9.2l-1.2 -3.4M35.1 -9.2l3.6 0M32.6 6.3l6.6 0.4M32.6 6.3l-2.5 6.1M35.4 10.9l4.7 0.3M35.4 10.9l-1.8 4.3M38.3 15.5l2.7 0.2M38.3 15.5l-1 2.5M35.6 -4.8l-2.1 -4.9M35.6 -4.8l5.3 -0.4M38.4 -9.4l-1.3 -3.1M38.4 -9.4l3.4 -0.3M36.8 6.3l6.7 0.3M36.8 6.3l-2.4 6.2M39.8 10.9l4.7 0.2M39.8 10.9l-1.7 4.4M42.7 15.4l2.8 0.1M42.7 15.4l-1 2.6M40.8 -6.8l-2.8 -6.3M40.8 -6.8l6.9 -0.6M43.6 -11.4l-2 -4.5M43.6 -11.4l5 -0.4M46.3 -16.1l-1.2 -2.8M46.3 -16.1l3 -0.3M40.7 6.6l6.7 0.5M40.7 6.6l-2.7 6.2M43.5 11.2l4.8 0.4M43.5 11.2l-1.9 4.4M46.3 15.8l2.9 0.2M46.3 15.8l-1.1 2.6M45.9 -6.6l-2.1 -6.8M45.9 -6.6l7.1 0.2M49.1 -10.9l-1.6 -5M49.1 -10.9l5.2 0.1M52.4 -15.2l-1 -3.1M52.4 -15.2l3.3 0.1M44.2 4.7l5.4 0.1M44.2 4.7l-1.8 5.1M47.2 9.1l3.4 0M47.2 9.1l-1.2 3.2M48.9 -5.1l-1.8 -5.6M48.9 -5.1l5.9 0.2M52.2 -9.4l-1.2 -3.8M52.2 -9.4l4 0.1M47.8 4.4l5 0.3M47.8 4.4l-1.9 4.6M50.6 9l3.1 0.2M50.6 9l-1.2 2.9M52.5 -4.9l-1.9 -5.2M52.5 -4.9l5.6 -0.1M55.5 -9.4l-1.3 -3.4M55.5 -9.4l3.6 -0.1M52.3 5.5l5.8 0.5M52.3 5.5l-2.3 5.3M55.1 10.1l3.9 0.3M55.1 10.1l-1.6 3.6M56.9 -5.8l-2.3 -5.7M56.9 -5.8l6.2 -0.3M59.8 -10.3l-1.6 -3.9M59.8 -10.3l4.2 -0.2M62.7 -14.9l-0.9 -2.1M62.7 -14.9l2.3 -0.1M56.4 4.6l5.3 0.1M56.4 4.6l-1.8 5M59.5 9l3.4 0M59.5 9l-1.1 3.2M60.1 -3.8l-1.4 -4.4M60.1 -3.8l4.7 0.1M63.3 -8.1l-0.8 -2.6M63.3 -8.1l2.7 0M61.4 5.9l6.4 0.1M61.4 5.9l-2.1 6M64.5 10.3l4.5 0M64.5 10.3l-1.5 4.2M67.6 14.7l2.5 0M67.6 14.7l-0.8 2.4M63.9 -3.8l-1.7 -4.3M63.9 -3.8l4.6 -0.2M66.8 -8.3l-1 -2.4M66.8 -8.3l2.6 -0.1M64.4 4l4.9 -0.1M64.4 4l-1.5 4.7M67.7 8.3l2.9 -0.1M67.7 8.3l-0.9 2.8M68.4 -4.8l-2.1 -4.9M68.4 -4.8l5.3 -0.4M71.2 -9.5l-1.3 -3.1M71.2 -9.5l3.4 -0.3M68.2 4.5l5 0.3M68.2 4.5l-2 4.7M71.1 9.1l3.1 0.2M71.1 9.1l-1.2 2.9M72.2 -4.4l-2 -4.5M72.2 -4.4l4.9 -0.4M75 -9l-1.2 -2.8M75 -9l3 -0.2M71.6 3.1l4 0.1M71.6 3.1l-1.4 3.7M74.6 7.6l2 0.1M74.6 7.6l-0.7 1.9M76.1 -3.9l-1.8 -4.2M76.1 -3.9l4.6 -0.4M78.9 -8.6l-1.1 -2.5M78.9 -8.6l2.7 -0.2M76.5 4.5l5.1 0.4M76.5 4.5l-2 4.7M79.3 9.1l3.2 0.2M79.3 9.1l-1.2 2.9M79.8 -3.4l-1.7 -3.8M79.8 -3.4l4.2 -0.4M82.6 -8.1l-0.9 -2M82.6 -8.1l2.2 -0.2M80.4 4l4.7 0.2M80.4 4l-1.7 4.4M83.4 8.5l2.8 0.1M83.4 8.5l-1 2.6M84.2 -3.1l-1.2 -3.9M84.2 -3.1l4.1 0.1M87.5 -7.4l-0.6 -2M87.5 -7.4l2.1 0.1M83.8 2.7l3.7 0M83.8 2.7l-1.2 3.5M86.9 7.1l1.8 0M86.9 7.1l-0.6 1.7M87.7 -2.6l-1.3 -3.3M87.7 -2.6l3.5 -0.1M87.6 2.7l3.6 0.3M87.6 2.7l-1.4 3.3' stroke-width='.42' opacity='.8'/%3E%3C/g%3E%3Cpath id='s' d='M0 0l12 0M5.4 0l1.9 -2.6M5.4 0l1.9 2.6M8.4 0l1.2 -1.7M8.4 0l1.2 1.7M0 0l6 10.4M2.7 4.7l3.2 0.3M2.7 4.7l-1.3 2.9M4.2 7.3l2.1 0.2M4.2 7.3l-0.9 1.9M0 0l-6 10.4M-2.7 4.7l1.3 2.9M-2.7 4.7l-3.2 0.3M-4.2 7.3l0.9 1.9M-4.2 7.3l-2.1 0.2M0 0l-12 0M-5.4 0l-1.9 2.6M-5.4 0l-1.9 -2.6M-8.4 0l-1.2 1.7M-8.4 0l-1.2 -1.7M0 0l-6 -10.4M-2.7 -4.7l-3.2 -0.3M-2.7 -4.7l1.3 -2.9M-4.2 -7.3l-2.1 -0.2M-4.2 -7.3l0.9 -1.9M0 0l6 -10.4M2.7 -4.7l-1.3 -2.9M2.7 -4.7l3.2 -0.3M4.2 -7.3l-0.9 -1.9M4.2 -7.3l2.1 -0.2' stroke-width='.9'/%3E%3C/defs%3E%3Cg fill='none' stroke='%23fff' stroke-linecap='round'%3E%3Cuse href='%23f' transform='translate(9.2 404)rotate(-118)scale(1.61)' opacity='0.74'/%3E%3Cuse href='%23f' transform='translate(59 404)rotate(-109)scale(1.49)' opacity='0.98'/%3E%3Cuse href='%23f' transform='translate(116.9 404)rotate(-122)scale(1.69)' opacity='0.70'/%3E%3Cuse href='%23f' transform='translate(137.6 404)rotate(-58)scale(1.83)' opacity='0.80'/%3E%3Cuse href='%23f' transform='translate(200.1 404)rotate(-119)scale(1.42)' opacity='0.87'/%3E%3Cuse href='%23f' transform='translate(250.3 404)rotate(-109)scale(1.84)' opacity='0.71'/%3E%3Cuse href='%23f' transform='translate(269.3 404)rotate(-71)scale(1.12)' opacity='0.89'/%3E%3Cuse href='%23f' transform='translate(24.6 -4)rotate(91)scale(1.94)' opacity='0.91'/%3E%3Cuse href='%23f' transform='translate(106.6 -4)rotate(117)scale(1.63)' opacity='0.93'/%3E%3Cuse href='%23f' transform='translate(158.8 -4)rotate(71)scale(1.28)' opacity='0.82'/%3E%3Cuse href='%23f' transform='translate(226.6 -4)rotate(120)scale(1.80)' opacity='0.87'/%3E%3Cuse href='%23f' transform='translate(262.4 -4)rotate(117)scale(1.16)' opacity='0.77'/%3E%3Cuse href='%23f' transform='translate(-4 47.4)rotate(-22)scale(1.66)' opacity='0.96'/%3E%3Cuse href='%23f' transform='translate(-4 112.9)rotate(-33)scale(1.56)' opacity='0.82'/%3E%3Cuse href='%23f' transform='translate(-4 178.4)rotate(-9)scale(1.26)' opacity='0.64'/%3E%3Cuse href='%23f' transform='translate(-4 210.5)rotate(-20)scale(1.63)' opacity='0.65'/%3E%3Cuse href='%23f' transform='translate(-4 303.5)rotate(29)scale(1.68)' opacity='0.69'/%3E%3Cuse href='%23f' transform='translate(-4 351.4)rotate(15)scale(1.53)' opacity='0.74'/%3E%3Cuse href='%23f' transform='translate(304 13.3)rotate(202)scale(1.72)' opacity='0.94'/%3E%3Cuse href='%23f' transform='translate(304 109.6)rotate(149)scale(1.12)' opacity='0.87'/%3E%3Cuse href='%23f' transform='translate(304 172.8)rotate(161)scale(1.39)' opacity='0.71'/%3E%3Cuse href='%23f' transform='translate(304 221)rotate(184)scale(1.99)' opacity='0.63'/%3E%3Cuse href='%23f' transform='translate(304 309.6)rotate(179)scale(1.07)' opacity='0.99'/%3E%3Cuse href='%23f' transform='translate(304 370.4)rotate(192)scale(1.98)' opacity='0.92'/%3E%3Cuse href='%23s' transform='translate(211.9 129.6)rotate(4)scale(1.31)' opacity='.8'/%3E%3Cuse href='%23s' transform='translate(171.8 213.4)rotate(42)scale(1.24)' opacity='.8'/%3E%3Cuse href='%23s' transform='translate(167.6 214.8)rotate(13)scale(1.27)' opacity='.8'/%3E%3Cuse href='%23s' transform='translate(97.1 294.1)rotate(43)scale(0.68)' opacity='.8'/%3E%3Cuse href='%23s' transform='translate(86.1 283.9)rotate(9)scale(1.00)' opacity='.8'/%3E%3Cuse href='%23s' transform='translate(71.4 146.5)rotate(1)scale(1.35)' opacity='.8'/%3E%3Cuse href='%23s' transform='translate(159.2 143.5)rotate(35)scale(1.42)' opacity='.8'/%3E%3Cuse href='%23s' transform='translate(86.4 139.8)rotate(32)scale(0.67)' opacity='.8'/%3E%3Cuse href='%23s' transform='translate(148.6 193.6)rotate(36)scale(1.01)' opacity='.8'/%3E%3C/g%3E%3C/svg%3E") 50% 50%/cover;
+  -webkit-mask-image:radial-gradient(farthest-corner at 50% 42%,transparent calc(var(--ice) - 34%),#000 calc(var(--ice) - 12%));mask-image:radial-gradient(farthest-corner at 50% 42%,transparent calc(var(--ice) - 34%),#000 calc(var(--ice) - 12%))}
+@keyframes lpxMelt{to{--ice:136%;visibility:hidden}}
+html.lpl-on .lpx-frost,html:has(body>.ei) .lpx-frost,.lpx-foto:has(#tPhoto:not([data-in])) .lpx-frost{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.lpx-frost{display:none}}
 
 /* ---- the ice story's 3D (Task 11): a canvas behind the story, sticky to the screen while the section passes (#lpStoryGL spans the
    section; it fades in). With .gl-on (app/landing.js) the blocks lose their solid panels and no longer stack (each keeps its own place,
@@ -2920,7 +2938,8 @@ html.lpl-out .lpl-n,html.lpl-out .lpl-bar,html.lpl-out[data-lite]:not([data-lite
 #lpStoryGL canvas.on{opacity:1}
 #lpStory>.lpx-in{z-index:1}
 #lpStory.gl-on .lp-block{position:relative;top:auto;background:transparent;border-color:transparent;box-shadow:none}
-#lpStory.gl-on .lpx-ice{opacity:0;visibility:hidden;transition:opacity 600ms var(--ease-out),visibility 0s linear 600ms}
+/* the 3D draws the first three blocks; Writing AI (the fourth) keeps its drawn one */
+#lpStory.gl-on .lp-block:not([data-k=writing]) .lpx-ice{opacity:0;visibility:hidden;transition:opacity 600ms var(--ease-out),visibility 0s linear 600ms}
 #lpStory.gl-on .lp-card{--cp:clamp(22px,3vw,36px);padding:var(--cp);margin:calc(-1px - var(--cp));border-radius:24px;background:rgba(24,32,43,.74);border:1px solid var(--edge);
   -webkit-backdrop-filter:blur(14px) saturate(1.15);backdrop-filter:blur(14px) saturate(1.15);
   opacity:0;transform:translateX(48px);transition:opacity 600ms var(--ease-out),transform 600ms var(--ease-out)}
