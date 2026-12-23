@@ -132,6 +132,13 @@ async function revSync(url,uid,t){
    edunest_ielts:prac:<uid> = {"<test>:<its first question>": [when, right, questions, question type]} */
 const pracKey=uid=>'edunest_ielts:prac:'+uid,pracGet=uid=>devGet(pracKey(uid));
 function pracMark(uid,test,n,right,q,now,type){const o=pracGet(uid);o[test+':'+n]=[+now,right,q,type||''];return devSet(pracKey(uid),o)}
+/* the small sounds (ovoz/: one free set by 3 MAIN PLATFORMS for the three sites, one home for every page of this one; the big night, 23.12.2026). A sound answers a press: never by itself, never before the first press, never in a
+   running test, a recording or a Writing task. One setting on this device (edunest-ovoz: on unless switched off). ovozOn(address) brings them when the first card or the result is on screen;
+   ovoz(name) plays one (which sound when: sfx's README: tap a choice, right, wrong, crack the ice breaks, page the next question, melt a repaired mistake, win once at the end, all right); ovozBtn(b, address) makes an empty button the small speaker */
+let OVZ=null,OVQ=false;const ovozQuiet=v=>{OVQ=!!v;if(self.Sfx)self.Sfx.quiet(OVQ)};   /* true: nothing can sound, also when the file comes later (test.html, tahlil/edn.js: everywhere but on the clear result) */
+const ovoz=n=>{if(self.Sfx)self.Sfx.play(n)};
+const ovozOn=u=>self.Sfx?Promise.resolve():OVZ||(OVZ=new Promise((ok,no)=>{const s=document.createElement('script');s.dataset.names='tap right wrong crack page join melt win';s.onload=()=>{if(!self.Sfx)return no(new Error('sfx'));if(OVQ)self.Sfx.quiet(true);self.Sfx.load('right wrong crack');ok()};s.onerror=()=>{OVZ=null;s.remove();no(new Error('sfx'))};s.src=u;document.head.append(s)}));
+const ovozBtn=(b,u)=>{b.hidden=true;if(u)ovozOn(u).then(()=>{self.Sfx.button(b);b.hidden=false},()=>{})};
 /* ===== V2 (local, not live; 06.12.2026, IEL-01): a finished attempt is kept on this device until the server says it saved it =====
    ob:<uid> = [{aid, test, at, raw, band, parts, mins, ans, secs, free, first, an, F, st, tries}] — one list per signed-in student, so
    another student signing in on the same phone never sees or sends it. It is written BEFORE the running test's state is cleared and is
@@ -152,7 +159,9 @@ const OB={
   /* an entry is dropped only once the server holds it (ok, or seen). One made by Tahlil olami's save hook (via 't') also leaves its id
      in tdone:<uid> (the last 30), whichever page sent it (the home page sends every kept attempt): so the hook answers 'ok' to the same
      attempt (t0) again and never sends it a second time (09.12.2026, one flow) */
-  drop(uid,aid){const L=this.list(uid),x=L.find(y=>y.aid===aid);if(x&&x.via==='t')this.done(uid,aid);this.put(uid,L.filter(y=>y.aid!==aid))},
+  drop(uid,aid){const L=this.list(uid),x=L.find(y=>y.aid===aid),s=this.saved[aid];if(x&&x.via==='t')this.done(uid,aid);if(x&&s&&+s.at>0)this.fixTo(ST+'fix:'+uid+':'+x.test+':',+x.at,+s.at);this.put(uid,L.filter(y=>y.aid!==aid))},
+  /* mistakes repaired before the result was sent are kept under this device's time (fix:<uid>:<test>:<at>); Xatolarim looks under the saved result's own */
+  fixTo(k,a,b){if(a!==b)try{const g=t=>{const v=JSON.parse(localStorage.getItem(k+t)||'[]');return Array.isArray(v)?v:[]},L=g(a);if(!L.length)return;localStorage.setItem(k+b,JSON.stringify([...new Set(g(b).concat(L))].sort((x,y)=>x-y)));localStorage.removeItem(k+a)}catch(e){}},
   dkey:uid=>ST+'tdone:'+uid,
   dlist(uid){try{const a=JSON.parse(localStorage.getItem(this.dkey(uid))||'[]');return Array.isArray(a)?a.filter(x=>typeof x==='string'):[]}catch(e){return []}},
   done(uid,aid){try{localStorage.setItem(this.dkey(uid),JSON.stringify(this.dlist(uid).filter(x=>x!==aid).concat(aid).slice(-30)))}catch(e){}},
@@ -165,7 +174,7 @@ const OB={
   match(a,res){if(!(+a.tries>0))return null;const k=OB.ansKey(a.ans);
     return (res||[]).filter(r=>r&&r.test===a.test&&+r.mins===+a.mins&&+r.at>=+a.at-120000&&(OB.ansKey(r.ans)!=='[]'?OB.ansKey(r.ans)===k:+r.raw===+a.raw))
       .reduce((x,r)=>!x||+r.at>+x.at?r:x,null)},
-  seen(a,res){return !!OB.match(a,res)},
+  seen(a,res){const m=OB.match(a,res);if(m&&!OB.saved[a.aid])OB.saved[a.aid]={raw:+m.raw,band:+m.band,parts:m.parts,at:+m.at};return !!m},
   saved:{},
   busy:{},
   /* send one attempt ONCE. No quick automatic retries: when an answer is lost after the server saved, every retry would be one more
@@ -480,8 +489,8 @@ window.EDN_SAVE=async function(ans,o){
        title:C.title,pt:DOC.parts.map(p=>[p.title,p.from,p.to]),secs,free,first:!C.res.length&&!mine().length,an,auto:!!o.auto,F:[],st:'local',tries:0,via:'t',t0};
     if(o.lv!=null)a.lv=Math.max(0,Math.floor(+o.lv||0));   /* v10: the times the student left the page (the server keeps it) */
     if(!OB.add(C.uid,a))HELD[aid]=a;
-    paint()}
-  const st=await out(a);return st==='ok'?Object.assign({st},fig(a)):{st,raw:+a.raw,band:+a.band}};
+    paint();natijaOpen(a,A)}
+  const st=await out(a);natijaSaved(a,st);return st==='ok'?Object.assign({st},fig(a)):{st,raw:+a.raw,band:+a.band}};
 /* start: the attempts the server already has are dropped, the rest go out once (when the page opens and when the internet comes back;
    no quick retries: test.html's rule) */
 mine().filter(a=>a.via==='t'&&OB.seen(a,C.res)).forEach(a=>{OB.drop(C.uid,a.aid);done(a.aid)});
@@ -490,6 +499,32 @@ const NM=String(C.name||'').trim(),TG=String(C.tgu||'').trim().replace(/^@+/,'')
 window.EDN_NAME=NM+(NM&&TG?' · ':'')+(TG?'@'+TG:'');window.EDN_WMARK=el=>wmark(el,NM,TG);
 paint();
 /* EDN_CRYSTAL (see the top). The styles are the result screen's (test.html), under .edn-cry, added to the page at the first call */
+/* the clear result (fx/natija.js, css/natija.css; the big night, 23.12.2026), as after a test in test.html: it stands over IELTS materials' result, which is ready under it
+   («Batafsil»). Up to three TRUE / FALSE / NOT GIVEN (YES / NO) mistakes become cards of the one-card player (fx/karta.js): the sentences with the answer, the student's own
+   wrong answer as already tried, the reason and the trap from the analysis (D, the page's own data: its script keeps it to itself, so it is read from the page once more). A test without such mistakes: the red button opens Tahlil olami.
+   Repaired ones are kept as test.html's redo keeps them (fix:<uid>:<test>:<at>). The files that do not come within 2.5 s: only the page's own result, as before. */
+const NATIJA={js:new URL('js/natija.js?v=b70ff65e21',document.baseURI).href,css:new URL('css/natija.css?v=4121eb1f6e',document.baseURI).href,karta:new URL('js/karta.js?v=16f47aaa9b',document.baseURI).href,yoriq:new URL('js/yoriq.js?v=b48f94f76d',document.baseURI).href,kcss:new URL('css/karta.css?v=e062679a14',document.baseURI).href,es:new URL('js/eshit.js?v=31c6a636bb',document.baseURI).href,ecss:new URL('css/eshit.css?v=ad61a8fcdf',document.baseURI).href,sfx:new URL('ovoz/sfx.js?v=6921acdc6e',document.baseURI).href,qadam:new URL('qadam/',document.baseURI).href};let NT=null,NTA=null,NTS='',NTM=null,NTD=null;const NTF=new Set(),natijaD=()=>{if(!NTD)try{NTD=JSON.parse(document.getElementById('data').textContent)}catch(e){}return NTD};
+const natijaCss=u=>new Promise((ok,no)=>{const l=document.createElement('link');l.rel='stylesheet';l.href=u;l.onload=ok;l.onerror=()=>{l.remove();no(new Error('css'))};document.head.append(l)});
+const natijaMod=()=>NTM||(NTM=Promise.all([fetchRetry(NATIJA.js).then(()=>import(NATIJA.js)),fetchRetry(NATIJA.karta).then(()=>import(NATIJA.karta)),fetchRetry(NATIJA.yoriq).then(()=>import(NATIJA.yoriq)).catch(()=>null),natijaCss(NATIJA.css),natijaCss(NATIJA.kcss)]).catch(e=>{NTM=null;throw e}));
+const NTX={sending:['↻','Yuborilmoqda…'],ok:['✓','Ustozga yuborildi'],local:['💾','Qurilmada saqlandi. Internet bo‘lishi bilan yuboriladi.'],fail:['!','Yuborilmadi. «Batafsil»da qayta yuborasiz.'],auth:['!','Yuborilmadi: qayta kiring.'],nostore:['!','Yuborilmaguncha sahifani yopmang.']};
+const natijaRc=st=>{const x=NTX[st]||NTX.sending;return `<div class="rcpt${st==='ok'?' ok':/fail|auth|nostore/.test(st)?' fail':''}" role="status"><i aria-hidden="true">${x[0]}</i><span>${x[1]}</span></div>`};
+const natijaKeep=()=>{if(!NTA||!NTF.size)return;const s=OB.saved[NTA.aid],k=C.st+'fix:'+C.uid+':'+C.test+':'+(s&&+s.at>0?+s.at:NTA.at);try{localStorage.setItem(k,JSON.stringify([...NTF].sort((x,y)=>x-y)))}catch(e){}};
+function natijaSaved(a,st){if(!NTA||NTA.aid!==a.aid)return;NTS=st;natijaKeep();if(!NT)return;NT.saved(natijaRc(st));const f=fig(a);if(f.raw!==NT.raw){NT.raw=f.raw;NT.fig(f.raw,(NQ===40?'':'~')+f.band.toFixed(1))}}
+function natijaOpen(a,A){const D=NATIJA&&!window.NATIJA_OFF?natijaD():null;if(!D||!D.q)return;NTA=a;NTS='';NTF.clear();
+  const calm=()=>LITE.on||!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches),end=()=>{if(NT){NT.destroy();NT=null}setTimeout(()=>{if(!NT)ovozQuiet(true)},300)};   /* the sounds: only with the clear result and its repair cards */
+  Promise.race([natijaMod(),new Promise((ok,no)=>setTimeout(()=>no(new Error('slow')),2500))]).then(([m,k,fx])=>{if(NTA!==a||NT)return;
+    const st={},EX=NQ===40,okS=new Set(a.ok),up=EX?natijaNext(a.raw):null,pv=C.all.filter(r=>r.test!==C.test&&/^r/.test(r.test)).length;for(let n=1;n<=NQ;n++)st[n]=okS.has(n)?'o':String(A[n]||'').trim()?'x':'-';
+    const d={st,groups:DOC.parts.map((p,i)=>[p.from,p.to,(i+1)+'-matn']),kind:'reading',n:NQ,raw:a.raw,free:!!a.free,prev:null,next:up},own=n=>String(A[n]||'').trim().toUpperCase(),card=n=>m.natijaCard(D,n,own(n),C.test);
+    const fix=ns=>new Promise(ok=>{const L=ns.map(card),box=document.createElement('div'),right=[];box.className='kp-box nt-k';document.body.append(box);NT.hide();document.documentElement.classList.add('nt-on');let run=null;const close=()=>{if(run)run.destroy();box.remove();document.documentElement.classList.remove('nt-on');NT.show();ok(right)};
+      run=k.kartaRun(box,{cards:L.map((x,i)=>Object.assign({},x.card,{p:i})),paras:L.map(x=>x.para),norm,who:'user',fx,calm,focus:true,sound:ovoz,speaker:b=>ovozBtn(b,NATIJA.sfx),onClose:close,line:i=>'',text:{last:'Natijaga qaytish'},
+        onAnswer:(c,y)=>{const n=+c.id.split('-').pop();if(y){right.push(n);NTF.add(n);natijaKeep()}},end:()=>{setTimeout(close,0);return {h:'',p:[],main:['Natijaga qaytish',close]}}})});
+    const tur=NATIJA.qadam?m.natijaTur(D,st):null;   /* one quiet line under the red button: the short lesson (qadam/) for the type that went wrong most often */
+    NT=m.natija({title:C.title,d,lesson:tur?[tur.name+': 3 daqiqada o‘rganing',()=>{location.href=NATIJA.qadam+'?tur='+tur.t+'&from=ielts'}]:null,band:(EX?'':'~')+(+a.band).toFixed(1),bandNote:EX?'taxminiy band':'mashq bahosi',soft:m.natijaSoft(d),easy:()=>{location.href='./#/me/dars/savol'},can:n=>!!card(n),fix,other:['Xatolarni tahlil qilish',end],
+      healed:()=>[`Test natijasi o‘zgarmaydi: ${NT?NT.raw:a.raw} / ${NQ}.`].concat(up?[`Yana ${up.n} ta to‘g‘ri javob bo‘lsa, band ${up.b.toFixed(1)}.`]:[]),
+      time:[[5,'Yana 5 ta savol','Beshta qisqa savol ochiladi. Bugunga shu ham yetadi.',()=>{location.href='./#/me/dars/savol'}],[10,'Tahlil olami','Har bir xatoni matndagi dalili bilan ko‘rib chiqasiz.',end],[60,'To‘liq test','Imtihon xonasida keyingi testni tanlaysiz.',()=>{location.href='./#/me/xona/reading'}]],
+      links:[['Batafsil',end],['Sertifikat',()=>{if(isDone(a.aid))location.href='test.html#'+encodeURIComponent(C.test)+'/cert';else end()}]],saved:natijaRc(isDone(a.aid)?'ok':NTS||'sending'),calm,sound:ovoz,speaker:b=>ovozBtn(b,NATIJA.sfx)});ovozQuiet(false);NT.raw=a.raw}).catch(()=>{})}
+/* the next band up and the right answers it needs */
+const natijaNext=raw=>{const b=band('reading',raw,NQ);for(let r=raw+1;r<=NQ;r++){const x=band('reading',r,NQ);if(x>b)return {b:x,n:r-raw}}return null};
 const CRY_E='cubic-bezier(.16,1,.3,1)',CRY_CSS='.edn-cry{position:relative}.edn-cry svg.cry{display:block;width:100%;height:100%;transition:opacity .6s '+CRY_E+'}'
   +'.edn-cry canvas.cry-gl{position:absolute;inset:0;display:block;width:100%;height:100%;opacity:0;transition:opacity .6s '+CRY_E+'}.edn-cry canvas.cry-gl.on{opacity:1}'
   +'.edn-cry.gl-on svg.cry{opacity:0;visibility:hidden;transition:opacity .6s '+CRY_E+',visibility 0s linear .6s}'
@@ -525,8 +560,9 @@ window.EDN_CRYSTAL=function(el,o){
 };
 addEventListener('lite',()=>{cryStop();document.querySelectorAll('.edn-cry.gl-on').forEach(e=>e.classList.remove('gl-on'))});
 function flush(){mine().filter(a=>a.via==='t').concat(Object.values(HELD)).forEach(a=>{if(INF[a.aid])return;
-  out(a).then(st=>{if(st==='ok')dispatchEvent(new CustomEvent('edn-saved',{detail:Object.assign({st:'ok',t0:a.t0},fig(a))}))})})}
+  out(a).then(st=>{natijaSaved(a,st);if(st==='ok')dispatchEvent(new CustomEvent('edn-saved',{detail:Object.assign({st:'ok',t0:a.t0},fig(a))}))})})}
 setTimeout(flush,1500);addEventListener('online',flush);
+ovozQuiet(true);if(NATIJA&&!window.NATIJA_OFF)setTimeout(()=>natijaMod().catch(()=>{}),9000);   /* the clear result's files, long before they are needed */
 
 }
 const id=location.hash.replace('#','').split('/')[0];

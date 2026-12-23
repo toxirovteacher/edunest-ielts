@@ -258,6 +258,13 @@ async function revSync(url,uid,t){
    edunest_ielts:prac:<uid> = {"<test>:<its first question>": [when, right, questions, question type]} */
 const pracKey=uid=>'edunest_ielts:prac:'+uid,pracGet=uid=>devGet(pracKey(uid));
 function pracMark(uid,test,n,right,q,now,type){const o=pracGet(uid);o[test+':'+n]=[+now,right,q,type||''];return devSet(pracKey(uid),o)}
+/* the small sounds (ovoz/: one free set by 3 MAIN PLATFORMS for the three sites, one home for every page of this one; the big night, 23.12.2026). A sound answers a press: never by itself, never before the first press, never in a
+   running test, a recording or a Writing task. One setting on this device (edunest-ovoz: on unless switched off). ovozOn(address) brings them when the first card or the result is on screen;
+   ovoz(name) plays one (which sound when: sfx's README: tap a choice, right, wrong, crack the ice breaks, page the next question, melt a repaired mistake, win once at the end, all right); ovozBtn(b, address) makes an empty button the small speaker */
+let OVZ=null,OVQ=false;const ovozQuiet=v=>{OVQ=!!v;if(self.Sfx)self.Sfx.quiet(OVQ)};   /* true: nothing can sound, also when the file comes later (test.html, tahlil/edn.js: everywhere but on the clear result) */
+const ovoz=n=>{if(self.Sfx)self.Sfx.play(n)};
+const ovozOn=u=>self.Sfx?Promise.resolve():OVZ||(OVZ=new Promise((ok,no)=>{const s=document.createElement('script');s.dataset.names='tap right wrong crack page join melt win';s.onload=()=>{if(!self.Sfx)return no(new Error('sfx'));if(OVQ)self.Sfx.quiet(true);self.Sfx.load('right wrong crack');ok()};s.onerror=()=>{OVZ=null;s.remove();no(new Error('sfx'))};s.src=u;document.head.append(s)}));
+const ovozBtn=(b,u)=>{b.hidden=true;if(u)ovozOn(u).then(()=>{self.Sfx.button(b);b.hidden=false},()=>{})};
 /* ===== V2 (local, not live; 06.12.2026, IEL-01): a finished attempt is kept on this device until the server says it saved it =====
    ob:<uid> = [{aid, test, at, raw, band, parts, mins, ans, secs, free, first, an, F, st, tries}] — one list per signed-in student, so
    another student signing in on the same phone never sees or sends it. It is written BEFORE the running test's state is cleared and is
@@ -278,7 +285,9 @@ const OB={
   /* an entry is dropped only once the server holds it (ok, or seen). One made by Tahlil olami's save hook (via 't') also leaves its id
      in tdone:<uid> (the last 30), whichever page sent it (the home page sends every kept attempt): so the hook answers 'ok' to the same
      attempt (t0) again and never sends it a second time (09.12.2026, one flow) */
-  drop(uid,aid){const L=this.list(uid),x=L.find(y=>y.aid===aid);if(x&&x.via==='t')this.done(uid,aid);this.put(uid,L.filter(y=>y.aid!==aid))},
+  drop(uid,aid){const L=this.list(uid),x=L.find(y=>y.aid===aid),s=this.saved[aid];if(x&&x.via==='t')this.done(uid,aid);if(x&&s&&+s.at>0)this.fixTo(ST+'fix:'+uid+':'+x.test+':',+x.at,+s.at);this.put(uid,L.filter(y=>y.aid!==aid))},
+  /* mistakes repaired before the result was sent are kept under this device's time (fix:<uid>:<test>:<at>); Xatolarim looks under the saved result's own */
+  fixTo(k,a,b){if(a!==b)try{const g=t=>{const v=JSON.parse(localStorage.getItem(k+t)||'[]');return Array.isArray(v)?v:[]},L=g(a);if(!L.length)return;localStorage.setItem(k+b,JSON.stringify([...new Set(g(b).concat(L))].sort((x,y)=>x-y)));localStorage.removeItem(k+a)}catch(e){}},
   dkey:uid=>ST+'tdone:'+uid,
   dlist(uid){try{const a=JSON.parse(localStorage.getItem(this.dkey(uid))||'[]');return Array.isArray(a)?a.filter(x=>typeof x==='string'):[]}catch(e){return []}},
   done(uid,aid){try{localStorage.setItem(this.dkey(uid),JSON.stringify(this.dlist(uid).filter(x=>x!==aid).concat(aid).slice(-30)))}catch(e){}},
@@ -291,7 +300,7 @@ const OB={
   match(a,res){if(!(+a.tries>0))return null;const k=OB.ansKey(a.ans);
     return (res||[]).filter(r=>r&&r.test===a.test&&+r.mins===+a.mins&&+r.at>=+a.at-120000&&(OB.ansKey(r.ans)!=='[]'?OB.ansKey(r.ans)===k:+r.raw===+a.raw))
       .reduce((x,r)=>!x||+r.at>+x.at?r:x,null)},
-  seen(a,res){return !!OB.match(a,res)},
+  seen(a,res){const m=OB.match(a,res);if(m&&!OB.saved[a.aid])OB.saved[a.aid]={raw:+m.raw,band:+m.band,parts:m.parts,at:+m.at};return !!m},
   saved:{},
   busy:{},
   /* send one attempt ONCE. No quick automatic retries: when an answer is lost after the server saved, every retry would be one more
@@ -448,7 +457,8 @@ function route(){
   document.title='EDUNEST IELTS · A\'zamjon Toxirov';
   if(h[0]==='teacher'){let id='';try{id=h[1]==='u'?decodeURIComponent(h[2]||''):''}catch(e){id=h[2]||''}teacher(id,h[1]==='ai'||h[1]==='lenta'?h[1]:'');return}   /* #/teacher, #/teacher/u/<uid>, #/teacher/ai, #/teacher/lenta */
   /* V2 (IEL-04): #/login/listening and #/login/reading keep the chosen skill through the sign-in (this tab only) */
-  if(h[0]==='login'){if(SK[h[1]])ss.set('want',h[1]);S&&h[1]!=='unutdim'?location.replace('#/me'):login(h[1]);return}
+  if(h[0]==='login'){if(SK[h[1]])ss.set('want',h[1]);if(S&&h[1]!=='unutdim'){if(kartaIs())darsKeep(S.uid);location.replace('#/me')}else login(h[1]);return}   /* signed in already: what was answered on savol/ as a visitor goes along */
+  if(h[0]==='savol'&&kartaIs()){location.replace('savol/'+(h[1]?'#'+h[1]:''));return}   /* «5 savol · 4 daqiqa» has its own small page */
   if(h[0]==='parol'){parol(h[1]);return}   /* the link in the reset mail, signed in or not */
   if(h[0]==='me'){S?me(h):location.replace('#/login');return}
   /* the teacher page (redesign Task 8): public, the same for everyone, so it comes before the signed-in redirect */
@@ -518,7 +528,8 @@ function krBind(f,o){
 function enter(r,hi){
   if(S&&S.uid!==r.uid)forget();
   S={uid:r.uid,t:r.t,name:r.user.name,tgu:r.user.tgu};ls.set('session',JSON.stringify(S));ui.krE='';
-  toast((hi||'')+'Xush kelibsiz, '+S.name.split(' ')[0]+'!');
+  const n=kartaIs()?darsKeep(S.uid):0;   /* the five questions of savol/: what the visitor answered is the student's now */
+  toast((hi||'')+'Xush kelibsiz, '+S.name.split(' ')[0]+'!'+(n?` ${n} ta javobingiz saqlandi.`:''));
 }
 function login(k){
   krKeep();const home=r=>{enter(r);location.hash='#/me'};
@@ -979,7 +990,7 @@ if(typeof document!=='undefined'){
    made on the first switch-on, inside that tap, and never before. Never in test.html: it has neither FEEL nor this file. */
 const SND={
   get on(){return !!FEEL.get('snd')},
-  toggle(){FEEL.set('snd',!FEEL.get('snd'));sndApply();if(FEEL.get('snd'))SND.click()},
+  toggle(){const v=!FEEL.get('snd');FEEL.set('snd',v);if(self.Sfx)self.Sfx.on=v;else try{localStorage.setItem('edunest-ovoz',v?'1':'0')}catch(e){}sndApply();if(v)SND.click()},   /* the card player's small sounds follow it (shared/score.js ovoz) */
   crack(){FEEL.sound('crack')},
   chime(){FEEL.sound('chime')},
   click(){FEEL.sound('click')}
@@ -1889,7 +1900,24 @@ function geoDots(n){   /* an even grid of dots over the land (Fibonacci sphere),
     if(G.land(Math.atan2(x,z)*dg,Math.asin(y)*dg))o.push(x,y,z)}
   return G.dc[n]=new Float32Array(o)}
 /* 16.12.2026 the home "Orbita" shows the planet alone (no .glb, chips, panel, Butun sayyora or +/−): there a tap on a place opens Imtihon xonasi at it */
-const globeOpen=k=>{ui.gsec=k;sfx('open');location.hash='#/me/xona/'+k};   /* Imtihon xonasi on that skill alone (xona.js) */
+/* 23.12.2026 Muzobod, the frozen town (3 MAIN PLATFORMS' page on the Multi-Level site): one more place in the snowy north, on the home's planet
+   alone (home.js homeHTML adds it; Imtihon xonasi keeps its two). No count, no km, nothing sent. A press opens its card (look: next/theme.css
+   «Muzobod»). muzDoor = their door.js (24.12: a plain first line for a new visitor instead of its joke): the town's own notes on this phone, as all our sites share one web address. */
+let MUZ_ON=true;   /* the switch: false = the home exactly as before (two places, no button, the greeting row's own presses) */
+const MUZ_URL='https://toxirovteacher.github.io/edunest-multilevel/muzobod/';
+const MUZ=()=>({k:'muz',l:'Muzobod',e:'❄️',c:'#9DD8FF',ts:[],d:0,n:0,open:false,game:true,at:innerWidth>700?[29,62]:[34,68]});   /* where nothing lies on it: Finland on wide screens, Kola on phones */
+const muzDoor=()=>{let d={};try{d=JSON.parse(localStorage.getItem('muzobod-1')||'{}')||{}}catch(e){}
+  const w=d.wake||{},n=['square','telegraph','library','news','teahouse','ship','radio'].filter(k=>w[k]).length,t=new Date(),day=Math.floor((t-t.getTimezoneOffset()*6e4)/864e5);
+  return{n,line:!n?'Muzlagan shahar. Inglizcha yozib, odamlarni uyg‘oting.':n<7?n+' / 7 joy uyg‘oq':d.day&&day>d.day?'Bugun yana bir kishi muzlab qoldi':'Butun shahar uyg‘oq'}};
+function muzOpen(){const was=document.activeElement;sfx('open');
+  modal(`<img class="mz-p" src="${MUZ_URL}card.jpg" width="720" height="405" alt=""><h3 id="mzH">Muzobod</h3><p class="mz-l">${muzDoor().line}</p>
+    <a class="btn red block mz-go" href="${MUZ_URL}?from=ielts">O‘ynash <i aria-hidden="true">→</i></a><button class="mz-x" type="button" aria-label="Yopish">×</button>`,[],()=>{if(was&&was.isConnected)was.focus({preventScroll:true})});
+  const bg=$('.modal-bg'),d=bg.querySelector('.modal');bg.classList.add('mz');d.setAttribute('aria-labelledby','mzH');
+  bg.querySelector('.mz-p').onerror=e=>{e.target.style.visibility='hidden'};bg.querySelector('.mz-x').onclick=closeModals;
+  d.tabIndex=-1;d.focus();   /* the card itself: on the button the browser draws the keyboard's frame after a finger too */
+  bg.style.pointerEvents='none';setTimeout(()=>{bg.style.pointerEvents='';if(!d.contains(document.activeElement))d.focus()},400)}   /* the click a phone sends after the finger would close it at once */
+addEventListener('pageshow',e=>{const l=e.persisted&&$('.mz-l');if(l)l.textContent=muzDoor().line});   /* back from the town with the phone's Back button */
+const globeOpen=k=>{if(k==='muz')return muzOpen();ui.gsec=k;sfx('open');location.hash='#/me/xona/'+k};   /* Imtihon xonasi on that skill alone (xona.js) */
 function globeInit(){
   const cv=$('#glbCv'),R=ui.greg||[];if(!cv||!R.length)return;
   const box=cv.parentNode,host=box.closest('.glb'),panel=$('#glbPanel'),back=$('#glbBack'),RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -2153,16 +2181,17 @@ function asHiHTML(p){const u=p.user||{},h=new Date().getHours(),hi=h<11?'Xayrli 
 function asNextHTML(p){const n=navNext(p.res,goalNow(p)),x=n.x;
   return `<a class="as-next" href="${testHref(x.id)}"><span class="as-nt">Keyingi qadam: <b>${esc(TN(x.id))}</b></span><small>${esc(n.why)}</small><i aria-hidden="true">→</i></a>`}
 /* ---- «Bugungi reja» (BIG-STEPS Part 5d, 23.12.2026), in the place of Keyingi qadam: today's review (Xatolarim), one set of a weak question
-   type (Savol turlari), the next test (navNext), each with its reason. The first one not done is the red button; a half-done test on this
+   type (Savol turlari), «5 savol · 4 daqiqa» (app/dars.js; the big night, 23.12: a whole test every day was too much for a weak student, who saw "2 of 3"
+   every evening; without the player, KARTA_ON=false: the next test, navNext, as before), each with its reason. The first one not done is the red button; a half-done test on this
    device is always the red one. The plan is made once a day (Tashkent) and kept on this device, ST+'day:'+uid = {d, T: [{t: 'rev', n} | {t:
-   'type', k, c, en, a: [right, questions], w: the weakest of all, id, ns} | {t: 'test', id}]}, so the same tasks stay until midnight.
+   'type', k, c, en, a: [right, questions], w: the weakest of all, id, ns} | {t: 'savol'} | {t: 'test', id}]}, so the same tasks stay until midnight.
    Keyingi qadam alone, as before: the skill chosen before signing in, no attempt that counts yet (data.js attAny), fewer than two tasks,
    or the tag file does not open. A practice still never counts anywhere. The markup and the words: IELTS design's
    (9-ielts-design/notes/2026-12-23-bugungi-reja.md). */
 const dayKey=uid=>ST+'day:'+uid;
 const dayTest=x=>TESTS.some(t=>t.id===x.id);
-const dayGet=p=>{const o=devGet(dayKey(p.user.uid)),T=o.T;return o.d===revDay(Date.now())&&Array.isArray(T)&&(T.length===2||T.length===3)
-  &&T.every(x=>x&&(x.t==='rev'||x.t==='test'&&dayTest(x)||x.t==='type'&&dayTest(x)&&Array.isArray(x.ns)&&Array.isArray(x.a)))?T:null};
+const dayGet=p=>{const o=devGet(dayKey(p.user.uid)),T=o.T;return o.d===revDay(Date.now())&&Array.isArray(T)&&(T.length===2||T.length===3||T.length===1&&T[0].t==='savol')
+  &&T.every(x=>x&&(x.t==='rev'||x.t==='savol'&&kartaIs()||x.t==='test'&&dayTest(x)||x.t==='type'&&dayTest(x)&&Array.isArray(x.ns)&&Array.isArray(x.a)))?T:null};
 /* the plan, or null when its numbers are not there yet (or are 10 minutes old: a page left open overnight; me() is asking for new ones) or
    give fewer than two tasks. Of the 3 weakest types, the one practised the longest ago: the days take turns */
 function dayMake(p){const D=qtDoc(),uid=p.user.uid;if(!D||Date.now()-(+p.at||0)>=6e5||!accGet(p)||attMiss(p).length||!revKnown(p))return null;const L=[],T=[];
@@ -2172,13 +2201,14 @@ function dayMake(p){const D=qtDoc(),uid=p.user.uid;if(!D||Date.now()-(+p.at||0)>
   const n=xPlan(p).n,x=L.slice(0,3).sort((a,b)=>a.last-b.last)[0];
   if(n)T.push({t:'rev',n});
   if(x)T.push({t:'type',k:x.k,c:x.c,en:x.en,a:x.a,w:x.pc===L[0].pc&&accLv(x.a)==='weak'?1:0,id:x.s.id,ns:x.s.ns});
-  T.push({t:'test',id:navNext(p.res,goalNow(p)).x.id});
-  if(T.length<2)return null;devSet(dayKey(uid),{d:revDay(Date.now()),T});return T}
+  T.push(kartaIs()?{t:'savol'}:{t:'test',id:navNext(p.res,goalNow(p)).x.id});
+  if(T.length<2&&T[0].t!=='savol')return null;devSet(dayKey(uid),{d:revDay(Date.now()),T});return T}
 /* the test finished today: the plan's own, else another one; null = none */
 const dayRes=(x,p)=>{const td=revDay(Date.now()),A=p.res.concat(OB.list(p.user.uid)).filter(r=>r.at&&revDay(r.at)===td);return A.find(r=>r.test===x.id)||A[0]||null};
 /* done: no mistake is due any more; a set of that type practised today (this one or another); a test finished today and none half-done */
 function dayDone(x,p){const td=revDay(Date.now());
   if(x.t==='rev')return !xPlan(p).n;
+  if(x.t==='savol')return darsDone(p.user.uid);
   if(x.t==='type'){const o=pracGet(p.user.uid);return Object.keys(o).some(q=>Array.isArray(o[q])&&o[q][3]===x.c&&skOf(q.split(':')[0])===x.k&&revDay(o[q][0])===td)}
   return !running()&&!!dayRes(x,p)}
 const DAY_EN={mcq:'Multiple choice',mcq_multi:'Multiple choice (2+)'};   /* short names, for the small cards */
@@ -2186,16 +2216,22 @@ const DAY_EN={mcq:'Multiple choice',mcq_multi:'Multiple choice (2+)'};   /* shor
 function dayTxt(x,p,done){
   if(x.t==='rev')return ['#/me/xato',`Xatolarim: ${done?+x.n||0:xPlan(p).n} ta`,'Takrorlash kuni bugun.'];
   if(x.t==='type')return [qtHref(x,x.c),SK[x.k]+' · '+(DAY_EN[x.c]||String(x.en||'')),`${x.w&&x.a[1]>=20?'Eng zaif turingiz':'Shu turda'}${x.w&&x.a[1]>=20?':':''} ${+x.a[1]} tadan ${+x.a[0]} tasi to‘g‘ri.`];
+  if(x.t==='savol'){const l=krtOpen(p.user.uid,'savol');return ['#/me/dars/savol','5 savol · 4 daqiqa',l?`${l.res.length+1}-savolda qolgansiz.`:'Tuzoqlarni tanishga o‘rganasiz.']}
   const run=running(),r=done?dayRes(x,p):null;if(r)return [testHref(r.test,p.res.includes(r)?'review':''),TN(r.test),''];
   if(run)return [testHref(run.id),TN(run.id),'Boshlagan testingiz: tugatib qo‘ying.'];
   const g=goalNow(p),k=skOf(x.id),l=navLatest(p.res,k),gap=g!=null&&l&&isFinite(+l.raw)?navGap(k,+l.raw,QN(l.test),g):null;
   return [testHref(x.id),TN(x.id),gap>0?`Maqsadgacha yana ${gap} ta to‘g‘ri javob.`:p.res.some(q=>q.test===x.id)?nextTest(p.res).why:'Hali ishlanmagan test.']}
+/* «5 savol» alone: the red door of a student without a plan, until today's five are done; a skill chosen before signing in or a half-done test goes first */
+const dayDoor=p=>kartaIs()&&!running()&&!darsDone(p.user.uid)?darsDoor(p.user.uid):asNextHTML(p);
 function asDayHTML(p){
-  if(nextTest(p.res).want||!attAny(p))return asNextHTML(p);
-  const T=dayGet(p)||dayMake(p);if(!T)return asNextHTML(p);
+  if(nextTest(p.res).want)return asNextHTML(p);
+  if(!attAny(p))return dayDoor(p);
+  let T=dayGet(p)||dayMake(p);if(!T)return asNextHTML(p);
+  if(T.length===1)return dayDoor(p);
+  const half=running();if(half)T=T.map(x=>x.t==='savol'?{t:'test',id:half.id}:x);   /* a half-done test takes the place of the five questions */
   const D=T.map(x=>dayDone(x,p)),k=D.filter(Boolean).length,rt=running()?T.findIndex(x=>x.t==='test'):-1,cur=rt<0?D.indexOf(false):rt;
-  if(cur<0){const n=navNext(p.res,goalNow(p)).x;
-    return `<section class="ob-day fin" aria-label="Bugungi reja"><a class="od-fin" href="${testHref(n.id)}"><i aria-hidden="true">✓</i><b>Bugungi reja bajarildi</b><small>Yana mashq: ${esc(TN(n.id))} →</small></a></section>`}
+  if(cur<0){const m=mtNext(p),n=navNext(p.res,goalNow(p)).x;   /* one text not tried yet (xona.js mtNext); without the topics' file the next whole test, as before */
+    return `<section class="ob-day fin" aria-label="Bugungi reja"><a class="od-fin" href="${m?mtHref(m):testHref(n.id)}"><i aria-hidden="true">✓</i><b>Bugungi reja bajarildi</b><small>${m?`Yana ${MT_MIN} daqiqangiz bormi? Bitta matn, ${m.ns.length} savol`:`Yana mashq: ${esc(TN(n.id))}`} →</small></a></section>`}
   return `<section class="ob-day" aria-labelledby="odH"><h2 class="od-h" id="odH">Bugungi reja <span>${k} / ${T.length} bajarildi</span></h2><ol class="od-l">${T.map((x,i)=>{const [h,b,s]=dayTxt(x,p,D[i]);
     return i===cur?`<li class="on"><a class="as-next" href="${h}"><span class="as-nt"><b>${esc(b)}</b></span><small>Nega shu? ${esc(s)}</small><i aria-hidden="true">→</i></a></li>`
       :`<li${D[i]?' class="ok"':''}><a class="od-c" href="${h}"><i aria-hidden="true">${D[i]?'✓':i+1}</i><b>${esc(b.replace('December-January Prediction Test','Dec-Jan Test').replace('Matching sentence endings','Sentence endings'))}</b><small>${D[i]?'Bajarildi':'Nega shu? '+esc(s)}</small></a></li>`}).join('')}</ol></section>`}
@@ -2270,7 +2306,7 @@ const skillsHTML=p=>`<section class="dsk" aria-label="Ko‘nikmalarim"><div clas
 /* 06.12.2026: Speaking AI (session 8's page speaking.html; his "Yes, connect it" typed in session 5) */
 const speakHTML=()=>`<a class="card dxato iesp" id="spCard" href="speaking.html"><span class="dx-ic" aria-hidden="true">🎙️</span><span class="dx-t"><b>Speaking AI</b><small>Gapiring — AI IELTS ekzaminatori kabi baholaydi</small></span><span class="dx-go"><em class="iesp-b">Part 1 · 2 · 3</em><i aria-hidden="true">→</i></span></a>`
   /* 19.12.2026 Writing AI (IELTS AI's page writing.html; his go typed in IELTS AI), right after it */
-  +`<a class="card dxato iesp iewr" id="wrCard" href="writing.html"><span class="dx-ic" aria-hidden="true">✍️</span><span class="dx-t"><b>Writing AI</b><small>Yozing — AI IELTS ekzaminatori kabi baholaydi</small></span><span class="dx-go"><em class="iesp-b">Task 1 · Task 2</em><i aria-hidden="true">→</i></span></a>`;
+  +`<a class="card dxato iesp iewr" id="wrCard" href="writing.html"><span class="dx-ic" aria-hidden="true">✍️</span><span class="dx-t"><b>Writing AI</b><small>Yozing — AI IELTS ekzaminatori kabi baholaydi</small></span><span class="dx-go"><em class="iesp-b">Task 1 · 2</em><i aria-hidden="true">→</i></span></a>`;
 
 /* the free guide and the teacher (as on the home before 02.12.2026) */
 const extrasHTML=()=>`<div class="ie-duo">
@@ -2343,15 +2379,17 @@ const OB_IC=Object.fromEntries([
 ].map(([k,d])=>[k,`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`]));
 function obMenuHTML(R){const I=(k,l,h,e)=>`<a class="ob-i" data-k="${k}" href="${h}"><i class="ob-ic">${OB_IC[k]}</i><b>${l}</b>${e?`<em>${e}</em>`:''}</a>`;
   return `<nav class="ob-menu" aria-label="Bo‘limlar"><a class="ob-sp" href="speaking.html"><i class="ob-ic">${OB_IC.S}</i><b>Speaking AI</b><small>Gapiring — AI IELTS ekzaminatori kabi baholaydi</small><em>Part 1 · 2 · 3</em></a>`
-    +`<a class="ob-sp ob-wr" href="writing.html"><i class="ob-ic">${OB_IC.W}</i><b>Writing AI</b><small>Yozing — AI IELTS ekzaminatori kabi baholaydi</small><em>Task 1 · Task 2</em></a>`   /* 19.12.2026 IELTS AI's writing.html */
+    +`<a class="ob-sp ob-wr" href="writing.html"><i class="ob-ic">${OB_IC.W}</i><b>Writing AI</b><small>Yozing — AI IELTS ekzaminatori kabi baholaydi</small><em>Task 1 · 2</em></a>`   /* 19.12.2026 IELTS AI's writing.html */
     +I('L','Listening','#/me/xona/listening',R[0].d+'/'+R[0].n)+I('R','Reading','#/me/xona/reading',R[1].d+'/'+R[1].n)+I('X','Xatolarim','#/me/xato')+I('T','Tahlil','#/me/tahlil')
-    +I('D','Dars','#/me/dars')+I('K','Kristallar','#/me/xazina')+I('Y','Reyting','#/me/liga')+I('P','Profil','#/me/profil')+'</nav>'}
-function homeHTML(p){const R=globeRegions(p);ui.greg=R;   /* the planet's places and the menu's counts: the same as Imtihon xonasi's */
-  return `<section class="asosiy ob" aria-label="Asosiy"><div class="ob-stage"><div class="ob-sky" aria-hidden="true"><div class="glbc"><canvas id="glbCv"></canvas></div></div>`
+    +I('D','Dars','#/me/dars')+I('K','Kristallar','#/me/xazina')+I('Y','Reyting','#/me/liga')+I('P','Profil','#/me/profil')
+    +(MUZ_ON?'<button class="ob-mz" type="button" aria-haspopup="dialog">Muzobod</button>':'')+'</nav>'}   /* 23.12.2026 the planet's third place for the keyboard and a screen reader: seen only with the focus */
+function homeHTML(p){const R=globeRegions(p);ui.greg=MUZ_ON?R.concat(MUZ()):R;   /* the menu's counts: the same as Imtihon xonasi's; the planet's places: those and Muzobod (globe.js) */
+  return `<section class="asosiy ob${MUZ_ON?' ob-m':''}" aria-label="Asosiy"><div class="ob-stage"><div class="ob-sky" aria-hidden="true"><div class="glbc"><canvas id="glbCv"></canvas></div></div>`
     +`${asHiHTML(p)}${ui.dayH=asDayHTML(p)}${obHTML()}${obMenuHTML(R)}</div>${voiceHTML(voicePickHome(p))}${asCryHTML(p)}${asBandsHTML(p)}${ui.wayH=asWayHTML(p)}<div class="as-duo">${asStreakHTML(p)}</div></section>`
   +extrasHTML()}
 function homeBind(){asRoll();voiceBind();   /* upgrade U6: the voice cards' buttons */
   globeInit();   /* Orbita: the planet behind the menu; a tap on a place opens it on Imtihon xonasi (globe.js globeOpen) */
+  const mz=$('.ob-mz');if(mz)mz.onclick=()=>globeOpen('muz');
   /* Maqsad: saved at once; with no internet it is kept on this device and sent later (data.js goalSet) */
   const gs=$('#asGoal');if(gs)gs.onchange=async()=>{const v=gs.value===''?null:+gs.value;gs.disabled=true;sfx('tap');
     const ok=await goalSet(v),kept=!ok&&!!S&&goalPending(S.uid)!==undefined;
@@ -2390,10 +2428,31 @@ function libHTML(g,res){const ex=g.filter(x=>QN(x.id)===40),px=g.filter(x=>QN(x.
 const xsk=()=>SK[ui.sub]?ui.sub:SK[ui.gsec]?ui.gsec:'listening';
 /* the switch: two links, the shown skill marked (aria-current) */
 const xswHTML=cur=>`<nav class="xsw" aria-label="Bo‘limlar">${['listening','reading'].map(k=>`<a href="#/me/xona/${k}"${k===cur?' class="on" aria-current="page"':''}>${SK[k]}</a>`).join('')}</nav>`;
+/* ---- «Bitta matn» (the big night, 23.12.2026, 3 MAIN PLATFORMS): one text of a Reading test, about 20 minutes, instead of a whole test. #/me/xona/reading/matn = the texts with their topics (the
+   tag file's parts[].topic); a text opens in the player as a practice (test.html#<id>/mashq/<numbers>/matn): no attempt, no band, no km, nothing sent, the whole test stays as new as it was.
+   MATN_ON=false takes it away: no switch, no texts on Asosiy. mtList: {id, p: the passage, ns, topic, last: this device's last try [when, right, questions] or null, seen: the whole test is done},
+   best next first: never tried, then the longest ago; texts of tests not done yet; passage 1 before 2 and 3; MT_1 first, then the last exam tests (Keyingi qadam takes them from the start).
+   A test begun and not finished gives none (runOf) */
+let MATN_ON=false;   /* off until its own check is green */
+const MT_1='rp10',MT_MIN=20,mtOn=()=>MATN_ON&&xsk()==='reading'&&ui.sub2==='matn';
+function mtList(D,p){const pr=pracGet(p.user.uid),dn=doneSet(p.res.concat(OB.list(p.user.uid))),out=[];
+  TESTS.forEach((x,i)=>{const T=D.tests[x.id];if(x.k!=='reading'||!T||T.n!==QN(x.id)||runOf(x.id))return;
+    (T.parts||[]).forEach(q=>{const l=pr[x.id+':m'+q.p],ns=[];for(let n=q.from;n<=q.to;n++)ns.push(n);out.push({id:x.id,p:q.p,ns,topic:q.topic||tileName(x)[0],last:Array.isArray(l)?l:null,seen:dn.has(x.id),o:x.id===MT_1?-999:T.n===40?-i:i})})});
+  return out.sort((a,b)=>(a.last?a.last[0]:0)-(b.last?b.last[0]:0)||a.seen-b.seen||a.p-b.p||a.o-b.o)}
+/* the text to offer: one never tried, of a test not done yet; null: none, or the topics are not here (yet) */
+const mtNext=p=>{const D=MATN_ON&&qtDoc();return D&&mtList(D,p).find(m=>!m.last&&!m.seen)||null};
+const mtHref=m=>`test.html#${m.id}/mashq/${m.ns.join(',')}/matn`;
+const mtSwHTML=on=>`<nav class="xsw mt-sw" aria-label="To‘liq test yoki bitta matn"><a href="#/me/xona/reading"${on?'':' class="on" aria-current="page"'}>To‘liq test</a><a href="#/me/xona/reading/matn"${on?' class="on" aria-current="page"':''}>Bitta matn</a></nav>`;
+function mtHTML(p){const D=qtDoc();if((QTD&&QTD.err)||(!D&&!p.ik&&ui.off))return errHTML('Matnlar');if(!D)return '<div class="xb-e"><div class="spin"></div>Yuklanmoqda…</div>';
+  const L=mtList(D,p),nx=L[0],row=m=>{const x=TESTS.find(t=>t.id===m.id),[tt,tu]=tileName(x);return `<a class="qt-s${m===nx?' on':''}" href="${mtHref(m)}"><b>${esc(m.topic)}</b><small>${[tt+' · '+navPartName('reading',m.p-1),tu,m.ns.length+' savol',MT_MIN+' daqiqa'].filter(Boolean).map(esc).join(' · ')}</small>${m.last?`<em>Oxirgi: ${+m.last[1]} / ${+m.last[2]}</em>`:''}<i aria-hidden="true">→</i></a>`};
+  return `<p class="qt-note">Bitta matn, taxminan ${MT_MIN} daqiqa. Natija bandga qo‘shilmaydi. Shu matn keyin o‘z testida yana chiqadi.</p>`
+    +[1,2,3].map(i=>{const V=L.filter(m=>m.p===i),d=V.filter(m=>m.last).length;if(!V.length)return '';const h=navPartName('reading',i-1),c=V.length+' ta matn'+(d?` · ${d} tasi ishlangan`:''),l=`<div class="qt-sl">${V.map(row).join('')}</div>`;
+      return V.includes(nx)?`<section class="qt-g"><h2>${h} · ${c}</h2>${l}</section>`:`<details class="qt-new"><summary>${h} · ${c}</summary>${l}</details>`}).join('')}
+const mtRedraw=()=>{if(ui.stab==='xona'&&mtOn()){ui.meHtml=null;drawMe()}};
 /* the list of one skill's tests; its heading (#xs-<skill>) takes the focus when a tap on that skill opened the room */
 function listHTML(p,cur){const done=doneSet(p.res);
   return `<div class="vtogrow"><h2 class="sech">Barcha testlar</h2>${xswHTML(cur)}</div>`+[cur].map(k=>{const g=TESTS.filter(x=>x.k===k),d=g.filter(x=>done.has(x.id)).length;
-    return `<section class="ie-skill"><div class="ie-sh"><h2 class="ie-h2" id="xs-${k}" tabindex="-1">${SK[k]}</h2><span>${d} / ${g.length} ishlangan</span></div>${qtInHTML(k)}${libHTML(g,p.res)}</section>`}).join('')}
+    return `<section class="ie-skill"><div class="ie-sh"><h2 class="ie-h2" id="xs-${k}" tabindex="-1">${SK[k]}</h2><span>${d} / ${g.length} ishlangan</span></div>${MATN_ON&&k==='reading'?mtSwHTML(mtOn()):''}${mtOn()?mtHTML(p):qtInHTML(k)+libHTML(g,p.res)}</section>`}).join('')}
 
 /* 23.12.2026: IELTS AI's full mock (mock.html), IELTS design's card (.xf) in the place of the line under the title. MOCK_ON: false until
    mock.html is on the site (it goes live after his yes in IELTS AI), so the card never opens a missing page. The state of the mock on this
@@ -2412,12 +2471,12 @@ function xonaHTML(p){return `<section class="xona" aria-labelledby="xnH"><header
 /* once per visit (shell.js me() clears ui.xsDone): the page from the top; a tap on a skill (home menu, planet place) focuses that skill's
    heading, the switch keeps the focus on itself; a redraw with fresh data in the same visit only gives the focus back */
 function xonaBind(){const k=xsk();ui.gsec=k;
-  document.querySelectorAll('#view .xsw a').forEach(a=>a.addEventListener('click',()=>{ui.xsSw=1}));
-  const f=()=>ui.xsSwOn?$('#view .xsw a.on'):SK[ui.sub]?$('#xs-'+k):null;
+  document.querySelectorAll('#view .xsw a').forEach(a=>a.addEventListener('click',()=>{ui.xsSw=a.closest('.mt-sw')?2:1}));errBind(()=>{QTG=QTD=null;mtRedraw();typSoon(P,mtRedraw)});
+  const f=()=>ui.xsSwOn?$(`#view .xsw${ui.xsSwOn===2?'.mt-sw':''} a.on`):SK[ui.sub]?$('#xs-'+k):null;
   if(ui.xsDone){const h=f();if(h&&(!document.activeElement||document.activeElement===document.body))h.focus({preventScroll:true});return}
   ui.xsDone=1;ui.xsSwOn=ui.xsSw;ui.xsSw=0;scrollTo(0,0);
   const h=f();if(h)h.focus({preventScroll:true})}
-VIEWS.xona={html:xonaHTML,bind:xonaBind};
+VIEWS.xona={html:xonaHTML,bind:xonaBind,data:()=>{if(mtOn())typSoon(P,mtRedraw)}};
 
 /* ================= Savol turlari: practice by question type (BIG-STEPS Part 5a, 23.12.2026) =================
    #/me/turlar/<skill> = the skill's question types; #/me/turlar/<skill>/<type> = that type's sets. A set = the questions of the type in one
@@ -2534,6 +2593,7 @@ function typSoon(p,then){if(!p||!p.ik)return;if(QTD&&QTD.err&&Date.now()-QTT>3e4
 /* a practice opened from this app leaves a note for the player in this tab (sessionStorage ST+'qtn'): the type's name, and where the sets are
    known the ones to go on with (qtOwn: [id, numbers, the test's name]): test.html's bar and its «Keyingi test» */
 function qtNote(h){const m=/^test\.html#(\w+)\/mashq\/[\d,]+\/(\w+)$/.exec(h||'');if(!m||!P)return;const D=qtDoc(),k=skOf(m[1]),c=m[2];
+  if(c==='matn'){ss.set('qtn',JSON.stringify({c,en:'',S:D?mtList(D,P).slice(0,12).map(s=>[s.id,s.ns,s.topic,s.p]):[]}));return}   /* one text: the next ones by their topics */
   ss.set('qtn',JSON.stringify({c,en:typName(c,k,((D&&D.types[c])||{}).en||((accGet(P)||{}).en||{})[c]),S:D?qtOwn(qtSets(D,k,c,P)).map(s=>[s.id,s.ns,TN(s.id)]):[]}))}
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('#view a[href*="/mashq/"]');if(a)qtNote(a.getAttribute('href'))},true);
 VIEWS.turlar={html:turlarHTML,bind:turlarBind,data:()=>typSoon(P,qtRedraw),nav:'xona',back:'#/me/xona',backLabel:'Imtihon xonasi'};
@@ -2728,8 +2788,97 @@ function tlLate(){if(ui.stab!=='tahlil'||!location.hash.startsWith('#/me/tahlil'
   const moved=TLM>(ui.tlAt||0),a=top(),q=Object.keys(a).filter(x=>a[x]<120).pop();ui.tlStay=moved;drawMe();ui.tlStay=false;
   if(moved&&q){const b=top()[q];if(b!=null&&Math.abs(b-a[q])>1)scrollBy({top:b-a[q],behavior:'instant'})}}
 VIEWS.tahlil={html:tahlilHTML,bind:bindTahlil,data:()=>{if(attAny(P)&&!accGet(P))typSoon(P,tlLate)}};
-/* ---------- Dars xonasi (#/me/dars): the page of the "Dars" tab. IELTS - WORK - JS writes it (23.12.2026, BIG STEPS; plan 10.12 Task 14 without
-   the guide question: the guide stays public as it is). Until VIEWS.dars is here, the tab opens Asosiy (shell.js me()). ---------- */
+/* ---------- Dars xonasi (#/me/dars): the page of the "Dars" tab, and everything around the one-card player (IELTS - WORK - JS, 23.12.2026,
+   «5 savol · 4 daqiqa»): the room's three doors, the red door for Asosiy, the guest's first five, a friend's question, and what is kept.
+   The player (fx/karta.js), the ice (fx/yoriq.js) and the questions load at the first tap, their look (css/karta.css) with the view: KARTA_SRC = {karta, yoriq, css, bank} holds
+   their addresses (savol/make.py writes it at the build; the visitor's page savol/ and the private page put the loaded parts into KARTA_NOW). Without either the tab stays as it was:
+   it opens Asosiy (shell.js me()). KARTA_ON=false switches everything off.
+   Kept on this device only: edunest_ielts:krt:<uid> = {c: {"<card>": {l step, d day it comes back, c day of the last check}}, r: {"<kind>": {ids, res}},
+   d: {"<kind>": the day of the last finished round}} (r = a round that is not finished; ids only, never texts; a pair in «Bir xilmi» = "=<id>"). A guest's own is krt:mehmon; it moves to the student at the
+   sign-in (darsKeep). A round never touches band, km, the ranking or a test's result. ---------- */
+self.KARTA_SRC=self.KARTA_SRC||{karta:new URL('js/karta.js?v=16f47aaa9b',document.baseURI).href,yoriq:new URL('js/yoriq.js?v=b48f94f76d',document.baseURI).href,css:new URL('css/karta.css?v=e062679a14',document.baseURI).href,bank:new URL('js/savollar.json?v=46b1f1fed8',document.baseURI).href,sfx:new URL('ovoz/sfx.js?v=6921acdc6e',document.baseURI).href,qadam:new URL('qadam/',document.baseURI).href};
+const KARTA_ON=true,DARS_K=[['savol','5 savol','Gapni matndan tekshiring'],['juft','Parafraz','Boshqa so‘z, bir xil ma’no'],['teng','Bir xilmi, teskarimi?','Ikki iborani solishtiring']];
+const KRT={},krtKey=(kind,id)=>(kind==='teng'?'=':'')+id;
+const krtGet=uid=>{if(!KRT[uid]){const o=devGet(ST+'krt:'+uid);const ob=x=>x&&typeof x==='object'?x:{};KRT[uid]={c:ob(o.c),r:ob(o.r),d:ob(o.d)}}return KRT[uid]};   /* held here too: a browser that keeps nothing still remembers while the page is open */
+const krtSave=uid=>devSet(ST+'krt:'+uid,krtGet(uid));
+const kartaIs=()=>KARTA_ON&&!!(self.KARTA_NOW||self.KARTA_SRC);
+/* the look (css/karta.css), once, as soon as the view is there: the room, the red door and the cards «Yuklanmoqda…» and «Savollar ochilmadi» need it before
+   the first round. A lost line: the next tap tries again */
+let KARTA_L=null,KARTA_P=null;
+function kartaLook(){if(self.KARTA_NOW||!self.KARTA_SRC)return Promise.resolve();
+  return KARTA_L||(KARTA_L=new Promise((ok,no)=>{const l=document.createElement('link');l.rel='stylesheet';l.href=KARTA_SRC.css;l.onload=ok;l.onerror=()=>{l.remove();KARTA_L=null;no(new Error('css'))};document.head.append(l)}))}
+/* the player, the ice and the questions, once, at the first tap; a lost line: the next tap tries again */
+function kartaLoad(){if(self.KARTA_NOW)return Promise.resolve(self.KARTA_NOW);const U=self.KARTA_SRC;
+  return KARTA_P||(KARTA_P=Promise.all([fetchRetry(U.karta).then(()=>import(U.karta)),fetchRetry(U.yoriq).then(()=>import(U.yoriq)).catch(()=>null),fetchRetry(U.bank).then(r=>r.json()),kartaLook().catch(()=>{})])
+    .then(([k,fx,bank])=>Object.assign({fx,bank},{kartaRun:k.kartaRun,kartaPick:k.kartaPick,kartaStep:k.kartaStep,kartaTrap:k.kartaTrap})).catch(e=>{KARTA_P=null;throw e}))}
+/* the days: what comes back today, what was seen */
+function krtDue(uid,kind,day){const o=krtGet(uid).c,due=[],seen={};Object.keys(o).forEach(k=>{if((k[0]==='=')!==(kind==='teng'))return;const id=k.replace(/^=/,''),x=o[k];seen[id]=x.c||0;if(x.l<4&&x.d<=day)due.push(id)});return {due,seen}}
+const krtOpen=(uid,kind)=>{const r=krtGet(uid).r[kind];return r&&Array.isArray(r.ids)&&Array.isArray(r.res)&&r.res.length&&r.res.length<r.ids.length?r:null};
+/* what a guest did today or yesterday goes with the sign-in (older answers may be somebody else's on a shared phone); the student's own days win */
+function darsKeep(uid){const g=krtGet('mehmon'),o=krtGet(uid),new_=x=>x>=darsDay()-1;let n=0;Object.keys(g.c).forEach(k=>{if(!o.c[k]&&new_(g.c[k].c)){o.c[k]=g.c[k];n++}});
+  if(n){Object.keys(g.d).forEach(k=>{if(new_(g.d[k])&&!(o.d[k]>=g.d[k]))o.d[k]=g.d[k]});Object.keys(g.r).forEach(k=>{if(!krtOpen(uid,k)&&krtOpen('mehmon',k))o.r[k]=g.r[k]});krtSave(uid)}
+  KRT.mehmon={c:{},r:{},d:{}};krtSave('mehmon');return n}
+/* a round of this kind was finished today */
+const darsDone=(uid,kind)=>krtGet(uid).d[kind||'savol']===darsDay();
+
+const darsDay=()=>revDay(Date.now()),darsCalm=()=>{const l=document.documentElement.dataset.lite;return !!(self.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)||(!!l&&l!=='off')};   /* less motion, or the site's light version (app/lite.js writes "off" for full motion) */
+const darsSum=res=>{const k=res.filter(x=>x==='ok').length,n=res.length;return k===n?(n===5?'Beshtasini ham topdingiz.':'Hammasini topdingiz.'):k?`${n} tadan ${k}\u00A0tasini topdingiz.`:`Bu safar ${n} ta tuzoq bilan tanishdingiz.`};
+/* the small sounds of the player (shared/score.js ovoz): they load after the first card is there. The header's switch belongs to the site's older clicks (app/sound.js, off at first); «off» on
+   either one makes everything quiet */
+const darsSfx=()=>self.OVOZ_SRC||(self.KARTA_SRC&&KARTA_SRC.sfx)||'',darsSnd={sound:ovoz,speaker(b){ovozBtn(b,darsSfx());b.addEventListener('click',()=>setTimeout(()=>{if(typeof SND!=='undefined'&&SND.on&&self.Sfx&&!Sfx.on)SND.toggle()},0))}};
+let DARS_RUN=null;
+const darsStop=()=>{if(DARS_RUN){DARS_RUN.destroy();DARS_RUN=null}document.body.classList.remove('kp-on')};
+function darsErr(box,again){box.innerHTML='<div class="kp-err" role="alert"><p>Savollar ochilmadi. Internetni tekshirib, qayta urinib ko‘ring.</p><button class="kp-next" type="button">Qayta urinish</button></div>';box.querySelector('button').onclick=again}
+/* one round of a student or a guest in an empty box. o = {uid, kind, who, line, onClose, end(res, cards, K) → the end's words and buttons} */
+async function darsRound(box,o){const again=()=>darsRound(box,o);let K;box.innerHTML='<div class="kp-wait" role="status">Yuklanmoqda…</div>';
+  try{K=await kartaLoad()}catch(e){if(box.isConnected)darsErr(box,again);return}
+  if(!box.isConnected)return;
+  const S0=krtGet(o.uid),day=darsDay(),r=krtOpen(o.uid,o.kind);let cards=r?K.kartaPick(K.bank,{kind:o.kind,ids:r.ids}):[],at=r?r.res.length:0,res=r?r.res.slice():[];
+  if(!r||cards.length!==r.ids.length){cards=K.kartaPick(K.bank,Object.assign({kind:o.kind,n:5},krtDue(o.uid,o.kind,day)));at=0;res=[];S0.r[o.kind]={ids:cards.map(c=>c.id),res:[]};krtSave(o.uid)}
+  if(!cards.length){darsErr(box,again);return}
+  if(DARS_RUN)DARS_RUN.destroy();if(o.who==='user')document.body.classList.add('kp-on');   /* not before: until the question is there, the header and the menu are the way out */
+  DARS_RUN=K.kartaRun(box,{cards,paras:K.bank.p||[],norm,at,res,who:o.who,line:o.line,fx:K.fx,calm:darsCalm,night:o.night,onClose:o.onClose,focus:o.focus,...darsSnd,
+    onAnswer(c,ok,tries,all){const s=krtGet(o.uid),k=krtKey(o.kind,c.id);s.c[k]=K.kartaStep(s.c[k],ok,darsDay());const r=s.r[o.kind];if(r){r.res=all.slice();if(!ok||tries>1)r.f=(r.f||[]).concat(c.id)}if(all.length>=cards.length)s.d[o.kind]=darsDay();krtSave(o.uid)},
+    end(all){const s=krtGet(o.uid),f=(s.r[o.kind]||{}).f||[];delete s.r[o.kind];s.d[o.kind]=darsDay();krtSave(o.uid);return o.end(all,cards,K,f)}})}
+const darsAgain=(box,o)=>()=>darsRound(box,Object.assign({},o,{focus:true}));
+
+/* a student: from Asosiy's red door or from the room */
+function darsUser(box,kind,uid){const o={uid,kind,who:'user',night:document.body.classList.contains('dark'),onClose:()=>{location.hash='#/me/dars'},
+    end:(res,L,K,f)=>{const back=res.filter(x=>x==='no').length;return {h:darsSum(res),p:[back?`${back} tasi ertaga qaytadi.`:kind==='savol'&&!f.length?'Bu safar tuzoqqa tushmadingiz.':''],main:['Yana 5 ta',darsAgain(box,o)],more:[['Dars xonasi',()=>{location.hash='#/me/dars'}]]}}};
+  return darsRound(box,o)}
+/* a guest's first five. o = {save(): to the sign-in, share(card, fell), uid: somebody who is signed in here: their own days, save() = home} */
+function darsGuest(box,{save,share,uid}){const o={uid:uid||'mehmon',kind:'savol',who:'guest',line:i=>i?'':'IELTS’da qaysi tuzoqqa tushasiz?',
+    end:(res,cards,K,f)=>{const t=K.kartaTrap(cards,res),all=res.every(x=>x==='ok'),k=all?cards.findIndex(x=>f.includes(x.id)):res.indexOf('no'),c=cards[k<0?cards.length-1:k];
+      return {h:darsSum(res),p:[all?(k<0?'Bu safar tuzoqqa tushmadingiz.':''):t?`Bu safar siz “${t}” tuzog‘iga tushdingiz.`:'',t?(cards.find(x=>x.trapName===t)||{}).trapLine:''],...(uid?{main:['Yana 5 ta',darsAgain(box,o)],more:[['Do‘stimga yuborish',()=>share(c,k>=0)],['Asosiy sahifa',save]]}:{main:['Natijani saqlash',save],more:[['Do‘stimga yuborish',()=>share(c,k>=0)],['Yana 5 ta',darsAgain(box,o)]]})}}};
+  return darsRound(box,o)}
+/* a friend's link (savol/#<id>): that very question; then five of their own */
+async function darsFriend(box,id,{five,share,uid}){const again=()=>darsFriend(box,id,{five,share,uid}),me=uid||'mehmon';let K;try{K=await kartaLoad()}catch(e){if(box.isConnected)darsErr(box,again);return}
+  if(!box.isConnected)return;const cards=K.kartaPick(K.bank,{kind:'savol',ids:[id]});if(!cards.length){five();return}
+  if(DARS_RUN)DARS_RUN.destroy();
+  DARS_RUN=K.kartaRun(box,{cards,paras:K.bank.p||[],norm,who:'friend',line:'Do‘stingiz shu savolni yubordi. Topa olasizmi?',fx:K.fx,calm:darsCalm,...darsSnd,
+    onAnswer(c,ok,tries){DARS_RUN.fell=!ok||tries>1;const s=krtGet(me);s.c[c.id]=K.kartaStep(s.c[c.id],ok,darsDay());krtSave(me)},tail:[['Yana 5 ta',five],['Do‘stimga yuborish',()=>share(cards[0],DARS_RUN.fell)]]})}
+/* the words and the address of a question for a friend */
+const darsMsg=(id,fell)=>({text:fell?'Men shu savolda tuzoqqa tushdim. Sen-chi?':'Men bu tuzoqqa tushmadim. Sen-chi?',url:new URL(self.KARTA_NOW?'./':'savol/',document.baseURI).href+'#'+encodeURIComponent(id)});
+/* the phone's own share sheet; a browser without one: Telegram's share page */
+async function darsShare(c,fell){const m=darsMsg(c.id,fell);if(navigator.share)try{await navigator.share(m);return}catch(e){if(e&&e.name==='AbortError')return}
+  const u='https://t.me/share/url?url='+encodeURIComponent(m.url)+'&text='+encodeURIComponent(m.text);if(!self.open(u,'_blank'))location.href=u}
+
+/* the room: rows only for what works (a kind without enough cards has no row) */
+const darsRow=(uid,[k,t,s],i)=>{const r=krtOpen(uid,k);return `<li><a class="kp-door${i?'':' on'}" href="#/me/dars/${k}" data-k="${k}"><b>${t}</b><small>${r?`${r.res.length+1}-savoldan davom etasiz`:s}</small></a></li>`};
+/* the shelf of the short Reading lessons «Qadam-baqadam» (3 MAIN PLATFORMS' own page qadam/; KARTA_SRC.qadam, savol/make.py QADAM_DOORS): one card that leads there. The page keeps its own note on
+   this device, qadam-1 = {done: {"<lesson>": times}}: how many of the eight are done */
+const darsQadam=()=>{const u=self.KARTA_SRC&&KARTA_SRC.qadam;if(!u)return '';const d=(devGet('qadam-1')||{}).done||{},n=['tfng','ynng','headings','info','match','gaps','choice','short'].filter(k=>d[k]).length;
+  return `<li><a class="kp-door" href="${u}?from=ielts" data-k="qadam"><b>Qadam-baqadam</b><small>${!n?'Avval ko‘ring, keyin o‘zingiz yeching':n<8?`${n} / 8 dars tugadi`:'Hamma darslar tugadi'}</small></a></li>`};
+const darsRoom=(uid,has)=>`<section class="kp-room"><h1>Dars</h1><ul class="kp-doors">${DARS_K.filter(x=>!has||has(x[0])).map((x,i)=>darsRow(uid,x,i)).join('')}${darsQadam()}</ul></section>`;
+/* Asosiy's one red door, in the place and with the shape of the old «Keyingi qadam» (.as-next) */
+const darsDoor=uid=>{const r=krtOpen(uid,'savol');return `<a class="as-next kp-home" href="#/me/dars/savol"><span class="as-nt"><b>5 savol · 4 daqiqa</b></span><small>${r?`${r.res.length+1}-savoldan davom etasiz`:''}</small><i aria-hidden="true">→</i></a>`};
+/* on a slow line the room waits for its look (three seconds at most): it never stands there bare */
+function darsBare(){const r=$('.kp-room');if(!r||self.KARTA_NOW)return;const show=()=>{r.style.visibility=''};r.style.visibility='hidden';kartaLook().then(show,show);setTimeout(show,3000)}
+const darsKind=()=>DARS_K.some(x=>x[0]===ui.sub)?ui.sub:'';
+/* the player's box is the same text at every draw, so fresh data in the background never touch a running round (drawMe) */
+if(kartaIs()){kartaLook().catch(()=>{});VIEWS.dars={html:p=>darsKind()?'<div class="kp-box" id="kpBox"></div>':darsRoom(p.user.uid,self.KARTA_NOW&&KARTA_NOW.has),
+    bind(){const k=darsKind();if(k)darsUser($('#kpBox'),k,P.user.uid);else{darsStop();darsBare()}if(typeof setBack==='function')setBack(k?'#/me/dars':null,'Dars')}};
+  addEventListener('hashchange',()=>{if(!/^#\/me\/dars\/\w/.test(location.hash))darsStop()})}
 
 /* ================= IELTS 2.0: the "Profil" tab (Multi-Level's, 02.12.2026) =================
    Name, Telegram and the day the student joined, km; test days in a row (🔥) and the calendar of test days; the band of every result;

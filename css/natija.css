@@ -1,0 +1,51 @@
+/* ---------- the clear result (fx/natija.js): the look of 3 MAIN PLATFORMS' demo (test-copies/natija), taken over by IELTS - WORK - JS on 23.12.2026; from here on IELTS design's file ----------
+   Loaded together with the module when a test is handed in. Everything stands inside .nt, a screen of its own over the page. */
+html.nt-on,html.nt-on body{overflow:hidden!important}
+.nt{--nt-frost:#D6E2EC;--nt-snow:#F4F8FB;--nt-red:var(--red,#E3101F);--nt-disp:var(--font-display,Unbounded,system-ui,sans-serif);--nt-txt:var(--font-text,Inter,system-ui,sans-serif);
+  position:fixed;inset:0;z-index:940;overflow:hidden auto;overscroll-behavior:contain;background:#080D13;color:var(--nt-snow);font:400 17px/1.45 var(--nt-txt);letter-spacing:0;text-align:left;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+.nt[hidden]{display:none}.nt:focus{outline:none}.nt *{box-sizing:border-box}.nt h1,.nt h2,.nt p,.nt b,.nt i,.nt span{margin:0;font-style:normal;text-transform:none}.nt button{font-family:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.nt button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.nt-scr{position:relative;min-height:100vh;min-height:100dvh;max-width:560px;margin:0 auto;overflow:hidden;background:radial-gradient(130% 460px at 50% 60px,#1D4660 0%,#12293C 42%,rgba(8,13,19,0) 100%) no-repeat}
+.nt-sea{position:absolute;left:0;top:0;width:100%;height:100vh;height:100dvh;pointer-events:none}
+.nt-res,.nt-oth{position:relative;padding:14px 16px max(10px,env(safe-area-inset-bottom))}.nt-res[hidden],.nt-oth[hidden]{display:none}
+.nt-res{display:grid;grid-template-rows:106px minmax(210px,1fr) auto auto auto auto;min-height:100vh;min-height:100dvh}
+.nt-off{opacity:0;visibility:hidden}
+.nt-hd{position:relative}
+.nt-ask{position:absolute;left:0;right:0;top:0}
+.nt .nt-ask h1{max-width:330px;font:700 26px/1.2 var(--nt-disp);letter-spacing:-.02em;color:#fff;text-wrap:balance}.nt .nt-ask p{margin-top:6px;font-size:17px;line-height:1.4;color:var(--nt-frost)}
+.nt-num{position:absolute;left:0;top:0}.nt-num p{display:flex;align-items:baseline;gap:9px;font:700 58px/1 var(--nt-disp);letter-spacing:-.025em}
+.nt .nt-num b{font:inherit;font-variant-numeric:tabular-nums;color:#fff}.nt .nt-num i{font:600 24px/1 var(--nt-disp);letter-spacing:-.02em;color:var(--nt-frost)}.nt .nt-num span{display:block;margin-top:7px;font-size:17px;line-height:1.3;color:var(--nt-frost)}
+.nt-band{position:absolute;right:0;top:0;width:128px;height:78px;color:#0E1923}.nt-bs,.nt-bf,.nt-bf canvas{position:absolute;inset:0}
+.nt-bs{transform:translateY(8px);background:linear-gradient(180deg,#8FC0D8,#2B5C77)}.nt-bf{display:grid;place-content:center;text-align:center;background:linear-gradient(174deg,#FBFEFF 0%,#EAF5FB 34%,#D3E8F3 68%,#B4D4E4 100%)}.nt-bf canvas{width:100%;height:100%}
+.nt .nt-bf b{position:relative;font:700 29px/1.05 var(--nt-disp);letter-spacing:-.03em;color:#0E1923}.nt .nt-bf span{position:relative;font:600 14px/1.3 var(--nt-txt);color:#0E1923}
+.nt-pool{position:relative;margin:0 -16px}.nt-pool canvas{position:absolute;inset:0;width:100%;height:100%}
+.nt-lb{position:absolute;right:16px;width:64px;transform:translateY(-100%);text-align:left}
+.nt .nt-lb b{display:block;font:700 17px/1.3 var(--nt-txt);font-variant-numeric:tabular-nums;white-space:nowrap;color:#fff;transition:opacity .3s}.nt .nt-lb span{display:block;font:500 15px/1.3 var(--nt-txt);color:var(--nt-frost)}
+.nt-talk{display:grid;align-content:center;min-height:92px;padding:2px 0 12px;font-size:17.5px;line-height:1.45}
+.nt .nt-talk h2{margin-bottom:3px;font:700 20px/1.3 var(--nt-disp);letter-spacing:-.015em;color:#fff}.nt .nt-talk p{color:var(--nt-frost);text-wrap:pretty}.nt .nt-talk p.nt-on1{color:var(--nt-snow)}
+.nt .nt-red{display:block;width:100%;min-height:58px;padding:8px 18px;border:0;border-radius:12px;background:var(--nt-red);color:#fff;font:700 17.5px/1.2 var(--nt-txt);box-shadow:0 16px 32px -14px rgba(227,16,31,.85);transition:background .15s,transform .09s}
+.nt .nt-red:hover{background:#C70D1A}.nt .nt-red:active{transform:translateY(2px)}
+.nt-links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 24px;min-height:50px;padding-top:3px}
+.nt-links .nt-les{flex:1 0 100%}
+.nt-links button,.nt .nt-bk{min-height:46px;padding:0 6px;border:0;background:none;color:var(--nt-frost);font-size:16px;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}.nt .nt-bk{display:block;margin:4px auto 0}
+/* the small speaker (ovoz/sfx.js draws the icon): at the right end of the last line, so that it never takes a line of its own */
+.nt .nt-links .nt-snd{position:absolute;right:8px;bottom:max(2px,env(safe-area-inset-bottom));z-index:1;display:grid;place-items:center;width:48px;min-height:48px;padding:0;color:#A9BBCB;text-decoration:none}.nt .nt-snd[hidden]{display:none}
+/* the receipt: small, and bigger only when something is wrong */
+.nt .nt-sv .rcpt{display:flex;align-items:center;justify-content:center;gap:8px;margin:0;padding:4px 8px;border:0;background:none;box-shadow:none;color:var(--nt-frost);font-size:14.5px;line-height:1.35;text-align:center}
+.nt .nt-sv .rcpt i{font:600 14px/1 var(--nt-txt);color:inherit;background:none;width:auto;height:auto}.nt .nt-sv .rcpt small{display:none}.nt .nt-sv .rcpt>span{flex:0 1 auto;min-width:0}.nt .nt-sv .rcpt.ok i{color:#7FE5AE}
+.nt .nt-links:has(+.nt-sv .fail) .nt-snd{position:static}.nt .nt-sv .rcpt.fail{flex-wrap:wrap;padding:10px 12px;border:1px solid #F6A81F;border-radius:12px;color:#fff;text-align:left}.nt .nt-sv .rcpt.fail small{display:block;color:var(--nt-frost)}
+.nt .nt-sv .rcpt .btn{min-height:44px;padding:0 16px;border:1px solid rgba(214,226,236,.5);border-radius:10px;background:none;color:#fff;font-size:15px}
+/* how much time next */
+.nt .nt-ttl{max-width:340px;margin:2px 0 14px;font:700 24px/1.24 var(--nt-disp);letter-spacing:-.02em;color:#fff;text-wrap:balance}
+.nt-blks{display:grid;gap:12px}
+.nt .nt-blk{position:relative;display:grid;align-content:start;justify-items:start;width:100%;padding:12px 20px 0;border:0;background:none;color:#0E1923;text-align:left;transition:transform .16s ease-out}
+.nt-blk canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.nt .nt-blk b{position:relative;font:700 20px/1.2 var(--nt-disp);letter-spacing:-.02em;color:#0E1923}.nt .nt-blk span{position:relative;font:600 16px/1.35 var(--nt-txt);color:#0E1923}
+.nt-blk:active{transform:translateY(4px)}.nt-blk[aria-pressed=true]{transform:translateY(5px)}.nt-blk .nt-dm{opacity:0;transition:opacity .22s}.nt-one .nt-blk[aria-pressed=false] .nt-dm{opacity:1}
+.nt-opn{min-height:128px;margin-top:16px}.nt .nt-opn p{min-height:50px;margin:0 0 12px;font-size:17px;line-height:1.45;text-align:center;color:var(--nt-snow);text-wrap:balance}
+@media(max-width:374px){.nt-band{width:118px}.nt .nt-ask h1,.nt .nt-ttl{font-size:23px}.nt .nt-blk b{font-size:18px}.nt .nt-num p{font-size:52px}.nt .nt-red{font-size:16.5px}}
+@media(max-height:680px){.nt-res{padding-top:11px;grid-template-rows:100px minmax(190px,1fr) auto auto auto auto}.nt-talk{min-height:80px;padding-bottom:8px}.nt .nt-ttl{margin-bottom:10px;font-size:22px}.nt-blks{gap:10px}.nt-opn{margin-top:11px;min-height:112px}}
+@media(max-height:599px){.nt .nt-ttl{margin-bottom:8px}.nt-blks{gap:8px}.nt .nt-blk{padding-top:9px}.nt-opn{margin-top:8px;min-height:104px}.nt .nt-opn p{margin-bottom:8px;font-size:16px}}
+@media(min-width:760px){.nt-scr{max-width:620px}.nt-res{padding:26px 24px 16px}.nt-oth{padding:26px 24px}.nt-lb{right:24px}.nt-pool{margin:0 -24px}}
+@media(prefers-reduced-motion:reduce){.nt *{transition:none!important;animation:none!important}}
+/* the repair cards (fx/karta.js) lie over the bars */
+.nt-k{position:fixed;inset:0;z-index:945;overflow:hidden auto;background:#0A0E14}

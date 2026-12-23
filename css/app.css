@@ -2616,6 +2616,7 @@ body.lpx-dark,body.lpx-signin{background:var(--night)}
 #lpTry.is-done .lpx-try-hint{display:none}
 /* demo.json never came: the card keeps its bar and offers the two ways on, on white */
 #lpTry.is-fail :is(.lpx-try-pass,.lpx-try-q,.lpx-try-opts,.lpx-try-hint){display:none}
+#landing:not([data-savol="1"]) .lpx-5,#landing[data-savol="1"] .lpx-5o{display:none}   /* the switch: body.html, data-savol on #landing */
 .lpx-try-fail:not([hidden]){display:flex;flex-wrap:wrap;gap:12px;padding:18px 16px}
 .lpx-try-fail .lpx-btn{flex:1 1 220px}
 .lpx-try-fail .lpx-btn-line{color:var(--ink);box-shadow:inset 0 0 0 2px #CFD9E3}
@@ -3418,6 +3419,26 @@ html.vt-lite::view-transition-new(root){animation:frFade .2s ease both}
 /* Imtihon xonasi's Writing AI card (a#wrCard.iesp.iewr) right under Speaking AI's, in the same amber */
 #app .iesp+.iewr{margin-top:-4px}   /* the room is a grid with a 16 px gap: 12 px between the two AI cards, a pair */
 body.dark #app .iesp:not(.iewr) .dx-go{color:#C4B5FD}   /* Speaking's arrow in the dark: #7C3AED was 2.9:1 */
+
+/* ---- Muzobod, the frozen town (23.12.2026, 3 MAIN PLATFORMS' page; globe.js muzOpen, home.js): a third place on the home's planet and its card:
+   .modal-bg.mz > .card.modal > img.mz-p, h3, p.mz-l, a.btn.red.block.mz-go, button.mz-x. Always night: the home is */
+#app .ob-m .as-hi{pointer-events:none}   /* beside the avatar a press belongs to the planet: on many screens the place stands under this row */
+#app .ob-m .sthav{pointer-events:auto}
+#app .ob-mz{position:absolute;z-index:1;top:22px;left:50%;translate:-50% 0;min-height:44px;padding:0 20px;border:1px solid rgba(157,216,255,.55);border-radius:22px;
+  background:#0B1A28;color:var(--snow);font-size:16px;font-weight:700;pointer-events:auto}
+#app .ob-mz:not(:focus){width:1px;height:1px;min-height:0;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#app .ob-mz:focus-visible{outline:3px solid var(--frost);outline-offset:3px}
+.modal-bg.mz{background:rgba(5,9,16,.76)}
+.modal-bg.mz .modal{position:relative;max-width:400px;max-height:calc(100vh - 36px);max-height:calc(100dvh - 36px);padding:0;overflow-x:hidden;overflow-y:auto;outline:0;border:1px solid rgba(157,216,255,.3);border-radius:24px;
+  background:#0B1A28;color:var(--snow);box-shadow:0 0 70px -18px rgba(157,216,255,.45),0 30px 80px -24px #000}
+.mz .mz-p{display:block;width:100%;height:auto;aspect-ratio:16/9;max-height:40vh;object-fit:cover;object-position:50% 45%;
+  -webkit-mask-image:linear-gradient(#000 74%,transparent);mask-image:linear-gradient(#000 74%,transparent)}   /* its foot melts into the card */
+.mz h3{margin:-6px 20px 0;font-size:26px;line-height:1.2;color:var(--snow)}
+.mz .mz-l{margin:6px 20px 0;font-size:16px;line-height:1.4;color:var(--frost)}
+.mz .mz-go{width:calc(100% - 40px);margin:18px 20px 20px;text-decoration:none}
+.mz .mz-x{position:absolute;top:10px;right:10px;width:44px;height:44px;border:1px solid rgba(214,226,236,.34);border-radius:50%;background:rgba(8,14,22,.72);color:#fff;font-size:24px;line-height:1}
+.mz .mbtns{display:none}
+body.st-mode .modal-bg.mz :is(.mz-go,.mz-x):focus-visible{outline:3px solid var(--frost);outline-offset:3px}
 #app .iewr .dx-ic{background:#C2410C}#app .iewr:hover{border-color:#C2410C}#app .iewr .dx-go{color:#C2410C}
 #app .iewr .iesp-b{background:#FFEDD5;color:#9A3412}
 body.dark #app .iewr .dx-go{color:#FDBA74}body.dark #app .iewr:hover{border-color:#FDBA74}
