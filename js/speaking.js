@@ -41,10 +41,10 @@ const FACE=`<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="
 /* ---------------- start ---------------- */
 async function boot(){
   backTo(null);room(false);
-  if(!S||!S.uid||!S.t){view(`<h1>IELTS Speaking AI</h1><div class="card"><p>Speaking AI’dan foydalanish uchun avval Telegram orqali kiring — 10 soniya.</p><div class="btns"><a class="btn" href="./#/login">Telegram orqali kirish</a></div></div>`);return}
+  if(!S||!S.uid||!S.t){view(`<h1>IELTS Speaking AI</h1><div class="card"><p>Speaking AI’dan foydalanish uchun avval akkauntingizga kiring.</p><div class="btns"><a class="btn" href="./#/login">Kirish</a></div></div>`);return}
   const [q,h]=await Promise.all([api('iaiq'),api('iaih')]);
   if(!q){view(`<h1>IELTS Speaking AI</h1><div class="card"><p>Internet yo‘q yoki server javob bermadi.</p><div class="btns"><button class="btn" onclick="boot()">Qayta urinish</button></div></div>`);return}
-  if(q.ok===false&&q.error==='auth'){ls.set('session',null);view(`<h1>IELTS Speaking AI</h1><div class="card"><p>Kirish muddati tugagan. Telegram orqali qayta kiring.</p><div class="btns"><a class="btn" href="./#/login">Kirish</a></div></div>`);return}
+  if(q.ok===false&&q.error==='auth'){ls.set('session',null);view(`<h1>IELTS Speaking AI</h1><div class="card"><p>Kirish muddati tugagan. Qayta kiring.</p><div class="btns"><a class="btn" href="./#/login">Kirish</a></div></div>`);return}
   Q=q.ok?q:{on:false,lim:{},used:{}};
   HIST=h&&h.ok?groupHist(h.checks||[]):[];
   home();
