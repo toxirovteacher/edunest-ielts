@@ -758,8 +758,8 @@ const open_=t=>{last=performance.now()+100;lastB='';snd('tap');lesson(t)};
 $('floes').onclick=e=>{const b=e.target.closest('.floe');if(b)open_(b.dataset.t)};$('begin').onclick=()=>open_(nextOf(null).t);$('home_').onclick=toHome;
 /* ---------- friends and the way back. ?tur= opens one lesson, ?from=ielts|ml|g3 shows the way back. Nothing is sent anywhere by the page itself ---------- */
 const ADR=new URLSearchParams(location.search),ROOT='https://toxirovteacher.github.io/',PAGE=ROOT+'edunest-ielts/qadam/',SITES={ielts:['edunest-ielts/','IELTS','IELTSga qaytish'],ml:['edunest-multilevel/','Multi-Level','Multi-Levelga qaytish'],g3:['edunest-general-3/','General English 3','Platformaga qaytish']};
-const Way={real:/\.github\.io$/.test(location.hostname),from:SITES[ADR.get('from')]||null,leave(){if(this.real)location.href=ROOT+this.from[0];else window.open(ROOT+this.from[0],'_blank','noopener')}};
-if(Way.from){const a=$('from');a.hidden=false;a.querySelector('span').textContent=Way.from[2];a.onclick=()=>performance.now()-homeAt>600&&Way.leave()}
+const Way={real:/\.github\.io$/.test(location.hostname),from:SITES[ADR.get('from')]||null,leave(){const u=ROOT+(this.from||SITES.ielts)[0];if(this.real)location.href=u;else window.open(u,'_blank','noopener')}};
+{const a=$('from');a.hidden=false;a.querySelector('span').textContent=Way.from?Way.from[2]:'EDUNEST IELTS'; /* a visitor from a friend's link: the way into the site */a.onclick=()=>performance.now()-homeAt>600&&Way.leave()}
 /* a phone opens its own "send" window; a laptop or Telegram's browser opens Telegram's page */
 async function share(t){const text=`IELTS Reading: “${TYPE[t].en}” savolida kuchli o‘quvchi qayerga qaraydi? Avval ko‘ring, keyin o‘zingiz yeching.`,url=PAGE+'?tur='+t;if(!Way.real)return trial(t,text,url);
   if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({text,url});return}catch(e){if(e&&e.name==='AbortError')return}}window.open('https://t.me/share/url?url='+encodeURIComponent(url)+'&text='+encodeURIComponent(text),'_blank','noopener')}
