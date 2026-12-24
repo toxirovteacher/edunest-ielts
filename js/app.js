@@ -205,6 +205,12 @@ function scoreAll(doc,A){
 /* a small object kept on this device (localStorage, JSON); {} when missing or broken */
 const devGet=k=>{try{const o=JSON.parse(localStorage.getItem(k)||'{}');return o&&typeof o==='object'&&!Array.isArray(o)?o:{}}catch(e){return {}}};
 const devSet=(k,o)=>{try{localStorage.setItem(k,JSON.stringify(o))}catch(e){}return o};
+/* 24.12.2026: Listening keys corrected (19) or widened by more ways of writing them (6) after students had done the test (found in the recordings by IELTS materials; the teacher's «Yes,
+   change them» and «Yes, accept them»): how many in each test. A result saved
+   before that was marked with the old key, so it may be that much higher than its answers give today: that alone does not mean that answers were lost when they were saved (isCut). A key
+   corrected again: count it here, then the mistakes kept on a phone for that test (app/data.js attId) are worked out anew too */
+const KEYFIX={l1:1,l6:1,l7:1,l9:3,l10:3,lp1:2,lp5:1,lp7:1,lp11:1,lp14:3,lp15:3,lp16:1,lp19:1,lp20:1,lp25:1,lp30:1};
+const isCut=(id,raw,saved)=>raw+(KEYFIX[id]||0)<+saved;
 /* 23.12.2026: an attempt counts for the mistakes that come back and for the accuracy by question type only with at least 20 answers (the km
    rule): a test opened and left almost empty gives no "mistakes" */
 const attOk=r=>{const A=r&&r.ans;return !!A&&typeof A==='object'&&Object.keys(A).filter(k=>String(A[k]==null?'':A[k]).trim()!=='').length>=20};
@@ -738,7 +744,7 @@ const doneSet=res=>new Set((res||[]).map(r=>r.test));
    An attempt's wrong question numbers, worked out once from its saved answers and the test file with the player's own scoring (scoreAll),
    then kept on this device: ST+'att:'+uid = {"<test>:<at>": [n, …]}; 0 = not all of its answers were saved, so it is not counted.
    attOk (shared/score.js, the player has the same rule): only an attempt with at least 20 answers counts. */
-const attId=r=>r.test+':'+r.at;
+const attId=r=>r.test+':'+r.at+(KEYFIX[r.test]?':k'+KEYFIX[r.test]:'');   /* a corrected key (shared/score.js): its list is worked out anew */
 let ATT=null;   /* {uid, o}: read from the device once a page load */
 const attAll=uid=>(ATT&&ATT.uid===uid?ATT:(ATT={uid,o:devGet(ST+'att:'+uid)})).o;
 const attSave=uid=>devSet(ST+'att:'+uid,attAll(uid));
@@ -751,7 +757,7 @@ const attAny=p=>p.res.some(r=>TESTS.some(x=>x.id===r.test)&&attOk(r));
 /* the attempts whose mistakes come back (Bugun takrorlash): the latest one of each test that counts (an almost empty new try hides nothing),
    the newest 10 tests and the older ones already in the review's days (a limit: the home page must not load every test of a long history; at
    most 20 mistakes a day come back anyway) */
-const attBack=p=>{const o=revGet(p.user.uid),on=new Set(Object.keys(o).map(k=>k.split(':')[0]+':'+(o[k]||{}).a));return xLatest({res:p.res.filter(attOk)}).filter((r,i)=>i<10||on.has(attId(r)))};
+const attBack=p=>{const o=revGet(p.user.uid),on=new Set(Object.keys(o).map(k=>attId({test:k.split(':')[0],at:(o[k]||{}).a})));return xLatest({res:p.res.filter(attOk)}).filter((r,i)=>i<10||on.has(attId(r)))};
 /* their mistakes, as revPlan (shared/score.js) wants them */
 const attRev=p=>{const o=attAll(p.user.uid);return attBack(p).filter(r=>Array.isArray(o[attId(r)])).map(r=>({id:r.test,at:+r.at,ns:o[attId(r)]}))};
 /* the attempts of both kinds not worked out yet */
@@ -766,7 +772,7 @@ const attWait=p=>attMiss(p).some(r=>!ATF[attId(r)]);
 function attSoon(p,then){const uid=p.user.uid,ik=p.ik;if(!ik)return;
   if(!ATJ){const N=attNew(p);if(!N.length)return;const o=attAll(uid);let i=0;
     const one=async()=>{while(i<N.length){const r=N[i++];try{const s=scoreAll(await docOf(r.test,ik),Object.assign({},r.ans)),w=[];
-      for(let n=1;n<=QN(r.test);n++)if(!s.ok[n])w.push(n);o[attId(r)]=s.raw<+r.raw?0:w}catch(e){ATF[attId(r)]=Date.now()}}};
+      for(let n=1;n<=QN(r.test);n++)if(!s.ok[n])w.push(n);o[attId(r)]=isCut(r.test,s.raw,r.raw)?0:w}catch(e){ATF[attId(r)]=Date.now()}}};
     ATJ=Promise.all([one(),one(),one()]).then(()=>{const keep=new Set(p.res.map(attId));Object.keys(o).forEach(k=>{if(!keep.has(k))delete o[k]});devSet(ST+'att:'+uid,o);ATJ=null})}
   ATJ.then(()=>{if(P&&P.user.uid===uid&&attWait(P))attSoon(P,then);then()})}
 /* the days the mistakes come back, the same on every device (shared/score.js revSync): asked once after each load of the student's data, by
@@ -3124,7 +3130,7 @@ function bindXato(){if(!P||!P.v2)return;const uid=P.user.uid,L=xList(P);
   const X=XS={sig,G:L.map(r=>({r,id:r.test})),n:0,busy:true,ready:false},ik=P.ik;
   Promise.all(X.G.map(g=>{const A=g.r.ans&&typeof g.r.ans==='object'?g.r.ans:{};
     const job=!Object.keys(A).length&&+g.r.raw>0?Promise.resolve(g.none=true)
-      :docOf(g.id,ik).then(d=>{g.items=wrongOf(d,g.r);g.cut=scoreAll(d,A).raw<+g.r.raw;attAll(uid)[attId(g.r)]=g.cut?0:g.items.map(x=>x.n)}).catch(()=>{g.err=true});
+      :docOf(g.id,ik).then(d=>{g.items=wrongOf(d,g.r);g.cut=isCut(g.id,scoreAll(d,A).raw,g.r.raw);attAll(uid)[attId(g.r)]=g.cut?0:g.items.map(x=>x.n)}).catch(()=>{g.err=true});
     return job.then(()=>{X.n++;const b=$('#xbN');if(b&&XS===X)b.textContent=X.n+' / '+X.G.length})})).then(()=>{
     X.busy=false;X.ready=true;attSave(uid);if(XS!==X||!P||P.user.uid!==uid)return;   /* signed out meanwhile */
     xSum(uid,X);xRedraw()})}
@@ -3306,7 +3312,7 @@ async function tWrong(uid,at,test,box){
     if(!TDET[uid])TDET[uid]=cget({action:'idet',key:ss.get('tk'),uid}).then(j=>{if(!j||!j.ok)throw new Error((j&&j.error)||'idet');return j}).catch(e=>{delete TDET[uid];throw e});
     const j=await TDET[uid],r=(j.results||[]).find(x=>+x.at===at&&x.test===test);
     if(!r){box.innerHTML='<p class="ie-muted">Bu urinishning javoblari topilmadi.</p>';return}
-    const d=await docOf(r.test,j.ik),L=wrongOf(d,r),cut=scoreAll(d,Object.assign({},r.ans||{})).raw<+r.raw;
+    const d=await docOf(r.test,j.ik),L=wrongOf(d,r),cut=isCut(r.test,scoreAll(d,Object.assign({},r.ans||{})).raw,r.raw);
     box.innerHTML=(cut?'<p class="ie-note">Bu urinishning ba’zi javoblari saqlanmagan: ular “javob berilmagan” bo‘lib ko‘rinadi.</p>':'')+
       (L.length?`<div class="ie-xl">${L.map(x=>xcHTML(r.test,x,false,'O‘quvchi javobi')).join('')}</div>`:'<p class="ie-muted">Bu urinishda xato yo‘q.</p>');
   }catch(e){const m=String(e&&e.message);
