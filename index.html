@@ -117,7 +117,7 @@ function bootRetry(W){
   if(!D||!D.currentScript)return;   // only in the page (the unit test loads the functions alone)
   try{bootRetry(window)}catch(e){}   /* a script of ours that the network dropped is added again: see bootRetry */
   const H=D.documentElement,ST='edunest_ielts:',MAX=2500,OUT=450;
-  const FILES=['teacher.jpg','fonts/unbounded-latin-wght-normal.woff2','fonts/inter-latin-wght-normal.woff2'],SIZES=[244828,50904,48256];
+  const FILES=['img/front/ustoz.webp?v=f61c01a36d','fonts/unbounded-latin-wght-normal.woff2','fonts/inter-latin-wght-normal.woff2'],SIZES=[70446,50904,48256];
   try{if(lpFirst(localStorage,location))H.dataset.lp='1'}catch(e){}   /* upgrade U8: see lpFirst */
   try{const a=appFirst(localStorage,location);if(a)H.dataset.app=a}catch(e){}   /* the app flag ('night' for Asosiy, else '1'): see appFirst */
   let show=false;
@@ -143,166 +143,7 @@ function bootRetry(W){
 })();
 
 try{if(localStorage.getItem('edunest_ielts:session'))addEventListener('load',()=>['test.html','css/test.css?v=97ab58c691','js/test.js?v=12c80eff5f'].forEach(h=>{const l=document.createElement('link');l.rel='prefetch';l.href=h;document.head.append(l)}))}catch(e){}
-</script><style id="first">/* next/first.css (U8, IELTS design): inline first paint, copies of css/app.css (firstcss.mjs). ASCII, max 16 KB */
-@font-face{font-family:'Unbounded';font-style:normal;font-display:swap;font-weight:200 900;
-  src:url(fonts/unbounded-latin-wght-normal.woff2) format('woff2-variations'),url(fonts/unbounded-latin-wght-normal.woff2) format('woff2');
-  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-@font-face{font-family:'Inter';font-style:normal;font-display:swap;font-weight:100 900;
-  src:url(fonts/inter-latin-wght-normal.woff2) format('woff2-variations'),url(fonts/inter-latin-wght-normal.woff2) format('woff2');
-  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-:root{--night:#0A0E14;--deep:#18202B;--slate:#5B6B7F;--frost:#D6E2EC;--snow:#F4F8FB;--ink:#0E141B;--red:#E3101F;--red-light:#FF4D57;
-  --font-display:'Unbounded','Onest',system-ui,sans-serif;--font-text:'Inter',system-ui,sans-serif;--fs-hero:clamp(56px,11vw,168px);
-  --fw-hero:800;--lh-hero:.9;--fs-body:17px;--lh-body:1.6;--fw-body:400;--fs-label:13px;--ease-out:cubic-bezier(0.16,1,0.3,1);--fast:150ms;
-  --paper:var(--snow);--card:#fff;--body:var(--font-text)}
-*{box-sizing:border-box;margin:0;padding:0}
-html,body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.5;-webkit-font-smoothing:antialiased}
-button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
-.hide{display:none!important}
-html[data-lp] #landing.hide{display:block!important}
-html:not([data-css]) :is(#app,#ustoz,#guide,#toast,.lpx-gl),html:not([data-css]) #landing .lpx>:not(.lpx-bar,.lpx-hero){display:none!important}
-/* no picture yet: the frame's colour */
-.lpx-brand img:not([src]){background:rgba(214,226,236,.1)}
-#tPhoto:not([src]){visibility:hidden}
-
-.lpx{--ink:#0E141B;--slate:#5B6B7F;--fog:#A3B3C2;--edge:rgba(214,226,236,.12)}
-body.lpx-dark{background:var(--night)}
-.lpx{min-height:100vh;background:var(--night);color:var(--snow);font-family:var(--font-text);font-size:var(--fs-body);
-  line-height:var(--lh-body);font-weight:var(--fw-body);-webkit-font-smoothing:antialiased}
-.lpx h1{text-wrap:balance}
-.lpx a{color:inherit}
-.lpx :focus-visible{outline:3px solid var(--red);outline-offset:3px}
-.lpx-gl{position:absolute;inset:0}
-.lpx-bar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;padding:14px clamp(20px,5vw,56px);
-  background:rgba(10,14,20,.88);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid var(--edge)}
-.lpx-brand{display:flex;align-items:center;gap:12px;min-height:44px;text-decoration:none;border-radius:12px}
-.lpx-brand img{width:40px;height:40px;border-radius:10px}
-.lpx-brand b{display:block;font:800 17px/1.1 var(--font-display);letter-spacing:.02em;color:var(--snow)}
-.lpx-brand small{display:block;margin-top:2px;font-size:13px;font-weight:500;color:var(--fog)}
-.lpx-nav{display:flex;gap:2px;margin-left:auto}
-.lpx-nav a{padding:10px 14px;border-radius:10px;font-weight:600;font-size:15px;color:var(--frost);text-decoration:none}
-.lpx-nav a:hover{background-color:rgba(214,226,236,.08);color:var(--snow)}
-@media (hover:hover) and (pointer:fine){
-  .lpx-nav a{background-image:linear-gradient(var(--red),var(--red));background-repeat:no-repeat;background-origin:content-box;
-    background-position:0 calc(100% + 4px);background-size:0 2px;transition:background-size .25s var(--ease-out)}
-  .lpx-nav a:hover{background-size:100% 2px}
-}
-.lpx-bar>.lpx-btn{margin-left:8px}
-.lpx-snd{display:grid;place-content:center;width:44px;height:44px;flex:none;margin-left:8px;padding:0;border:1px solid var(--edge);border-radius:12px;
-  background:rgba(214,226,236,.06);color:var(--snow);cursor:pointer;-webkit-tap-highlight-color:transparent}
-.lpx-snd-row,.lpx-menu{display:none}
-.lpx-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:0 28px;border:0;border-radius:14px;
-  background:var(--red);color:#fff;font:600 17px/1.2 var(--font-text);text-decoration:none;cursor:pointer;
-  box-shadow:0 14px 30px -14px rgba(227,16,31,.8)}
-.lpx-btn-line{background:transparent;color:var(--snow);box-shadow:inset 0 0 0 2px rgba(214,226,236,.42)}
-.lpx-btn-sm{min-height:44px;padding:0 18px;font-size:15px}
-.lpx-hero{display:grid;grid-template-columns:minmax(0,1fr) clamp(260px,min(36vw,(100svh - 250px)*.75),460px);grid-template-rows:1fr auto auto 1fr auto;
-  grid-template-areas:". ph" "copy ph" "act ph" ". ph" ". vc";column-gap:clamp(32px,5vw,80px);max-width:1280px;margin:0 auto;
-  padding:clamp(20px,4vh,56px) clamp(20px,5vw,56px) clamp(24px,4vh,64px)}
-.lpx-copy{grid-area:copy;min-width:0;container-type:inline-size}
-.lpx-h1{margin:0;font-family:var(--font-display);font-size:var(--fs-hero);font-size:min(var(--fs-hero),15.5cqi);font-weight:var(--fw-hero);
-  line-height:var(--lh-hero);letter-spacing:-.02em;text-transform:uppercase;color:var(--snow)}
-.lpx-sub{max-width:29em;margin:clamp(12px,3vh,28px) 0 0;font-size:clamp(17px,1.55vw,21px);line-height:1.5;color:var(--frost)}
-#landing:not([data-savol="1"]) .lpx-5{display:none}
-.lpx-act{grid-area:act;display:flex;flex-wrap:wrap;gap:12px;margin-top:clamp(20px,4vh,36px)}
-.lpx-act .lpx-btn{padding:0 22px;white-space:nowrap}
-.lpx-act .lpx-btn:first-child{min-width:190px}
-.lpx-act .tgi{flex:none;width:20px;height:20px;fill:currentColor}
-.lpx-portrait{grid-area:ph;min-width:0;margin:0}
-.lpx-foto{position:relative;overflow:hidden;aspect-ratio:1086/1448;border-radius:28px;background:var(--deep);box-shadow:0 40px 80px -40px #000}
-.lpx-foto img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 22%}
-.lpx-plate{position:relative;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;margin-top:16px;font-size:15px}
-.lpx-plate b{flex-basis:100%;font:700 18px/1.3 var(--font-display);color:var(--snow)}
-.lpx-plate a{position:relative;font-weight:600;color:var(--frost);text-decoration:underline;text-decoration-color:rgba(214,226,236,.4);text-underline-offset:4px;border-radius:4px}
-.lpx-plate a::before{content:"";position:absolute;left:-4px;right:-4px;top:50%;height:44px;transform:translateY(-50%)}
-#lpVoice{grid-area:vc;min-width:0;margin-top:20px}
-
-@media (max-width:899px){
-  .lpx-hero{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:"copy" "ph" "act" "vc";padding-top:14px}
-  .lpx-h1{font-size:min(10.4cqi,68px);letter-spacing:-.035em}
-  .lpx-sub{max-width:none;margin-top:8px;font-size:17px;line-height:1.45}
-  .lpx-portrait{width:100%;max-width:440px;margin:14px auto 0}
-  .lpx-foto{aspect-ratio:auto;height:clamp(min(56vw,300px),100svh - 415px,560px);border-radius:24px}
-  .lpx-portrait .lpx-plate{gap:2px 16px;margin-top:10px}
-  .lpx-act{width:100%;max-width:440px;margin:14px auto 0;gap:10px}
-  .lpx-act .lpx-btn{flex:1 1 auto;min-height:50px;padding:0 10px;gap:8px;font-size:15px}
-  .lpx-act .lpx-btn:first-child{flex-basis:100%;min-height:54px;font-size:17px}
-  #lpVoice{width:100%;max-width:440px;margin:20px auto 0}
-  .lpx-nav,.lpx-bar>.lpx-snd{display:none}
-  .lpx-bar>.lpx-btn{margin-left:auto}
-  .lpx-menu{display:grid;place-content:center;gap:5px;width:44px;height:44px;flex:none;padding:0;border:1px solid var(--edge);border-radius:12px;
-    background:rgba(214,226,236,.06);cursor:pointer;-webkit-tap-highlight-color:transparent}
-  .lpx-menu i{display:block;width:20px;height:2px;border-radius:2px;background:var(--snow)}
-}
-@supports not (width:1cqi){.lpx-h1{font-size:min(6.6vw,96px)}@media (max-width:899px){.lpx-h1{font-size:min(9vw,68px)}}}   /* iOS 15 and older do not know cqi */
-@media (max-width:379px){.lpx-act .tgi{display:none}}
-@media (max-width:359px){.lpx-bar,.lpx-brand{gap:8px}.lpx-brand img{width:34px;height:34px}.lpx-brand b{font-size:15px}.lpx-bar .lpx-btn-sm{padding:0 14px}}
-@media (max-width:699px){.lpx-brand small{display:none}}
-@media (prefers-reduced-motion:reduce){#landing *,#landing *::before,#landing *::after{animation:none!important;transition:none!important}}
-
-/* a first visit's loader (app/boot.js html.lpl-on, lpl-out) */
-#lpLoader{display:none}
-html.lpl-on{overflow:hidden}
-html.lpl-on #lpLoader{--fog:#A3B3C2;--edge:rgba(214,226,236,.14);position:fixed;inset:0;z-index:1000;display:grid;place-content:center;
-  justify-items:center;gap:clamp(14px,2.6vh,28px);padding:24px;background:var(--night);color:var(--snow);text-align:center}
-#lpLoader[hidden]{display:none!important}
-.lpl-x{display:block;width:clamp(76px,13vh,120px);height:auto;overflow:visible}
-.lpl-n{display:flex;align-items:flex-start;justify-content:center;margin:0;font:var(--fw-hero) clamp(72px,21vw,176px)/.9 var(--font-display);
-  font-variant-numeric:tabular-nums;letter-spacing:-.03em;color:var(--snow)}
-.lpl-n b{font:inherit;color:inherit}
-.lpl-n small{margin:.14em 0 0 .06em;font-size:.26em;font-weight:600;letter-spacing:0;color:var(--fog)}
-.lpl-bar{display:block;width:min(260px,62vw);height:3px;border-radius:2px;background:var(--edge);overflow:hidden}
-.lpl-bar i{display:block;height:100%;background:var(--red);transform-origin:0 50%;transform:scaleX(0);transition:transform 200ms linear}
-.lpl-sh,.lpl-ol{display:none}
-html[data-lite="off"] .lpl-sh{display:inline}
-html[data-lite]:not([data-lite="off"]) .lpl-ol{display:inline}
-.lpl-s{transform-box:fill-box;transform-origin:50% 50%;opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(.4);
-  stroke:var(--night);stroke-width:.8;stroke-linejoin:round}
-.lpl-s.on{opacity:var(--a);transform:none}
-.lpl-e{transform-box:fill-box;transform-origin:0 50%;transform:scaleX(0);fill:var(--frost)}
-.lpl-e.on{transform:none}
-@keyframes lplIn{from{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(.4)}to{opacity:var(--a);transform:none}}
-@keyframes lplOut{from{opacity:var(--a);transform:none}to{opacity:0;transform:translate(var(--ox),var(--oy)) rotate(calc(var(--r) * -2)) scale(.7)}}
-@keyframes lplDraw{from{transform:scaleX(0)}to{transform:none}}
-html[data-lite="off"] .lpl-s.on{animation:lplIn 600ms var(--ease-out) calc(var(--i)*40ms) both}
-html[data-lite]:not([data-lite="off"]) .lpl-e.on{animation:lplDraw 300ms var(--ease-out) calc(var(--i)*30ms) both}
-html.lpl-out #lpLoader{opacity:0;pointer-events:none;transition:opacity 150ms linear 300ms}
-html.lpl-out[data-lite="off"] .lpl-s.on{animation:lplOut 300ms cubic-bezier(.4,0,1,1) both}
-html.lpl-out .lpl-n,html.lpl-out .lpl-bar,html.lpl-out[data-lite]:not([data-lite="off"]) .lpl-ol{opacity:0;transition:opacity 300ms linear}
-@media (prefers-reduced-motion:reduce){
-  #lpLoader *{transition:none!important;animation:none!important}
-  .lpl-e{transform:none}
-  html.lpl-out #lpLoader{transition:opacity 150ms linear!important}
-}
-/* the app's frame (html[data-app]): bar and loading line until css+js */
-:is([data-app],:not([data-css])>.st-mode) :is(#app,#appWait){display:block!important}
-:is([data-app],:not([data-css])>.st-mode) :is(#appBar,#appFoot,#view>*){display:none!important}
-:is([data-app],:not([data-css])>.st-mode) #app>.lp{--ink:inherit;--line:inherit;background:var(--snow);line-height:1.55}
-[data-app] .ie-main{background:none;min-height:0}
-:is([data-app],:not([data-css])>.st-mode) #stBar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:8px;min-height:68px;padding:10px clamp(14px,3vw,28px);background:rgba(255,255,255,.86);backdrop-filter:blur(14px) saturate(1.2);border-bottom:1px solid var(--frost)}
-:is([data-app],:not([data-css])>.st-mode) #stBar .lg{height:38px;aspect-ratio:66/85}
-:is([data-app],:not([data-css])>.st-mode) #stBar .iconbtn{display:flex;align-items:center;justify-content:center;gap:6px;width:44px;min-width:44px;height:44px;border:1px solid var(--frost);border-radius:14px;background:var(--card);color:var(--ink);font-size:0}
-html:not([data-css]) #stBar .brand{display:flex;align-items:center;gap:10px;min-width:0}
-html:not([data-css]) #stBar .bt{font:800 18px/1 var(--font-display);letter-spacing:.02em}
-html:not([data-css]) #stBar .bs{font-size:13px;font-weight:500;letter-spacing:.02em;color:#5B6B7F;margin-top:3px;white-space:nowrap}
-html:not([data-css]) #stBar .sp{flex:1}
-html:not([data-css]) #stBar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-html:not([data-css]) #appWait{max-width:1080px;margin:0 auto;padding:22px clamp(14px,3vw,28px) 120px}
-html:not([data-css]) #appWait .loading{display:flex;align-items:center;justify-content:center;gap:10px;padding:14px;font-weight:700;color:#5B6B7F}
-html:not([data-css]) #appWait .spin{width:22px;height:22px;border:3px solid var(--frost);border-top-color:var(--red);border-radius:50%;animation:sp .8s linear infinite}
-@keyframes sp{to{transform:rotate(360deg)}}
-/* night: html[data-app=night] or body.dark (Orbita) */
-:is(html[data-app=night],:not([data-css])>.dark){--ink:#F4F8FB;--card:#18202B;--paper:#0A0E14;--frost:rgba(214,226,236,.13);--line:var(--frost);--mute:rgba(214,226,236,.68)}
-:is(html[data-app=night],:not([data-css])>.dark) #stBar{background:rgba(10,14,20,.86)}
-:is(html[data-app=night],:not([data-css])>.dark) #app>.lp{background:#0A0E14}
-:is(html[data-app=night],:not([data-css])>.dark) :is(#stBar .bs,#appWait .loading){color:var(--mute)}
-:is(html[data-app=night],:not([data-css])>.dark) #stBar .lg{background:#fff;border-radius:8px;padding:2px;aspect-ratio:auto 66/85}
-:is(html[data-app=night],:not([data-css])>.st-night) #themeToggle{display:none!important}
-@media (max-width:600px){
-  :is([data-app],:not([data-css])>.st-mode) #stBar{gap:6px;padding:8px 10px}
-  :is([data-app],:not([data-css])>.st-mode) #stBar .lg{height:30px}
-  html:not([data-css]) #stBar :is(.bt,.bs){display:none}
-}</style><link rel="preload" href="css/app.css?v=9543a2745d" as="style" onload="this.onload=null;this.rel='stylesheet';document.documentElement.dataset.css=1" onerror="var l=this,r=function(){l.rel='stylesheet';l.href+='&r=1'};l.onerror=null;navigator.onLine?setTimeout(r,1500):window.addEventListener('online',r,{once:true})"><noscript><link rel="stylesheet" href="css/app.css?v=9543a2745d"></noscript><script defer src="vendor/gsap-3.15.1/gsap.min.js"></script><script defer src="vendor/gsap-3.15.1/ScrollTrigger.min.js"></script><script defer src="vendor/gsap-3.15.1/SplitText.min.js"></script><script defer src="vendor/lenis-1.3.30/lenis.min.js"></script>
-<link rel="preload" href="demo.json" as="fetch" crossorigin fetchpriority="low">
+</script><style id="first">@font-face{font-family:'Unbounded';font-style:normal;font-display:swap;font-weight:200 900;src:url(fonts/unbounded-latin-wght-normal.woff2) format('woff2-variations'),url(fonts/unbounded-latin-wght-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:'Inter';font-style:normal;font-display:swap;font-weight:100 900;src:url(fonts/inter-latin-wght-normal.woff2) format('woff2-variations'),url(fonts/inter-latin-wght-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}:root{--night:#0A0E14;--slate:#5B6B7F;--frost:#D6E2EC;--snow:#F4F8FB;--ink:#0E141B;--red:#E3101F;--font-display:'Unbounded','Onest',system-ui,sans-serif;--font-text:'Inter',system-ui,sans-serif;--fw-hero:800;--fs-body:17px;--lh-body:1.6;--fw-body:400;--ease-out:cubic-bezier(0.16,1,0.3,1);--paper:var(--snow);--card:#fff;--body:var(--font-text)}*{box-sizing:border-box;margin:0;padding:0}html,body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.5;-webkit-font-smoothing:antialiased}button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}.hide{display:none!important}html[data-lp] #landing.hide{display:block!important}html:not([data-css]) :is(#app,#ustoz,#guide,#toast,.lpx-gl),html:not([data-css]) #landing .lpx>:not(.lpx-bar,.q1-top){display:none!important}.lpx-brand img:not([src]){background:rgba(214,226,236,.1)}.lpx{--ink:#0E141B;--slate:#5B6B7F;--fog:#A3B3C2;--edge:rgba(214,226,236,.12)}body.lpx-dark{background:var(--night)}.lpx{min-height:100vh;background:var(--night);color:var(--snow);font-family:var(--font-text);font-size:var(--fs-body);line-height:var(--lh-body);font-weight:var(--fw-body);-webkit-font-smoothing:antialiased}.lpx h1{text-wrap:balance}.lpx a{color:inherit}.lpx :focus-visible{outline:3px solid var(--red);outline-offset:3px}.lpx-gl{position:absolute;inset:0}.lpx-bar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;padding:14px clamp(20px,5vw,56px);background:rgba(10,14,20,.88);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid var(--edge)}.lpx-brand{display:flex;align-items:center;gap:12px;min-height:44px;text-decoration:none;border-radius:12px}.lpx-brand img{width:40px;height:40px;border-radius:10px}.lpx-brand b{display:block;font:800 17px/1.1 var(--font-display);letter-spacing:.02em;color:var(--snow)}.lpx-brand small{display:block;margin-top:2px;font-size:13px;font-weight:500;color:var(--fog)}.lpx-nav{display:flex;gap:2px;margin-left:auto}.lpx-nav a{padding:10px 14px;border-radius:10px;font-weight:600;font-size:15px;color:var(--frost);text-decoration:none}.lpx-nav a:hover{background-color:rgba(214,226,236,.08);color:var(--snow)}@media (hover:hover) and (pointer:fine){.lpx-nav a{background-image:linear-gradient(var(--red),var(--red));background-repeat:no-repeat;background-origin:content-box;background-position:0 calc(100% + 4px);background-size:0 2px;transition:background-size .25s var(--ease-out)}.lpx-nav a:hover{background-size:100% 2px}}.lpx-bar>.lpx-btn{margin-left:8px}.lpx-snd{display:grid;place-content:center;width:44px;height:44px;flex:none;margin-left:8px;padding:0;border:1px solid var(--edge);border-radius:12px;background:rgba(214,226,236,.06);color:var(--snow);cursor:pointer;-webkit-tap-highlight-color:transparent}.lpx-snd-row,.lpx-menu{display:none}.lpx-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:0 28px;border:0;border-radius:14px;background:var(--red);color:#fff;font:600 17px/1.2 var(--font-text);text-decoration:none;cursor:pointer;box-shadow:0 14px 30px -14px rgba(227,16,31,.8)}.lpx-btn-line{background:transparent;color:var(--snow);box-shadow:inset 0 0 0 2px rgba(214,226,236,.42)}.lpx-btn-sm{min-height:44px;padding:0 18px;font-size:15px}:root{--pgx:max(clamp(20px,5vw,56px),env(safe-area-inset-left),calc(50vw - max(620px,29vw)))}#landing .lpx-bar{padding-left:var(--pgx);padding-right:var(--pgx)}.lpx-brand img{object-fit:contain;background:#fff}.q1-top{--ice:#D3E8F3;position:relative;isolation:isolate;overflow:hidden;display:flex;min-height:calc(100vh - 73px);min-height:calc(100svh - 73px);background:radial-gradient(90% 80% at 78% 30%,#12304A 0,#0A0E1400 70%),#0A0E14}#lpBar>a.lpx-btn{background:var(--red);color:#fff;box-shadow:none}.q1-g{flex:1;min-width:0;display:flex;flex-direction:column;padding:0 10px 12px}.q1-say{padding:8px 10px 14px}.q1-top h1{display:flex;align-items:flex-end;min-height:2.16em;font:700 clamp(26px,7.7vw,34px)/1.08 var(--font-display);letter-spacing:-.03em;color:var(--snow)}.q1-say>p{min-height:2.84em;margin-top:10px;color:#D6E2EC;font-size:16px;line-height:1.42;text-wrap:pretty}.q1-card{--qf:17px;--qm:27px;--qr:13px;--q1:14px;--q2:11px;--q4:17px;--q5:54px;--q6:9px;--q7:12px;flex:1;min-width:0;display:flex;flex-direction:column}#lpKp{min-width:0}.q1-s{background:linear-gradient(174deg,#FBFEFF,#EAF5FB 30%,#D3E8F3 66%,#AFD0E1);color:#1A2632;box-shadow:0 8px 0 #4C86A5}.q1-t{padding:var(--q1) var(--qr) var(--q2) var(--qm);font-size:var(--qf);line-height:1.53;border-bottom:3px solid #466C884D}.q1-q{padding:var(--q2) var(--qr) 0 var(--qm);font-size:calc(var(--qf) + .5px);font-weight:600;line-height:1.34;color:#0A121A;text-wrap:pretty}.q1-a{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:var(--q6);padding:var(--q4) var(--q7)}.q1-a button{min-height:var(--q5);border-radius:12px;border:1.5px solid #A5C6D8;background:#F4FAFD;color:#0E1923;font:700 16px/1.2 var(--font-text)}.q1-a .on{background:#0E1923;color:#fff}.q1-who{display:none}.q1-who{font-size:14.5px}.q1-wn{line-height:1.4;color:#D6E2EC}.q1-wn b{display:block;margin-bottom:3px;color:#fff;font-size:1.35em}.q1-who img{--m:linear-gradient(90deg,transparent,#000 15% 85%,transparent);-webkit-mask-image:var(--m);mask-image:var(--m)}@media(min-width:350px) and (max-width:899px) and (min-height:620px){.q1-who{position:absolute;z-index:-1;left:0;right:14px;bottom:0;display:grid;grid-template-columns:auto 1fr;gap:4px;align-items:end}.q1-who img{width:auto;height:auto;max-width:min(50vw,236px);max-height:calc(100svh - 440px)}.q1-who div{padding-bottom:34px}}@media(min-width:350px) and (max-width:899px) and (max-height:719px){.q1-who img{max-width:min(42vw,236px)}.q1-who div{padding-bottom:16px}}@media(max-width:899px) and (min-height:701px){.q1-who img{max-height:calc(100svh - 502px)}}@media(max-width:899px) and (min-height:760px){.q1-who img{max-height:calc(100svh - 558px)}.q1-say{padding:14px 10px 18px}.q1-card{--qf:18.5px;--q1:18px;--q2:14px;--q4:22px;--q5:60px}}@media(min-width:600px) and (max-width:899px) and (min-height:900px){.q1-g{padding:24px 10px 0}.q1-top h1{font-size:56px}.q1-say>p{font-size:22px}.q1-card{--qf:26px;--qm:40px;--q1:30px;--q2:24px;--q4:32px;--q5:80px}.q1-a button{font-size:21px}.q1-who{font-size:23px}.q1-who img{max-width:none;max-height:none;height:min(440px,100svh - 1100px + 45vw)}}@media(min-width:600px) and (max-width:699px) and (min-height:900px){.q1-who img{height:min(440px,100svh - 830px)}}@media(min-width:600px) and (max-width:899px) and (min-height:900px) and (max-height:949px){.q1-who{display:none}}@media(max-width:899px) and (max-height:700px){.lpx-bar{padding-top:6px;padding-bottom:6px}.q1-top{min-height:calc(100svh - 57px)}.q1-say{padding:9px 10px 10px}.q1-top h1{font-size:25px}.q1-say>p{font-size:15.5px;margin-top:7px}.q1-card{--qf:16px;--q1:12px;--q2:10px;--q4:16px}.q1-g{padding-bottom:7px}}@media(min-width:900px){.q1-g{--a:552px;--h:clamp(46px,min(5.7vw,11.2vh,(100vw - 2*var(--pgx))*.0635),112px);--t:clamp(14px,(100svh - 73px - var(--a))/2,300px);display:grid;grid-template-columns:minmax(0,.84fr) minmax(0,1.08fr);align-items:start;gap:0 clamp(56px,7vw,130px);padding:var(--t) var(--pgx) 0}.q1-say{padding:0}.q1-top h1{display:block;min-height:0;font-size:var(--h);line-height:1.02}.q1-say>p{font-size:clamp(18px,1.6vw,26px);margin-top:22px}.q1-card{--qf:24px;--qm:44px;--qr:var(--qm);--q1:26px;--q2:20px;--q4:26px;--q5:64px;--q6:14px;--q7:var(--qm)}.q1-s{margin-bottom:8px}.q1-a button{font-size:18px}}@media(min-width:900px) and (max-width:1160px){.q1-g{--a:530px}.q1-card{--qf:min(2.1vw,20px);--qm:32px;--q1:22px;--q2:17px;--q4:22px;--q5:58px;--q6:10px}}@media(min-width:1161px) and (max-height:700px){.q1-g{--a:522px}.q1-card{--q1:22px;--q2:16px;--q4:20px;--q5:58px}}@media(min-width:1700px) and (min-height:900px){.q1-top{--u:min(1px,100vh/1160,(100vw - 2*var(--pgx))/1490)}.q1-g{--a:800*var(--u)}.q1-card{--qf:calc(32*var(--u));--qm:calc(58*var(--u));--q1:calc(36*var(--u));--q2:calc(28*var(--u));--q4:calc(34*var(--u));--q5:calc(84*var(--u))}.q1-a button{font-size:calc(22*var(--u))}}@media(min-width:900px) and (max-height:640px){.q1-g{--t:3vh}.q1-card{--qf:clamp(17px,min(8vh - 24px,1.76vw),24px);--qm:38px;--q1:min(3.3vh,var(--qf) - 1px);--q2:min(2.5vh,var(--qf)*.76);--q4:var(--q1);--q5:max(52px,9.9vh)}}@media(max-width:541px),(min-width:900px) and (max-width:2137px) and (min-height:600px){.q1-t,.q1-q{box-sizing:content-box;min-height:2lh}.q1-t{min-height:3lh}}@media(max-width:349px),(max-width:367px) and (min-height:701px),(max-width:394px) and (min-height:760px){.q1-t{min-height:4lh}}@media (max-width:899px){.lpx-nav,.lpx-bar>.lpx-snd{display:none}.lpx-bar>.lpx-btn{margin-left:auto}.lpx-menu{display:grid;place-content:center;gap:5px;width:44px;height:44px;flex:none;padding:0;border:1px solid var(--edge);border-radius:12px;background:rgba(214,226,236,.06);cursor:pointer;-webkit-tap-highlight-color:transparent}.lpx-menu i{display:block;width:20px;height:2px;border-radius:2px;background:var(--snow)}}@media (max-width:359px){.lpx-bar,.lpx-brand{gap:8px}.lpx-brand img{width:34px;height:34px}.lpx-brand b{font-size:15px}.lpx-bar .lpx-btn-sm{padding:0 14px}}@media (max-width:699px){.lpx-brand small{display:none}}@media (prefers-reduced-motion:reduce){#landing *,#landing *::before,#landing *::after{animation:none!important;transition:none!important}}#lpLoader{display:none}html.lpl-on{overflow:hidden}html.lpl-on #lpLoader{--fog:#A3B3C2;--edge:rgba(214,226,236,.14);position:fixed;inset:0;z-index:1000;display:grid;place-content:center;justify-items:center;gap:clamp(14px,2.6vh,28px);padding:24px;background:var(--night);color:var(--snow);text-align:center}#lpLoader[hidden]{display:none!important}.lpl-x{display:block;width:clamp(76px,13vh,120px);height:auto;overflow:visible}.lpl-n{display:flex;align-items:flex-start;justify-content:center;margin:0;font:var(--fw-hero) clamp(72px,21vw,176px)/.9 var(--font-display);font-variant-numeric:tabular-nums;letter-spacing:-.03em;color:var(--snow)}.lpl-n b{font:inherit;color:inherit}.lpl-n small{margin:.14em 0 0 .06em;font-size:.26em;font-weight:600;letter-spacing:0;color:var(--fog)}.lpl-bar{display:block;width:min(260px,62vw);height:3px;border-radius:2px;background:var(--edge);overflow:hidden}.lpl-bar i{display:block;height:100%;background:var(--red);transform-origin:0 50%;transform:scaleX(0);transition:transform 200ms linear}.lpl-sh,.lpl-ol{display:none}html[data-lite="off"] .lpl-sh{display:inline}html[data-lite]:not([data-lite="off"]) .lpl-ol{display:inline}.lpl-s{transform-box:fill-box;transform-origin:50% 50%;opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(.4);stroke:var(--night);stroke-width:.8;stroke-linejoin:round}.lpl-s.on{opacity:var(--a);transform:none}.lpl-e{transform-box:fill-box;transform-origin:0 50%;transform:scaleX(0);fill:var(--frost)}.lpl-e.on{transform:none}@keyframes lplIn{from{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(.4)}to{opacity:var(--a);transform:none}}@keyframes lplOut{from{opacity:var(--a);transform:none}to{opacity:0;transform:translate(var(--ox),var(--oy)) rotate(calc(var(--r) * -2)) scale(.7)}}@keyframes lplDraw{from{transform:scaleX(0)}to{transform:none}}html[data-lite="off"] .lpl-s.on{animation:lplIn 600ms var(--ease-out) calc(var(--i)*40ms) both}html[data-lite]:not([data-lite="off"]) .lpl-e.on{animation:lplDraw 300ms var(--ease-out) calc(var(--i)*30ms) both}html.lpl-out #lpLoader{opacity:0;pointer-events:none;transition:opacity 150ms linear 300ms}html.lpl-out[data-lite="off"] .lpl-s.on{animation:lplOut 300ms cubic-bezier(.4,0,1,1) both}html.lpl-out .lpl-n,html.lpl-out .lpl-bar,html.lpl-out[data-lite]:not([data-lite="off"]) .lpl-ol{opacity:0;transition:opacity 300ms linear}@media (prefers-reduced-motion:reduce){#lpLoader *{transition:none!important;animation:none!important}.lpl-e{transform:none}html.lpl-out #lpLoader{transition:opacity 150ms linear!important}}:is([data-app],:not([data-css])>.st-mode) :is(#app,#appWait){display:block!important}:is([data-app],:not([data-css])>.st-mode) :is(#appBar,#appFoot,#view>*){display:none!important}:is([data-app],:not([data-css])>.st-mode) #app>.lp{--ink:inherit;--line:inherit;background:var(--snow);line-height:1.55}[data-app] .ie-main{background:none;min-height:0}:is([data-app],:not([data-css])>.st-mode) #stBar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:8px;min-height:68px;padding:10px clamp(14px,3vw,28px);background:rgba(255,255,255,.86);backdrop-filter:blur(14px) saturate(1.2);border-bottom:1px solid var(--frost)}:is([data-app],:not([data-css])>.st-mode) #stBar .lg{height:38px;aspect-ratio:66/85}:is([data-app],:not([data-css])>.st-mode) #stBar .iconbtn{display:flex;align-items:center;justify-content:center;gap:6px;width:44px;min-width:44px;height:44px;border:1px solid var(--frost);border-radius:14px;background:var(--card);color:var(--ink);font-size:0}html:not([data-css]) #stBar .brand{display:flex;align-items:center;gap:10px;min-width:0}html:not([data-css]) #stBar .bt{font:800 18px/1 var(--font-display);letter-spacing:.02em}html:not([data-css]) #stBar .bs{font-size:13px;font-weight:500;letter-spacing:.02em;color:#5B6B7F;margin-top:3px;white-space:nowrap}html:not([data-css]) #stBar .sp{flex:1}html:not([data-css]) #stBar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}html:not([data-css]) #appWait{max-width:1080px;margin:0 auto;padding:22px clamp(14px,3vw,28px) 120px}html:not([data-css]) #appWait .loading{display:flex;align-items:center;justify-content:center;gap:10px;padding:14px;font-weight:700;color:#5B6B7F}html:not([data-css]) #appWait .spin{width:22px;height:22px;border:3px solid var(--frost);border-top-color:var(--red);border-radius:50%;animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}:is(html[data-app=night],:not([data-css])>.dark){--ink:#F4F8FB;--card:#18202B;--paper:#0A0E14;--frost:rgba(214,226,236,.13);--line:var(--frost);--mute:rgba(214,226,236,.68)}:is(html[data-app=night],:not([data-css])>.dark) #stBar{background:rgba(10,14,20,.86)}:is(html[data-app=night],:not([data-css])>.dark) #app>.lp{background:#0A0E14}:is(html[data-app=night],:not([data-css])>.dark) :is(#stBar .bs,#appWait .loading){color:var(--mute)}:is(html[data-app=night],:not([data-css])>.dark) #stBar .lg{background:#fff;border-radius:8px;padding:2px;aspect-ratio:auto 66/85}:is(html[data-app=night],:not([data-css])>.st-night) #themeToggle{display:none!important}@media (max-width:600px){:is([data-app],:not([data-css])>.st-mode) #stBar{gap:6px;padding:8px 10px}:is([data-app],:not([data-css])>.st-mode) #stBar .lg{height:30px}html:not([data-css]) #stBar :is(.bt,.bs){display:none}}</style><link rel="preload" href="css/app.css?v=a7db483776" as="style" onload="this.onload=null;this.rel='stylesheet';document.documentElement.dataset.css=1" onerror="var l=this,r=function(){l.rel='stylesheet';l.href+='&r=1'};l.onerror=null;navigator.onLine?setTimeout(r,1500):window.addEventListener('online',r,{once:true})"><noscript><link rel="stylesheet" href="css/app.css?v=a7db483776"></noscript><script defer src="vendor/gsap-3.15.1/gsap.min.js"></script><script defer src="vendor/gsap-3.15.1/ScrollTrigger.min.js"></script><script defer src="vendor/gsap-3.15.1/SplitText.min.js"></script><script defer src="vendor/lenis-1.3.30/lenis.min.js"></script>
 </head>
 <body class="ie">
 <!-- ================= LOADER (redesign "Break the Ice", 10.12.2026, plan Task 9) =================
@@ -356,139 +197,118 @@ html:not([data-css]) #appWait .spin{width:22px;height:22px;border:3px solid var(
     <button class="lpx-menu" id="lpMenu" type="button" aria-label="Menyu" aria-expanded="false" aria-controls="lpNav"><i></i><i></i><i></i></button>
   </header>
 
-  <!-- «You come first» (23.12.2026, part 4 of the night's plan): one sentence, his photo, one red button. The frost on the photo is page and CSS
-       only (next/landing.css .lpx-frost): it melts by itself once the photo is in (data-in), then it leaves the page: once per visit (sessionStorage edunest_ielts:erib). No #lpHeroGL and no
-       .lpx-ph here, so app/landing.js starts neither its WebGL frost nor its Lite one -->
-  <div class="lpx-hero" id="lpHero">
-    <div class="lpx-copy">
-      <h1 class="lpx-h1" id="lpHeadline" data-kt>Break the ice.</h1>
-      <p class="lpx-sub" id="lpSub">IELTS savollarini bepul yeching va javob sababini o‘zbekcha tushunib oling.</p>
+  <!-- the question first (24.12.2026, IELTS design; next/front/front_page.py). The card below is drawn with the page; front.js puts the player of «5 savol» (fx/karta.js) in its place. A tap before that is kept -->
+  <div class="q1-top" id="lpHero" data-card="{&quot;card&quot;: {&quot;id&quot;: &quot;st1-1&quot;, &quot;t&quot;: &quot;tfng&quot;, &quot;p&quot;: 0, &quot;text&quot;: &quot;In 1960, the Aral Sea was the largest lake in the world.&quot;, &quot;opts&quot;: [&quot;TRUE&quot;, &quot;FALSE&quot;, &quot;NOT GIVEN&quot;], &quot;k&quot;: [&quot;FALSE&quot;], &quot;proof&quot;: [53, 106], &quot;hint&quot;: [69, 87], &quot;why&quot;: &quot;«the largest» (eng katta) ≠ «the fourth largest» (kattaligi bo‘yicha to‘rtinchi).&quot;, &quot;tt&quot;: &quot;echo&quot;, &quot;trapName&quot;: &quot;Tanish so‘z, boshqa ma’no&quot;, &quot;trapLine&quot;: &quot;Savoldagi so‘z matnda bor, lekin matn boshqa narsani aytadi.&quot;, &quot;help&quot;: [[&quot;lies&quot;, &quot;joylashgan&quot;], [&quot;lake&quot;, &quot;ko‘l&quot;]], &quot;lvl&quot;: 1}, &quot;p&quot;: &quot;The Aral Sea lies between Kazakhstan and Uzbekistan. In 1960, it was the fourth largest lake in the world.&quot;}">
+   <div class="q1-g">
+    <div class="q1-say" aria-live="polite" aria-atomic="true">
+     <h1 id="lpHeadline">IELTS’da qaysi tuzoqqa tushasiz?</h1>
+     <p id="lpSub">Matnni o‘qing, javobni bosing. Muz javob turgan gapgacha yoriladi.</p>
     </div>
-    <div class="lpx-act">
-      <a class="lpx-btn" id="lpGo" href="#/login">Boshlash</a>
-      <a class="lpx-btn lpx-btn-line lpx-5" id="lpFive" href="savol/">5 savol · 4 daqiqa →</a>
-      <a class="lpx-btn lpx-btn-line" id="lpWrite" href="https://t.me/teachertx?text=Assalomu%20alaykum%2C%20ustoz!%20IELTS%E2%80%99ga%20tayyorlanmoqchiman." target="_blank" rel="noopener"><svg class="tgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.7.8l-4.8-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2L6.4 13.2l-4.7-1.5c-1-.3-1-1 .2-1.5L20.5 3c.9-.3 1.6.2 1.4 1.3z"/></svg>Ustozga yozish</a>
+    <div class="q1-card">
+     <div id="lpKp"><div class="q1-s"><p class="q1-t" lang="en">The Aral Sea lies between Kazakhstan and Uzbekistan. In 1960, it was the fourth largest lake in the world.</p><p class="q1-q" lang="en">In 1960, the Aral Sea was the largest lake in the world.</p><div class="q1-a" role="group" aria-label="Javoblar" onclick="var b=event.target.closest('button'),t=this,d=t.dataset;if(b){d.tap=b.dataset.v;[].forEach.call(t.children,function(x){x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)});if(!d.w)d.w=setTimeout(function(){if(t.isConnected&&navigator.onLine!==false)document.getElementById('lpSub').textContent='Javobingiz olindi. Yuklanmoqda…'},900)}"><button type="button" data-v="TRUE" lang="en">TRUE</button><button type="button" data-v="FALSE" lang="en">FALSE</button><button type="button" data-v="NOT GIVEN" lang="en">NOT GIVEN</button></div></div></div>
     </div>
-    <figure class="lpx-portrait" id="lpPortrait">
-      <div class="lpx-foto"><img class="tph" id="tPhoto" alt="A'zamjon Toxirov" width="1086" height="1448" onload="this.dataset.in=1;try{sessionStorage.getItem('edunest_ielts:erib')&&this.nextElementSibling.remove()}catch(e){}"><div class="lpx-gl lpx-frost" aria-hidden="true" onanimationend="try{sessionStorage.setItem('edunest_ielts:erib','1')}catch(e){}this.remove()" onanimationcancel="try{sessionStorage.setItem('edunest_ielts:erib','1')}catch(e){}this.remove()"></div></div>
-      <figcaption class="lpx-plate"><b>A'zamjon Toxirov</b><a class="ml hx-cred" href="#/ustoz">IELTS 7.5 · Multi-Level C1</a><a href="https://t.me/teachertx" target="_blank" rel="noopener">@teachertx</a></figcaption>
-    </figure>
-    <div id="lpVoice" hidden></div>
+    <div class="q1-who"><img src="img/front/ustoz.webp?v=f61c01a36d" width="1086" height="1278" alt=""><div><p class="q1-wn"><b>A'zamjon Toxirov</b>C1 o‘qituvchi, EDUNEST&nbsp;Academy</p></div></div>
+   </div>
   </div>
 
-  <section class="lpx-sec lpx-quiz" id="lpQuiz" aria-labelledby="lpQuizH">
-   <div class="lpx-in lpx-split">
-    <div>
-     <h2 class="lpx-h2" id="lpQuizH" data-kt>Topa olasizmi?</h2>
-     <p class="lpx-lead">Hoziroq bitta haqiqiy IELTS savoliga javob bering. Kirish shart emas.</p>
-    </div>
-    <div>
-      <!-- upgrade U1: the try-it card. Its frame is in the first paint; app/tryit.js fills it from demo.json (no test text in this page)
-           and sets #lpTry's states (.is-ready, .is-done, .is-fail); the blocks below show when it takes their [hidden] away -->
-      <section class="lpx-try" id="lpTry" aria-labelledby="lpTryBar">
-        <div class="lpx-try-bar" id="lpTryBar"><span>Reading · Passage 1</span><span>Kompyuterdagi IELTS ko‘rinishi</span></div>
-        <div class="lpx-try-pass" id="lpTryPass"></div>
-        <div class="lpx-try-q"><span class="lpx-try-n" aria-hidden="true">1</span><p id="lpTryQ"></p></div>
-        <div class="lpx-try-opts" id="lpTryOpts" role="group" aria-labelledby="lpTryQ"><span class="lpx-opt-sk" aria-hidden="true"></span><span class="lpx-opt-sk" aria-hidden="true"></span><span class="lpx-opt-sk" aria-hidden="true"></span></div>
-        <p class="lpx-try-hint">Tanlang: javob va izoh shu yerning o‘zida chiqadi.</p>
-        <div class="lpx-try-fail" id="lpTryFail" hidden>
-          <a class="lpx-btn ie-tgbtn" href="#/login"><svg class="tgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.7.8l-4.8-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2L6.4 13.2l-4.7-1.5c-1-.3-1-1 .2-1.5L20.5 3c.9-.3 1.6.2 1.4 1.3z"/></svg>Telegram orqali boshlash</a>
-          <a class="lpx-btn lpx-btn-line lpx-5" href="savol/">5 savol · 4 daqiqa →</a><a class="lpx-btn lpx-btn-line lpx-5o" href="test.html#demo">3 savollik demo <small>· kirishsiz</small></a>
-        </div>
-      </section>
-      <div class="lpx-try-why" id="lpTryWhy" tabindex="-1" hidden><h3 class="lpx-why-h"></h3><p class="lpx-why-t"></p><p class="lpx-why-k">Tuzoq</p><p class="lpx-why-trap"></p></div>
-      <div class="lpx-try-after" id="lpTryAfter" hidden>
-        <a class="lpx-btn ie-tgbtn" href="#/login"><svg class="tgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.7.8l-4.8-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2L6.4 13.2l-4.7-1.5c-1-.3-1-1 .2-1.5L20.5 3c.9-.3 1.6.2 1.4 1.3z"/></svg>Testni boshlash — Telegram orqali</a>
-        <a class="lpx-btn lpx-btn-line lpx-5" href="savol/">5 savol · 4 daqiqa →</a><a class="lpx-btn lpx-btn-line lpx-5o" href="test.html#demo">Yana 2 ta savol →</a>
-        <p class="lpx-try-more">Shunday izohlar Reading testlarida ham bor: Tahlil olami.</p>
-      </div>
-    </div>
+  <!-- the calm page the teacher picked on 26.12.2026: one thing on each screen, few words -->
+  <section class="q1-p q2-now" id="lpNow" aria-labelledby="lpNowH">
+   <h2 id="lpNowH">Bugun nimadan boshlaysiz?</h2>
+   <div class="q2-five">
+    <a class="w n-savol" href="savol/"><span class="q1-sh"><img data-src="img/front/n-savol.webp?v=59082bade2" width="1080" height="830" alt=""></span><b>5 savol, 4 daqiqa</b></a>
+    <a class="w muzobod" href="https://toxirovteacher.github.io/edunest-multilevel/muzobod/?from=ielts"><span class="q1-sh"><img data-src="img/front/muzobod.webp?v=2432a66f81" width="900" height="1003" alt=""></span><b>Muzobod</b></a>
+    <a class="t n-bugun" href="bugun/"><span class="q1-sh"><img data-src="img/front/n-bugun.webp?v=6c84bab5e4" width="760" height="970" alt=""></span><b>Bugungi savol</b></a>
+    <a class="t n-qadam" href="qadam/"><span class="q1-sh"><img data-src="img/front/n-qadam.webp?v=422b8c2448" width="760" height="997" alt=""></span><b>Sakkizta qisqa dars</b></a>
+    <a class="t n-natija" href="#/login"><span class="q1-sh"><img data-src="img/front/n-natija.webp?v=5f627c8b00" width="936" height="1224" alt="Namuna natija: 40 tadan 31 ta to‘g‘ri javob, taxminiy band 7.0"></span><b>To‘liq testlar</b></a>
    </div>
   </section>
 
-  <div class="lpx-marq"><div class="lpx-mrow"><p class="lpx-mq" id="lpMarquee">Listening testlari <b>·</b> Reading testlari <b>·</b> Tahlil olami <b>·</b> Speaking AI <b>·</b> Writing AI <b>·</b> Band ball darhol <b>·</b> Sertifikat</p></div></div>
-
-  <section class="lpx-sec lpx-story" id="lpStory" aria-labelledby="lpStoryH">
+  <!-- the four blocks of ice are body.html's own (front_page.py: the short lines); fx/story.js draws all four, data-ice says so -->
+  <section class="lpx-sec lpx-story" id="lpStory" data-ice="4" aria-labelledby="lpStoryH">
    <div class="lpx-gl" id="lpStoryGL" aria-hidden="true"></div>
    <div class="lpx-in">
-    <p class="lpx-kick">Platformada nima bor</p>
-    <h2 class="lpx-h2" id="lpStoryH" data-kt>Kompyuterdagi IELTS — xuddi imtihondagidek</h2>
-    <p class="lpx-idiom">Inglizcha ibora: «muzni yorish» — tortinchoqlikni yengib, birinchi qadamni qo‘yish. Har bir test ingliz tilingizdagi muzni biroz ko‘proq yoradi.</p>
-    <p class="lpx-lead">To‘liq Listening va Reading testlari, vaqt hisoblagich va darhol band ball. Xatolaringizni javoblar bilan birga tahlil qiling.</p>
+    <h2 class="lpx-h2" id="lpStoryH">IELTS’ning to‘rt qismi</h2>
     <div class="lpx-blocks">
      <article class="lp-block" data-k="listening" style="--i:0">
       <div class="lpx-ice" aria-hidden="true"><svg viewBox="0 0 240 240" focusable="false"><polygon class="i-top" points="120,28 212,76 120,124 28,76"/><polygon class="i-l" points="28,76 120,124 120,220 28,172"/><polygon class="i-r" points="212,76 120,124 120,220 212,172"/><path class="i-hl" d="M28 76 120 28 212 76M120 124v96"/><g class="i-ic" transform="translate(90 128) scale(2.5)"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></g><g class="i-ck"><path style="--d:0" d="M118 58 132 84"/><path style="--d:1" d="M132 84 121 108"/><path style="--d:1" d="M132 84 160 90"/><path style="--d:2" d="M121 108 138 134"/><path style="--d:2" d="M121 108 98 122"/><path style="--d:3" d="M138 134 129 160"/><path style="--d:3" d="M98 122 88 150"/><path style="--d:4" d="M129 160 147 188"/><path style="--d:4" d="M138 134 166 142"/></g></svg></div>
-      <div class="lp-card"><span class="lpx-n">01 / 04</span><h3>Listening</h3>
-       <p class="lpx-fact">Listening testlari: audio, taymer, darhol band ball</p>
+      <div class="lp-card"><h3>Listening</h3>
+       <p class="lpx-fact">Audio, taymer, darhol band ball</p>
        <a class="lpx-btn" href="#/login/listening">Boshlash</a></div>
      </article>
      <article class="lp-block" data-k="reading" style="--i:1">
       <div class="lpx-ice" aria-hidden="true"><svg viewBox="0 0 240 240" focusable="false"><polygon class="i-top" points="120,28 212,76 120,124 28,76"/><polygon class="i-l" points="28,76 120,124 120,220 28,172"/><polygon class="i-r" points="212,76 120,124 120,220 212,172"/><path class="i-hl" d="M28 76 120 28 212 76M120 124v96"/><g class="i-ic" transform="translate(90 128) scale(2.5)"><path d="M3 5.5C5.5 4 8.5 4 12 6c3.5-2 6.5-2 9-.5V19c-2.5-1.5-5.5-1.5-9 .5-3.5-2-6.5-2-9-.5z"/><path d="M12 6v13.5"/></g><g class="i-ck" transform="matrix(-1 0 0 1 240 0)"><path style="--d:0" d="M118 58 132 84"/><path style="--d:1" d="M132 84 121 108"/><path style="--d:1" d="M132 84 160 90"/><path style="--d:2" d="M121 108 138 134"/><path style="--d:2" d="M121 108 98 122"/><path style="--d:3" d="M138 134 129 160"/><path style="--d:3" d="M98 122 88 150"/><path style="--d:4" d="M129 160 147 188"/><path style="--d:4" d="M138 134 166 142"/></g></svg></div>
-      <div class="lp-card"><span class="lpx-n">02 / 04</span><h3>Reading</h3>
-       <p class="lpx-fact">Academic Reading testlari va Tahlil olami: javob nega shunday ekani o‘zbekcha</p>
+      <div class="lp-card"><h3>Reading</h3>
+       <p class="lpx-fact">Har bir javobning sababi o‘zbekcha</p>
        <a class="lpx-btn" href="#/login/reading">Boshlash</a></div>
      </article>
      <article class="lp-block" data-k="speaking" style="--i:2">
       <div class="lpx-ice" aria-hidden="true"><svg viewBox="0 0 240 240" focusable="false"><polygon class="i-top" points="120,28 212,76 120,124 28,76"/><polygon class="i-l" points="28,76 120,124 120,220 28,172"/><polygon class="i-r" points="212,76 120,124 120,220 212,172"/><path class="i-hl" d="M28 76 120 28 212 76M120 124v96"/><g class="i-ic" transform="translate(90 128) scale(2.5)"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></g><g class="i-ck" transform="translate(-10 6)"><path style="--d:0" d="M118 58 132 84"/><path style="--d:1" d="M132 84 121 108"/><path style="--d:1" d="M132 84 160 90"/><path style="--d:2" d="M121 108 138 134"/><path style="--d:2" d="M121 108 98 122"/><path style="--d:3" d="M138 134 129 160"/><path style="--d:3" d="M98 122 88 150"/><path style="--d:4" d="M129 160 147 188"/><path style="--d:4" d="M138 134 166 142"/></g></svg></div>
-      <div class="lp-card"><span class="lpx-n">03 / 04</span><h3>Speaking</h3>
-       <p class="lpx-fact">AI Speaking · imtihonchi savollari, AI baho</p>
+      <div class="lp-card"><h3>Speaking</h3>
+       <p class="lpx-fact">AI imtihonchi so‘raydi va baholaydi</p>
        <a class="lpx-btn" href="#/login">Boshlash</a></div>
      </article>
      <article class="lp-block" data-k="writing" style="--i:3">
       <div class="lpx-ice" aria-hidden="true"><svg viewBox="0 0 240 240" focusable="false"><polygon class="i-top" points="120,28 212,76 120,124 28,76"/><polygon class="i-l" points="28,76 120,124 120,220 28,172"/><polygon class="i-r" points="212,76 120,124 120,220 212,172"/><path class="i-hl" d="M28 76 120 28 212 76M120 124v96"/><g class="i-ic" transform="translate(90 128) scale(2.5)"><path d="M4 20l1-4.5L16.5 4 20 7.5 8.5 19z"/><path d="M14 6.5 17.5 10M12 20.5h8"/></g><g class="i-ck" transform="translate(-10 6)"><path style="--d:0" d="M118 58 132 84"/><path style="--d:1" d="M132 84 121 108"/><path style="--d:1" d="M132 84 160 90"/><path style="--d:2" d="M121 108 138 134"/><path style="--d:2" d="M121 108 98 122"/><path style="--d:3" d="M138 134 129 160"/><path style="--d:3" d="M98 122 88 150"/><path style="--d:4" d="M129 160 147 188"/><path style="--d:4" d="M138 134 166 142"/></g></svg></div>
-      <div class="lp-card"><span class="lpx-n">04 / 04</span><h3>Writing</h3>
-       <p class="lpx-fact">Writing AI: insho yozing, AI to‘rt mezon bo‘yicha baholaydi</p>
+      <div class="lp-card"><h3>Writing</h3>
+       <p class="lpx-fact">Insho yozing, AI baholaydi</p>
        <a class="lpx-btn" href="writing.html">Boshlash</a></div>
      </article>
     </div>
-    <figure class="lpx-crystal" id="lpCrystal"><div class="lpx-cry-v"></div>
-     <figcaption class="lpx-cry-c">Har bir test — bitta kristall. Namuna: Listening 7.5, Reading 8.0.</figcaption></figure>
    </div>
   </section>
 
-  <section class="lpx-sec lpx-teach" id="lpTeacher" aria-labelledby="lpTeachH">
-   <div class="lpx-in lpx-split">
-    <div>
-     <p class="lpx-kick">Ustoz</p>
-     <h2 class="lpx-h2" id="lpTeachH" data-kt>A'zamjon Toxirov</h2>
-     <p class="lpx-lead">C1 o‘qituvchi, EDUNEST Academy. O‘rgatadigan imtihonlarimni o‘zim ham topshiraman.</p>
-     <a class="lpx-link" href="#/ustoz">Ustoz haqida batafsil</a>
-    </div>
-    <div class="lpx-road"><b>5.0–5.5</b><span class="lpx-sr">dan</span><svg class="lpx-road-i" viewBox="0 0 520 120" aria-hidden="true" focusable="false"><path class="r1" d="M14.1 95.9l2.5 -4.4M14.1 95.9l2.8 4.5M22.1 95.6l3 -5.4M22.1 95.6l2.2 3.4M30.2 95.3l2.8 -5.1M30.2 95.3l2.8 4.6M38.3 94.9l2.5 -4.9M38.3 94.9l3.7 5M46.3 94.5l2.4 -4.4M46.3 94.5l3.3 4.6M54.4 93.9l3.1 -5.7M54.4 93.9l3.8 5.4M62.5 93.2l2.5 -5.7M62.5 93.2l4.3 6.2M70.5 92.5l2.5 -5.6M70.5 92.5l3.7 4.6M78.6 91.6l3 -7.4M78.6 91.6l4 4.9M86.6 90.7l3.5 -7.5M86.6 90.7l4.6 6M94.7 89.7l3.9 -8.1M94.7 89.7l5.4 7.2M102.8 88.6l3.2 -6.7M102.8 88.6l3.7 4.9M110.8 87.5l3.1 -7.6M110.8 87.5l4.6 5.6M118.9 86.2l3.9 -8.7M118.9 86.2l6.2 6.7M127 84.9l3 -8M127 84.9l7.2 8.3M129.9 88.2l4 -0.4M129.9 88.2l-1 3.9M131.9 90.6l2.8 -0.3M131.9 90.6l-0.7 2.7M135 83.5l3.3 -8.3M135 83.5l4.5 5.4M143.1 82.1l3 -8.6M143.1 82.1l5.6 6.4M151.2 80.6l2.8 -8.5M151.2 80.6l5.6 5.8M159.2 79.1l3.5 -10.2M160.6 75l-2.3 -3.2M160.6 75l3.8 -1.1M161.6 72.2l-1.6 -2.3M161.6 72.2l2.7 -0.8M159.2 79.1l5.5 6M167.3 77.5l2.9 -9.3M167.3 77.5l8.1 9.2M170.5 81.2l4.3 -0.5M170.5 81.2l-1 4.2M172.8 83.7l3 -0.3M172.8 83.7l-0.7 2.9"/><path class="r2" d="M175.4 75.9l3 -9.8M176.6 72l-2.4 -3M176.6 72l3.7 -1.2M177.4 69.2l-1.7 -2.1M177.4 69.2l2.6 -0.8M175.4 75.9l7.6 8.2M178.4 79.2l4 -0.6M178.4 79.2l-0.9 4M180.5 81.5l2.8 -0.4M180.5 81.5l-0.6 2.8M183.4 74.2l3.3 -9.4M183.4 74.2l5.3 6.3M191.5 72.6l3.5 -9.6M192.9 68.8l-2.2 -3.1M192.9 68.8l3.7 -1M193.8 66.1l-1.6 -2.2M193.8 66.1l2.6 -0.7M191.5 72.6l6.5 6.5M199.5 70.9l4.3 -12.4M201.3 66l-2.7 -3.7M201.3 66l4.4 -1.2M202.5 62.5l-1.8 -2.5M202.5 62.5l3 -0.8M199.5 70.9l8.3 8.3M202.9 74.3l4.2 -0.7M202.9 74.3l-0.7 4.2M205.2 76.6l2.9 -0.5M205.2 76.6l-0.5 2.9M207.6 69.3l4 -11.7M209.2 64.6l-2.6 -3.5M209.2 64.6l4.2 -1.2M210.3 61.3l-1.8 -2.4M210.3 61.3l2.9 -0.8M207.6 69.3l9.2 11M211.3 73.7l4.8 -0.4M211.3 73.7l-1.3 4.7M213.9 76.8l3.2 -0.3M213.9 76.8l-0.8 3.1M215.7 67.6l4.2 -12.3M217.4 62.7l-2.7 -3.6M217.4 62.7l4.3 -1.3M218.5 59.3l-1.8 -2.5M218.5 59.3l2.9 -0.9M215.7 67.6l8.7 9.4M219.1 71.4l4.4 -0.6M219.1 71.4l-1 4.4M221.6 74l3 -0.4M221.6 74l-0.7 3M223.7 66l3.2 -9.5M225 62.2l-2.3 -3.1M225 62.2l3.7 -1.1M225.9 59.5l-1.6 -2.2M225.9 59.5l2.6 -0.8M223.7 66l8.7 10.5M227.2 70.2l4.7 -0.4M227.2 70.2l-1.2 4.5M229.7 73.1l3.1 -0.3M229.7 73.1l-0.8 3M231.8 64.3l5.4 -13.4M233.9 59l-2.7 -4.1M233.9 59l4.7 -1.1M235.4 55.2l-1.8 -2.7M235.4 55.2l3.2 -0.7M231.8 64.3l7 7.9M234.6 67.5l3.9 -0.4M234.6 67.5l-0.9 3.8M236.6 69.7l2.7 -0.3M236.6 69.7l-0.6 2.7M239.9 62.7l5.9 -15.5M242.2 56.5l-3 -4.4M242.2 56.5l5.2 -1.3M243.9 52.2l-2 -2.9M243.9 52.2l3.4 -0.9M239.9 62.7l11.1 11.9M244.3 67.5l5.3 -0.7M244.3 67.5l-1.1 5.2M247.4 70.9l3.5 -0.5M247.4 70.9l-0.7 3.4M247.9 61.2l5.1 -14.7M250 55.3l-3 -4.2M250 55.3l4.9 -1.4M251.4 51.2l-2 -2.7M251.4 51.2l3.3 -0.9M247.9 61.2l7.3 7.8M250.9 64.3l3.9 -0.6M250.9 64.3l-0.8 3.9M252.9 66.4l2.7 -0.4M252.9 66.4l-0.6 2.7M256 59.6l5.3 -14.3M258.1 53.9l-2.9 -4.2M258.1 53.9l4.9 -1.3M259.6 49.9l-1.9 -2.8M259.6 49.9l3.2 -0.8M256 59.6l10.3 10.9M260.1 64l4.9 -0.7M260.1 64l-1 4.9M263 67l3.3 -0.5M263 67l-0.7 3.2M264.1 58.1l5.9 -14.9M266.4 52.1l-2.9 -4.4M266.4 52.1l5.1 -1.2M268.1 48l-1.9 -2.9M268.1 48l3.4 -0.8M264.1 58.1l7.5 8.5M267.1 61.5l4.1 -0.4M267.1 61.5l-1 4M269.1 63.9l2.8 -0.3M269.1 63.9l-0.7 2.8M272.1 56.6l5.3 -12.8M274.2 51.5l-2.5 -4M274.2 51.5l4.6 -1M275.7 47.9l-1.7 -2.7M275.7 47.9l3.1 -0.7M272.1 56.6l10.7 13.3M276.4 61.9l5.5 -0.4M276.4 61.9l-1.5 5.3M279.4 65.7l3.6 -0.2M279.4 65.7l-1 3.4M280.2 55.1l6.9 -15.6M282.9 48.9l-2.8 -4.7M282.9 48.9l5.4 -1.1M284.9 44.6l-1.9 -3.1M284.9 44.6l3.5 -0.7M280.2 55.1l9.1 11.3M283.9 59.7l4.9 -0.3M283.9 59.7l-1.3 4.7M286.4 62.8l3.3 -0.2M286.4 62.8l-0.9 3.1M288.3 53.7l5.5 -15M290.5 47.7l-3 -4.3M290.5 47.7l5.1 -1.3M292 43.5l-2 -2.8M292 43.5l3.3 -0.9M288.3 53.7l11.3 11.9M292.8 58.5l5.3 -0.8M292.8 58.5l-1.1 5.2M296 61.8l3.5 -0.5M296 61.8l-0.7 3.4M296.3 52.3l5.8 -14.6M298.6 46.5l-2.9 -4.3M298.6 46.5l5 -1.2M300.2 42.4l-1.9 -2.8M300.2 42.4l3.3 -0.8M296.3 52.3l8.1 10.2M299.6 56.4l4.5 -0.3M299.6 56.4l-1.3 4.3M301.9 59.3l3.1 -0.2M301.9 59.3l-0.9 2.9M304.4 51l5.1 -11.4M306.4 46.4l-2.3 -3.8M306.4 46.4l4.3 -0.8M307.9 43.3l-1.5 -2.6M307.9 43.3l2.9 -0.6M304.4 51l12.9 15.6M309.5 57.2l6.2 -0.5M309.5 57.2l-1.7 6M313.2 61.6l4 -0.3M313.2 61.6l-1.1 3.8M312.5 49.7l6.2 -17.1M314.9 42.9l-3.3 -4.7M314.9 42.9l5.6 -1.5M316.7 38.1l-2.1 -3.1M316.7 38.1l3.6 -1M312.5 49.7l12.1 15.9M317.3 56.1l6.2 -0.2M317.3 56.1l-1.9 5.9M320.7 60.5l4 -0.2M320.7 60.5l-1.2 3.8M320.5 48.4l5.3 -11.8M322.6 43.7l-2.3 -3.9M322.6 43.7l4.4 -0.9M324.1 40.4l-1.6 -2.6M324.1 40.4l3 -0.6M320.5 48.4l11.4 13.4M325.1 53.8l5.6 -0.5M325.1 53.8l-1.4 5.4M328.3 57.6l3.6 -0.3M328.3 57.6l-0.9 3.5M328.6 47.2l6.2 -15.2M331.1 41.1l-2.9 -4.5M331.1 41.1l5.2 -1.2M332.8 36.8l-1.9 -2.9M332.8 36.8l3.4 -0.8M328.6 47.2l8.8 9.8M332.1 51.1l4.5 -0.6M332.1 51.1l-1 4.4M334.6 53.8l3.1 -0.4M334.6 53.8l-0.7 3M336.6 46l7 -15.7M339.4 39.7l-2.9 -4.7M339.4 39.7l5.4 -1.1M341.4 35.3l-1.9 -3.1M341.4 35.3l3.5 -0.7M336.6 46l10.3 13.2M340.8 51.3l5.4 -0.3M340.8 51.3l-1.6 5.2M343.7 54.9l3.5 -0.2M343.7 54.9l-1 3.4"/><path class="r3" d="M344.7 44.8l6.9 -15.6M347.5 38.5l-2.9 -4.7M347.5 38.5l5.4 -1.1M349.4 34.2l-1.9 -3.1M349.4 34.2l3.5 -0.7M344.7 44.8l12 14.3M349.5 50.5l5.9 -0.5M349.5 50.5l-1.5 5.7M352.9 54.5l3.8 -0.3M352.9 54.5l-1 3.7M352.8 43.6l9.3 -20.7M356.5 35.3l-3.5 -5.9M356.5 35.3l6.7 -1.3M359.1 29.6l-2.2 -3.7M359.1 29.6l4.2 -0.8M352.8 43.6l11.5 13.5M357.4 49l5.6 -0.5M357.4 49l-1.4 5.5M360.6 52.8l3.7 -0.4M360.6 52.8l-0.9 3.6M360.8 42.5l8.3 -18.6M364.2 35.1l-3.2 -5.4M364.2 35.1l6.2 -1.2M366.5 29.9l-2.1 -3.4M366.5 29.9l3.9 -0.8M360.8 42.5l11.8 15.1M365.6 48.5l6 -0.3M365.6 48.5l-1.7 5.7M368.9 52.8l3.8 -0.2M368.9 52.8l-1.1 3.7M368.9 41.4l6 -12.7M371.3 36.3l-2.4 -4.2M371.3 36.3l4.7 -0.8M373 32.7l-1.6 -2.8M373 32.7l3.2 -0.5M368.9 41.4l9.4 12.5M372.7 46.4l5.2 -0.2M372.7 46.4l-1.6 4.9M375.3 49.9l3.4 -0.1M375.3 49.9l-1.1 3.2M377 40.3l5.8 -14.6M379.3 34.5l-2.8 -4.3M379.3 34.5l5 -1.2M380.9 30.4l-1.9 -2.8M380.9 30.4l3.3 -0.8M377 40.3l10 12.8M381 45.4l5.3 -0.3M381 45.4l-1.6 5.1M383.8 49l3.5 -0.2M383.8 49l-1 3.3M385 39.2l8.6 -21.3M388.5 30.7l-3.8 -5.8M388.5 30.7l6.7 -1.5M390.9 24.7l-2.4 -3.6M390.9 24.7l4.2 -1M385 39.2l14.9 17.3M391 46.1l6.8 -0.7M391 46.1l-1.7 6.7M395.2 51l4.3 -0.4M395.2 51l-1.1 4.2M393.1 38.1l6 -14.6M395.5 32.3l-2.8 -4.4M395.5 32.3l5.1 -1.2M397.1 28.2l-1.9 -2.9M397.1 28.2l3.3 -0.8M393.1 38.1l11.1 13M397.5 43.3l5.5 -0.5M397.5 43.3l-1.4 5.3M400.7 47l3.6 -0.4M400.7 47l-0.9 3.5M401.2 37.1l8.2 -16.8M404.4 30.4l-2.9 -5.2M404.4 30.4l5.8 -0.9M406.7 25.7l-1.8 -3.3M406.7 25.7l3.8 -0.6M401.2 37.1l14.9 19.4M407.1 44.9l7.3 -0.3M407.1 44.9l-2.2 6.9M411.3 50.3l4.5 -0.2M411.3 50.3l-1.4 4.3M409.2 36.1l9.2 -21.2M412.9 27.6l-3.6 -5.9M412.9 27.6l6.8 -1.4M415.5 21.6l-2.3 -3.7M415.5 21.6l4.3 -0.9M409.2 36.1l14.1 18.8M414.9 43.6l7 -0.2M414.9 43.6l-2.2 6.7M418.8 48.8l4.4 -0.2M418.8 48.8l-1.4 4.2M417.3 35.1l7.6 -18.4M420.3 27.7l-3.3 -5.2M420.3 27.7l6 -1.3M422.4 22.6l-2.1 -3.3M422.4 22.6l3.8 -0.9M417.3 35.1l11.6 14M421.9 40.6l5.7 -0.5M421.9 40.6l-1.5 5.6M425.2 44.6l3.7 -0.3M425.2 44.6l-1 3.6M425.4 34.1l6.9 -16.1M428.1 27.7l-2.9 -4.8M428.1 27.7l5.5 -1.1M430.1 23.2l-1.9 -3.1M430.1 23.2l3.6 -0.7M425.4 34.1l9.8 12.7M429.3 39.2l5.2 -0.2M429.3 39.2l-1.6 5M432 42.7l3.5 -0.2M432 42.7l-1 3.3M433.4 33.1l10.2 -25.1M437.5 23.1l-4.3 -6.6M437.5 23.1l7.7 -1.8M440.4 16l-2.6 -4.1M440.4 16l4.7 -1.1M433.4 33.1l12.8 18M438.6 40.3l6.7 -0.1M438.6 40.3l-2.2 6.3M442.2 45.3l4.2 0M442.2 45.3l-1.4 4M441.5 32.2l7 -15.6M444.3 25.9l-2.8 -4.7M444.3 25.9l5.4 -1M446.3 21.5l-1.8 -3.1M446.3 21.5l3.5 -0.7M441.5 32.2l15.9 19.7M447.8 40l7.5 -0.5M447.8 40l-2.1 7.2M452.3 45.5l4.6 -0.3M452.3 45.5l-1.3 4.5M449.5 31.2l12.7 -25.2M454.6 21.2l-3.9 -7.2M454.6 21.2l8.1 -1.2M458.2 14.1l-2.4 -4.4M458.2 14.1l5 -0.7M449.5 31.2l16.4 21.4M456.1 39.8l7.9 -0.3M456.1 39.8l-2.4 7.5M460.7 45.8l4.8 -0.2M460.7 45.8l-1.5 4.6M457.6 30.3l10.5 -26M461.8 20l-4.4 -6.8M461.8 20l7.9 -1.8M464.8 12.7l-2.7 -4.2M464.8 12.7l4.9 -1.1M457.6 30.3l13.1 17.2M462.9 37.2l6.6 -0.3M462.9 37.2l-2 6.3M466.5 42.1l4.2 -0.2M466.5 42.1l-1.3 4M465.7 29.5l10.4 -20M469.8 21.5l-3.1 -6M469.8 21.5l6.8 -0.9M472.8 15.9l-2 -3.8M472.8 15.9l4.3 -0.6M465.7 29.5l12.3 15.2M470.6 35.6l6.1 -0.4M470.6 35.6l-1.7 5.9M474.1 39.8l3.9 -0.3M474.1 39.8l-1.1 3.8M473.7 28.7l7.3 -17.2M476.7 21.8l-3.1 -5M476.7 21.8l5.8 -1.2M478.7 17l-2 -3.2M478.7 17l3.7 -0.8M473.7 28.7l14.3 19.7M479.5 36.6l7.2 -0.1M479.5 36.6l-2.4 6.8M483.5 42.1l4.5 -0.1M483.5 42.1l-1.5 4.3M481.8 27.9l8.3 -19M485.1 20.3l-3.3 -5.4M485.1 20.3l6.3 -1.3M487.4 15l-2.1 -3.5M487.4 15l4 -0.8M481.8 27.9l10.6 15.6M486 34.2l5.9 0.1M486 34.2l-2.1 5.5M489 38.5l3.8 0.1M489 38.5l-1.4 3.6M489.9 27.2l10.4 -18.9M494 19.7l-2.9 -5.9M494 19.7l6.5 -0.7M497 14.4l-1.8 -3.7M497 14.4l4.1 -0.4M489.9 27.2l14 19.1M495.5 34.9l7.1 -0.2M495.5 34.9l-2.3 6.7M499.4 40.2l4.4 -0.1M499.4 40.2l-1.4 4.2M497.9 26.6l5.6 -10.8M500.2 22.3l-2 -3.8M500.2 22.3l4.3 -0.6M501.8 19.3l-1.4 -2.6M501.8 19.3l2.9 -0.4M497.9 26.6l6.5 10.1M500.6 30.7l4.3 0.2M500.6 30.7l-1.6 4M502.4 33.5l2.9 0.1M502.4 33.5l-1.1 2.7"/><path class="r0" d="M6 96L25.2 95.5L44.5 94.6L63.7 93.1L82.9 91.2L102.2 88.7L121.4 85.8L140.6 82.5L159.8 78.9L179.1 75.1L198.3 71.2L217.5 67.2L236.8 63.4L256 59.6L275.2 56L294.5 52.7L313.7 49.5L332.9 46.5L352.2 43.7L371.4 41L390.6 38.5L409.8 36L429.1 33.6L448.3 31.4L467.5 29.3L486.8 27.5L506 26"/></svg><span class="lpx-road-t">Listening, deyarli 1.5 oyda</span><b class="hi">7.5–8.0</b><span class="lpx-sr">ga</span></div>
+  <!-- the planet, drawn by front.js from the app's own map (app/globe.js). data-lo, data-la: where it is turned to; data-lights: its lights, x y from its middle, all on land (tools/lights.js counts them again when a place moves) -->
+  <section class="q1-p q2-pl" aria-labelledby="q1Pl">
+   <h2 id="q1Pl">Testlar va mashqlar bitta sayyorada</h2>
+   <div class="q2-globe" id="q2Globe" data-lo="45" data-la="40" data-lights="-0.037 -0.959,-0.595 -0.745,0.842 -0.133,-0.087 0.146,-0.227 -0.758,0.296 -0.877,-0.462 -0.215,0.214 -0.179,-0.273 -0.09,-0.483 0.754,0.668 -0.055,-0.403 -0.7,0.843 0.121,-0.357 0.883,0.742 -0.277,0.133 -0.944,-0.204 -0.926,-0.007 0,0.22 -0.015,0.326 -0.314,0.42 -0.778,0.037 0.269,-0.803 0.077,-0.312 -0.236,0.582 -0.165"><canvas aria-hidden="true"></canvas>
+    <a class="q2-pin up" style="--x:-0.05;--y:-0.217;--c:#9DD8FF" href="https://toxirovteacher.github.io/edunest-multilevel/muzobod/?from=ielts"><i aria-hidden="true">❄️</i><b>Muzobod</b></a>
+    <a class="q2-pin" style="--x:-0.6;--y:0.05;--c:#C79BFF" href="#/login/listening"><i aria-hidden="true">🎧</i><b>Listening</b></a>
+    <a class="q2-pin" style="--x:0.433;--y:-0.033;--c:#2FD9D6" href="#/login/reading"><i aria-hidden="true">📖</i><b>Reading</b></a>
+    <a class="q2-pin up" style="--x:-0.233;--y:0.7;--c:#6FE3A5" href="qadam/"><i aria-hidden="true">🧭</i><b>Qadam-baqadam</b></a>
+    <a class="q2-pin up" style="--x:0.533;--y:-0.35;--c:#FFC861" href="bugun/"><i aria-hidden="true">🖼️</i><b>Bugungi savol</b></a>
    </div>
   </section>
 
-  <section class="lp-sec nt-sec" id="lp-results" aria-labelledby="ntH">
-    <div class="lp-in">
-      <div class="nt-head"><div><p class="hx-kick">Natijalar</p><h2 class="lp-h2" id="ntH">O‘quvchilarimizning haqiqiy IELTS natijalari</h2><p class="lp-sub">Har bir o‘quvchining Overall bandi va 4 ko‘nikma bo‘yicha ballari, qancha tayyorlangani bilan.</p></div></div>
-      <div class="nt-panel"><p class="nt-facts">Overall <b>5.5–6.5</b> · eng yuqori ko‘nikma: Listening <b>7.5</b></p><div class="nt-grid" tabindex="0" aria-label="IELTS natijalari"><article class="nt-c"><div class="nt-top"><span class="nt-av" aria-hidden="true">XA</span><div class="nt-who"><b>Xurshidbek A.</b><small>Intensive IELTS 8 oy + Listening Booster 2 oy</small></div></div><div class="nt-ov"><b>6.5</b><small>Overall band</small></div><ul class="nt-sk"><li style="--c:#7B3FE4;--v:0.833"><span>Listening</span><i></i><b>7.5</b></li><li style="--c:#178A8E;--v:0.611"><span>Reading</span><i></i><b>5.5</b></li><li style="--c:#1E9A56;--v:0.667"><span>Writing</span><i></i><b>6.0</b></li><li style="--c:#D8336A;--v:0.667"><span>Speaking</span><i></i><b>6.0</b></li></ul></article><article class="nt-c"><div class="nt-top"><span class="nt-av" aria-hidden="true">DI</span><div class="nt-who"><b>Doniyorbek I.</b><small>Intensive IELTS · 8 oy</small></div></div><div class="nt-ov"><b>6.0</b><small>Overall band</small></div><ul class="nt-sk"><li style="--c:#7B3FE4;--v:0.611"><span>Listening</span><i></i><b>5.5</b></li><li style="--c:#178A8E;--v:0.667"><span>Reading</span><i></i><b>6.0</b></li><li style="--c:#1E9A56;--v:0.667"><span>Writing</span><i></i><b>6.0</b></li><li style="--c:#D8336A;--v:0.611"><span>Speaking</span><i></i><b>5.5</b></li></ul></article><article class="nt-c"><div class="nt-top"><span class="nt-av" aria-hidden="true">RI</span><div class="nt-who"><b>Roziyaxon I.</b><small>Intensive IELTS · One Skill Retake · 2 oy</small></div></div><div class="nt-ov"><b>5.5</b><small>Overall band</small></div><ul class="nt-sk"><li style="--c:#7B3FE4;--v:0.556"><span>Listening</span><i></i><b>5.0</b></li><li style="--c:#178A8E;--v:0.611"><span>Reading</span><i></i><b>5.5</b></li><li style="--c:#1E9A56;--v:0.556"><span>Writing</span><i></i><b>5.0</b></li><li style="--c:#D8336A;--v:0.611"><span>Speaking</span><i></i><b>5.5</b></li></ul></article><article class="nt-c"><div class="nt-top"><span class="nt-av" aria-hidden="true">XA</span><div class="nt-who"><b>Xosiyatxon A.</b><small>Intensive IELTS · 11 oy</small></div></div><div class="nt-ov"><b>5.5</b><small>Overall band</small></div><ul class="nt-sk"><li style="--c:#7B3FE4;--v:0.556"><span>Listening</span><i></i><b>5.0</b></li><li style="--c:#178A8E;--v:0.556"><span>Reading</span><i></i><b>5.0</b></li><li style="--c:#1E9A56;--v:0.611"><span>Writing</span><i></i><b>5.5</b></li><li style="--c:#D8336A;--v:0.611"><span>Speaking</span><i></i><b>5.5</b></li></ul></article><article class="nt-c"><div class="nt-top"><span class="nt-av" aria-hidden="true">AA</span><div class="nt-who"><b>Azizbek A.</b><small>Intensive IELTS practice · 2 oy</small></div></div><div class="nt-ov"><b>5.5</b><small>Overall band</small></div><ul class="nt-sk"><li style="--c:#7B3FE4;--v:0.667"><span>Listening</span><i></i><b>6.0</b></li><li style="--c:#178A8E;--v:0.500"><span>Reading</span><i></i><b>4.5</b></li><li style="--c:#1E9A56;--v:0.667"><span>Writing</span><i></i><b>6.0</b></li><li style="--c:#D8336A;--v:0.611"><span>Speaking</span><i></i><b>5.5</b></li></ul></article><article class="nt-c"><div class="nt-top"><span class="nt-av" aria-hidden="true">XR</span><div class="nt-who"><b>Xamidulloh R.</b><small>Intensive IELTS · 8 oy</small></div></div><div class="nt-ov"><b>5.5</b><small>Overall band</small></div><ul class="nt-sk"><li style="--c:#7B3FE4;--v:0.667"><span>Listening</span><i></i><b>6.0</b></li><li style="--c:#178A8E;--v:0.556"><span>Reading</span><i></i><b>5.0</b></li><li style="--c:#1E9A56;--v:0.667"><span>Writing</span><i></i><b>6.0</b></li><li style="--c:#D8336A;--v:0.611"><span>Speaking</span><i></i><b>5.5</b></li></ul></article><article class="nt-c"><div class="nt-top"><span class="nt-av" aria-hidden="true">SS</span><div class="nt-who"><b>Suxrobbek S.</b><small>Intensive IELTS · 8 oy</small></div></div><div class="nt-ov"><b>5.5</b><small>Overall band</small></div><ul class="nt-sk"><li style="--c:#7B3FE4;--v:0.611"><span>Listening</span><i></i><b>5.5</b></li><li style="--c:#178A8E;--v:0.667"><span>Reading</span><i></i><b>6.0</b></li><li style="--c:#1E9A56;--v:0.667"><span>Writing</span><i></i><b>6.0</b></li><li style="--c:#D8336A;--v:0.556"><span>Speaking</span><i></i><b>5.0</b></li></ul></article><article class="nt-c"><div class="nt-top"><span class="nt-av" aria-hidden="true">MQ</span><div class="nt-who"><b>Muxammadrizo Q.</b><small>Intensive IELTS · 10 oy</small></div></div><div class="nt-ov"><b>5.5</b><small>Overall band</small></div><ul class="nt-sk"><li style="--c:#7B3FE4;--v:0.667"><span>Listening</span><i></i><b>6.0</b></li><li style="--c:#178A8E;--v:0.611"><span>Reading</span><i></i><b>5.5</b></li><li style="--c:#1E9A56;--v:0.611"><span>Writing</span><i></i><b>5.5</b></li><li style="--c:#D8336A;--v:0.556"><span>Speaking</span><i></i><b>5.0</b></li></ul></article><article class="nt-c"><div class="nt-top"><span class="nt-av" aria-hidden="true">MM</span><div class="nt-who"><b>Mirjalol M.</b><small>Intensive IELTS · 10 oy</small></div></div><div class="nt-ov"><b>5.5</b><small>Overall band</small></div><ul class="nt-sk"><li style="--c:#7B3FE4;--v:0.667"><span>Listening</span><i></i><b>6.0</b></li><li style="--c:#178A8E;--v:0.556"><span>Reading</span><i></i><b>5.0</b></li><li style="--c:#1E9A56;--v:0.611"><span>Writing</span><i></i><b>5.5</b></li><li style="--c:#D8336A;--v:0.611"><span>Speaking</span><i></i><b>5.5</b></li></ul></article><a class="nt-c nt-cta" href="#lp-enroll" data-scroll="lp-enroll"><b>Keyingi natija sizniki bo‘lsin</b><span>Ustoz bilan tayyorlanish</span><em aria-hidden="true">→</em></a></div><p class="nt-swipe" aria-hidden="true">Suring: barcha natijalar →</p></div>
-      <p class="nt-foot">Ismlar o‘quvchilar maxfiyligi uchun qisqartirib yozildi.</p>
-    </div>
-  </section>
-
-
-  <section class="lpx-sec lpx-guide" id="lpGuide" aria-labelledby="lpGuideH">
-   <div class="lpx-in lpx-split">
-    <div>
-     <p class="lpx-kick">Bepul qo‘llanma, hamma uchun</p>
-     <h2 class="lpx-h2" id="lpGuideH" data-kt>Listening’ni 1.5 oyda 5.0 dan 7.5–8.0 ga chiqargan usulim</h2>
-     <p class="lpx-lead">O‘zim sinab ko‘rgan 10 qadam: savollarni tahlil qilish, transcript bilan qayta tinglash va audioni Readingga aylantirish. Hech qanday sir yo‘q, faqat sabr.</p>
-     <div class="lpx-actions">
-      <a class="lpx-btn" href="#/guide">Qo‘llanmani o‘qish</a>
-      <a class="lpx-btn lpx-btn-line" href="EDUNEST-Listening-C1-yoli.pdf" download>PDF yuklab olish</a>
-     </div>
-    </div>
-    <a class="lpx-gimg" href="#/guide" aria-label="Listening qo‘llanmasini ochish"><img src="c1-guide.png" width="909" height="1287" alt="A'zamjon Toxirovning Listening qo‘llanmasi" loading="lazy"></a>
+  <!-- the students: one card of our own, the same for all; no document of theirs and nothing like the exam's own form -->
+  <section class="q1-p q2-res" id="lp-results" aria-labelledby="ntH">
+   <h2 id="ntH">O‘quvchilarimizning haqiqiy natijalari</h2>
+   <div class="q2-cw"><div class="q2-card" id="q2Card" aria-live="polite">
+    <p class="q2-br"><img class="lg" width="264" height="340" alt=""><b>EDUNEST</b></p>
+    <p class="q2-ov"><b id="q2Ov">6.5</b><span>Overall</span></p>
+    <p class="q2-nm" id="q2Nm">Xurshidbek A.</p><p class="q2-dt">IELTS Academic, <span id="q2Dt">2026-yil avgust</span><br>Ustoz: A'zamjon Toxirov</p>
+    <dl class="q2-sk"><div><dt>Listening</dt><dd>7.5</dd></div><div><dt>Reading</dt><dd>5.5</dd></div><div><dt>Writing</dt><dd>6.0</dd></div><div><dt>Speaking</dt><dd>6.0</dd></div></dl></div></div>
+   <div class="q2-tabs" id="q2Tabs" role="group" aria-label="O‘quvchini tanlang">
+    <button type="button" aria-pressed="true" data-n="Xurshidbek A." data-o="6.5" data-s="7.5 5.5 6.0 6.0" data-d="2026-yil avgust"><b>6.5</b><span>Xurshidbek</span></button>
+    <button type="button" aria-pressed="false" data-n="Doniyorbek I." data-o="6.0" data-s="5.5 6.0 6.0 5.5" data-d="2026-yil may"><b>6.0</b><span>Doniyorbek</span></button>
+    <button type="button" aria-pressed="false" data-n="Roziyaxon I." data-o="5.5" data-s="5.0 5.5 5.0 5.5" data-d="2026-yil sentabr"><b>5.5</b><span>Roziyaxon</span></button>
+    <button type="button" aria-pressed="false" data-n="Xosiyatxon A." data-o="5.5" data-s="5.0 5.0 5.5 5.5" data-d="2026-yil sentabr"><b>5.5</b><span>Xosiyatxon</span></button>
+    <button type="button" aria-pressed="false" data-n="Azizbek A." data-o="5.5" data-s="6.0 4.5 6.0 5.5" data-d="2026-yil avgust"><b>5.5</b><span>Azizbek</span></button>
+    <button type="button" aria-pressed="false" data-n="Xamidulloh R." data-o="5.5" data-s="6.0 5.0 6.0 5.5" data-d="2026-yil avgust"><b>5.5</b><span>Xamidulloh</span></button>
+    <button type="button" aria-pressed="false" data-n="Suxrobbek S." data-o="5.5" data-s="5.5 6.0 6.0 5.0" data-d="2026-yil may"><b>5.5</b><span>Suxrobbek</span></button>
+    <button type="button" aria-pressed="false" data-n="Muxammadrizo Q." data-o="5.5" data-s="6.0 5.5 5.5 5.0" data-d="2026-yil dekabr"><b>5.5</b><span>Muxammadrizo</span></button>
+    <button type="button" aria-pressed="false" data-n="Mirjalol M." data-o="5.5" data-s="6.0 5.0 5.5 5.5" data-d="2026-yil dekabr"><b>5.5</b><span>Mirjalol</span></button>
+    <button type="button" aria-pressed="false" data-n="Jamshidbek J." data-o="5.5" data-s="6.0 5.5 5.5 5.5" data-d="2026-yil aprel"><b>5.5</b><span>Jamshidbek</span></button>
    </div>
   </section>
+
+  <section class="q1-p q1-tc" id="lpTeacher" aria-labelledby="lpTeachH">
+   <figure class="q1-tp" id="lpPortrait"><img id="tPhoto" src="img/front/ustoz.webp?v=f61c01a36d" alt="A'zamjon Toxirov" width="1086" height="1278" loading="lazy"></figure>
+   <div id="lpVoice" hidden></div>
+   <div class="q1-tt"><h2 id="lpTeachH">O‘rgatadigan imtihonlarimni o‘zim ham topshiraman</h2>
+    <div class="q2-mine">
+     <button type="button" data-full="cert/ielts-2000.webp" aria-label="IELTS sertifikati: katta ochish"><img data-src="cert/ielts-960.webp" width="960" height="1358" alt="A'zamjon Toxirovning IELTS Academic natijasi, Overall 7.5"><b>IELTS 7.5</b></button>
+     <button type="button" data-full="cert/ml-2000.webp" aria-label="Multi-Level sertifikati: katta ochish"><img data-src="cert/ml-960.webp" width="960" height="1358" alt="A'zamjon Toxirovning Multi-Level milliy sertifikati, C1"><b>Multi-Level C1</b></button>
+    </div>
+    <p class="q2-me"><a href="#/ustoz">A'zamjon Toxirov</a></p></div>
+   <dialog class="q2-dlg" id="q2Dlg" aria-label="Sertifikat"><img alt=""><button type="button" aria-label="Yopish">✕</button></dialog>
+  </section>
+  <div class="q1-go" id="lpGoBar" hidden><a class="lpx-btn" href="#/login">Boshlash</a></div>
 
   <section class="lpx-sec lpx-enroll" id="lp-enroll" aria-labelledby="lpEnrollH">
    <div class="lpx-in lpx-split">
     <div>
      <h2 class="lpx-h2" id="lpEnrollH" data-kt>Ustoz bilan IELTS’ga tayyorlanish</h2>
-     <p class="lpx-lead">Jonli darslar va shaxsiy maslahat uchun markazimizga keling yoki ustozga to‘g‘ridan-to‘g‘ri yozing.</p>
      <div class="lpx-actions"><a class="lpx-btn ie-tgbtn" href="#/login"><svg class="tgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.7.8l-4.8-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2L6.4 13.2l-4.7-1.5c-1-.3-1-1 .2-1.5L20.5 3c.9-.3 1.6.2 1.4 1.3z"/></svg>Telegram orqali boshlash</a></div>
-     <p class="lpx-note">Ro‘yxatdan o‘tish 10 soniya.</p>
     </div>
     <div class="lpx-ways">
       <div class="lpx-way"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg><div><small>Markaz</small><b>Yangi Hayot filiali</b></div></div>
@@ -511,7 +331,7 @@ html:not([data-css]) #appWait .spin{width:22px;height:22px;border:3px solid var(
   </header>
   <article class="c1a">
     <a class="c1back" href="#/">← Bosh sahifa</a>
-    <div class="c1au"><img class="tph" alt=""><div><b>A'zamjon Toxirov</b><span>C1 o‘qituvchi, EDUNEST Academy</span></div></div>
+    <div class="c1au"><img loading="lazy" class="tph" alt=""><div><b>A'zamjon Toxirov</b><span>C1 o‘qituvchi, EDUNEST Academy</span></div></div>
     <h1>Listening’imni 5.0–5.5 dan 7.5–8.0 ga qanday chiqardim</h1>
     <div class="c1res"><div><small>Boshlanishi</small><b>5.0–5.5</b></div><i aria-hidden="true">→</i><div><small>Natija</small><b class="hi">7.5–8.0</b></div><div class="c1t"><small>Vaqt</small><b>~1.5 oy</b></div></div>
     <h2>Mana men nima qilganman</h2>
@@ -606,8 +426,6 @@ html:not([data-css]) #appWait .spin{width:22px;height:22px;border:3px solid var(
 
 <div class="ie-toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/app.js?v=2eb87402e0"></script>
-<script src="intro/edunest-intro.js?v=2"></script>
-<script>EdunestIntro.init({platform:"ielts"});</script>
+<script src="js/app.js?v=68f9101b69"></script>
 </body>
 </html>

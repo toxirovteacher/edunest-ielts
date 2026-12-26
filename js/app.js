@@ -461,7 +461,7 @@ let S=null;try{S=JSON.parse(ls.get('session')||'null')}catch(e){}
 function show(id){['#landing','#ustoz','#guide','#app'].forEach(x=>$(x).classList.toggle('hide',x!==id));delete document.documentElement.dataset.lp;delete document.documentElement.dataset.app;/* the head boot's marks end here: upgrade U8's data-lp (app/boot.js lpFirst) and the app flag's data-app (appFirst; for Asosiy stShow() puts body.st-mode on right after, in the same step) */document.body.classList.remove('st-mode','dark','lpx-signin','st-night');
   document.body.classList.toggle('lpx-dark',id==='#landing'||id==='#ustoz');if(id!=='#landing')landingStop();scrollTo(0,0)}
 /* nothing of this student stays for the next one on this device: the results kept for a quick start, the email that was typed or saved */
-function forget(){if(S){store(ST+'p:'+S.uid,null);store(ST+'xato:s:'+S.uid,null)}S=null;P=null;ui.krE='';ui.em=null}
+function forget(){if(S){store(ST+'p:'+S.uid,null);store(ST+'xato:s:'+S.uid,null)}S=null;P=null;ui.krE='';ui.em=null;ui.nw=''}
 function out(){forget();ls.set('session',null);ss.set('tk',null);location.hash='#/'}
 
 /* ---------- routes ---------- */
@@ -539,12 +539,13 @@ function krBind(f,o){
     const w=Object.assign({},KR_T,o.T)[x],i=w&&f.querySelector('#'+(Object.assign({},KR_F,o.F)[x]||'_'));
     say(w||(j?KR_LATER:KR_NO),i?[i]:null)};
 }
-/* signed in, whichever way: the same session. Another student's page may have been open here (the link of a reset mail) */
+/* signed in, whichever way: the same session. Another student's page may have been open here (the link of a reset mail).
+   ui.nw: this page has just signed this student in (memory only: a reload, a saved sign-in and tgAdopt never count). me() asks it about the opening film */
 function enter(r,hi){
   if(S&&S.uid!==r.uid)forget();
-  S={uid:r.uid,t:r.t,name:r.user.name,tgu:r.user.tgu};ls.set('session',JSON.stringify(S));ui.krE='';
+  S={uid:r.uid,t:r.t,name:r.user.name,tgu:r.user.tgu};ls.set('session',JSON.stringify(S));ui.krE='';ui.nw=S.uid;
   const n=kartaIs()?darsKeep(S.uid):0;   /* the five questions of savol/: what the visitor answered is the student's now */
-  toast((hi||'')+'Xush kelibsiz, '+S.name.split(' ')[0]+'!'+(n?` ${n} ta javobingiz saqlandi.`:''));
+  toast(ui.hi=(hi||'')+'Xush kelibsiz, '+S.name.split(' ')[0]+'!'+(n?` ${n} ta javobingiz saqlandi.`:''));   /* ui.hi: said again after the film (app/shell.js) */
 }
 function login(k){
   krKeep();const home=r=>{enter(r);location.hash='#/me'};
@@ -1459,7 +1460,7 @@ const LP={lenis:null,on:false,tick:null,hero:false,heroP:null,story:false,cry:fa
 function lpWhenReady(f){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',f,{once:true});else f()}
 function landingStart(){
   LP.on=true;
-  if(typeof tryStart==='function')tryStart();   /* upgrade U1 (13.12.2026): the try-it card fills now (demo.json is preloaded), once per page load */
+  if(typeof tryStart==='function')tryStart();frontStart();   /* upgrade U1 (13.12.2026): the try-it card fills now (demo.json is preloaded), once per page load */
   /* upgrade U6 (13.12.2026): his welcome note (note 1) in IELTS - DESIGN - CSS's slot under his name (never on or beside his photo),
      shown only when the note is recorded (app/voice.js) */
   {const lv=$('#lpVoice');if(lv&&!lv.firstElementChild&&typeof voiceHTML==='function'){const h=voiceHTML(1,{dark:true});lv.innerHTML=h;lv.hidden=!h;voiceBind(lv)}}
@@ -1569,7 +1570,7 @@ function lpHeroLite(){
    panel, sliding in when its block is in view; the SVG ice hidden, its place kept for the 3D). LITE.probe (full 3D that nobody chose):
    the first 2 s under 30 frames per second → liteSwitch('fps'). A lost context → liteSwitch('lost'). On the 'lite' event the 3D stops
    and Task 8's SVG story is back. If the files never come, the SVG story simply stays. */
-const STORY_URL=new URL('js/story.js?v=7e6c7b2e32',document.baseURI).href,STORY_DEPS=['vendor/three-0.187.0/three.module.js?v=104f561458','vendor/three-0.187.0/three.core.js'];   // build.py: js/story.js?v=… and the Three.js files it imports
+const STORY_URL=new URL('js/story.js?v=624f7ce97a',document.baseURI).href,STORY_DEPS=['vendor/three-0.187.0/three.module.js?v=104f561458','vendor/three-0.187.0/three.core.js'];   // build.py: js/story.js?v=… and the Three.js files it imports
 function lpStory(){
   if(LP.story)return;
   LP.story=true;window.EDN_FX=window.EDN_FX||{};
@@ -1857,10 +1858,37 @@ addEventListener('online',()=>{const b=$('#view .qt-err button');if(b&&location.
 let lastFetch=0;
 /* the phone's Back button can bring this page back from the browser's memory (no new page load): ask again at once, as a page load does */
 addEventListener('pageshow',e=>{if(e.persisted&&location.hash.startsWith('#/me')){lastFetch=0;route()}});
+/* ===== the opening film (26.12.2026, the teacher: «FILM IN ALL PLATFORMS WHEN A STUDENT SIGNS IN FOR THE FIRST TIME»; rule: sessions/film-2612/RULE.md) =====
+   A student who has just signed in on this page (ui.nw, body.html enter()) and surely has no finished work yet sees it once, before the home opens.
+   intro/edunest-intro.js, one file for the three platforms, decides the rest: seen by this ID on this device, the Telegram app, skip, 8 s for
+   its pictures and sound. It is loaded only here and at «Maqtanish» in Profil. Whatever happens to it, the home opens exactly once, and only
+   while this student is still on it. FILM_URL: build.py's address, with ?v= */
+const FILM_URL=new URL('intro/edunest-intro.js?v=548a41761c',document.baseURI).href;
+let filmP=null;   /* the file on its way, or here; a lost one is forgotten, so the next press asks again */
+function filmGet(ms){
+  const p=filmP||(filmP=new Promise((yes,no)=>{const e=document.createElement('script'),bad=()=>{filmP=null;e.remove();no(new Error('film'))};
+    e.onerror=bad;e.onload=()=>{const E=self.EdunestIntro;try{if(!E.signedIn||!E.play)throw 0;E.init({platform:'ielts'})}catch(x){bad();return}yes(E)};
+    e.src=FILM_URL;document.head.append(e)}));
+  return new Promise((yes,no)=>{const t=setTimeout(()=>no(new Error('late')),ms);p.then(E=>{clearTimeout(t);yes(E)},x=>{clearTimeout(t);no(x)})})}
+/* finished work: a result, one that still waits on this phone, a Speaking band */
+const worked=p=>!!(p.res.length||(p.ai||[]).length||OB.list(p.user.uid).length);
+/* work the student's data does not show: AI Writing, a Speaking mock not finished. Asked only for a student without results; true = surely none (no answer: not sure) */
+const noAI=()=>Promise.all([{},{k:'w'}].map(k=>cget(Object.assign({action:'iaih',id:S.uid,t:S.t},k),4000).then(j=>!!j&&j.ok===true&&Array.isArray(j.checks)&&!j.checks.length))).then(a=>a.every(Boolean),()=>false);
+async function filmFirst(uid,open){
+  const here=()=>!!S&&S.uid===uid&&location.hash.startsWith('#/me'),hi=ui.hi;let went=false,on=false;
+  const home=()=>{if(went)return;went=true;if(here()){open();if(on)toast(hi)}};   /* the film was over the greeting of enter(): it comes again, on the open home */
+  const [E,none]=await Promise.all([filmGet(4000).catch(()=>null),noAI()]);   /* no «skip» can be pressed before the film is here: so a short limit */
+  if(!E||!none||!here()){home();return}
+  try{on=E.signedIn({id:uid,fresh:true,then:home})}catch(e){home()}}
+/* «Maqtanish»: the film again, for a friend */
+async function filmShow(b){
+  if(b.disabled)return;b.disabled=true;let E=null;try{E=await filmGet(8000)}catch(e){}b.disabled=false;
+  if(!b.isConnected)return;if(E)E.play({mode:'show'});else toast('Ochilmadi. Internetni tekshirib, qayta urinib ko‘ring.')}
 async function me(h){
   const tab=VIEWS[h[1]]?h[1]:'home';ui.stab=tab;ui.sub=h[2]?decodeURIComponent(h[2]):'';ui.sub2=h[3]||'';
   stShow(VIEWS[tab].night);setBack(VIEWS[tab].back||null,VIEWS[tab].backLabel);
   if(!P||P.user.uid!==S.uid){P=pCached();lastFetch=0}
+  if(ui.nw===S.uid){if(P&&worked(P))ui.nw='';else{P=null;lastFetch=0}}   /* just signed in, no work known yet: the home waits for the student's data, then maybe the film */
   ui.meHtml=null;ui.off=0;ui.xsDone=0;   /* Imtihon xonasi lands on the tapped skill once per visit (xona.js xonaBind) */
   ui.tlAt=Date.now();   /* Tahlil: when this visit began (a scroll after it: tahlil.js TLM) */
   if(P){drawMe();viewData()}else view().innerHTML='<div class="wrap"><div class="loading" style="margin-top:60px"><div class="spin"></div>Yuklanmoqda…</div></div>';
@@ -1870,10 +1898,12 @@ async function me(h){
   if(!S||S.uid!==uid||!location.hash.startsWith('#/me'))return;
   if(r&&r.auth){const s=saved();if(s&&s.t!==S.t){forget();S=s;route();return}   /* a new password in another tab gave this browser a new key */
     toast('Qaytadan kiring');out();return}
-  if(!r){if(!P){view().innerHTML=`<div class="wrap"><div class="card sec"><h3>Internet aloqasi yo‘q</h3><p class="muted">Aloqani tekshirib, qayta urinib ko‘ring.</p><button class="btn red big" id="meRetry" type="button">Qayta urinish</button></div></div>`;
+  if(!r){if(!P&&(P=pCached()))ui.nw='';if(!P){view().innerHTML=`<div class="wrap"><div class="card sec"><h3>Internet aloqasi yo‘q</h3><p class="muted">Aloqani tekshirib, qayta urinib ko‘ring.</p><button class="btn red big" id="meRetry" type="button">Qayta urinish</button></div></div>`;
     $('#meRetry').onclick=()=>{lastFetch=0;route()}}else if(!P.ik){ui.off=1;drawMe()}return}
-  ui.off=P.ik?0:1;lastFetch=Date.now();drawMe();viewData();document.body.dataset.meAt=String(lastFetch);
-  flushOB();
+  ui.off=P.ik?0:1;lastFetch=Date.now();
+  const home=()=>{drawMe();viewData();document.body.dataset.meAt=String(lastFetch);flushOB()},first=ui.nw===uid&&!worked(P);
+  if(ui.nw===uid)ui.nw='';
+  if(first)filmFirst(uid,home);else home();
 }
 function drawMe(){
   if(!P)return;const tab=ui.stab,V=VIEWS[tab]||VIEWS.home;
@@ -2962,7 +2992,7 @@ async function darsRound(box,o){const again=()=>darsRound(box,o);let K;box.inner
   if(!r||cards.length!==r.ids.length){cards=K.kartaPick(K.bank,Object.assign({kind:o.kind,n:5},krtDue(o.uid,o.kind,day)));at=0;res=[];S0.r[o.kind]={ids:cards.map(c=>c.id),res:[]};krtSave(o.uid)}
   if(!cards.length){darsErr(box,again);return}
   if(DARS_RUN)DARS_RUN.destroy();if(o.who==='user')document.body.classList.add('kp-on');   /* not before: until the question is there, the header and the menu are the way out */
-  DARS_RUN=K.kartaRun(box,{cards,paras:K.bank.p||[],norm,at,res,who:o.who,line:o.line||(DARS_TASK[o.kind]?i=>i===at?DARS_TASK[o.kind]:'':undefined),brand:o.who==='user'?'':DARS_BRAND,hint:o.kind==='savol'&&(o.who!=='user'||!Object.keys(S0.c).length)?DARS_HINT:'',fx:K.fx,calm:darsCalm,night:o.night,onClose:o.onClose,focus:o.focus,...darsSnd,
+  DARS_RUN=K.kartaRun(box,{cards,paras:K.bank.p||[],norm,at,res,who:o.who,line:o.line||(DARS_TASK[o.kind]?i=>i===at?DARS_TASK[o.kind]:'':undefined),brand:o.who==='user'?'':DARS_BRAND,hint:o.kind==='savol'&&(o.who!=='user'||Object.keys(S0.c).length<2)?DARS_HINT:'',fx:K.fx,calm:darsCalm,night:o.night,onClose:o.onClose,focus:o.focus,...darsSnd,
     onAnswer(c,ok,tries,all){const s=krtGet(o.uid),k=krtKey(o.kind,c.id);s.c[k]=K.kartaStep(s.c[k],ok,darsDay());const r=s.r[o.kind];if(r){r.res=all.slice();if(!ok||tries>1)r.f=(r.f||[]).concat(c.id)}if(all.length>=cards.length)s.d[o.kind]=darsDay();krtSave(o.uid)},
     end(all){const s=krtGet(o.uid),f=(s.r[o.kind]||{}).f||[];delete s.r[o.kind];s.d[o.kind]=darsDay();krtSave(o.uid);return o.end(all,cards,K,f)}})}
 const darsAgain=(box,o)=>()=>darsRound(box,Object.assign({},o,{focus:true}));
@@ -3055,7 +3085,7 @@ function profHTML(p){const u=p.user||{},nm=u.name||(S&&S.name)||'',R=p.res,days=
   ${fxHTML()}
   <button class="btn ghost big pfmaq" id="pfMaq" type="button">✨ Maqtanish</button>
   <button class="btn ghost big pfout" id="pfOut" type="button">Hisobdan chiqish</button>`}
-function bindProf(){bindFx();const m=$('#pfMaq');if(m)m.onclick=()=>{if(window.EdunestIntro)EdunestIntro.play({mode:'show'})};const b=$('#pfOut');if(b)b.onclick=()=>modal('<h3>Hisobdan chiqasizmi?</h3>',[{t:'Yo‘q'},{t:'Ha, chiqish',cls:'red',f:out}])}
+function bindProf(){bindFx();const m=$('#pfMaq');if(m)m.onclick=()=>filmShow(m);const b=$('#pfOut');if(b)b.onclick=()=>modal('<h3>Hisobdan chiqasizmi?</h3>',[{t:'Yo‘q'},{t:'Ha, chiqish',cls:'red',f:out}])}
 /* «Email bilan kirish» (23.12.2026): an email and a password for the same account, beside Telegram. The server is asked once a visit (imget;
    ui.em = {u: the student, e: the email or ''}); no answer, or a server older than this: no card. The forms: body.html krForm, krBind; the
    markup and the texts: 9-ielts-design/notes/2026-12-23-email-kirish.md, 5 */
@@ -3546,5 +3576,84 @@ function tAIdraw(j,msg){
     const r=await send({limits:lim},$('#aiLimB'));if(r===null)return;
     tAI(r&&r.ok?['ok','Limit saqlandi.']:['er','Saqlab bo‘lmadi. Internetni tekshiring.'])};
 }
+/* the front page's question (24.12.2026, IELTS design; next/front/front_page.py; only in js/app.js when that page is on). landingStart() calls frontStart() at every visit of the landing; it works once.
+   The player, the ice and their look are those of «5 savol» (app/dars.js KARTA_SRC); the question stands in #lpHero[data-card]. The headline answers too: it follows the player's states */
+let FRONT=false;
+function frontStart(){const sec=$('#lpHero'),el=$('#lpKp'),bar=$('#lpGoBar');if(FRONT||!sec||!el)return;FRONT=true;
+  const {card,p}=JSON.parse(sec.dataset.card),H=$('#lpHeadline'),Q=$('#lpSub'),Q0=Q.textContent,U=self.KARTA_SRC,more='savol/',A=el.querySelector('.q1-a'),FX={},pause=ms=>new Promise(r=>setTimeout(r,ms));
+  let on=false,lost=false,busy=false,missed=false;   /* on: the player has taken the card's place; lost: its files did not come; busy: they are being fetched */
+  /* a press before the player is there is kept by the card itself (front.html, data-tap: also before this file has come), and the player answers it. After 0.9 s the card says that it has the answer */
+  const tap=()=>A.dataset.tap||'',say=x=>{if(Q.textContent!==x)Q.textContent=x};
+  const word=(st,h,s)=>{sec.removeAttribute('data-st');void sec.offsetWidth;sec.dataset.st=st;H.textContent=h;Q.textContent=s};
+  /* the pictures under the first screen wait for the player (or its loss, the first scroll, 8 s): on a slow line the question goes first. Then each comes when it is one screen away */
+  const pic=i=>{if(!i.dataset.src)return;i.src=i.dataset.src;i.removeAttribute('data-src')};let seen=false,near=false;
+  /* the five pictures, a row for the finger on a phone: once the visitor scrolls and one of them is here, all come, so none pops in while swiping */
+  const row=()=>{if(near&&scrollY>4){removeEventListener('scroll',row);document.querySelectorAll('.q2-five img').forEach(pic)}};addEventListener('scroll',row,{passive:true});
+  /* the 3D of the four blocks (app/landing.js lpStory, 1 MB) waits longer: for the question and for the visitor's first scroll. Who only answers never fetches it */
+  let ice3=LP.story=true;const story=()=>{if(ice3&&(on||lost)&&scrollY>4){ice3=LP.story=false;removeEventListener('scroll',story);lpStory()}};addEventListener('scroll',story,{passive:true});
+  const pics=()=>{if(seen)return;seen=true;removeEventListener('scroll',pics);const P=document.querySelectorAll('#landing img[data-src]');if(!self.IntersectionObserver)return P.forEach(pic);
+    const io=new IntersectionObserver(E=>E.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);pic(e.target);if(e.target.closest('.q2-five')){near=true;row()}}}),{rootMargin:'100% 0px'});P.forEach(i=>io.observe(i))};addEventListener('scroll',pics,{passive:true});setTimeout(pics,8000);
+  /* a phone with larger letters: the question grows down to the teacher's photo and name. No room for them: they step aside (the photo stands whole in the teacher's part below) */
+  {const who=$('.q1-who'),box=$('#lpKp'),fit=()=>{const a=box.getBoundingClientRect(),b=who.getBoundingClientRect();who.style.visibility=b.height&&a.bottom>b.top+1&&a.left<b.right&&b.left<a.right?'hidden':''};
+    if(who&&box){fit();if(self.ResizeObserver){const ro=new ResizeObserver(fit);ro.observe(box);ro.observe(who)}else addEventListener('resize',fit)}}
+  /* no player and an answer waits: the five questions open, but the page goes there by itself only while the visitor is at the question (never out of the sign-in form) and only when that page has answered: a phone can call a dead line «online», and then the browser's own error page would stand here */
+  let ask=false;   /* savol/ is being asked for */
+  const here=()=>{const r=A.getBoundingClientRect();return LP.on&&!document.hidden&&r.height>0&&r.bottom>0&&r.top<innerHeight};
+  const way=()=>{if(on||!lost||!tap()||ask)return;const no='Savol ochilmadi. Javobni yana bosing.';if(navigator.onLine===false)return say('Internet yo‘q. Ulanganda savol shu yerda ochiladi.');if(!here())return say(no);
+    ask=true;say('Javobingiz olindi. Yuklanmoqda…');Promise.race([fetchRetry(more,{onBytes(){}}),new Promise((_,late)=>setTimeout(late,12000))]).then(()=>{ask=false;if(on||!lost)return;if(here())location.href=more;else say(no)},e=>{ask=false;if(!on&&lost)say(e instanceof TypeError?'Internet yo‘q. Javobni yana bosing.':no)})};
+  const fail=()=>{if(on||lost)return;lost=true;pics();story();way()};
+  A.addEventListener('click',way);const again=()=>{if(!lost||on)return;lost=false;if(tap())say('Javobingiz olindi. Yuklanmoqda…');load()};addEventListener('online',again);addEventListener('pageshow',e=>{if(!e.persisted)return;delete KRT.mehmon;again()});   /* back out of the browser's memory: what savol/ has added since is read from the device again (as savol/ does), or a sign-in would write the old copy over it */
+  const look=n=>kartaLook().catch(e=>{if(n<2)throw e;return pause(900).then(()=>look(n-1))});
+  /* the player, its look and the ice. The ice is not waited for longer than 2.5 s (coming later it freezes the standing card), the player not longer than 12 s (coming later it still takes its place) */
+  let stop=0;
+  function load(){if(on)return;lost=false;if(!U)return fail();clearTimeout(stop);stop=setTimeout(fail,12000);if(busy)return;busy=true;   /* a new attempt while the old one still hangs: only its 12 s begin again */
+    const ice=fetchRetry(U.yoriq).then(()=>import(U.yoriq)).then(m=>{const s=el.querySelector('.kp');if(s&&!/^(ask|again)$/.test(s.dataset.st))return;Object.assign(FX,m);if(s)m.muz(s.querySelector('.kp-slab'),{seed:card.id})}).catch(()=>{});
+    Promise.all([fetchRetry(U.karta).then(()=>import(U.karta)),look(3)]).then(([k])=>{clearTimeout(stop);return Promise.race([ice,pause(2500)]).then(()=>run(k))}).catch(fail).finally(()=>{clearTimeout(stop);busy=false})}
+  function run(k){if(on)return;const kept=tap(),held=A.contains(document.activeElement)&&document.activeElement.dataset.v,at=v=>[...el.querySelectorAll('.kp-ans button')].find(x=>x.dataset.v===v);let early='';
+    /* the answer is kept with the guest's other answers (app/dars.js), so «Yana 5 savol» does not bring this question again. The headline says whether one fell into the trap; the line under the ice says after every end what the trap is */
+    k.kartaRun(el,{cards:[card],paras:[p],norm:s=>String(s).trim().toUpperCase(),who:'guest',fx:FX,calm:darsCalm,sound:x=>{if(SND.on)ovoz(x)},tail:[['Yana 5 savol · 4 daqiqa',()=>{location.href=more}]],text:card.trapLine?{safe:()=>(innerHeight<(innerWidth<900?640:560)?`Tuzoq: «${card.trapName}». `:'')+card.trapLine}:{},
+      onAnswer(c,ok){const s=krtGet('mehmon');s.c[c.id]=k.kartaStep(s.c[c.id],ok,darsDay());krtSave('mehmon')}});
+    on=true;
+    /* the headline follows the player. The end: in the same frame as the reason, when the ice has broken (then the button «Yana 5 savol» stands there) */
+    new MutationObserver(()=>{const r=el.querySelector('.kp'),s=r&&r.dataset.st,b=el.querySelector('.kp-next:not([hidden])');if(!s||s==='ask'||s===sec.dataset.st)return;
+      if(s==='again'){missed=true;word(s,'Hali emas.','Yoritilgan joyni qayta o‘qing.')}
+      else if(b&&(s==='miss'||s==='right')){word(s,card.trapName,s==='miss'?`Siz tushgan tuzoq shu. To‘g‘ri javob: ${card.k[0]}.`:missed?'Ikkinchi urinishda topdingiz. Savoldagi tuzoq shu edi.':'Topdingiz. Siz bu tuzoqqa tushmadingiz.');
+        if(b.getBoundingClientRect().bottom>innerHeight)b.scrollIntoView({block:'end',behavior:darsCalm()?'auto':'smooth'})}
+    }).observe(el,{subtree:true,childList:true,attributes:true,attributeFilter:['data-st','hidden']});
+    /* the player takes no press in a card's first 0.3 s (in a round another button stood there): here the same answers stood there, so a press of that moment is kept too, and the keyboard stays on its answer */
+    el.addEventListener('click',e=>{sec.dataset.tap='1';const x=e.target.closest('.kp-ans button');if(x)early=x.dataset.v},true);if(kept)sec.dataset.tap='1';
+    if(held&&at(held))at(held).focus({preventScroll:true});
+    setTimeout(()=>{const x=(early||kept)&&at(early||kept);if(x)x.click()},320);
+    if(!kept)say(Q0);else if(/^(Javobingiz|Savol och|Internet)/.test(Q.textContent))say('Javobingiz olindi.');pics();story();if(SND.ice)SND.ice();   /* the sound was on already: its file comes now, before the first press (app/sound.js; it is asked for only with the switch on) */
+  }
+  const idle=self.requestIdleCallback?f=>requestIdleCallback(f,{timeout:900}):f=>setTimeout(f,120);idle(load);
+  /* the travelling red button (phones): away where the part has its own buttons, and at the teacher's certificates */
+  if(bar&&self.IntersectionObserver){const near=new Set(),io=new IntersectionObserver(E=>{E.forEach(e=>e.isIntersecting?near.add(e.target):near.delete(e.target));bar.hidden=near.size>0});[sec,$('#lpStory .lpx-blocks'),$('#q2Tabs'),$('#lpTeacher'),$('#lp-enroll')].forEach(x=>x&&io.observe(x))}
+  frontGlobe();frontCard();frontCert();
+}
+/* the students: one card, the same for everybody; ten buttons. The first one is in the page itself (front_page.py) */
+function frontCard(){const K=$('#q2Card'),T=[...document.querySelectorAll('#q2Tabs button')];if(!K||!T.length)return;
+  const show=b=>{const d=b.dataset,V=d.s.split(' ');T.forEach(t=>t.setAttribute('aria-pressed',t===b));$('#q2Nm').textContent=d.n;$('#q2Ov').textContent=d.o;$('#q2Dt').textContent=d.d;K.querySelectorAll('dd').forEach((e,i)=>{e.textContent=V[i]});
+    K.classList.remove('in');void K.offsetWidth;K.classList.add('in')};
+  T.forEach(b=>b.addEventListener('click',()=>show(b)))}
+/* the teacher's certificates, large: first the picture that is here already, then the full one in its place. Escape, ✕ or a press anywhere closes */
+function frontCert(){const D=$('#q2Dlg');if(!D)return;const I=D.querySelector('img');let now='';
+  const open=b=>{const i=b.querySelector('img'),u=now=b.dataset.full;if(!D.showModal){location.href=u;return}I.alt=i.alt;I.src=i.naturalWidth?i.currentSrc:u;const L=new Image();L.src=u;L.decode().then(()=>{if(now===u)I.src=u}).catch(()=>{});
+    document.documentElement.classList.add('cf-lock');if(LP.lenis)LP.lenis.stop();D.showModal()};
+  document.querySelectorAll('.q2-mine button').forEach(b=>b.addEventListener('click',()=>open(b)));D.addEventListener('click',()=>D.close());addEventListener('hashchange',()=>{if(D.open)D.close()});
+  D.addEventListener('close',()=>{now='';document.documentElement.classList.remove('cf-lock');if(LP.lenis)LP.lenis.start()})}
+/* the planet: the students' own (app/globe.js: its map and its dots of land), standing still, drawn once for each width */
+function frontGlobe(){const box=$('#q2Globe'),cv=box&&box.querySelector('canvas');if(!cv||!self.IntersectionObserver)return;let was=0;
+  const draw=()=>{const W=cv.clientWidth,dp=Math.min(devicePixelRatio||1,2);if(!W||W===was)return;was=W;cv.width=cv.height=Math.round(W*dp);
+    const c=cv.getContext('2d'),o=W/2,R=W/1.28/2*.98,rad=v=>v*Math.PI/180,lo=rad(+box.dataset.lo),la=rad(+box.dataset.la),sL=Math.sin(lo),cL=Math.cos(lo),sA=Math.sin(la),cA=Math.cos(la);c.scale(dp,dp);
+    const at=(x,y,z)=>{const u=x*cL-z*sL,w=x*sL+z*cL;return[u,y*cA-w*sA,y*sA+w*cA]},disc=(r0,r,st)=>{const q=c.createRadialGradient(o,o,r0,o,o,r);st.forEach(s=>q.addColorStop(...s));c.fillStyle=q;c.beginPath();c.arc(o,o,r,0,7);c.fill()};
+    disc(R*.9,R*1.27,[[0,'rgba(164,112,245,.34)'],[1,'rgba(164,112,245,0)']]);disc(0,R,[[0,'#190D48'],[.75,'#35226C'],[1,'#6345A4']]);disc(R*.7,R,[[0,'rgba(180,142,255,0)'],[1,'rgba(180,142,255,.3)']]);
+    const D=geoDots(22000),s=Math.max(1.1,R/230);c.fillStyle='#BB9CFF';for(let i=0;i<D.length;i+=3){const p=at(D[i],D[i+1],D[i+2]);if(p[2]<.03)continue;c.globalAlpha=.3+.65*p[2];c.fillRect(o+p[0]*R-s/2,o-p[1]*R-s/2,s,s)}
+    c.globalAlpha=1;const C=geoData().coast;let on=false;c.beginPath();for(let k=0;k<C.b.length;k++){const p=at(C.p[3*k],C.p[3*k+1],C.p[3*k+2]);if(p[2]<0){on=false;continue}const x=o+p[0]*R,y=o-p[1]*R;if(C.b[k]||!on)c.moveTo(x,y);else c.lineTo(x,y);on=true}
+    c.lineJoin='round';c.strokeStyle='rgba(180,142,255,.28)';c.lineWidth=3.2;c.stroke();c.strokeStyle='rgba(236,219,255,.85)';c.lineWidth=1.1;c.stroke();c.strokeStyle='rgba(208,175,255,.55)';c.beginPath();c.arc(o,o,R,0,7);c.stroke();
+    const q=Math.max(9,R*.046);c.globalCompositeOperation='lighter';box.dataset.lights.split(',').forEach((v,j)=>{const [x,y]=v.split(' ').map(n=>o+n*R),h=c.createRadialGradient(x,y,0,x,y,q);
+      h.addColorStop(0,'#fff');h.addColorStop(.18,j&1?'#8FF5F2':'#E6D2FF');h.addColorStop(.42,j&1?'rgba(47,217,214,.55)':'rgba(170,110,255,.55)');h.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=h;c.beginPath();c.arc(x,y,q,0,7);c.fill()});
+    c.globalCompositeOperation='source-over';box.dataset.on='1'};
+  const io=new IntersectionObserver(E=>{if(!E.some(e=>e.isIntersecting))return;io.disconnect();draw();if(self.ResizeObserver)new ResizeObserver(draw).observe(box);else addEventListener('resize',draw)},{rootMargin:'600px'});io.observe(box)}
 
 {const n=new URLSearchParams(location.search).get('tgn');if(n&&/^[0-9a-f]{24}$/.test(n))tgBack(n);else route()}

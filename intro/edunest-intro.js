@@ -1,11 +1,17 @@
-/* EDUNEST opening scene (v1, 14.12.2026)
+/* EDUNEST opening scene (v2, 26.12.2026)
    One scene for all three platforms (IELTS, Multi-Level, General English 3).
-   - First visit (not signed in, never seen on this platform): everything is
-     downloaded first, then one "Boshlash" tap plays it start to end.
+   - A student's FIRST sign-in on a platform: everything is downloaded first,
+     then one "Boshlash" tap plays it; after it the student's home opens.
+     The front page never starts it (v1 did).
    - "Maqtanish": signed-in students replay it for a friend; the ending shows
      how to join instead of entering the platform.
    Usage:
-     EdunestIntro.init({platform:'ielts', signedIn:()=>!!session});
+     EdunestIntro.init({platform:'ielts'});     // settings only, plays nothing
+     // right after a student typed / pressed their way in, session saved,
+     // home not opened yet (never for the teacher, never for a saved session):
+     EdunestIntro.signedIn({id:'10001', fresh:true, then:openHome});
+     //   fresh = this student has no finished work yet; then() opens the home:
+     //   it is called exactly once, whatever happens to the film
      EdunestIntro.play({mode:'show'});          // Maqtanish button
      EdunestIntro.maqtanishButton(parentEl);    // ready-made button
    Files it expects (base folder, default "intro/"):
@@ -13,9 +19,10 @@
    plus the site's own teacher.jpg and img/logo.png. */
 (function () {
   'use strict';
-  var KEY = 'edn_intro_v1_';
+  var KEY = 'edn_intro_v2_';   /* + platform + '_' + the student's ID (v1 kept one mark per device) */
+  var WAIT = 8000;            /* first sign-in: not ready after this long -> straight in */
   var NAMES = { ielts: 'IELTS', multilevel: 'Multi-Level', general3: 'General English · Level 3' };
-  var O = { platform: 'ielts', base: 'intro/', photo: 'cutout', teacher: 'teacher.jpg', logo: 'img/logo.png', assets: null, signedIn: null, onDone: null, delay: 700 };
+  var O = { platform: 'ielts', base: 'intro/', photo: 'cutout', teacher: 'teacher.jpg', logo: 'img/logo.png', assets: null, onDone: null };
 
   /* word timings of voice.mp3 (seconds) */
   var W = [["Assalomu",0.216,0.507],["alaykum!",0.533,1.16],["Men",1.36,1.6],["A'zamjon",1.68,2.16],["Toxirov,",2.24,2.96],["sizning",3.04,3.36],["ustozingizman.",3.44,4.64],["Bu",4.72,4.8],["platformada",5.04,5.52],["siz",5.56,5.76],["haqiqiy",5.84,6.24],["imtihon",6.32,6.72],["formatidagi",6.8,7.36],["testlarni",7.48,7.893],["ishlaysiz.",7.947,8.72],["Testdan",9.04,9.44],["keyin",9.52,9.84],["darhol",10.08,10.56],["sertifikat",10.64,11.12],["olasiz.",11.2,11.82],["Har",12.14,12.3],["bir",12.38,12.46],["xatoingizni",12.5,13.1],["tahlil",13.18,13.5],["qilib,",13.58,13.9],["o‘sishingizni",13.94,14.54],["kuzatib",14.593,14.94],["borasiz.",15.02,15.74],["Men",15.82,15.9],["esa",15.98,16.22],["doim",16.38,16.7],["yoningizdaman.",16.74,17.74],["Tayyormisiz?",17.82,18.78],["Unda",18.86,19.1],["boshladik!",19.14,19.9]];
@@ -94,6 +101,7 @@
 .ei-prog i:before{content:'';display:block;height:100%;width:var(--p,0%);background:#fff}\
 .ei-skip{position:absolute;right:4%;top:4.2%;appearance:none;border:1px solid rgba(255,255,255,.35);background:rgba(11,16,32,.45);color:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-size:min(3.4vw,1.8vh);font-weight:700;cursor:pointer;opacity:0;transition:opacity .4s}\
 .ei-skip.on{opacity:1}\
+.ei-skip.top{z-index:6}\
 .ei-load{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:radial-gradient(circle at 50% 40%,#22304f,#0b1020 70%);transition:opacity .5s;z-index:5}\
 .ei-load.gone{opacity:0;pointer-events:none}\
 .ei-ring{width:120px;height:120px;position:relative}\
@@ -112,12 +120,12 @@
   function src(name) { return (O.assets && O.assets[name]) || (name === 'teacher' ? O.teacher : name === 'logo' ? O.logo : O.base + name); }
 
   /* download everything first, reporting progress */
-  function preload(list, onp) {
+  function preload(list, onp, stop) {
     var done = 0, total = list.length, urls = {};
     return Promise.all(list.map(function (it) {
       var u = src(it);
       if (/^data:|^blob:/.test(u)) { done++; onp(done / total); urls[it] = u; return null; }
-      return fetch(u).then(function (r) { if (!r.ok) throw new Error(u); return r.blob(); })
+      return fetch(u, stop ? { signal: stop.signal } : undefined).then(function (r) { if (!r.ok) throw new Error(u); return r.blob(); })
         .then(function (b) { urls[it] = URL.createObjectURL(b); done++; onp(done / total); });
     })).then(function () {
       var imgs = list.filter(function (n) { return n !== 'voice.mp3'; }).map(function (n) {
@@ -130,8 +138,9 @@
 
   var playing = false;
   function play(opt) {
-    if (playing) return;
-    opt = opt || {}; var mode = opt.mode || 'first'; playing = true;
+    opt = opt || {}; var mode = opt.mode === 'first' ? 'first' : 'show', then = opt.then;
+    if (playing) { if (then) then(); return; }
+    playing = true;
     if (!document.getElementById('ei-css')) { var st = document.createElement('style'); st.id = 'ei-css'; st.textContent = CSS; document.head.appendChild(st); }
     var plat = NAMES[O.platform] || O.platform;
     var cut = (opt.photo || O.photo) === 'cutout';
@@ -145,27 +154,43 @@
     document.body.appendChild(root);
     requestAnimationFrame(function () { root.classList.add('in'); });
     var arc = load.querySelector('.arc'), pct = load.querySelector('.ei-pct');
+    var audio = null, raf = 0, closed = false, late = 0, stop = window.AbortController ? new AbortController() : null;
+    var skip = $('<button class="ei-skip" type="button">O‘tkazib yuborish ›</button>');
 
+    function mark() { if (mode === 'first') store(KEY + O.platform + '_' + opt.id, '1'); }
     function close(markSeen) {
-      if (markSeen && mode === 'first') store(KEY + O.platform, '1');
+      if (closed) return; closed = true;
+      clearTimeout(late); cancelAnimationFrame(raf); removeEventListener('hashchange', skip.onclick);
+      if (markSeen) mark();
       root.classList.add('out'); playing = false;
       try { audio && audio.pause(); } catch (e) {}
+      try { stop && stop.abort(); } catch (e) {}
       setTimeout(function () { root.remove(); }, 550);
-      if (O.onDone) O.onDone(mode);
+      if (O.onDone) try { O.onDone(mode); } catch (e) {}
+      if (then) then();   /* the home opens under the film while it fades */
     }
-    var audio = null;
+    if (mode === 'first') {
+      /* the way in is always one press away: over the ring and "Boshlash" too */
+      skip.classList.add('top', 'on'); stage.appendChild(skip);
+      skip.onclick = function () { close(true); };
+      addEventListener('hashchange', skip.onclick);   /* the phone's Back, another address: the same as the way past */
+      late = setTimeout(function () { close(false); }, WAIT);
+      try { document.activeElement && document.activeElement.blur(); } catch (e) {}   /* the phone's keyboard goes away */
+    }
 
     preload(need, function (p) {
       arc.style.strokeDashoffset = 339.3 * (1 - p);
       pct.textContent = 'YUKLANMOQDA… ' + Math.round(p * 100) + '%';
-    }).then(function (U) {
-      build(U);
+    }, stop).then(function (U) {
+      if (closed) return;
+      build(U); clearTimeout(late);
       pct.style.display = 'none';
       var sb = load.querySelector('.ei-start'); sb.classList.add('on');
       sb.querySelector('button').onclick = function () { start(); };
+      if (mode === 'first') try { sb.querySelector('button').focus({ preventScroll: true }); } catch (e) {}
     }).catch(function () { close(false); }); /* offline or a file missing: never block the student */
 
-    var scEls = {}, capEl, progEls, skip, endEl, goEl;
+    var scEls = {}, capEl, progEls, endEl, goEl;
     function build(U) {
       function plate(n) { return '<div class="ei-pl" style="background-image:url(' + U[n] + ')"></div><div class="ei-shade"></div>'; }
       var html = '';
@@ -181,8 +206,7 @@
       goEl = stage.querySelector('.ei-go');
       capEl = $('<div class="ei-cap"></div>'); stage.appendChild(capEl);
       var pr = $('<div class="ei-prog">' + SCENES.map(function () { return '<i></i>'; }).join('') + '</div>'); stage.appendChild(pr); progEls = pr.querySelectorAll('i');
-      skip = $('<button class="ei-skip" type="button">O‘tkazib yuborish ›</button>'); stage.appendChild(skip);
-      skip.onclick = function () { finish(); };
+      if (mode !== 'first') { stage.appendChild(skip); skip.onclick = function () { finish(); }; }
       endEl = mode === 'first'
         ? $('<div class="ei-end"><button class="ei-btn" type="button">Platformaga kirish →</button></div>')
         : $('<div class="ei-end"><a class="ei-btn" href="https://t.me/teachertx" target="_blank" rel="noopener">Darsga yozilish · @teachertx</a><button class="ei-btn l" type="button">Yopish</button></div>');
@@ -193,18 +217,19 @@
       blur._u = U;
     }
 
-    var t0 = 0, raf = 0, curScene = -1, curLine = -1, ended = false;
+    var t0 = 0, curScene = -1, curLine = -1, ended = false;
     function now() { return audio && !audio.paused ? audio.currentTime : (performance.now() - t0) / 1000; }
     function start() {
       load.classList.add('gone');
       t0 = performance.now();
       var p = audio.play();
       if (p && p.catch) p.catch(function () { /* sound blocked: the clock still runs */ });
-      setTimeout(function () { skip.classList.add('on'); }, 3000);
+      if (mode !== 'first') setTimeout(function () { skip.classList.add('on'); }, 3000);
       tick();
     }
     var PLATE = { logo: 's1.webp', me: 's2.webp', tests: 's3.webp', result: 's4.webp', grow: 's1.webp', near: 's2.webp', go: 's5.webp' };
     function tick() {
+      if (closed) return;
       var t = now();
       var si = 0; for (var i = 0; i < SCENES.length; i++) if (t >= SCENES[i][0]) si = i;
       if (si !== curScene) {
@@ -232,33 +257,37 @@
       SCENES.forEach(function (s) { scEls[s[1]].classList.toggle('on', s[1] === 'go'); });
       goEl.classList.add('b'); capEl.classList.add('hide'); skip.classList.remove('on');
       endEl.classList.add('on');
-      if (mode === 'first') store(KEY + O.platform, '1');
+      mark();
     }
   }
 
-  function seen(p) { return store(KEY + (p || O.platform)) === '1'; }
-  /* Shows the scene to a first-time visitor. By default "first-time visitor" means:
-     the front page (#landing) is on screen after the site has routed (signed-in
-     students are sent past it), and this platform's scene was never seen here. */
-  function init(opt) {
-    for (var k in opt) O[k] = opt[k];
-    function check() {
-      if (seen()) return;
-      var signed = false;
-      try {
-        if (O.signedIn) signed = !!O.signedIn();
-        else { var L = document.getElementById('landing'); signed = !L || L.classList.contains('hide') || L.offsetParent === null; }
-      } catch (e) { signed = true; }
-      if (!signed) play({ mode: 'first' });
-    }
-    var go = function () { setTimeout(check, O.delay); };
-    if (document.readyState === 'complete') go(); else addEventListener('load', go);
+  function seen(id, p) { return store(KEY + (p || O.platform) + '_' + id) === '1'; }
+  /* the Telegram app: a Mini App, or its own browser */
+  function inTelegram() {
+    try {
+      if (/tgWebApp/.test(location.hash) || window.TelegramWebviewProxy || window.TelegramWebview) return true;
+      var T = window.Telegram && window.Telegram.WebApp; if (T && T.initData) return true;
+      return /tgWebApp/.test(sessionStorage.getItem('__telegram__initParams') || '');
+    } catch (e) { return false; }
   }
+  /* A student has just signed in. o = {id, fresh, then}. Plays the film once (first sign-in: no finished work yet and
+     this ID has not seen it on this device), else opens the home at once. then() is called exactly once in every case.
+     Returns true when the film started. */
+  function signedIn(o) {
+    var id = o.id == null ? '' : String(o.id), went = false;
+    function then() { if (went) return; went = true; o.then(); }
+    if (!id || o.fresh !== true || playing || seen(id) || inTelegram()) { then(); return false; }
+    try { play({ mode: 'first', id: id, then: then }); }
+    catch (e) { playing = false; var r = document.querySelector('.ei'); if (r) r.remove(); then(); return false; }
+    return !went;
+  }
+  /* settings only: since v2 nothing plays by itself on the front page */
+  function init(opt) { for (var k in opt) O[k] = opt[k]; }
   function maqtanishButton(parent, label) {
     var b = document.createElement('button'); b.type = 'button'; b.className = 'ei-maq';
     b.textContent = label || '✨ Maqtanish';
     b.onclick = function () { play({ mode: 'show' }); };
     (parent || document.body).appendChild(b); return b;
   }
-  window.EdunestIntro = { init: init, play: play, seen: seen, reset: function (p) { try { localStorage.removeItem(KEY + (p || O.platform)); } catch (e) {} }, maqtanishButton: maqtanishButton, config: function (o) { for (var k in o) O[k] = o[k]; } };
+  window.EdunestIntro = { v: 2, init: init, signedIn: signedIn, play: play, seen: seen, reset: function (id, p) { try { localStorage.removeItem(KEY + (p || O.platform) + '_' + id); } catch (e) {} }, maqtanishButton: maqtanishButton, config: init };
 })();

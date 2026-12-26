@@ -3745,3 +3745,131 @@ body:has(#app .stnav) .ie-toast{bottom:calc(max(10px,env(safe-area-inset-bottom)
 @supports (color:color-mix(in srgb,red 50%,blue)){#app .qt-in{border-color:color-mix(in srgb,var(--skc2,#7B3FE4) 45%,var(--line))}
   #app .gw-l .gw-z>b{box-shadow:0 0 0 5px color-mix(in srgb,var(--c) 22%,transparent)}#app .xk-w li{background:color-mix(in srgb,var(--k) 12%,var(--card))}}
 
+/* ===== the front page whose first screen is a question (24.12.2026, IELTS design; next/front/front_page.py). Its first screen is inline (next/front/first.css); here: the player on it, and everything below ===== */
+#landing .q1-top{--mute:#B7C8D6}
+#lpKp:has(.kp){display:flex;flex-direction:column}
+/* the sizes (--qf, --qm, --qr, --q1..7) are the first screen's own, so the player lands exactly on the card that was drawn */
+.q1-card .kp-txt{padding:var(--q1) var(--qr) var(--q2) var(--qm)}.q1-card .kp .kp-q{padding-top:var(--q2);padding-right:var(--qr)}.q1-card .kp-ans{gap:var(--q6);padding:var(--q4) var(--q7)}.q1-card .kp .kp-ans button{min-height:var(--q5)}
+.q1-card .kp{--vh:0px;--fs:var(--qf);--m:var(--qm);flex:1;min-height:0;background:none;overflow:visible;padding:0}
+.q1-card .kp::before,.q1-card .kp-top{display:none}
+.q1-card .kp[data-st=ask] .kp-slab{animation:none}   /* it lands on the card that was drawn: nothing rises, nothing blinks */
+.q1-card .kp-trap b{display:none}@media(max-width:899px) and (max-height:639px),(max-height:559px){.q1-card .kp-trap b{display:block}}   /* a low window: the red button is scrolled up to and the headline with the trap's name goes under the bar (front.js: safe). On a computer from 560 px on the whole answer fits */
+.q1-card .kp .kp-fb :is(.kp-trap,.kp-safe){font-size:16.5px;color:#fff}
+/* the answer brings the name of its trap up as the headline. On a phone the place under the ice is the answer's then, so the teacher steps aside; after the first wrong press nothing stands there yet, so he stays */
+@media(max-width:899px){.q1-top:is([data-st=miss],[data-st=right]) .q1-who{display:none}}
+#landing .lpx-sec{padding:clamp(44px,5.4vw,84px) 0}
+.q1-top:is([data-st=miss],[data-st=right]) #lpKp{flex:1}
+.q1-top:not([data-st=miss],[data-st=right]) .kp-dock{flex:none;min-height:0;padding-top:0}
+.q1-card .kp[data-st=again] .kp-why{display:none}
+#landing .q1-top:is([data-st=again],[data-st=miss]) h1{color:#FFC861}
+.q1-top[data-st] h1{animation:q1up .45s cubic-bezier(.16,1,.3,1)}
+@keyframes q1up{from{opacity:0;transform:translateY(14px)}}
+/* on the smallest phones the first headline (and its words) take a line more than the ones that come after a press: it is kept, so no answer moves under a finger */
+@media(max-width:321px),(max-width:331px) and (min-height:701px){#landing .q1-top h1{min-height:3.24em}}@media(max-width:293px),(max-width:301px) and (min-height:701px){#landing .q1-say>p{min-height:4.26em}}
+
+@media(max-width:899px) and (max-height:700px){#landing .lpx-bar{padding-top:6px;padding-bottom:6px}}   /* as in first.css */
+
+/* ===== under the question: the calm page the teacher picked on 26.12.2026. One main thing on each screen, few words ===== */
+/* the sides of the page: every part begins and ends on the same line; on a phone on its side nothing lies under the notch */
+#landing{--gl:var(--pgx,clamp(20px,5vw,56px));--gr:var(--gl)}   /* --pgx stands in first.css, inline in the page: an older page out of the browser's memory has not got it */
+@media(max-width:899px) and (orientation:landscape){#landing{--gl:max(20px,env(safe-area-inset-left));--gr:max(20px,env(safe-area-inset-right))}#landing .q1-g{padding-left:max(10px,calc(env(safe-area-inset-left) - 10px));padding-right:max(10px,calc(env(safe-area-inset-right) - 10px))}}
+#landing :is(.lpx-in,.lp-in){max-width:none;padding-left:var(--gl);padding-right:var(--gr)}
+#landing .q1-p{position:relative;padding:72px var(--gr) 72px var(--gl);color:#F4F8FB;font-size:17px;line-height:1.5}
+.q1-p i{font-style:normal}.q1-p img{display:block;max-width:100%}
+.q1-sh{--cut:1.2% 1.6%,24% 0,51% 1.2%,78% 0,98.6% 1.4%,100% 27%,98.8% 56%,100% 82%,98% 98.8%,70% 100%,41% 98.8%,16% 100%,0 98.4%,1.2% 70%,0 38%;position:relative;display:block;aspect-ratio:.8;clip-path:polygon(var(--cut));background:linear-gradient(168deg,#fff,#A9D0E2 60%,#E6F5FC);transition:transform .25s var(--ease-out)}
+.q1-sh img{position:absolute;inset:2.5px;width:calc(100% - 5px);height:calc(100% - 5px);object-fit:cover;object-position:50% 50%;clip-path:polygon(var(--cut))}
+
+/* the five pictures: large, with air around them; phones turn them one by one */
+.q2-five{display:flex;gap:18px;margin:26px calc(-1*var(--gr)) 0 calc(-1*var(--gl));padding:0 var(--gr) 6px var(--gl);overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 var(--gr) 0 var(--gl);scrollbar-width:none}.q2-five::-webkit-scrollbar,.q2-tabs::-webkit-scrollbar{display:none}
+.q2-five a{flex:0 0 min(78vw,340px);scroll-snap-align:start;color:#F4F8FB;text-decoration:none}
+.q2-five b{display:block;margin-top:18px;font:700 20px/1.2 var(--font-display);letter-spacing:-.03em}
+.q2-five :is(.n-savol,.n-qadam,.n-natija) img{object-fit:contain;background:#0D1722}.q2-five .n-natija img{background:linear-gradient(#17384D 0 40%,#0A0F16 60%)}.q2-five .muzobod img{object-position:52% 50%}
+.q2-five a:focus-visible{outline-offset:-3px}
+@media(min-width:600px) and (max-width:899px){.q2-five a{flex-basis:40vw}}   /* a tablet: two whole ones, and the third looks in */
+@media(hover:hover){.q2-five a:hover .q1-sh{transform:translateY(-6px)}}
+
+/* the four blocks of ice: their look is next/landing.css's; here all four are real ice (there Writing keeps its drawn one) */
+#lpStory .lpx-h2{text-align:left}#lpStory .lp-card .lpx-fact{font-size:18px}
+#lpStory.gl-on .lp-block[data-k=writing] .lpx-ice{opacity:0;visibility:hidden}
+
+/* the planet: five places, all on land. --x, --y: from its middle, 1 = its edge; .up: the name stands over its badge */
+.q2-pl{overflow:hidden;overflow:clip}#landing :is(.q2-pl,.q2-res) h2{text-align:center;margin:0 auto}
+.q2-globe{--d:min(100vw - 24px,560px);position:relative;width:var(--d);aspect-ratio:1;margin:28px 0 0 calc(50% - var(--d)/2)}
+.q2-globe canvas{position:absolute;inset:-14%;width:128%;height:128%}
+.q2-pin{--b:48px;position:absolute;left:calc(50% + var(--x)*49%);top:calc(50% + var(--y)*49%);transform:translate(-50%,calc(var(--b)/-2));display:grid;justify-items:center;gap:5px;text-decoration:none}
+.q2-pin.up{transform:translate(-50%,calc(-100% + var(--b)/2))}.q2-pin.up i{order:2}
+.q2-pin i{display:grid;place-content:center;width:var(--b);height:var(--b);border-radius:50%;background:#0A0E14;border:2px solid var(--c);box-shadow:0 0 26px -2px var(--c);font-size:23px;line-height:1;transition:transform .2s var(--ease-out)}
+.q2-pin b{padding:4px 9px;border-radius:99px;background:#0A0E14;border:1.5px solid var(--c);color:#fff;font:600 13px/1.25 var(--font-text);white-space:nowrap}
+@media(hover:hover){.q2-pin:hover i{transform:scale(1.1)}}
+@media(max-width:380px){.q2-pin{--b:44px;gap:4px}.q2-pin i{font-size:20px}.q2-pin b{padding:3px 7px}}
+
+/* the students: one card of ice paper, the same for all ten */
+.q2-cw{margin:28px auto 0;width:min(100%,430px);filter:drop-shadow(0 7px 0 #5E9BBB) drop-shadow(0 30px 34px rgba(0,0,0,.55))}
+.q2-card{--cut:12px 0,46% 0,48% 5px,53% 0,calc(100% - 20px) 0,100% 16px,100% 62%,calc(100% - 5px) 66%,100% 70%,100% calc(100% - 12px),calc(100% - 14px) 100%,34% 100%,31% calc(100% - 6px),27% 100%,18px 100%,0 calc(100% - 20px),0 34%,5px 30%,0 26%,0 12px;
+ position:relative;clip-path:polygon(var(--cut));padding:26px 24px 24px;color:#0A0E14;background:linear-gradient(118deg,rgba(255,255,255,.85) 0 22%,transparent 22.2%),linear-gradient(302deg,rgba(158,201,222,.5) 0 18%,transparent 18.2%),linear-gradient(160deg,#fff,#E3F0F8 70%,#CFE4F0);text-align:center}
+.q2-card p{margin:0}
+.q2-br{display:flex;align-items:center;justify-content:center;gap:12px;font:800 19px/1 var(--font-display)}.q2-br img{width:auto;height:50px;border-radius:8px}
+.q2-card .q2-ov{margin:16px 0 14px}.q2-ov b{display:block;font:800 118px/.95 var(--font-display);letter-spacing:-.06em}.q2-ov span{display:block;margin-top:8px;font:600 17px/1.2 var(--font-text);color:#33475A}
+.q2-nm{font:700 26px/1.2 var(--font-display);letter-spacing:-.03em;white-space:nowrap}.q2-card .q2-dt{margin-top:6px;font-size:16px;color:#33475A}
+.q2-sk{display:grid;grid-template-columns:repeat(4,1fr);margin:20px 0 0;padding:16px 0 0;border-top:1.5px solid rgba(10,14,20,.16)}.q2-sk div{display:flex;flex-direction:column-reverse;gap:3px}
+.q2-sk dt{font-size:14.5px;color:#33475A}.q2-sk dd{margin:0;font:700 25px/1.2 var(--font-display)}
+.q2-card.in>*{animation:q2in .3s var(--ease-out)}@keyframes q2in{from{opacity:0;transform:translateY(10px)}}
+.q2-tabs{display:flex;gap:10px;margin:22px calc(-1*var(--gr)) 0 calc(-1*var(--gl));padding:4px var(--gr) 10px var(--gl);overflow-x:auto;scrollbar-width:none}
+.q2-tabs button{flex:1 0 auto;min-width:104px;min-height:68px;padding:9px 10px;border-radius:12px;color:#D6E2EC;box-shadow:inset 0 0 0 1.5px rgba(214,226,236,.2)}.q2-tabs button:focus-visible{outline-offset:-3px}
+.q2-tabs b{display:block;font:700 20px/1.2 var(--font-display)}.q2-tabs span{font-size:14px}.q2-tabs [aria-pressed=true]{background:#F4F8FB;color:#0A0E14}
+@media(max-width:380px){.q2-nm{font-size:22px}.q2-card .q2-dt{font-size:clamp(13px,4.2vw,16px)}}
+/* the narrowest phones (320 and an enlarged screen): the five names keep apart, the longest student's name and the date stay on their lines */
+@media(max-width:350px){.q2-pin{--b:34px;gap:2px}.q2-pin i{font-size:16px}.q2-pin b{padding:2px 5px;font-size:12px;letter-spacing:-.01em}.q2-nm{font-size:18px}}@media(max-width:309px){.q2-pin b{padding:1px 4px;letter-spacing:-.03em}}
+
+/* the teacher and their two certificates */
+#landing .q1-tc{padding:20px 0 48px;background:linear-gradient(180deg,var(--night),rgba(10,14,20,0) 22%),radial-gradient(90% 46% at 50% 30%,#2A6485 0%,#153247 48%,rgba(10,14,20,0) 100%),var(--night)}
+.q1-tp{margin:0 auto;max-width:460px}.q1-tp img{width:100%;height:auto;-webkit-mask:linear-gradient(0deg,transparent,#000 16%),linear-gradient(90deg,transparent,#000 13%,#000 87%,transparent);-webkit-mask-composite:source-in;mask:linear-gradient(0deg,transparent,#000 16%) intersect,linear-gradient(90deg,transparent,#000 13%,#000 87%,transparent)}
+#landing .q1-tc #lpVoice{grid-area:auto;max-width:440px;margin:18px auto 14px;padding:0 20px}
+.q1-tt{padding:8px var(--gr) 0 var(--gl)}
+.q2-mine{display:flex;gap:22px;margin-top:26px}.q2-mine button{flex:0 1 210px;min-width:0;cursor:zoom-in;color:#fff}
+.q2-mine img{width:100%;height:auto;border-radius:5px;background:#E6EEF4;box-shadow:0 26px 46px -22px #000;transition:transform .25s var(--ease-out)}.q2-mine b{display:block;margin-top:14px;font:700 17px/1.2 var(--font-display)}
+@media(hover:hover){.q2-mine button:hover img{transform:translateY(-5px) rotate(-1deg)}}
+#landing .q2-me{margin:20px 0 0}.q2-me a{display:inline-flex;align-items:center;min-height:44px;color:#D6E2EC;font-weight:600;text-decoration:underline;text-decoration-color:rgba(214,226,236,.4);text-underline-offset:5px}
+.q2-dlg{width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;border:0;padding:0;background:rgba(6,9,14,.94);overflow:auto;cursor:zoom-out}.q2-dlg::backdrop{background:none}
+.q2-dlg img{display:block;margin:auto;height:100%;max-width:100%;object-fit:contain}
+.q2-dlg button{position:fixed;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));width:52px;height:52px;border-radius:50%;background:#fff;color:#0A0E14;font-size:20px;font-weight:700}
+
+/* the last part: only its heading and its buttons */
+#landing .lpx-enroll .lpx-in{width:100%}
+
+.q1-go{position:fixed;z-index:25;left:0;right:0;bottom:0;padding:26px 20px 14px;padding-bottom:max(14px,env(safe-area-inset-bottom));background:linear-gradient(0deg,rgba(10,14,20,.94) 55%,rgba(10,14,20,0));pointer-events:none}
+.q1-go[hidden]{display:none}.q1-go .lpx-btn{display:flex;max-width:420px;margin:auto;pointer-events:auto}
+@media(max-height:480px){.q1-go{display:none}}   /* a phone on its side: the room is for reading */
+
+@media(min-width:900px){
+ .q1-go{display:none}
+ .q1-card .kp .kp-ans button{font-size:18px}
+ .q1-card .kp-dock{flex:none;min-height:176px;padding-top:20px;padding-left:var(--qm)}.q1-card .kp .kp-fb p{font-size:18px}.q1-card .kp-next{max-width:340px;min-height:58px;font-size:18px}
+ #landing .q1-p{padding-top:96px;padding-bottom:96px}#landing .q2-now{padding-top:64px;padding-bottom:90px}
+ .q2-five{display:grid;grid-template-columns:repeat(6,1fr);gap:60px 44px;margin:44px 0 0;padding:0;overflow:visible}
+ .q2-five .w{grid-column:span 3}.q2-five .t{grid-column:span 2}.q2-five .w .q1-sh{aspect-ratio:1.36}.q2-five .t .q1-sh{aspect-ratio:.765}.q2-five b{font-size:24px;margin-top:22px}
+ #landing .q2-pl{display:grid;grid-template-columns:minmax(0,.72fr) minmax(0,1fr);align-items:center;gap:40px;min-height:calc(100svh - 73px);padding-top:30px;padding-bottom:30px}
+ #landing :is(.q2-pl,.q2-res) h2{text-align:left;margin:0}
+ .q2-globe{--d:min(86svh - 73px,52vw,860px);margin:0 auto}.q2-pin{--b:64px}.q2-pin i{font-size:28px}.q2-pin b{font-size:15px;padding:5px 11px}
+ #landing .q2-res{padding-top:32px;padding-bottom:44px}
+ .q2-cw{width:min(100%,860px);margin-top:22px}
+ .q2-card{display:grid;grid-template-columns:1fr auto;column-gap:40px;text-align:left;padding:clamp(28px,4.6svh,46px) 52px clamp(24px,4svh,40px)}
+ .q2-br{grid-column:1;justify-content:flex-start;font-size:22px}
+ .q2-card .q2-ov{grid-column:2;grid-row:1/4;align-self:center;margin:0;text-align:center}.q2-ov b{font-size:clamp(120px,22svh,210px)}
+ .q2-card .q2-nm{align-self:end;margin-top:clamp(18px,4svh,44px);font-size:clamp(34px,3.2vw,44px)}.q2-card .q2-dt{font-size:18px}
+ .q2-sk{grid-column:1/-1;margin:clamp(16px,3svh,30px) 0 0;padding:clamp(14px,2.4svh,22px) 0 0;text-align:center}.q2-sk dt{font-size:16px}.q2-sk dd{font-size:32px}
+ .q2-tabs{margin:24px 0 0;padding:4px 0;gap:8px}.q2-tabs button{min-width:0;padding:8px 4px;min-height:62px}
+ #landing .q1-tc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,520px);align-items:end;gap:60px;min-height:calc(100svh - 73px);padding:24px var(--gr) 0 var(--gl);background:linear-gradient(180deg,var(--night),rgba(10,14,20,0) 26%,rgba(10,14,20,0) 74%,var(--night)),radial-gradient(52% 78% at 74% 46%,#2F6F92 0%,#17384F 46%,rgba(10,14,20,0) 100%),var(--night)}
+ #landing .q1-tc #lpVoice{grid-column:2;grid-row:2;width:100%;margin:-40px auto 40px;padding:0}
+ .q1-tp{grid-column:2;grid-row:1;max-width:none;width:100%}.q1-tp img{max-height:calc(100svh - 97px);object-fit:contain;object-position:50% 100%}   /* the frame starts at the top, whatever the height of the words */
+ .q1-tt{align-self:center;padding:0}.q2-mine button{flex-basis:clamp(170px,29svh,300px)}
+}
+@media(prefers-reduced-motion:reduce){.q2-card.in>*{animation:none}}
+/* the widest screens, tablets and low windows: the card's answer goes with the page */
+@media(min-width:900px) and (max-height:640px){.q1-card .kp-dock{min-height:0;padding-top:8px}.q1-card .kp-next{min-height:50px}}   /* a laptop's window with the bookmarks bar: the answer and the red button without scrolling */
+@media(min-width:600px) and (max-width:899px) and (min-height:900px){.q1-card .kp .kp-ans button{font-size:21px}.q1-card .kp .kp-fb p,.q1-card .kp .kp-fb :is(.kp-trap,.kp-safe){font-size:22px}.q1-card .kp-next{max-width:420px;min-height:68px;font-size:21px}}
+@media(min-width:1700px) and (min-height:900px){.q1-card .kp .kp-ans button{font-size:calc(22*var(--u))}.q1-card .kp .kp-fb p,.q1-card .kp .kp-fb :is(.kp-trap,.kp-safe){font-size:calc(23*var(--u))}.q1-card .kp-next{max-width:440px;min-height:calc(72*var(--u));font-size:calc(22*var(--u))}}   /* --u: first.css */
+/* one kind of heading from the first part to the last */
+#landing :is(.q1-p h2,.lpx-h2){font:700 clamp(23px,7vw,30px)/1.1 var(--font-display);letter-spacing:-.03em;color:#F4F8FB;text-wrap:balance}
+@media(min-width:900px){#landing :is(.q1-p h2,.lpx-h2){font-size:clamp(34px,3.1vw,46px)}}
+

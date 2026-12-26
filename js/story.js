@@ -1,5 +1,5 @@
 /* ---- The ice story (redesign "Break the Ice", 10.12.2026, plan Task 11) ----
-   iceStory(canvas, blocks, {dpr}) draws the story's three blocks of ice behind #lpStory with Three.js: headphones, an open book and a
+   iceStory(canvas, blocks, {dpr}) draws the story's blocks of ice (three; four where the section says data-ice="4", the fourth a sheet and a pencil) behind #lpStory with Three.js: headphones, an open book and a
    microphone, each built from simple shapes, frozen inside a box of ice carved by seeded noise (the same on every visit). The ice is a
    MeshPhysicalMaterial (transmission 1, roughness .1, ior 1.31 = ice) with a frost normal map drawn in a canvas (no picture file).
    Each block of ice sits where its card's SVG ice is in the page (blocks[i] .lpx-ice), so the 3D and the cards always line up; the
@@ -11,7 +11,7 @@
    shows through the cracks. (Three.js's transmission sees only what the scene draws; on a see-through canvas it sees flat half-white,
    and the ice looked like grey plaster.)
    Runs only while the section is on screen and the tab is shown; a lost WebGL context stops it (app/landing.js then switches to Lite).
-   Returns {stop(), cracked(): boolean[3], dpr(): number, running(): boolean}. */
+   Returns {stop(), cracked(): boolean[] (one for each block), dpr(): number, running(): boolean}. */
 import * as THREE from '../vendor/three-0.187.0/three.module.js?v=104f561458';
 
 const SZ = 1.5, HALF = SZ / 2, RAD = .13, D = 9, CRACK = 1100;   // the ice box's size and corner radius, the blocks' distance, the crack (ms)
@@ -103,6 +103,14 @@ function inside(k, dark, light) {
     }
     m(new THREE.CylinderGeometry(.028, .028, .56, 12), dark).rotation.x = Math.PI / 2;
     g.rotation.set(1.2, -.2, 0);   // standing open toward the viewer, the spine upright
+  } else if (k === 3) {   // a sheet with lines and a pencil on it
+    m(new THREE.BoxGeometry(.62, .8, .03), light);
+    for (let j = 0; j < 6; j++) { const ln = m(new THREE.BoxGeometry(j === 5 ? .24 : .44, .026, .01), dark); ln.position.set(j === 5 ? -.1 : 0, .27 - j * .1, .02); }
+    const pn = new THREE.Group(); g.add(pn);
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, .56, 6), dark); bar.position.y = .1; pn.add(bar);
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(.045, .13, 6), light); tip.rotation.z = Math.PI; tip.position.y = -.245; pn.add(tip);
+    pn.position.set(.17, -.05, .12); pn.rotation.z = -.6;
+    g.rotation.set(-.06, -.3, .05);
   } else {
     m(new THREE.CapsuleGeometry(.15, .14, 8, 24), dark).position.y = .26;
     const band = m(new THREE.TorusGeometry(.153, .018, 8, 36), light); band.rotation.x = Math.PI / 2; band.position.y = .26;
@@ -142,12 +150,12 @@ export function iceStory(canvas, blocks, o) {
   // the page itself.
   const back = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false,
     uniforms: { uN: { value: new THREE.Color(NIGHT) }, uC: { value: new THREE.Color(GLOW) }, uK: { value: new THREE.Color(CORE) }, uA: { value: 1 },
-      uG: { value: [0, 1, 2].map(() => new THREE.Vector4()) } },
+      uG: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) } },
     vertexShader: 'varying vec2 vU;void main(){vU=position.xy*.5+.5;gl_Position=vec4(position.xy,.999,1.);}',
-    fragmentShader: `uniform vec3 uN,uC,uK;uniform vec4 uG[3];uniform float uA;varying vec2 vU;
+    fragmentShader: `uniform vec3 uN,uC,uK;uniform vec4 uG[4];uniform float uA;varying vec2 vU;
       void main(){
         float h=0.,k=0.;
-        for(int i=0;i<3;i++){if(uG[i].z<=0.)continue;vec2 d=(vU-uG[i].xy)*vec2(uA,1.)/uG[i].z;float q=dot(d,d);
+        for(int i=0;i<4;i++){if(uG[i].z<=0.)continue;vec2 d=(vU-uG[i].xy)*vec2(uA,1.)/uG[i].z;float q=dot(d,d);
           h+=uG[i].w*(exp(-q*1.3)+.2*exp(-q*.45));k+=uG[i].w*exp(-q*4.5);}
         float e=smoothstep(0.,.1,vU.y)*smoothstep(0.,.1,1.-vU.y);
         gl_FragColor=vec4(mix(mix(uN,uC,min(h*e,1.)),uK,min(k*e,1.)),1.);
@@ -164,7 +172,8 @@ export function iceStory(canvas, blocks, o) {
   const light = new THREE.MeshStandardMaterial({ color: 0xb9c8d6, roughness: .45, metalness: .1 });
 
   // the three blocks: the whole ice, its 8 pieces (hidden until it cracks) and what is inside
-  const B = blocks.slice(0, 3).map((el, k) => {
+  const many = +((canvas.closest('section') || {}).dataset || {}).ice || 3;   // the front page of 26.12.2026 says 4 (data-ice): Writing is real ice there too
+  const B = blocks.slice(0, many).map((el, k) => {
     const r = rng(101 + k * 977), carve = noise(11 + k * 31), ripple = noise(57 + k * 13);
     const g = new THREE.Group(); scene.add(g);
     const whole = new THREE.Mesh(iceBox(new THREE.Vector3(-HALF, -HALF, -HALF), new THREE.Vector3(HALF, HALF, HALF), [14, 14, 14], carve, ripple), ice);
