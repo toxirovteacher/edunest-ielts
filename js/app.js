@@ -166,22 +166,28 @@ const FEEL=(()=>{
 
 /* ===== the IELTS test files (shared by the test player and the app, 01.12.2026; moved out of test.html unchanged) =====
    A file is "EDN1" + salt (16) + iv (12) + AES-GCM data; the key comes from the IELTS key (ik, sent by the server after the sign-in)
-   with PBKDF2-SHA256, 150 000 rounds. fetchBin reports the download progress when the server sends the file's length. */
+   with PBKDF2-SHA256, 150 000 rounds. fetchBin reports the download progress when the server sends the file's length.
+   quiet (ms): a line that brings not one byte for so long is given up (on a phone a dead line can hang for ever without an error); without it nothing is given up. */
 async function decrypt(buf,ik){
   if(String.fromCharCode(...buf.slice(0,4))!=='EDN1')throw new Error('bad');
   const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(ik),'PBKDF2',false,['deriveKey']);
   const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:buf.slice(4,20),iterations:150000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
   return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(20,32)},key,buf.slice(32)));
 }
-async function fetchBin(name,onp){
-  const r=await fetch(name+'.bin',{cache:'no-cache'});if(!r.ok)throw new Error('net');
-  const total=+r.headers.get('content-length')||0;if(!r.body||!total||!onp)return new Uint8Array(await r.arrayBuffer());
-  const rd=r.body.getReader();const chunks=[];let got=0;
-  for(;;){const {done,value}=await rd.read();if(done)break;chunks.push(value);got+=value.length;onp(got/total)}
-  const out=new Uint8Array(got);let o=0;for(const c of chunks){out.set(c,o);o+=c.length}return out;
+async function fetchBin(name,onp,quiet){
+  const ac=quiet?new AbortController():null;let tm=0;
+  /* every byte winds the clock up again; a clock that rings much too late: the page slept, so the line gets its time once more */
+  const beat=()=>{if(!ac)return;clearTimeout(tm);const at=Date.now();tm=setTimeout(()=>{if(Date.now()-at>quiet*1.5)beat();else ac.abort()},quiet)};
+  try{beat();
+    const r=await fetch(name+'.bin',ac?{cache:'no-cache',signal:ac.signal}:{cache:'no-cache'});if(!r.ok)throw new Error('net');beat();
+    const total=+r.headers.get('content-length')||0;if(!r.body||!ac&&(!total||!onp)){clearTimeout(tm);return new Uint8Array(await r.arrayBuffer())}
+    const rd=r.body.getReader();const chunks=[];let got=0;
+    for(;;){const {done,value}=await rd.read();if(done)break;chunks.push(value);got+=value.length;beat();if(total&&onp)onp(got/total)}
+    const out=new Uint8Array(got);let o=0;for(const c of chunks){out.set(c,o);o+=c.length}return out;
+  }finally{clearTimeout(tm)}
 }
 /* a whole test (questions, passages, the key) as an object */
-async function loadDoc(file,ik){return JSON.parse(new TextDecoder().decode(await decrypt(await fetchBin(file),ik)))}
+async function loadDoc(file,ik,quiet){return JSON.parse(new TextDecoder().decode(await decrypt(await fetchBin(file,null,quiet),ik)))}
 /* ===== IELTS scoring (shared by the test player, Xatolarim and the teacher's view, 01.12.2026; the player's rules, moved unchanged) =====
    - a written answer is right when, ignoring case, accents, spaces and punctuation, it equals one of the key's answers
    - "Choose TWO/THREE" sets (doc.groups: [{q:[11,12],ans:['E','C']}]): the chosen letters are kept on each question of the set;
@@ -202,6 +208,9 @@ function scoreAll(doc,A){
   for(let q=1;q<=N;q++)if(ok[q])raw++;
   return {ok,raw,parts:doc.parts.map(p=>{let c=0;for(let q=p.from;q<=p.to;q++)if(ok[q])c++;return c})};
 }
+/* "Choose TWO/THREE": the numbers of a set g whose own letter is not among the chosen ones s. The marks go to the set's first numbers, so a number that is wrong says nothing
+   about its letter: what belongs to a missed answer («Shu joyni eshitish») goes by this (24.12.2026) */
+const setMiss=(doc,g,s)=>{const ch=String(s||'').split('').slice(0,g.q.length);return g.q.filter(q=>!ch.includes((doc.answers[q]||[])[0]))};
 /* a small object kept on this device (localStorage, JSON); {} when missing or broken */
 const devGet=k=>{try{const o=JSON.parse(localStorage.getItem(k)||'{}');return o&&typeof o==='object'&&!Array.isArray(o)?o:{}}catch(e){return {}}};
 const devSet=(k,o)=>{try{localStorage.setItem(k,JSON.stringify(o))}catch(e){}return o};
@@ -987,20 +996,26 @@ if(typeof document!=='undefined'){
   document.documentElement.setAttribute('data-lite',why||'off');
 }
 /* ================= Sound (redesign "Break the Ice", plan Task 21, 10.12.2026) =================
-   SND: the site's three sounds, made in code (no sound files): crack (an ice-story block cracks: app/landing.js), chime (band9 turns the
-   landing's crystal gold; a vault crystal opens: app/xazina.js) and click (the header's and the nav's buttons and links, and the app's
-   own taps: shell.js sfx). Off by default: on only after the student switches it on (the header switches [data-snd]: the landing's
+   SND: the site's three sounds: crack (an ice-story block cracks: app/landing.js), chime (band9 turns the landing's crystal gold; a vault
+   crystal opens: app/xazina.js) and click (the header's and the nav's buttons and links, and the app's own taps: shell.js sfx). Chime and
+   click are made in code; the crack is the real ice of ovoz/ (the cards' and the clear result's player, shared/score.js ovozOn; 24.12.2026:
+   the old one was made up, and the same four times). Its file comes only with the sound: SND.ice(), from the switch, or from the ice story
+   when the sound was on already; without it a crack is silent. Off by default: on only after the student switches it on (the header switches [data-snd]: the landing's
    #lpSnd, the app's #sndSw; Profil's "Ovozlar" is the same setting), remembered on this device (localStorage <ST>snd = '1').
-   They are played by FEEL (platform/feel.js: his sound engine; sine partials and filtered noise rendered once into buffers, one output,
+   Chime and click are played by FEEL (platform/feel.js: his sound engine; sine partials and filtered noise rendered once into buffers, one output,
    the same sound within 50 ms plays once, nothing before the page's first tap). FEEL.init({snd:false}) in shell.js: its AudioContext is
    made on the first switch-on, inside that tap, and never before. Never in test.html: it has neither FEEL nor this file. */
 const SND={
   get on(){return !!FEEL.get('snd')},
-  toggle(){const v=!FEEL.get('snd');FEEL.set('snd',v);if(self.Sfx)self.Sfx.on=v;else try{localStorage.setItem('edunest-ovoz',v?'1':'0')}catch(e){}sndApply();if(v)SND.click()},   /* the card player's small sounds follow it (shared/score.js ovoz) */
-  crack(){FEEL.sound('crack')},
+  toggle(){const v=!FEEL.get('snd');FEEL.set('snd',v);if(self.Sfx)self.Sfx.on=v;else try{localStorage.setItem('edunest-ovoz',v?'1':'0')}catch(e){}sndApply();if(v){SND.ice();SND.click()}},   /* the card player's small sounds follow it (shared/score.js ovoz) */
+  ice(){const u=self.KARTA_SRC&&KARTA_SRC.sfx;if(SND.on&&LP.on&&u)ovozOn(u).catch(()=>{})},   /* on the landing only: inside the app nothing cracks before a card opens, and the card brings its own */
+  crack(){if(SND.on)ovoz('crack')},
+  /* the player has its own switch (edunest-ovoz), on other pages too: the daily card, the map, a result. Switched off there: off here as well, so the speaker never says «on» while a crack is silent (25.12.2026) */
+  same(){let s=null;try{s=localStorage.getItem('edunest-ovoz')}catch(e){}if(SND.on&&s==='0')SND.toggle()},
   chime(){FEEL.sound('chime')},
   click(){FEEL.sound('click')}
 };
+addEventListener('storage',e=>{if(e.key==='edunest-ovoz')SND.same()});addEventListener('pageshow',()=>SND.same());   /* another tab; the phone's Back */
 /* the click of the header's and the nav's buttons and links (the switches play their own, once on); heard before the element's own
    handler runs (capture), because a handler may redraw the button (the theme button changes its icon) and leave the target outside it */
 addEventListener('click',e=>{const t=e.target;
@@ -1124,18 +1139,20 @@ function rollUp(el,to,o){
     if(k<1)requestAnimationFrame(step);else{el._rolling=false;el.dataset.rolled='1'}};
   requestAnimationFrame(step);
 }
-/* ---- The band crystal (redesign "Break the Ice", 10.12.2026, plan Task 17) ----
+/* ---- The band crystal (redesign "Break the Ice", 10.12.2026, plan Task 17; new shape 24.12.2026) ----
    One source for both views. crystalModel(sc, seed, o) works out the crystal from the student's bands (sc = {L, R, W, S}: a band from 0
    to 9 each; anything else, or none, = that skill has no band yet) and a seed (seedOf(uid, at): the student's id and the result's time,
-   never shown): four spires L, R, W, S in that order, taller for a higher band (h = 0.3 + 0.7 × band / 9), a skill with no band a short
-   frozen stub (h 0.18); their widths, leans and turns and 5–9 chips of ice come from rng(seed), so the same inputs always give the same
-   crystal. o.hot = the skill just tested (it glows red); o.gold = the band9 easter egg. crystalSVG draws the model (Lite, the landing's
-   sample, the share card without 3D); fx/crystal.js builds it in 3D from the same model (crystalModel is a global of the page's script:
+   never shown): on a round plate of ice four places L, R, W, S. A skill with a band is one broad sawn block of ice there, wider than it is
+   high, bigger and clearer for a higher band; a skill with no band is only a flat dark place in the plate. NOTHING tall, thin or pointed, and
+   no small pieces beside a tall one, in any state: students laughed at the old towers (the teacher, 24.12.2026). The blocks' cuts and 5–9
+   flat chips along the plate's edge come from rng(seed), so the same inputs always give the same crystal. o.hot = the skill just tested (the
+   block stays ice, with a red light under it); o.gold = the band9 easter egg; o.goal = Asosiy's small card (cryGoal). crystalSVG draws the model (Lite, the landing's sample, the
+   share card without 3D); fx/crystal.js builds the same faces in 3D under the same camera (crystalModel is a global of the page's script:
    js/app.js and js/test.js both have this file). The SVG's colours are the page's (var(--red), var(--frost)…) with the same colours as
    fallbacks, so it looks the same drawn as a picture (the share card), where the page's variables do not reach.
    CRYSTAL_URL, CRYSTAL_DEPS (build.py): js/crystal.js?v=… and the Three.js files it imports; crystalMod() fetches them whole (fetchRetry,
    where the page has it: a file cut halfway is fetched again) and imports js/crystal.js, once (again after a failure). */
-const CRYSTAL_URL=new URL('js/crystal.js?v=97e9540ce7',document.baseURI).href,CRYSTAL_DEPS=['vendor/three-0.187.0/three.module.js?v=104f561458','vendor/three-0.187.0/three.core.js'];   // build.py: js/crystal.js?v=… and the Three.js files it imports
+const CRYSTAL_URL=new URL('js/crystal2.js?v=1fefc11f41',document.baseURI).href,CRYSTAL_DEPS=['vendor/three-0.187.0/three.module.js?v=104f561458','vendor/three-0.187.0/three.core.js'];   // build.py: js/crystal.js?v=… and the Three.js files it imports
 let CRY_MOD=null;
 function crystalMod(){
   if(!CRY_MOD){
@@ -1150,46 +1167,90 @@ function fnv1a(s){s=String(s);let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.
 function seedOf(uid,at){return fnv1a(uid+'|'+at)}
 function rng(seed){let s=seed>>>0;return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const CRY_K=['L','R','W','S'],CRY_NAME={L:'Listening',R:'Reading',W:'Writing',S:'Speaking'};
-const CRY_LEAN={L:-.1,R:.1,W:-.32,S:.3};   // each spire's lean (radians; + = its tip to the right): the cluster fans out
+const CRY_AT={L:[-.56,-.56],R:[.56,.56],W:[.56,-.56],S:[-.56,.56]};   // each block's middle on the plate (x, z; + z = towards the viewer), before the plate's turn
+/* the one camera of both views (fx/crystal.js sets Three.js's by it): the plate turned by yaw, seen from a little above; the plate fits the picture's width however it turns */
+const CRY_CAM={yaw:.52,fov:30,at:[0,3.85,6.95],to:[0,.12,0]};
+const CRY_RIM=[1.53,1.58,1.46,1.57,1.5,1.58,1.47,1.57].map((R,i)=>[Math.cos(i*Math.PI/4+.05*(i%3))*R,Math.sin(i*Math.PI/4+.05*(i%3))*R]),CRY_THICK=.13;
 /* a band: a number (or a number as text) from 0 to 9; else null */
 function cryBand(v){if(typeof v==='string'&&v.trim()!=='')v=+v;return typeof v==='number'&&isFinite(v)&&v>=0&&v<=9?v:null}
+const cryDot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cryUnit=a=>{const l=Math.hypot(...a)||1;return a.map(x=>x/l)},cryMid=P=>[0,1,2].map(i=>P.reduce((s,p)=>s+p[i],0)/P.length),cryMix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),
+  cryX=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],cryArea=P=>P.reduce((n,p,i)=>{const c=cryX(p,P[(i+1)%P.length]);return n.map((v,j)=>v+c[j]/2)},[0,0,0]),cryN=P=>cryUnit(cryArea(P));   // cryN: where a flat face looks
+/* one straight cut through a solid (its flat faces): what lies on the side n·p > c falls off, the cut becomes a new face */
+function cryCut(F,n,c){n=cryUnit(n);const cap=[],out=[];
+  F.forEach(P=>{const Q=[];P.forEach((p,i)=>{const q=P[(i+1)%P.length],a=cryDot(n,p)-c,b=cryDot(n,q)-c;if(a<=0)Q.push(p);if(a*b<0){const x=cryMix(p,q,a/(a-b));Q.push(x);cap.push(x)}});if(Q.length>2)out.push(Q)});
+  const C=cap.filter((p,i)=>cap.findIndex(q=>Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])<1e-6)===i);if(C.length<3)return out;
+  const m=cryMid(C),u=cryUnit(cryX(n,Math.abs(n[1])<.9?[0,1,0]:[1,0,0])),v=cryX(n,u),an=p=>{const d=p.map((x,i)=>x-m[i]);return Math.atan2(cryDot(d,v),cryDot(d,u))};
+  out.push(C.sort((a,b)=>an(a)-an(b)));return out}
+/* a sawn block of ice, w wide and h high (h is always clearly less than w), its foot on y = 0: four sides that lean in a little, a flat top at a slant, two broken upright edges and one broken top
+   corner. Never a tower, never a point (the teacher's word, 24.12.2026). Every face looks outwards; there is no face underneath */
+function cryBlock(r,w,h){const R=(a,b)=>a+r()*(b-a),s=w/2,B=(x,y,z)=>[x*s*1.5,y,z*s*1.5],K=[[1,1],[-1,1],[-1,-1],[1,-1]];
+  let F=[[B(-1,0,-1),B(1,0,-1),B(1,0,1),B(-1,0,1)],[B(-1,2,-1),B(-1,2,1),B(1,2,1),B(1,2,-1)]].concat(K.map(([x,z],i)=>{const [a,c]=K[(i+1)%4];return [B(x,0,z),B(a,0,c),B(a,2,c),B(x,2,z)]}));
+  [[1,0],[-1,0],[0,1],[0,-1]].forEach(([x,z])=>{const n=cryUnit([x+z*R(-.07,.07),R(.03,.11),z+x*R(-.07,.07)]);F=cryCut(F,n,s*R(.95,1.02)*Math.hypot(n[0],n[2]))});
+  const t=r()*6.283,k=R(.1,.2)*Math.min(1,h/w/.4),n=cryUnit([Math.cos(t)*k,1,Math.sin(t)*k]);F=cryCut(F,n,(h-s*k)*n[1]);
+  const o=Math.floor(r()*4);[o,(o+(r()<.5?1:3))%4].forEach(i=>{const [x,z]=K[i],q=cryUnit([x*R(.75,1.3),R(.05,.2),z]);F=cryCut(F,q,(Math.abs(q[0])+Math.abs(q[2]))*s*R(.8,.92))});
+  const [x,z]=K[(o+2)%4],q=cryUnit([x*R(.6,1),R(.9,1.3),z*R(.6,1)]);F=cryCut(F,q,((Math.abs(q[0])+Math.abs(q[2]))*s+q[1]*h)*R(.8,.87));
+  const m=cryMid(F.flat());return F.map(P=>cryDot(cryN(P),cryMid(P).map((v,i)=>v-m[i]))<0?P.slice().reverse():P).filter(P=>cryN(P)[1]>-.9)}
+/* Asosiy's card (132 px wide) shows how far the goal is, so its blocks are measured from the goal: at the goal always the same broad block, .74 of its width high; every half band under it is .12
+   lower (about 4 px in the card, seen at a glance), more than two and a half bands under it the steps get smaller; over the goal it grows a little. Everywhere else the size is the band's own */
+const cryGoal=(band,g)=>{const d=(g-band)*2;return d<0?.74+.03*Math.min(3,-d):d<=5?.74-.12*d:.06+.08*.8**(d-5)};
 function crystalModel(sc,seed,o){
-  sc=sc||{};o=o||{};const r=rng(seed);
-  const spires=CRY_K.map(k=>{const b=cryBand(sc[k]),stub=b===null;
-    return {k,band:b,h:stub?.18:.3+.7*b/9,r:.82+r()*.3,lean:CRY_LEAN[k]+(r()-.5)*.12,turn:r()*Math.PI/3,stub,hot:!stub&&o.hot===k}});
+  sc=sc||{};o=o||{};const r=rng(seed),goal=cryBand(o.goal);
+  const blocks=CRY_K.map(k=>{const band=cryBand(sc[k]),stub=band===null,h=stub?0:.3+.7*band/9,w=stub?.8:goal!==null?1:.6+.4*h,q=rng(fnv1a(seed+k)),t=(q()-.5)*.24,c=Math.cos(t),s=Math.sin(t),at=CRY_AT[k];
+    const put=p=>[at[0]+p[0]*c+p[2]*s,p[1],at[1]-p[0]*s+p[2]*c],faces=stub?[]:cryBlock(q,w,goal!==null?cryGoal(band,goal):w*(.36+.36*h)).map(P=>P.map(put)),marks=[];
+    /* what is seen inside clear ice: two planes from the edges of every bigger face (a face has no hollows, so they stay inside it) */
+    faces.forEach((P,f)=>{if(Math.hypot(...cryArea(P))>.1)[1,0].forEach(light=>{const a=Math.floor(q()*P.length),v=P[a],z=P[(a+2+Math.floor(q()*Math.max(1,P.length-3)))%P.length];
+      marks.push({f,light,p:[v,cryMix(v,P[(a+1)%P.length],.25+q()*.5),cryMix(v,z,.45+q()*.35)]})})});
+    return {k,band,h,w,at:[at[0],0,at[1]],stub,hot:!stub&&o.hot===k,faces,marks,place:[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,z])=>put([x*w*.46,0,z*w*.46]))}});
+  /* the chips lie flat along the plate's edge: never a small piece at a block's foot */
   const n=5+Math.floor(r()*5),chips=[];
-  for(let i=0;i<n;i++)chips.push({x:r()*2-1,y:r(),s:.5+r()*.5,a:r()*360});
-  return {spires,chips,gold:!!o.gold};
+  for(let i=0;i<n;i++){const x=r()*2-1,y=r(),s=.5+r()*.5,a=r()*360,t=a*Math.PI/180,z=.04+.05*s;
+    chips.push({x,y,s,a,p:[0,2.1,3.9].map((e,j)=>[Math.cos(t)*1.36+Math.cos(e+x*3)*z*(j?1:1.5),0,Math.sin(t)*1.36+Math.sin(e+x*3)*z*(j?1:1.5)])})}
+  return {blocks,chips,gold:!!o.gold,rim:CRY_RIM,thick:CRY_THICK,cam:CRY_CAM};
 }
-/* the SVG: viewBox 240 × 300, the spires standing on a floe of ice at y = 262; each spire a hexagonal prism seen from the side (its shaded
-   face .f1, its lit face .f2, the ridge between them, a pointed tip); stubs first, the glowing spire last (in front); each .cs group can
-   grow (CSS scaleY from its foot: the landing, the result screen) */
+/* a point of the plate on the picture (240 × 300), exactly as Three.js's camera sees it */
+const cryEye=(()=>{const {yaw,fov,at,to}=CRY_CAM,f=cryUnit(to.map((v,i)=>v-at[i])),u=cryX(cryX(f,[0,1,0]),f),T=Math.tan(fov*Math.PI/360),l=1/Math.hypot(...cryX(f,[0,1,0])),c=Math.cos(yaw),s=Math.sin(yaw);
+  return {turn:p=>[p[0]*c+p[2]*s,p[1],-p[0]*s+p[2]*c],see(p){const d=this.turn(p).map((v,i)=>v-at[i]),z=cryDot(d,f);return [120+150*d[0]/z/T,150-150*cryDot(d,u)*l/z/T]},
+    faces(P){const m=this.turn(cryMid(P));return cryDot(this.turn(cryN(P)),at.map((v,i)=>v-m[i]))>0}}})();
+const CRY_SUN=cryUnit([-.55,.95,.42]),CRY_ICE=[[34,72,98],[84,138,168],[150,198,222],[212,235,246],[255,255,255]],CRY_GOLD=[[92,58,14],[150,102,28],[208,152,52],[240,196,96],[255,236,178]];
+/* the light on a face: n = where it looks (in the picture), q = the band's share of 9: a low band is milky and dull, a high one clear and bright */
+const cryShade=(n,q,gold)=>{const G=gold?CRY_GOLD:CRY_ICE,t=Math.max(0,Math.min(3.999,(.16+.84*Math.max(0,.5+.5*cryDot(n,CRY_SUN)))**1.5*4)),i=Math.floor(t),d=(1-q)*.5;
+  return 'rgb('+cryMix(cryMix(G[i],G[i+1],t-i),gold?[150,112,48]:[118,146,166],d).map(Math.round).join()+')'};
+/* the SVG: viewBox 240 × 300; the plate, the dark places of the skills with no band, then the blocks from the back to the front; each .cs group can grow (CSS scaleY from its foot: the landing, the
+   result screen). The block just tested stays ice: a red light under it and in its foot. o.line = only the outlines (Asosiy's goal), without the hidden parts */
 function crystalSVG(sc,seed,o){
-  const m=crystalModel(sc,seed,o),G=m.gold,f=n=>(+n).toFixed(1),B=262,HM=214,X={L:106,R:136,W:76,S:166};
-  const col=s=>G?['#B98A2E','#E8B54A',s.stub?.45:1,s.stub?.6:1]   // [shaded face, lit face, their opacities]
-    :s.hot?['var(--red,#E3101F)','var(--red-light,#FF4D57)',1,1]
-    :s.stub?['var(--frost,#D6E2EC)','var(--frost,#D6E2EC)',.16,.32]
-    :['var(--frost,#D6E2EC)','var(--snow,#F4F8FB)',.58,.94];
-  const rank=s=>s.stub?0:s.hot?2:1;
-  const sp=m.spires.slice().sort((a,b)=>rank(a)-rank(b)).map(s=>{
-    const x=X[s.k],H=s.h*HM,hw=13*s.r,tl=Math.min(H*.34,hw*2.1),ys=B-H+tl,t=s.turn/(Math.PI/3),rx=x+hw*(t*1.2-.6),ax=x+(rx-x)*.45,ay=B-H,c=col(s);
-    const L=f(x-hw),Rr=f(x+hw),RX=f(rx),YS=f(ys),A=f(ax)+','+f(ay);
-    const out=`${L},${B} ${L},${YS} ${A} ${Rr},${YS} ${Rr},${B}`;
-    return `<g transform="rotate(${f(s.lean*180/Math.PI)} ${x} ${B})"><g class="cs${s.stub?' stub':''}${s.hot?' hot':''}" data-k="${s.k}">`+
-      (s.hot&&!G?`<polygon points="${out}" fill="none" stroke="var(--red,#E3101F)" stroke-width="8" stroke-opacity=".26" stroke-linejoin="round"/>`:'')+
-      `<polygon class="f1" points="${L},${B} ${L},${YS} ${A} ${RX},${YS} ${RX},${B}" style="fill:${c[0]}" fill-opacity="${c[2]}"/>`+
-      `<polygon class="f2" points="${RX},${B} ${RX},${YS} ${A} ${Rr},${YS} ${Rr},${B}" style="fill:${c[1]}" fill-opacity="${c[3]}"/>`+
-      `<polyline points="${RX},${B} ${RX},${YS} ${A}" fill="none" stroke="#fff" stroke-opacity="${s.stub?.22:.5}" stroke-width="1"/></g></g>`;
-  }).join('');
-  const ch=m.chips.map(c=>{const cx=120+c.x*92,cy=266+(c.y-.5)*22,z=3+c.s*6,a=c.a*Math.PI/180,co=Math.cos(a),si=Math.sin(a);
-    const P=[[0,-z],[z*.55,0],[0,z],[-z*.55,0]].map(([u,v])=>f(cx+u*co-v*si)+','+f(cy+u*si+v*co)).join(' ');
-    return `<polygon class="cc" points="${P}" style="fill:${G?'#E8B54A':'var(--snow,#F4F8FB)'}" fill-opacity="${G?.85:.62}"/>`}).join('');
-  const have=m.spires.filter(s=>!s.stub);
-  const label='Band kristali: '+(have.length?have.map(s=>CRY_NAME[s.k]+' '+f(s.band)).join(', '):'hali natija yo‘q');
-  return `<svg viewBox="0 0 240 300" role="img" aria-label="${label}" xmlns="http://www.w3.org/2000/svg" class="cry${G?' gold':''}">`+
-    `<polygon class="cb" points="30,266 62,251 178,251 210,266 178,281 62,281" style="fill:${G?'#E8B54A':'var(--frost,#D6E2EC)'}" fill-opacity="${G?.18:.1}" stroke="${G?'#E8B54A':'#D6E2EC'}" stroke-opacity=".28"/>`+
-    sp+ch+'</svg>';
+  o=o||{};const m=crystalModel(sc,seed,o),G=m.gold,f=n=>(+n).toFixed(1),E=cryEye,see=P=>P.map(p=>E.see(p)),pt=P=>P.map(p=>f(p[0])+','+f(p[1])).join(' ');
+  const have=m.blocks.filter(b=>!b.stub),far=b=>E.turn(b.at)[2],L=have.slice().sort((a,b)=>far(a)-far(b));
+  const label='Band kristalli: '+(have.length?have.map(s=>CRY_NAME[s.k]+' '+f(s.band)).join(', '):'hali natija yo‘q');
+  const svg=(cls,h)=>`<svg viewBox="0 0 240 300" role="img" aria-label="${label}" xmlns="http://www.w3.org/2000/svg" class="cry${cls}">${h}</svg>`;
+  if(o.line)return svg('',cryLines(L.map(b=>b.faces.filter(P=>E.faces(P)).map(see))).map(P=>`<path d="M${P.map(p=>f(p[0])+' '+f(p[1])).join('L')}"/>`).join(''));
+  const id='c'+fnv1a([seed,G,o.hot].concat(m.blocks.map(b=>b.band)).join('|')).toString(36),ice=G?'#E8B54A':'var(--frost,#D6E2EC)',deep=G?'#3A2405':'#0B2A3E',red='var(--red,#E3101F)',hot=have.find(b=>b.hot);
+  const stops=(c,a,p)=>`<stop offset="${p}" style="stop-color:${c}" stop-opacity="0"/><stop offset="1" style="stop-color:${c}" stop-opacity="${a}"/></linearGradient>`;
+  let s=`<defs><linearGradient id="${id}d" x1="0" y1="0" x2="0" y2="1">${stops(deep,.62,.35)}`+(hot?`<linearGradient id="${id}r" x1="0" y1="0" x2="0" y2="1">${stops(red,.92,.3)}<radialGradient id="${id}g"><stop offset=".5" style="stop-color:${red}" stop-opacity=".7"/><stop offset="1" style="stop-color:${red}" stop-opacity="0"/></radialGradient>`:'')+'</defs>';
+  const top=m.rim.map(([x,z])=>[x,0,z]),low=m.rim.map(([x,z])=>[x,-m.thick,z]);
+  s+=top.map((p,i)=>[low[i],p,top[(i+1)%8],low[(i+1)%8]]).filter(P=>E.faces(P)).map(P=>`<polygon class="cb" points="${pt(see(P))}" style="fill:${ice}" fill-opacity=".3"/>`).join('')+
+    `<polygon class="cb" points="${pt(see(top))}" style="fill:${ice}" fill-opacity=".14" stroke="${G?'#E8B54A':'#D6E2EC'}" stroke-opacity=".5"/>`;
+  s+=m.chips.map(c=>`<polygon class="cc" points="${pt(see(c.p))}" style="fill:${G?'#E8B54A':'var(--snow,#F4F8FB)'}" fill-opacity=".5"/>`).join('');
+  m.blocks.filter(b=>b.stub).forEach(b=>{const P=see(b.place),near=P.slice().sort((a,c)=>c[1]-a[1]).slice(0,3).sort((a,c)=>a[0]-c[0]);
+    s+=`<g class="cs stub" data-k="${b.k}"><polygon class="f1" points="${pt(P)}" style="fill:${G?'#2A1B05':'#04090F'}" fill-opacity=".62"/><polyline points="${pt(near)}" fill="none" stroke="${ice}" stroke-opacity=".42" stroke-width="1.2"/></g>`});
+  L.forEach(b=>{const q=b.band/9,c=E.see(b.at);
+    s+=`<g class="cs${b.hot?' hot':''}" data-k="${b.k}">`+(b.hot?`<ellipse cx="${f(c[0])}" cy="${f(c[1]+4)}" rx="${f(b.w*68)}" ry="${f(b.w*40)}" fill="url(#${id}g)"/>`:'');
+    b.faces.map((P,i)=>({P,i,n:E.turn(cryN(P))})).filter(x=>E.faces(x.P)).sort((a,c)=>a.n[1]-c.n[1]).forEach(({P,i,n})=>{const p=pt(see(P)),up=n[1]>.6;
+      s+=`<polygon class="${up?'f2':'f1'}" points="${p}" style="fill:${cryShade(n,q,G)}" stroke="#fff" stroke-opacity="${f(.35+.4*q)}" stroke-width="1" stroke-linejoin="round"/>`+
+        b.marks.filter(k=>k.f===i).map(k=>`<polygon class="fi" points="${pt(see(k.p))}" fill="${k.light?'#fff':deep}" fill-opacity="${f((k.light?.2:.1)+.18*q)}"/>`).join('')+
+        (up?'':`<polygon class="fd" points="${p}" fill="url(#${id}${b.hot?'r':'d'})"/>`)});
+    s+='</g>'});
+  return svg(G?' gold':'',s);
 }
+/* the blocks' outlines (B: for each block its visible faces on the picture, the back one first) as open lines, without what a nearer block hides */
+function cryLines(B){const out=[],K=p=>p[0].toFixed(2)+','+p[1].toFixed(2),inP=(P,p)=>{const s=P.map((a,i)=>{const b=P[(i+1)%P.length];return (b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0])});return s.every(v=>v>=0)||s.every(v=>v<=0)};
+  B.forEach((F,i)=>{const M=new Map(),near=B.slice(i+1).flat();   // an edge of two visible faces lies inside; an edge of one is the outline
+    F.forEach(P=>P.forEach((a,j)=>{const b=P[(j+1)%P.length],k=[K(a),K(b)].sort().join();M.set(k,M.has(k)?null:[a,b])}));
+    const E=[...M.values()].filter(Boolean),S=E.splice(0,1);
+    while(E.length){const e=K(S[S.length-1][1]),j=E.findIndex(x=>K(x[0])===e||K(x[1])===e);if(j<0)break;const [a,b]=E.splice(j,1)[0];S.push(K(a)===e?[a,b]:[b,a])}
+    let run=null;S.forEach(([a,b])=>{const n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/2));
+      for(let j=0;j<n;j++){if(near.some(P=>inP(P,cryMix(a,b,(j+.5)/n)))){run=null;continue}
+        if(!run)out.push(run=[cryMix(a,b,j/n)]);else if(j)run.pop();run.push(cryMix(a,b,(j+1)/n))}})});
+  return out}
 /* app/voice.js: the teacher's voice cards (upgrade U6, 13.12.2026, IELTS - WORK - JS). Short notes he recorded (audio/ustoz/NN.aac, made
    by tools/voice/convert.mjs); a card shows only for a note that exists: VOICE = {N: {s: seconds}}, filled by build.py from voice.json
    (no notes: {} and no card anywhere). Which note where: the landing = note 1; Asosiy = voicePickHome (11 back after a week, 10 the goal
@@ -1321,14 +1382,14 @@ async function shareCard(o){
   if(typeof LOGO==='string')try{const lg=await shareImg(LOGO),lw=120,lh=Math.round(lw*(lg.naturalHeight||lg.height)/(lg.naturalWidth||lg.width||1));
     x.save();x.beginPath();if(x.roundRect)x.roundRect(540-lw/2,100,lw,lh,24);else x.rect(540-lw/2,100,lw,lh);x.clip();x.drawImage(lg,540-lw/2,100,lw,lh);x.restore();ty=100+lh+66}catch(e){}
   x.fillStyle='#F4F8FB';x.font='700 40px Unbounded, sans-serif';x.fillText(shareCut(x,'EDUNEST IELTS',SHARE_MAX),540,ty);
-  // the crystal, standing on y = 1230
+  // the crystal: its plate (0.763 of the picture's height, crystal-svg.js) ends on y = 1190; the empty edges of the picture are see-through
   let url=null;
   try{
-    let im,w,h;
-    if(o.img){im=await createImageBitmap(o.img);const s=Math.min(840/im.width,880/im.height);w=im.width*s;h=im.height*s}
-    else{url=URL.createObjectURL(new Blob([crystalSVG(o.sc||{},o.seed,{hot:o.hot,gold:o.gold}).replace('<svg ','<svg width="704" height="880" ')],{type:'image/svg+xml'}));
-      im=await shareImg(url);w=704;h=880}
-    x.drawImage(im,540-w/2,1230-h,w,h);
+    let im;const w=940;
+    if(o.img)im=await createImageBitmap(o.img);
+    else{url=URL.createObjectURL(new Blob([crystalSVG(o.sc||{},o.seed,{hot:o.hot,gold:o.gold}).replace('<svg ','<svg width="940" height="1175" ')],{type:'image/svg+xml'}));
+      im=await shareImg(url)}
+    const h=w*im.height/im.width;x.drawImage(im,540-w/2,1190-h*.763,w,h);
   }catch(e){}finally{if(url)URL.revokeObjectURL(url)}
   // the band (a score: a short red line under it), the test
   x.fillStyle='#F4F8FB';x.font='700 220px Unbounded, sans-serif';x.fillText(shareCut(x,band,SHARE_MAX),540,1470);
@@ -1536,7 +1597,7 @@ function lpStoryToLite(){
   const sec=$('#lpStory');if(sec)sec.classList.remove('gl-on');
 }
 /* ---- the band crystal (plan Task 17) ----
-   lpCrystal(), once: the made-up sample (Listening 7.5, Reading 8.0; Writing and Speaking stubs) drawn at once by crystalSVG in #lpCrystal
+   lpCrystal(), once: the made-up sample (Listening 7.5, Reading 8.0; Writing and Speaking with no band yet) drawn at once by crystalSVG in #lpCrystal
    (its place is kept from the start: nothing moves), growing when a third of it comes into view (CSS, scaleY; still under reduced motion).
    Lite off: after the page's load event, when the crystal comes within a screen of view, js/crystal.js and Three.js are fetched whole
    (crystalMod) and mountCrystal draws the 3D sample on a canvas over the SVG, which keeps its place (.gl-on: it fades out as the canvas
@@ -1577,7 +1638,7 @@ function lpCrystalGL(m){
   try{h=m.mountCrystal(v,LP_CRY.sc,LP_CRY.seed,{gold:f.dataset.gold==='1'})}catch(e){liteSwitch('lost');return}
   EDN_FX.crystal=h;
   const c=v.querySelector('canvas.cry-gl'),s=v.querySelector('svg.cry');
-  if(c){c.setAttribute('role','img');c.setAttribute('aria-label',s?s.getAttribute('aria-label'):'Band kristali')}
+  if(c){c.setAttribute('role','img');c.setAttribute('aria-label',s?s.getAttribute('aria-label'):'Band kristalli')}
   f.classList.add('gl-on');
   requestAnimationFrame(()=>requestAnimationFrame(()=>{if(c)c.classList.add('on')}));
   m.growCrystal(h.group,2000);
@@ -1625,7 +1686,7 @@ function lpMarquee(){
 /* the ice story: .in on a block when a third of it is in view (its cracks draw in, landing.css), once, with SND.crack (Task 21) */
 function lpBlocks(){
   const B=[...document.querySelectorAll('#landing .lp-block')].filter(b=>!b.dataset.io);
-  if(!B.length)return;B.forEach(b=>{b.dataset.io='1'});
+  if(!B.length)return;B.forEach(b=>{b.dataset.io='1'});SND.ice();
   if(typeof IntersectionObserver!=='function'){B.forEach(b=>b.classList.add('in'));return}
   const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);SND.crack()}}),{threshold:.34});
   B.forEach(b=>io.observe(b));
@@ -1727,7 +1788,7 @@ const IC={
  home:'<svg viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg>',
  test:'<svg viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2.2"/><path d="M9 3.5h6v3H9zM8.5 11h7M8.5 15h5"/></svg>',
  book:'<svg viewBox="0 0 24 24"><path d="M3 5.5c2.7-1.4 5.7-1.4 9 .6 3.3-2 6.3-2 9-.6v13c-2.7-1.4-5.7-1.4-9 .6-3.3-2-6.3-2-9-.6z"/><path d="M12 6.1v13"/></svg>',
- gem:'<svg viewBox="0 0 24 24"><path d="M12 2.5 17.5 9 12 21.5 6.5 9z"/><path d="M6.5 9h11M12 2.5v19"/></svg>',
+ gem:'<svg viewBox="0 0 24 24"><path d="M7 4.5h10l4.5 5.7L12 20 2.5 10.2z"/><path d="M2.5 10.2h19M8.5 10.2 12 20l3.5-9.8"/></svg>',
  user:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
  moon:'<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',
  sun:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>',
@@ -1767,8 +1828,8 @@ $('#themeToggle').onclick=()=>setTheme(!document.body.classList.contains('dark')
 function sndApply(){const on=SND.on;document.querySelectorAll('[data-snd]').forEach(b=>{(b.querySelector('.snd-ic')||b).innerHTML=on?IC.sound:IC.mute;b.setAttribute('aria-pressed',String(on));
   b.title=on?'Ovozni o‘chirish':'Ovozni yoqish'})}
 document.querySelectorAll('[data-snd]').forEach(b=>{b.onclick=()=>SND.toggle()});
-addEventListener('storage',e=>{if(e.key===ST+'snd')sndApply()});
-sndApply();
+addEventListener('storage',e=>{if(e.key===ST+'snd'){if(self.Sfx)self.Sfx.on=SND.on;SND.ice();sndApply()}});
+SND.same();sndApply();
 try{const mq=matchMedia('(prefers-color-scheme: dark)');mq.addEventListener?mq.addEventListener('change',themeApply):mq.addListener(themeApply)}catch(e){}   /* older iPhones: addListener */
 $('#backBtn').onclick=()=>frostGo(ui.parent||'#/me',$('#backBtn'));   // a change between views: frost (app/transition.js)
 $('#brandHome').onclick=()=>go('#/me');
@@ -1923,7 +1984,17 @@ function muzOpen(){const was=document.activeElement;sfx('open');
   d.tabIndex=-1;d.focus();   /* the card itself: on the button the browser draws the keyboard's frame after a finger too */
   bg.style.pointerEvents='none';setTimeout(()=>{bg.style.pointerEvents='';if(!d.contains(document.activeElement))d.focus()},400)}   /* the click a phone sends after the finger would close it at once */
 addEventListener('pageshow',e=>{const l=e.persisted&&$('.mz-l');if(l)l.textContent=muzDoor().line});   /* back from the town with the phone's Back button */
-const globeOpen=k=>{if(k==='muz')return muzOpen();ui.gsec=k;sfx('open');location.hash='#/me/xona/'+k};   /* Imtihon xonasi on that skill alone (xona.js) */
+/* 24.12.2026 the fuller planet (IELTS design; the teacher of the sketch: «Yes, I like it»), on the home alone. The student's own work lights it: every test has its own town, for good; a dark one waits as a small cold
+   point, a finished one is lit (Listening violet, Reading teal) and the land round it takes that colour; the next one of each skill waits with a quiet ring; a press on a light says its test for two seconds.
+   Two more places, «Bugungi savol» and «Qadam-baqadam»: each stands in the first of its spots where the opening view has room for its badge and its name (rooms() in globeInit), else it is not drawn. On a computer the menu stands at both sides of the planet (tablets, and 1600 px and more: ON it) and the planet turns towards the right one: «Qadam-baqadam» starts there in the open sea, as low as the two AI cards leave room, so that it passes under the menu's rows or meets them late.
+   No server call: the lights are P.res. A new test in data.js needs a town here (id, longitude, latitude); without one it has no light. Check: server/test/pages-next/sayyora.mjs */
+let FULL_ON=true;   /* the switch: false = the planet exactly as before: three places, no lights, one unseen button */
+const TOWN={};`l1 67 39.7 l2 72.9 19.1 l3 36.8 -1.3 l5 29 41 l6 55.3 25.2 l7 77.2 28.6 l8 31.2 30 l9 71.4 51.2 l10 38.7 9 lp1 79.9 6.9 lp2 37.6 55.8 lp3 28 -26.2 lp4 51.4 35.7 lp5 88.4 22.6 lp6 32.5 15.6 lp7 12.5 41.9 lp8 100.5 13.8 lp9 82.9 55 lp10 47.5 -18.9 lp11 3.4 6.5 lp12 116.4 39.9 lp13 139.7 35.7 lp14 151.2 -33.9 lp15 -74 40.7 lp16 -46.6 -23.5 lp17 -99.1 19.4 lp18 -118.2 34.1 lp19 -77 -12 lp20 115.9 -32 lp21 121 14.6 lp22 106.8 -6.2 lp23 -79.4 43.7 lp24 -74.1 4.7 lp25 -58.4 -34.6 lp26 -123.1 49.3 l27 145 -37.8 lp28 129.7 62 lp29 -17.4 14.7 lp30 -149.9 61.2 r1 46.7 24.7 r2 77.6 13 r3 15.3 -4.3 r4 30.5 50.5 r5 67 24.9 r6 44.4 33.3 r7 76.9 43.2 r8 45.3 2 r10 39.3 -6.8 rp1 28.3 -15.4 rp2 69.2 34.5 rp3 91.1 29.7 rp4 60.6 56.8 rp5 13.4 52.5 rp6 44.2 15.4 rp7 15 12.1 rp8 13.2 32.9 rp9 32.6 -25.9 rp10 13.2 -8.8 rp11 87.6 43.8 rp12 121.5 31.2 rp13 127 37.5 rp14 105.8 21 rp15 101.7 3.1 rp16 18.4 -33.9 rp17 -3.7 40.4 rp18 2.3 48.9 rp19 18 59.3 rp20 -87.6 41.9 rp21 -80.2 25.8 rp22 -95.4 29.8 rp23 -70.7 -33.4 rp24 -43.2 -22.9 rp25 -47.9 -15.8 rp26 -66.9 10.5 r27 -105 39.7 rp28 153 -27.5 rp29 174.8 -36.8 rp30 -21.9 64.1`.split(' ').forEach((x,i,a)=>{if(i%3===0)TOWN[x]=[+a[i+1],+a[i+2]]});
+const MORE=()=>[{k:'bugun',l:'Bugungi savol',e:'🖼️',c:'#FFC861',href:'bugun/',need:6,spots:()=>[...(innerWidth<1024?[]:[[38,8]]),[20,16],[16,28],[38,8],[36,-4],[24,22],[30,28]]},
+  {k:'qadam',l:'Qadam-baqadam',e:'🧭',c:'#6FE3A5',href:self.KARTA_SRC&&KARTA_SRC.qadam?KARTA_SRC.qadam+'?from=ielts':'',need:12,spots:()=>[...(innerWidth<1024?[]:[[58,-2],[55,4],[55,9],[62,14]]),[82,18],[78,20],[92,18],[98,28],[74,-8]]}].filter(r=>r.href).map(r=>({...r,at:r.spots()[0],ts:[],d:0,n:0,open:false,game:true}));
+/* the home's places: Imtihon xonasi's two, Muzobod, the two above */
+const homeGreg=R=>[...R,...(MUZ_ON?[MUZ()]:[]),...(FULL_ON?MORE():[])];
+const globeOpen=k=>{const m=FULL_ON&&MORE().find(r=>r.k===k);if(m){sfx('open');location.href=m.href;return}if(k==='muz')return muzOpen();ui.gsec=k;sfx('open');location.hash='#/me/xona/'+k};   /* Imtihon xonasi on that skill alone (xona.js) */
 function globeInit(){
   const cv=$('#glbCv'),R=ui.greg||[];if(!cv||!R.length)return;
   const box=cv.parentNode,host=box.closest('.glb'),panel=$('#glbPanel'),back=$('#glbBack'),RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1970,6 +2041,13 @@ function globeInit(){
   let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
   const STARS=Array.from({length:300},()=>{const z=rnd()*2-1,t=rnd()*TAU,r=Math.sqrt(1-z*z);return[r*Math.cos(t),z,r*Math.sin(t),rnd()*TAU,.6+rnd()*.9]});
   const NDOT=22000;   /* dots over the whole sphere; the land keeps about 29% of them */
+  /* the towns of the finished tests, the land's dots by colour (0 nobody's, 1 Listening, 2 Reading: the nearest lit town within 10 degrees; worked out once), one ready-made picture of a light for each skill */
+  const full=FULL_ON&&!host,done=full?doneSet(P&&P.res):new Set(),V3=(lo,la)=>[Math.cos(la*rad)*Math.sin(lo*rad),Math.sin(la*rad),Math.cos(la*rad)*Math.cos(lo*rad)];
+  const TOWNS=full?R.flatMap(r=>r.ts.filter(x=>TOWN[x.id]).map(x=>({id:x.id,v:V3(...TOWN[x.id]),j:r.k==='reading'?1:0,c:r.c,on:done.has(x.id),t:r.l+' · '+NM(x.id).replace('December-January Prediction Test','Dec-Jan Test')}))):[];
+  const LIT=TOWNS.filter(o=>o.on),NEXT=full?['listening','reading'].map(k=>{const x=newTest(k,done);return x&&TOWNS.find(o=>o.id===x.id)}).filter(Boolean):[],LAND={};   /* the ring = the new test the red button names (data.js newTest: 40 questions first) */
+  if(full)cv.dataset.next=NEXT.map(o=>o.id).join(' ');
+  const land=n=>{if(LAND[n])return LAND[n];const d=geoDots(n),o=[[],[],[]];for(let i=0;i<d.length;i+=3){let b=.9835,w=0;for(const l of LIT){const c=l.v[0]*d[i]+l.v[1]*d[i+1]+l.v[2]*d[i+2];if(c>b){b=c;w=l.j+1}}o[w].push(d[i],d[i+1],d[i+2])}return LAND[n]=o.map(a=>new Float32Array(a))};
+  const LAMP=LIT.length?['#B98CFF','#35E0DC'].map(c=>{const s=document.createElement('canvas');s.width=s.height=96;const x=s.getContext('2d'),q=x.createRadialGradient(48,48,0,48,48,48);[[0,'#fff'],[.1,'#fff'],[.2,c],[.45,c+'66'],[1,c+'00']].forEach(a=>q.addColorStop(...a));x.fillStyle=q;x.fillRect(0,0,96,96);return s}):[];
   const homeQ=qm(qa(1,0,0,.38),qa(0,1,0,-55*rad));
   const S={q:homeQ,w:[0,0,0],sp:0,D:DH,Dt:DH,sel:-1,tw:null,drag:null,pinch:null,hover:false,vis:true,
     hit:[],time:0,pf:[],warm:20,lq:0,rel:0};
@@ -2026,19 +2104,30 @@ function globeInit(){
     path(G.coast,bc,false);ctx.strokeStyle='rgba(180,142,255,.16)';ctx.lineWidth=1;ctx.stroke();
     glow(0,Rs,[[0,'rgba(25,13,72,.98)'],[.75,'rgba(53,34,108,.96)'],[1,'rgba(99,69,164,.98)']]);
     glow(Rs*.7,Rs,[[0,'rgba(180,142,255,0)'],[1,'rgba(180,142,255,.3)']]);
-    dots(bd,true,1.5*sc,'#BB9CFF',.3,.95);
+    if(LIT.length){const nd=lo?Math.round(NDOT*.6):NDOT,L=land(nd);dots(proj(L[0],'l0'),true,1.5*sc,'#BB9CFF',.3,.8);
+      for(const j of[1,2])if(L[j].length)dots(proj(L[j],'l'+j),true,2.3*sc*Math.max(1,Math.sqrt(Rs/190)),j===1?'#C79BFF':'#2FD9D6',.55,1)}
+    else dots(bd,true,1.5*sc,'#BB9CFF',.3,.95);
     path(G.coast,bc,true);ctx.globalCompositeOperation='lighter';
     if(!lo){ctx.strokeStyle='rgba(180,142,255,.28)';ctx.lineWidth=3.2;ctx.stroke()}
     ctx.strokeStyle='rgba(236,219,255,.85)';ctx.lineWidth=1.1;ctx.stroke();ctx.globalCompositeOperation='source-over';
     ctx.strokeStyle='rgba(208,175,255,.55)';ctx.lineWidth=1.4;disc(Rs);ctx.stroke();
+    if(full){const on=v=>{const u=rv(v),q=[u[0]*GR,u[1]*GR,u[2]*GR];return q[2]>zc+.04?[...pj(q),Math.min(1,(q[2]-zc)/(GR-zc)*2.2)]:null},dark=new Path2D(),m=Math.sqrt(sc);S.lit=[];
+      for(const o of TOWNS){const s=on(o.v);if(!s)continue;if(o.on)S.lit.push([s[0],s[1],s[3],o]);else{dark.moveTo(s[0]+1.9*m,s[1]);dark.arc(s[0],s[1],1.9*m,0,TAU)}}
+      ctx.globalAlpha=.85;ctx.fillStyle='#EFE6FF';ctx.fill(dark);
+      for(const o of NEXT){const s=on(o.v);if(!s)continue;const u=RM?.4:(t/2600+o.j*.5)%1;ctx.fillStyle=ctx.strokeStyle=o.j?'#35E0DC':'#C79BFF';ctx.globalAlpha=1;ctx.beginPath();ctx.arc(s[0],s[1],2.8*m,0,TAU);ctx.fill();
+        ctx.globalAlpha=(1-u)*.9;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(s[0],s[1],(4+9*u)*m,0,TAU);ctx.stroke()}
+      ctx.globalCompositeOperation='lighter';
+      for(const[x,y,a,o]of S.lit){const r=Math.max(15*m,Rs*.078)*(RM?1:1+.07*Math.sin(t/900+o.v[0]*9));ctx.globalAlpha=.35+.65*a;ctx.drawImage(LAMP[o.j],x-r,y-r,2*r,2*r)}
+      ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1}
     orbits(true);
     /* the sections: a glass badge on a thin stem above its place, back to front */
     S.hit=[];const zt=GR/D;
     const pins=C.map((c,i)=>{const v=rv(c.v),b0=[v[0]*GR,v[1]*GR,v[2]*GR],q=[b0[0]*HM,b0[1]*HM,b0[2]*HM];return{i,fz:v[2],b:pj(b0),q,s:pj(q)}}).sort((a,b)=>a.q[2]-b.q[2]);
     for(const o of pins){const r=R[o.i],sel=o.i===S.sel,x=o.s[0],y=o.s[1];
-      let al=Math.max(0,Math.min(1,(o.fz-zt+.1)/.28));if(S.sel>=0&&!sel)al*=1-.8*zp;if(sel)al=1;
+      let al=Math.max(0,Math.min(1,(o.fz-zt+.1)/.28));if(S.sel>=0&&!sel)al*=1-.8*zp;if(sel)al=1;if(r.spots)al*=r.room||0;
       if(al<.03)continue;
-      const pr=20*Math.min(1.25,Math.max(.8,o.s[2]/k0))*(sel?1.08:1);
+      const pr=20*Math.min(1.25,Math.max(.8,o.s[2]/k0))*(sel?1.08:1),under=a=>S.men?Math.max(0,Math.min(1,(apart([a],S.men)+14)/12)):1;   /* on a tablet and a computer the planet turns its places under the menu's buttons: a badge, or a name, goes out of sight there, never half of it */
+      if((al*=under([x-pr,y-pr,2*pr,2*pr]))<.03)continue;
       ctx.globalAlpha=al*.85;ctx.strokeStyle=r.c;ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(o.b[0],o.b[1]);ctx.lineTo(x,y);ctx.stroke();
       ctx.globalCompositeOperation='lighter';
       let g=ctx.createRadialGradient(o.b[0],o.b[1],0,o.b[0],o.b[1],7);g.addColorStop(0,r.c);g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(o.b[0],o.b[1],7,0,TAU);ctx.fill();
@@ -2047,15 +2136,35 @@ function globeInit(){
       if((r.open||sel)&&!RM){const ph=(t/1500+o.i*.27)%1;ctx.strokeStyle=r.c;ctx.globalAlpha=al*(1-ph)*.8;ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(x,y,pr+ph*14,0,TAU);ctx.stroke()}
       ctx.globalAlpha=al;ctx.fillStyle='rgba(7,13,30,.9)';ctx.beginPath();ctx.arc(x,y,pr,0,TAU);ctx.fill();ctx.lineWidth=sel?3:2;ctx.strokeStyle=r.c;ctx.stroke();
       ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.font=Math.round(pr*1.02)+'px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';ctx.fillText(r.e,x,y+1);
-      const la=sel?1:al*Math.max(0,Math.min(1,(o.fz-zt)/.25));
-      if(la>.05){const sub=r.game?'':r.d+'/'+r.n;ctx.font='700 13px Inter,system-ui,sans-serif';
-        const w1=ctx.measureText(r.l).width;ctx.font='600 12px Inter,system-ui,sans-serif';const w2=ctx.measureText(sub).width,w=w1+(sub?w2+26:20),ly=Math.min(y+pr+7,H-26);
-        const lx=Math.max(4,Math.min(W-4-w,x-w/2));   /* keep the whole label inside the frame */
-        ctx.globalAlpha=la;ctx.fillStyle='rgba(8,13,32,.86)';pill(lx,ly,w,23,11.5);ctx.fill();
+      const sub=r.game?'':r.d+'/'+r.n;ctx.font='700 13px Inter,system-ui,sans-serif';const w1=ctx.measureText(r.l).width;ctx.font='600 12px Inter,system-ui,sans-serif';
+      const w=w1+(sub?ctx.measureText(sub).width+26:20),dn=Math.min(y+pr+7,H-26),hi=y-pr-30,lx=Math.max(4,Math.min(W-4-w,x-w/2));   /* keep the whole label inside the frame */
+      /* the name stands under its badge; where a button of the menu covers that place and the one over the badge is free, it moves there (r.hi: where it belongs, r.up: how far it has moved, out of sight halfway) */
+      r.hi=!!S.men&&hi>2&&apart([[lx,dn,w,23]],S.men)<(r.hi?8:0)&&apart([[lx,hi,w,23]],S.on)>(r.hi?-2:3);if(RM)r.up=r.hi?1:0;
+      const u=r.up||0,ly=u<.5?dn:hi,la=(sel?1:full?al:al*Math.max(0,Math.min(1,(o.fz-zt)/.25)))*under([lx,ly,w,23])*Math.abs(1-2*u);let nb=null;
+      if(la>.05){if(la>.3)nb=[lx,ly,w,23];ctx.globalAlpha=la;ctx.fillStyle=full?'#0A0F22':'rgba(8,13,32,.86)';pill(lx,ly,w,23,11.5);ctx.fill();
         ctx.strokeStyle=r.c;ctx.lineWidth=1.5;ctx.stroke();ctx.textAlign='left';ctx.fillStyle='#fff';ctx.font='700 13px Inter,system-ui,sans-serif';ctx.fillText(r.l,lx+10,ly+12);
-        ctx.fillStyle=r.c;ctx.font='600 12px Inter,system-ui,sans-serif';ctx.fillText(sub,lx+16+w1,ly+12)}
+        ctx.fillStyle=full?(r.k==='reading'?'#5FE3E0':'#C9ABFF'):r.c;ctx.font='600 12px Inter,system-ui,sans-serif';ctx.fillText(sub,lx+16+w1,ly+12)}
       ctx.globalAlpha=1;
-      if(al>.5)S.hit.push({i:o.i,x,y:y+6,r:pr+14})}
+      if(al>.5)S.hit.push({i:o.i,x,y,r:pr,nb})}
+    const tip=S.tip&&t<S.tip[1]&&S.lit.find(l=>l[3]===S.tip[0]);
+    if(tip){const s=tip[3].t;ctx.font='700 13px Inter,system-ui,sans-serif';const w=ctx.measureText(s).width+20,lx=Math.max(4,Math.min(W-4-w,tip[0]-w/2)),ly=tip[1]-36;
+      ctx.fillStyle='#0A0F22';pill(lx,ly,w,25,12.5);ctx.fill();ctx.strokeStyle=tip[3].c;ctx.lineWidth=1.5;ctx.stroke();ctx.fillStyle='#fff';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(s,lx+10,ly+13)}
+  }
+  /* where MORE's places stand: the badge and the name in the opening view, against the photo, the name, the red card or the day's plan, the menu and the other places. Looked at again twice a second (the plan comes
+     a moment after the first draw, a phone's bars come and go); a place keeps its spot as long as that is free. The list of spots is asked for each time: a window made wider or narrower gets the spots of its new width */
+  const MINE=R.filter(r=>r.spots),VIEW0=qmat(homeQ);
+  const stand=(at,l)=>{const v=V3(...at),F=Math.min(W,H)/2/TAN,k0=F/DH,g=GR*HM,q=[0,3,6].map(i=>(VIEW0[i]*v[0]+VIEW0[i+1]*v[1]+VIEW0[i+2]*v[2])*g),k=F/Math.max(.2,DH-q[2]),x=W/2+q[0]*k,y=H/2-q[1]*k,pr=20*Math.min(1.25,Math.max(.8,k/k0));
+    ctx.font='700 13px Inter,system-ui,sans-serif';let w=ctx.measureText(l.l).width+20;if(!l.game){ctx.font='600 12px Inter,system-ui,sans-serif';w+=ctx.measureText(l.d+'/'+l.n).width+6}
+    return[[x-pr-2,y-pr-2,2*pr+4,2*pr+4],[Math.max(4,Math.min(W-4-w,x-w/2)),Math.min(y+pr+7,H-26),w,23]]};
+  const apart=(A,B)=>Math.min(...A.flatMap(a=>B.map(b=>Math.max(b[0]-a[0]-a[2],a[0]-b[0]-b[2],b[1]-a[1]-a[3],a[1]-b[1]-b[3]))));
+  function rooms(t){
+    S.look=t;const c=cv.getBoundingClientRect(),st=box.closest('.ob-stage');if(!W||!H||!st)return;
+    const see=q=>[...st.querySelectorAll(q)].map(e=>{let b=e;if(/^(H1|SMALL)$/.test(e.tagName)){b=document.createRange();b.selectNodeContents(e)}b=b.getBoundingClientRect();return[b.left-c.left,b.top-c.top,b.width,b.height]}).filter(b=>b[2]>2);
+    S.men=see('.ob-i,.ob-sp');const on=[...S.men,...see('.as-hi .avi,.as-hi h1,.as-hi small,.ob-day,.as-next')];S.on=[...on];
+    R.forEach((r,i)=>{if(!r.spots)on.push(...stand(r.at||ANC[i%ANC.length],r))});
+    MINE.forEach(r=>{const free=at=>{const A=stand(at,r);return Math.min(apart(A,on),apart(A,[[-9e3,-9e3,9e3,2e4],[W,-9e3,9e3,2e4],[-9e3,-9e3,2e4,9e3]]))};
+      if(!(r.ok&&free(r.at)>=r.need-2)){const at=r.spots().find(a=>free(a)>=r.need);r.ok=!!at;if(at&&at!==r.at){r.at=at;C[R.indexOf(r)]={lo:at[0]*rad,la:at[1]*rad,v:V3(...at)};r.room=0}}
+      if(r.ok)on.push(...stand(r.at,r))});
   }
   /* left alone, the globe comes back upright (north up, tilted at most a little) */
   function upright(dt){
@@ -2078,6 +2187,8 @@ function globeInit(){
     const dD=S.Dt-S.D;S.D=Math.abs(dD)<1e-4||RM?S.Dt:S.D+dD*(1-Math.exp(-dt/240));
     M=qmat(S.q);
     if(!RM)S.time+=dt;
+    if(MINE.length){if(!(t-S.look<500))rooms(t);MINE.forEach(r=>{const g=r.ok?1:0,o=r.room||0;r.room=RM?g:o+Math.max(-dt/300,Math.min(dt/300,g-o))})}
+    if(!RM)R.forEach(r=>{const o=r.up||0;r.up=o+Math.max(-dt/320,Math.min(dt/320,(r.hi?1:0)-o))});
     const t0=performance.now();draw(t);const cost=performance.now()-t0;
     /* adaptive quality: when drawing is slow or frames come slower than ~25 fps, draw fewer pixels, then fewer dots and no glow
        (a steady 30 fps alone is not slow: phones in power saving mode cap the frame rate there) */
@@ -2131,8 +2242,11 @@ function globeInit(){
     if(d.moved){if(RM||performance.now()-d.t>90)S.w=[0,0,0];return}
     if(!d.tap||e.type!=='pointerup')return;
     box.classList.add('used');const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;let best=null,bd=1e9;
-    S.hit.forEach(h=>{const q=Math.hypot(h.x-x,h.y-y);if(q<h.r&&q<bd){bd=q;best=h}});
-    if(best){if(host)pick(best.i,true);else globeOpen(R[best.i].k)}else if(S.sel>=0)unpick()};
+    /* what is under the finger: a badge (14 px round it count too) or its name (6 px round it); between two the one the finger is nearer to, then the nearer badge */
+    S.hit.forEach(h=>{const c=Math.hypot(h.x-x,h.y-y),n=h.nb,p=Math.max(0,c-h.r),l=n?Math.hypot(Math.max(n[0]-x,x-n[0]-n[2],0),Math.max(n[1]-y,y-n[1]-n[3],0)):99;
+      if(p<14||l<6){const q=Math.min(p,l)+c/1e4;if(q<bd){bd=q;best=h}}});
+    if(best){if(host)pick(best.i,true);else globeOpen(R[best.i].k)}else if(S.sel>=0)unpick();
+    else if(full){let m=18;S.lit.forEach(l=>{const q=Math.hypot(l[0]-x,l[1]-y);if(q<m){m=q;S.tip=[l[3],performance.now()+2200]}})}};
   cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);cv.addEventListener('lostpointercapture',end);
   cv.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')S.hover=true});
   cv.addEventListener('pointerleave',()=>{S.hover=false});
@@ -2332,14 +2446,14 @@ async function flushOB(){if(!S||!OB.can)return;const uid=S.uid,res=(P&&P.res)||[
    the teacher). The test library is Imtihon xonasi's (app/xona.js, Task 15). */
 /* upgrade U4 (13.12.2026): the goal crystal (with at least one result): his crystal now (the result crystal's drawing, shared/bands.js
    scoresAt + crystal-svg.js, seeded by his newest result) and, with a goal, the same seed's crystal at the goal over it as an outline
-   (the dashes: IELTS - DESIGN - CSS's theme.css on svg.as-cry-goal) */
+   (the dashes: IELTS - DESIGN - CSS's theme.css on svg.as-cry-goal). Both measured from the goal ({goal}, crystal-svg.js cryGoal): half a band is seen */
 function asCryHTML(p){const res=p.res||[];if(!res.length)return '';
   const nw=res.reduce((a,b)=>(+b.at||0)>(+a.at||0)?b:a),g=goalNow(p),seed=seedOf((p.user&&p.user.uid)||(S&&S.uid)||'',+nw.at||0);
-  const now=crystalSVG(scoresAt(res,undefined,p.ai||[]),seed).replace('class="cry','class="as-cry-now cry');
-  const goal=g!=null?crystalSVG({L:g,R:g,S:g},seed).replace('<svg','<svg aria-hidden="true"').replace('class="cry','class="as-cry-goal cry'):'';
-  return `<section class="card as-cry" aria-labelledby="asCryH">${now}${goal}<h2 id="asCryH">Kristalingiz maqsad sari o‘smoqda</h2>
-    <p>Har test kristalni o‘stiradi. Shtrix chiziqqa yetsangiz — maqsadga yetdingiz.</p>
-    <p class="as-cry-leg">${g!=null?`- - - maqsad: ${g.toFixed(1)}`:'Maqsadni tanlang: kristalda maqsad chizig‘i chiqadi.'}</p></section>`}
+  const now=crystalSVG(scoresAt(res,undefined,p.ai||[]),seed,{goal:g}).replace('class="cry','class="as-cry-now cry');
+  const goal=g!=null?crystalSVG({L:g,R:g,S:g},seed,{line:true,goal:g}).replace('<svg','<svg aria-hidden="true"').replace('class="cry','class="as-cry-goal cry'):'';
+  return `<section class="card as-cry" aria-labelledby="asCryH">${now}${goal}<h2 id="asCryH">${g!=null?'Kristallingiz va maqsadingiz':'Kristallingiz'}</h2>
+    <p>Kristall oxirgi natijalaringizni ko‘rsatadi.${g!=null?' Shtrix chiziqqa yetsangiz — maqsadga yetdingiz.':''}</p>
+    <p class="as-cry-leg">${g!=null?`- - - maqsad: ${g.toFixed(1)}`:'Maqsadni tanlang: kristallda maqsad chizig‘i chiqadi.'}</p></section>`}
 /* upgrade U4: the weak card (navigator.js navWeak: the part where most points go, over the 3 newest results with part scores); U6: .as-wk-v
    holds the teacher's note on that part (app/voice.js voiceWeak), and is there only when that note is recorded */
 const asF=v=>{const s=(Math.round(v*10)/10).toFixed(1);return s.endsWith('.0')?s.slice(0,-2):s};
@@ -2379,7 +2493,7 @@ const OB_IC=Object.fromEntries([
   ['X','<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>'],
   ['T','<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'],
   ['D','<path d="M2 6s3-2 10 0 10 0 10 0v13s-3-2-10 0-10 0-10 0z"/><path d="M12 6v13"/>'],
-  ['K','<path d="M12 2 5 9l7 13 7-13z"/><path d="M5 9h14"/>'],
+  ['K','<path d="M7 4.5h10l4.5 5.7L12 20 2.5 10.2z"/><path d="M2.5 10.2h19M8.5 10.2 12 20l3.5-9.8"/>'],
   ['Y','<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 6h3a3 3 0 0 1-3 4M7 6H4a3 3 0 0 0 3 4"/>'],
   ['P','<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>']
 ].map(([k,d])=>[k,`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`]));
@@ -2388,14 +2502,15 @@ function obMenuHTML(R){const I=(k,l,h,e)=>`<a class="ob-i" data-k="${k}" href="$
     +`<a class="ob-sp ob-wr" href="writing.html"><i class="ob-ic">${OB_IC.W}</i><b>Writing AI</b><small>Yozing — AI IELTS ekzaminatori kabi baholaydi</small><em>Task 1 · 2</em></a>`   /* 19.12.2026 IELTS AI's writing.html */
     +I('L','Listening','#/me/xona/listening',R[0].d+'/'+R[0].n)+I('R','Reading','#/me/xona/reading',R[1].d+'/'+R[1].n)+I('X','Xatolarim','#/me/xato')+I('T','Tahlil','#/me/tahlil')
     +I('D','Dars','#/me/dars')+I('K','Kristallar','#/me/xazina')+I('Y','Reyting','#/me/liga')+I('P','Profil','#/me/profil')
-    +(MUZ_ON?'<button class="ob-mz" type="button" aria-haspopup="dialog">Muzobod</button>':'')+'</nav>'}   /* 23.12.2026 the planet's third place for the keyboard and a screen reader: seen only with the focus */
-function homeHTML(p){const R=globeRegions(p);ui.greg=MUZ_ON?R.concat(MUZ()):R;   /* the menu's counts: the same as Imtihon xonasi's; the planet's places: those and Muzobod (globe.js) */
-  return `<section class="asosiy ob${MUZ_ON?' ob-m':''}" aria-label="Asosiy"><div class="ob-stage"><div class="ob-sky" aria-hidden="true"><div class="glbc"><canvas id="glbCv"></canvas></div></div>`
+    +(MUZ_ON?'<button class="ob-mz" type="button" data-g="muz" aria-haspopup="dialog">Muzobod</button>':'')
+    +(FULL_ON?MORE().map(r=>`<button class="ob-mz" type="button" role="link" data-g="${r.k}">${r.l}</button>`).join(''):'')+'</nav>'}   /* 23.12.2026 the planet's third place for the keyboard and a screen reader: seen only with the focus */
+function homeHTML(p){const R=globeRegions(p);ui.greg=homeGreg(R);   /* the menu's counts: the same as Imtihon xonasi's; the planet's places: those, Muzobod, today's question and the lessons (globe.js homeGreg) */
+  return `<section class="asosiy ob${MUZ_ON||FULL_ON?' ob-m':''}" aria-label="Asosiy"><div class="ob-stage"><div class="ob-sky" aria-hidden="true"><div class="glbc"><canvas id="glbCv"></canvas></div></div>`
     +`${asHiHTML(p)}${ui.dayH=asDayHTML(p)}${obHTML()}${obMenuHTML(R)}</div>${voiceHTML(voicePickHome(p))}${asCryHTML(p)}${asBandsHTML(p)}${ui.wayH=asWayHTML(p)}<div class="as-duo">${asStreakHTML(p)}</div></section>`
   +extrasHTML()}
 function homeBind(){asRoll();voiceBind();   /* upgrade U6: the voice cards' buttons */
   globeInit();   /* Orbita: the planet behind the menu; a tap on a place opens it on Imtihon xonasi (globe.js globeOpen) */
-  const mz=$('.ob-mz');if(mz)mz.onclick=()=>globeOpen('muz');
+  document.querySelectorAll('.ob-mz').forEach(b=>{b.onclick=()=>globeOpen(b.dataset.g)});
   /* Maqsad: saved at once; with no internet it is kept on this device and sent later (data.js goalSet) */
   const gs=$('#asGoal');if(gs)gs.onchange=async()=>{const v=gs.value===''?null:+gs.value;gs.disabled=true;sfx('tap');
     const ok=await goalSet(v),kept=!ok&&!!S&&goalPending(S.uid)!==undefined;
@@ -2802,7 +2917,7 @@ VIEWS.tahlil={html:tahlilHTML,bind:bindTahlil,data:()=>{if(attAny(P)&&!accGet(P)
    Kept on this device only: edunest_ielts:krt:<uid> = {c: {"<card>": {l step, d day it comes back, c day of the last check}}, r: {"<kind>": {ids, res}},
    d: {"<kind>": the day of the last finished round}} (r = a round that is not finished; ids only, never texts; a pair in «Bir xilmi» = "=<id>"). A guest's own is krt:mehmon; it moves to the student at the
    sign-in (darsKeep). A round never touches band, km, the ranking or a test's result. ---------- */
-self.KARTA_SRC=self.KARTA_SRC||{karta:new URL('js/karta.js?v=b8865c0fde',document.baseURI).href,yoriq:new URL('js/yoriq.js?v=b48f94f76d',document.baseURI).href,css:new URL('css/karta.css?v=680d2e186e',document.baseURI).href,bank:new URL('js/savollar.json?v=46b1f1fed8',document.baseURI).href,sfx:new URL('ovoz/sfx.js?v=6921acdc6e',document.baseURI).href,qadam:new URL('qadam/',document.baseURI).href};
+self.KARTA_SRC=self.KARTA_SRC||{karta:new URL('js/karta.js?v=b8865c0fde',document.baseURI).href,yoriq:new URL('js/yoriq.js?v=b48f94f76d',document.baseURI).href,css:new URL('css/karta.css?v=680d2e186e',document.baseURI).href,bank:new URL('js/savollar.json?v=46b1f1fed8',document.baseURI).href,sfx:new URL('ovoz/sfx.js?v=2286b2ee3d',document.baseURI).href,qadam:new URL('qadam/',document.baseURI).href};
 const KARTA_ON=true,DARS_K=[['savol','5 savol','Gapni matndan tekshiring'],['juft','Parafraz','Boshqa so‘z, bir xil ma’no'],['teng','Bir xilmi, teskarimi?','Ikki iborani solishtiring']];
 const KRT={},krtKey=(kind,id)=>(kind==='teng'?'=':'')+id;
 const krtGet=uid=>{if(!KRT[uid]){const o=devGet(ST+'krt:'+uid);const ob=x=>x&&typeof x==='object'?x:{};KRT[uid]={c:ob(o.c),r:ob(o.r),d:ob(o.d)}}return KRT[uid]};   /* held here too: a browser that keeps nothing still remembers while the page is open */
@@ -3151,6 +3266,8 @@ VIEWS.xato={html:xatoHTML,bind:bindXato,data:()=>{if(attAny(P))revSoon(P,n=>{if(
    XZ: the results drawn, the AI Speaking entries, the observer, the dialog's 3D handle, the dialog's number, and whether the
    slow-phone check (fpsProbe: the 3D's first 2 s on the page, app/lite.js) has run. */
 const XZ={res:[],ai:[],io:null,h:null,n:0,probed:false};
+/* the card's window: only the ice (it reaches from 73 to 229 of the picture's 300, at any band: crystal_test.mjs). The tile's place has the same shape from the start (25.12.2026) */
+const XZ_VB=[0,66,240,170];
 const xzHot=id=>skOf(id)==='listening'?'L':'R';
 const xzBand=b=>cryBand(b)!=null?band1(b):'—';
 function xzCry(r){const at=+r.at||0;return {sc:scoresAt(XZ.res,at,XZ.ai),seed:seedOf(S.uid,at),hot:xzHot(r.test)}}
@@ -3164,10 +3281,10 @@ function xazinaHTML(p){
       <a class="btn red big" href="${x?testHref(x.id):'#/me/xona'}">Birinchi testni boshlash</a></div>`}
   return head+`<div class="xz-g">${XZ.res.map((r,i)=>{const nm=TN(r.test),b=xzBand(r.band),d=dmyT(r.at);
     return `<button class="xz-t" type="button" data-n="${i}" data-test="${esc(r.test)}" data-at="${+r.at||0}" aria-label="${esc(nm)}: band ${b}${d?', '+d:''}">`+
-      `<span class="xz-c" aria-hidden="true"></span><span class="xz-n">${esc(nm)}</span><span class="xz-m"><b>${b}</b>${d?`<span>${d}</span>`:''}</span></button>`}).join('')}</div>`;
+      `<span class="xz-c" style="aspect-ratio:${XZ_VB[2]}/${XZ_VB[3]}" aria-hidden="true"></span><span class="xz-n">${esc(nm)}</span><span class="xz-m"><b>${b}</b>${d?`<span>${d}</span>`:''}</span></button>`}).join('')}</div>`;
 }
 function xzDraw(b){const r=XZ.res[+b.dataset.n],c=b.querySelector('.xz-c');if(!r||!c||c.firstChild)return;
-  const x=xzCry(r);c.innerHTML=crystalSVG(x.sc,x.seed,{hot:x.hot})}
+  const x=xzCry(r);c.innerHTML=crystalSVG(x.sc,x.seed,{hot:x.hot}).replace('viewBox="0 0 240 300"',`viewBox="${XZ_VB.join(' ')}"`)}
 function xazinaBind(){
   if(XZ.io){XZ.io.disconnect();XZ.io=null}
   const ts=[...document.querySelectorAll('#app .xz-t')];
@@ -3196,7 +3313,7 @@ function xz3D(x,n){
     let h;try{h=m.mountCrystal(v,x.sc,x.seed,{hot:x.hot})}catch(e){liteSwitch('lost');return}
     XZ.h=h;
     const c=v.querySelector('canvas.cry-gl'),s=v.querySelector('svg.cry');
-    if(c){c.setAttribute('role','img');c.setAttribute('aria-label',s?s.getAttribute('aria-label'):'Band kristali');c.addEventListener('webglcontextlost',()=>liteSwitch('lost'))}
+    if(c){c.setAttribute('role','img');c.setAttribute('aria-label',s?s.getAttribute('aria-label'):'Band kristalli');c.addEventListener('webglcontextlost',()=>liteSwitch('lost'))}
     v.classList.add('gl-on');
     requestAnimationFrame(()=>requestAnimationFrame(()=>{if(c)c.classList.add('on')}));
     if(LITE.probe&&!XZ.probed){XZ.probed=true;fpsProbe(2000).then(f=>{if(f<30)liteSwitch('fps')})}

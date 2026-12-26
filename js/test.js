@@ -6,22 +6,28 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 /* shared with the app (build.py fills these in): reading the test files (shared/crypt.js), scoring (shared/score.js), the highlighter (hl.js) */
 /* ===== the IELTS test files (shared by the test player and the app, 01.12.2026; moved out of test.html unchanged) =====
    A file is "EDN1" + salt (16) + iv (12) + AES-GCM data; the key comes from the IELTS key (ik, sent by the server after the sign-in)
-   with PBKDF2-SHA256, 150 000 rounds. fetchBin reports the download progress when the server sends the file's length. */
+   with PBKDF2-SHA256, 150 000 rounds. fetchBin reports the download progress when the server sends the file's length.
+   quiet (ms): a line that brings not one byte for so long is given up (on a phone a dead line can hang for ever without an error); without it nothing is given up. */
 async function decrypt(buf,ik){
   if(String.fromCharCode(...buf.slice(0,4))!=='EDN1')throw new Error('bad');
   const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(ik),'PBKDF2',false,['deriveKey']);
   const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:buf.slice(4,20),iterations:150000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
   return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(20,32)},key,buf.slice(32)));
 }
-async function fetchBin(name,onp){
-  const r=await fetch(name+'.bin',{cache:'no-cache'});if(!r.ok)throw new Error('net');
-  const total=+r.headers.get('content-length')||0;if(!r.body||!total||!onp)return new Uint8Array(await r.arrayBuffer());
-  const rd=r.body.getReader();const chunks=[];let got=0;
-  for(;;){const {done,value}=await rd.read();if(done)break;chunks.push(value);got+=value.length;onp(got/total)}
-  const out=new Uint8Array(got);let o=0;for(const c of chunks){out.set(c,o);o+=c.length}return out;
+async function fetchBin(name,onp,quiet){
+  const ac=quiet?new AbortController():null;let tm=0;
+  /* every byte winds the clock up again; a clock that rings much too late: the page slept, so the line gets its time once more */
+  const beat=()=>{if(!ac)return;clearTimeout(tm);const at=Date.now();tm=setTimeout(()=>{if(Date.now()-at>quiet*1.5)beat();else ac.abort()},quiet)};
+  try{beat();
+    const r=await fetch(name+'.bin',ac?{cache:'no-cache',signal:ac.signal}:{cache:'no-cache'});if(!r.ok)throw new Error('net');beat();
+    const total=+r.headers.get('content-length')||0;if(!r.body||!ac&&(!total||!onp)){clearTimeout(tm);return new Uint8Array(await r.arrayBuffer())}
+    const rd=r.body.getReader();const chunks=[];let got=0;
+    for(;;){const {done,value}=await rd.read();if(done)break;chunks.push(value);got+=value.length;beat();if(total&&onp)onp(got/total)}
+    const out=new Uint8Array(got);let o=0;for(const c of chunks){out.set(c,o);o+=c.length}return out;
+  }finally{clearTimeout(tm)}
 }
 /* a whole test (questions, passages, the key) as an object */
-async function loadDoc(file,ik){return JSON.parse(new TextDecoder().decode(await decrypt(await fetchBin(file),ik)))}
+async function loadDoc(file,ik,quiet){return JSON.parse(new TextDecoder().decode(await decrypt(await fetchBin(file,null,quiet),ik)))}
 /* ===== IELTS scoring (shared by the test player, Xatolarim and the teacher's view, 01.12.2026; the player's rules, moved unchanged) =====
    - a written answer is right when, ignoring case, accents, spaces and punctuation, it equals one of the key's answers
    - "Choose TWO/THREE" sets (doc.groups: [{q:[11,12],ans:['E','C']}]): the chosen letters are kept on each question of the set;
@@ -42,6 +48,9 @@ function scoreAll(doc,A){
   for(let q=1;q<=N;q++)if(ok[q])raw++;
   return {ok,raw,parts:doc.parts.map(p=>{let c=0;for(let q=p.from;q<=p.to;q++)if(ok[q])c++;return c})};
 }
+/* "Choose TWO/THREE": the numbers of a set g whose own letter is not among the chosen ones s. The marks go to the set's first numbers, so a number that is wrong says nothing
+   about its letter: what belongs to a missed answer («Shu joyni eshitish») goes by this (24.12.2026) */
+const setMiss=(doc,g,s)=>{const ch=String(s||'').split('').slice(0,g.q.length);return g.q.filter(q=>!ch.includes((doc.answers[q]||[])[0]))};
 /* a small object kept on this device (localStorage, JSON); {} when missing or broken */
 const devGet=k=>{try{const o=JSON.parse(localStorage.getItem(k)||'{}');return o&&typeof o==='object'&&!Array.isArray(o)?o:{}}catch(e){return {}}};
 const devSet=(k,o)=>{try{localStorage.setItem(k,JSON.stringify(o))}catch(e){}return o};
@@ -449,18 +458,20 @@ const HL=(()=>{
   return {on:true,init,scan,clear};
 })();
 
-/* ---- The band crystal (redesign "Break the Ice", 10.12.2026, plan Task 17) ----
+/* ---- The band crystal (redesign "Break the Ice", 10.12.2026, plan Task 17; new shape 24.12.2026) ----
    One source for both views. crystalModel(sc, seed, o) works out the crystal from the student's bands (sc = {L, R, W, S}: a band from 0
    to 9 each; anything else, or none, = that skill has no band yet) and a seed (seedOf(uid, at): the student's id and the result's time,
-   never shown): four spires L, R, W, S in that order, taller for a higher band (h = 0.3 + 0.7 × band / 9), a skill with no band a short
-   frozen stub (h 0.18); their widths, leans and turns and 5–9 chips of ice come from rng(seed), so the same inputs always give the same
-   crystal. o.hot = the skill just tested (it glows red); o.gold = the band9 easter egg. crystalSVG draws the model (Lite, the landing's
-   sample, the share card without 3D); fx/crystal.js builds it in 3D from the same model (crystalModel is a global of the page's script:
+   never shown): on a round plate of ice four places L, R, W, S. A skill with a band is one broad sawn block of ice there, wider than it is
+   high, bigger and clearer for a higher band; a skill with no band is only a flat dark place in the plate. NOTHING tall, thin or pointed, and
+   no small pieces beside a tall one, in any state: students laughed at the old towers (the teacher, 24.12.2026). The blocks' cuts and 5–9
+   flat chips along the plate's edge come from rng(seed), so the same inputs always give the same crystal. o.hot = the skill just tested (the
+   block stays ice, with a red light under it); o.gold = the band9 easter egg; o.goal = Asosiy's small card (cryGoal). crystalSVG draws the model (Lite, the landing's sample, the
+   share card without 3D); fx/crystal.js builds the same faces in 3D under the same camera (crystalModel is a global of the page's script:
    js/app.js and js/test.js both have this file). The SVG's colours are the page's (var(--red), var(--frost)…) with the same colours as
    fallbacks, so it looks the same drawn as a picture (the share card), where the page's variables do not reach.
    CRYSTAL_URL, CRYSTAL_DEPS (build.py): js/crystal.js?v=… and the Three.js files it imports; crystalMod() fetches them whole (fetchRetry,
    where the page has it: a file cut halfway is fetched again) and imports js/crystal.js, once (again after a failure). */
-const CRYSTAL_URL=new URL('js/crystal.js?v=97e9540ce7',document.baseURI).href,CRYSTAL_DEPS=['vendor/three-0.187.0/three.module.js?v=104f561458','vendor/three-0.187.0/three.core.js'];   // build.py: js/crystal.js?v=… and the Three.js files it imports
+const CRYSTAL_URL=new URL('js/crystal2.js?v=1fefc11f41',document.baseURI).href,CRYSTAL_DEPS=['vendor/three-0.187.0/three.module.js?v=104f561458','vendor/three-0.187.0/three.core.js'];   // build.py: js/crystal.js?v=… and the Three.js files it imports
 let CRY_MOD=null;
 function crystalMod(){
   if(!CRY_MOD){
@@ -475,46 +486,90 @@ function fnv1a(s){s=String(s);let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.
 function seedOf(uid,at){return fnv1a(uid+'|'+at)}
 function rng(seed){let s=seed>>>0;return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const CRY_K=['L','R','W','S'],CRY_NAME={L:'Listening',R:'Reading',W:'Writing',S:'Speaking'};
-const CRY_LEAN={L:-.1,R:.1,W:-.32,S:.3};   // each spire's lean (radians; + = its tip to the right): the cluster fans out
+const CRY_AT={L:[-.56,-.56],R:[.56,.56],W:[.56,-.56],S:[-.56,.56]};   // each block's middle on the plate (x, z; + z = towards the viewer), before the plate's turn
+/* the one camera of both views (fx/crystal.js sets Three.js's by it): the plate turned by yaw, seen from a little above; the plate fits the picture's width however it turns */
+const CRY_CAM={yaw:.52,fov:30,at:[0,3.85,6.95],to:[0,.12,0]};
+const CRY_RIM=[1.53,1.58,1.46,1.57,1.5,1.58,1.47,1.57].map((R,i)=>[Math.cos(i*Math.PI/4+.05*(i%3))*R,Math.sin(i*Math.PI/4+.05*(i%3))*R]),CRY_THICK=.13;
 /* a band: a number (or a number as text) from 0 to 9; else null */
 function cryBand(v){if(typeof v==='string'&&v.trim()!=='')v=+v;return typeof v==='number'&&isFinite(v)&&v>=0&&v<=9?v:null}
+const cryDot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cryUnit=a=>{const l=Math.hypot(...a)||1;return a.map(x=>x/l)},cryMid=P=>[0,1,2].map(i=>P.reduce((s,p)=>s+p[i],0)/P.length),cryMix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),
+  cryX=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],cryArea=P=>P.reduce((n,p,i)=>{const c=cryX(p,P[(i+1)%P.length]);return n.map((v,j)=>v+c[j]/2)},[0,0,0]),cryN=P=>cryUnit(cryArea(P));   // cryN: where a flat face looks
+/* one straight cut through a solid (its flat faces): what lies on the side n·p > c falls off, the cut becomes a new face */
+function cryCut(F,n,c){n=cryUnit(n);const cap=[],out=[];
+  F.forEach(P=>{const Q=[];P.forEach((p,i)=>{const q=P[(i+1)%P.length],a=cryDot(n,p)-c,b=cryDot(n,q)-c;if(a<=0)Q.push(p);if(a*b<0){const x=cryMix(p,q,a/(a-b));Q.push(x);cap.push(x)}});if(Q.length>2)out.push(Q)});
+  const C=cap.filter((p,i)=>cap.findIndex(q=>Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])<1e-6)===i);if(C.length<3)return out;
+  const m=cryMid(C),u=cryUnit(cryX(n,Math.abs(n[1])<.9?[0,1,0]:[1,0,0])),v=cryX(n,u),an=p=>{const d=p.map((x,i)=>x-m[i]);return Math.atan2(cryDot(d,v),cryDot(d,u))};
+  out.push(C.sort((a,b)=>an(a)-an(b)));return out}
+/* a sawn block of ice, w wide and h high (h is always clearly less than w), its foot on y = 0: four sides that lean in a little, a flat top at a slant, two broken upright edges and one broken top
+   corner. Never a tower, never a point (the teacher's word, 24.12.2026). Every face looks outwards; there is no face underneath */
+function cryBlock(r,w,h){const R=(a,b)=>a+r()*(b-a),s=w/2,B=(x,y,z)=>[x*s*1.5,y,z*s*1.5],K=[[1,1],[-1,1],[-1,-1],[1,-1]];
+  let F=[[B(-1,0,-1),B(1,0,-1),B(1,0,1),B(-1,0,1)],[B(-1,2,-1),B(-1,2,1),B(1,2,1),B(1,2,-1)]].concat(K.map(([x,z],i)=>{const [a,c]=K[(i+1)%4];return [B(x,0,z),B(a,0,c),B(a,2,c),B(x,2,z)]}));
+  [[1,0],[-1,0],[0,1],[0,-1]].forEach(([x,z])=>{const n=cryUnit([x+z*R(-.07,.07),R(.03,.11),z+x*R(-.07,.07)]);F=cryCut(F,n,s*R(.95,1.02)*Math.hypot(n[0],n[2]))});
+  const t=r()*6.283,k=R(.1,.2)*Math.min(1,h/w/.4),n=cryUnit([Math.cos(t)*k,1,Math.sin(t)*k]);F=cryCut(F,n,(h-s*k)*n[1]);
+  const o=Math.floor(r()*4);[o,(o+(r()<.5?1:3))%4].forEach(i=>{const [x,z]=K[i],q=cryUnit([x*R(.75,1.3),R(.05,.2),z]);F=cryCut(F,q,(Math.abs(q[0])+Math.abs(q[2]))*s*R(.8,.92))});
+  const [x,z]=K[(o+2)%4],q=cryUnit([x*R(.6,1),R(.9,1.3),z*R(.6,1)]);F=cryCut(F,q,((Math.abs(q[0])+Math.abs(q[2]))*s+q[1]*h)*R(.8,.87));
+  const m=cryMid(F.flat());return F.map(P=>cryDot(cryN(P),cryMid(P).map((v,i)=>v-m[i]))<0?P.slice().reverse():P).filter(P=>cryN(P)[1]>-.9)}
+/* Asosiy's card (132 px wide) shows how far the goal is, so its blocks are measured from the goal: at the goal always the same broad block, .74 of its width high; every half band under it is .12
+   lower (about 4 px in the card, seen at a glance), more than two and a half bands under it the steps get smaller; over the goal it grows a little. Everywhere else the size is the band's own */
+const cryGoal=(band,g)=>{const d=(g-band)*2;return d<0?.74+.03*Math.min(3,-d):d<=5?.74-.12*d:.06+.08*.8**(d-5)};
 function crystalModel(sc,seed,o){
-  sc=sc||{};o=o||{};const r=rng(seed);
-  const spires=CRY_K.map(k=>{const b=cryBand(sc[k]),stub=b===null;
-    return {k,band:b,h:stub?.18:.3+.7*b/9,r:.82+r()*.3,lean:CRY_LEAN[k]+(r()-.5)*.12,turn:r()*Math.PI/3,stub,hot:!stub&&o.hot===k}});
+  sc=sc||{};o=o||{};const r=rng(seed),goal=cryBand(o.goal);
+  const blocks=CRY_K.map(k=>{const band=cryBand(sc[k]),stub=band===null,h=stub?0:.3+.7*band/9,w=stub?.8:goal!==null?1:.6+.4*h,q=rng(fnv1a(seed+k)),t=(q()-.5)*.24,c=Math.cos(t),s=Math.sin(t),at=CRY_AT[k];
+    const put=p=>[at[0]+p[0]*c+p[2]*s,p[1],at[1]-p[0]*s+p[2]*c],faces=stub?[]:cryBlock(q,w,goal!==null?cryGoal(band,goal):w*(.36+.36*h)).map(P=>P.map(put)),marks=[];
+    /* what is seen inside clear ice: two planes from the edges of every bigger face (a face has no hollows, so they stay inside it) */
+    faces.forEach((P,f)=>{if(Math.hypot(...cryArea(P))>.1)[1,0].forEach(light=>{const a=Math.floor(q()*P.length),v=P[a],z=P[(a+2+Math.floor(q()*Math.max(1,P.length-3)))%P.length];
+      marks.push({f,light,p:[v,cryMix(v,P[(a+1)%P.length],.25+q()*.5),cryMix(v,z,.45+q()*.35)]})})});
+    return {k,band,h,w,at:[at[0],0,at[1]],stub,hot:!stub&&o.hot===k,faces,marks,place:[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,z])=>put([x*w*.46,0,z*w*.46]))}});
+  /* the chips lie flat along the plate's edge: never a small piece at a block's foot */
   const n=5+Math.floor(r()*5),chips=[];
-  for(let i=0;i<n;i++)chips.push({x:r()*2-1,y:r(),s:.5+r()*.5,a:r()*360});
-  return {spires,chips,gold:!!o.gold};
+  for(let i=0;i<n;i++){const x=r()*2-1,y=r(),s=.5+r()*.5,a=r()*360,t=a*Math.PI/180,z=.04+.05*s;
+    chips.push({x,y,s,a,p:[0,2.1,3.9].map((e,j)=>[Math.cos(t)*1.36+Math.cos(e+x*3)*z*(j?1:1.5),0,Math.sin(t)*1.36+Math.sin(e+x*3)*z*(j?1:1.5)])})}
+  return {blocks,chips,gold:!!o.gold,rim:CRY_RIM,thick:CRY_THICK,cam:CRY_CAM};
 }
-/* the SVG: viewBox 240 × 300, the spires standing on a floe of ice at y = 262; each spire a hexagonal prism seen from the side (its shaded
-   face .f1, its lit face .f2, the ridge between them, a pointed tip); stubs first, the glowing spire last (in front); each .cs group can
-   grow (CSS scaleY from its foot: the landing, the result screen) */
+/* a point of the plate on the picture (240 × 300), exactly as Three.js's camera sees it */
+const cryEye=(()=>{const {yaw,fov,at,to}=CRY_CAM,f=cryUnit(to.map((v,i)=>v-at[i])),u=cryX(cryX(f,[0,1,0]),f),T=Math.tan(fov*Math.PI/360),l=1/Math.hypot(...cryX(f,[0,1,0])),c=Math.cos(yaw),s=Math.sin(yaw);
+  return {turn:p=>[p[0]*c+p[2]*s,p[1],-p[0]*s+p[2]*c],see(p){const d=this.turn(p).map((v,i)=>v-at[i]),z=cryDot(d,f);return [120+150*d[0]/z/T,150-150*cryDot(d,u)*l/z/T]},
+    faces(P){const m=this.turn(cryMid(P));return cryDot(this.turn(cryN(P)),at.map((v,i)=>v-m[i]))>0}}})();
+const CRY_SUN=cryUnit([-.55,.95,.42]),CRY_ICE=[[34,72,98],[84,138,168],[150,198,222],[212,235,246],[255,255,255]],CRY_GOLD=[[92,58,14],[150,102,28],[208,152,52],[240,196,96],[255,236,178]];
+/* the light on a face: n = where it looks (in the picture), q = the band's share of 9: a low band is milky and dull, a high one clear and bright */
+const cryShade=(n,q,gold)=>{const G=gold?CRY_GOLD:CRY_ICE,t=Math.max(0,Math.min(3.999,(.16+.84*Math.max(0,.5+.5*cryDot(n,CRY_SUN)))**1.5*4)),i=Math.floor(t),d=(1-q)*.5;
+  return 'rgb('+cryMix(cryMix(G[i],G[i+1],t-i),gold?[150,112,48]:[118,146,166],d).map(Math.round).join()+')'};
+/* the SVG: viewBox 240 × 300; the plate, the dark places of the skills with no band, then the blocks from the back to the front; each .cs group can grow (CSS scaleY from its foot: the landing, the
+   result screen). The block just tested stays ice: a red light under it and in its foot. o.line = only the outlines (Asosiy's goal), without the hidden parts */
 function crystalSVG(sc,seed,o){
-  const m=crystalModel(sc,seed,o),G=m.gold,f=n=>(+n).toFixed(1),B=262,HM=214,X={L:106,R:136,W:76,S:166};
-  const col=s=>G?['#B98A2E','#E8B54A',s.stub?.45:1,s.stub?.6:1]   // [shaded face, lit face, their opacities]
-    :s.hot?['var(--red,#E3101F)','var(--red-light,#FF4D57)',1,1]
-    :s.stub?['var(--frost,#D6E2EC)','var(--frost,#D6E2EC)',.16,.32]
-    :['var(--frost,#D6E2EC)','var(--snow,#F4F8FB)',.58,.94];
-  const rank=s=>s.stub?0:s.hot?2:1;
-  const sp=m.spires.slice().sort((a,b)=>rank(a)-rank(b)).map(s=>{
-    const x=X[s.k],H=s.h*HM,hw=13*s.r,tl=Math.min(H*.34,hw*2.1),ys=B-H+tl,t=s.turn/(Math.PI/3),rx=x+hw*(t*1.2-.6),ax=x+(rx-x)*.45,ay=B-H,c=col(s);
-    const L=f(x-hw),Rr=f(x+hw),RX=f(rx),YS=f(ys),A=f(ax)+','+f(ay);
-    const out=`${L},${B} ${L},${YS} ${A} ${Rr},${YS} ${Rr},${B}`;
-    return `<g transform="rotate(${f(s.lean*180/Math.PI)} ${x} ${B})"><g class="cs${s.stub?' stub':''}${s.hot?' hot':''}" data-k="${s.k}">`+
-      (s.hot&&!G?`<polygon points="${out}" fill="none" stroke="var(--red,#E3101F)" stroke-width="8" stroke-opacity=".26" stroke-linejoin="round"/>`:'')+
-      `<polygon class="f1" points="${L},${B} ${L},${YS} ${A} ${RX},${YS} ${RX},${B}" style="fill:${c[0]}" fill-opacity="${c[2]}"/>`+
-      `<polygon class="f2" points="${RX},${B} ${RX},${YS} ${A} ${Rr},${YS} ${Rr},${B}" style="fill:${c[1]}" fill-opacity="${c[3]}"/>`+
-      `<polyline points="${RX},${B} ${RX},${YS} ${A}" fill="none" stroke="#fff" stroke-opacity="${s.stub?.22:.5}" stroke-width="1"/></g></g>`;
-  }).join('');
-  const ch=m.chips.map(c=>{const cx=120+c.x*92,cy=266+(c.y-.5)*22,z=3+c.s*6,a=c.a*Math.PI/180,co=Math.cos(a),si=Math.sin(a);
-    const P=[[0,-z],[z*.55,0],[0,z],[-z*.55,0]].map(([u,v])=>f(cx+u*co-v*si)+','+f(cy+u*si+v*co)).join(' ');
-    return `<polygon class="cc" points="${P}" style="fill:${G?'#E8B54A':'var(--snow,#F4F8FB)'}" fill-opacity="${G?.85:.62}"/>`}).join('');
-  const have=m.spires.filter(s=>!s.stub);
-  const label='Band kristali: '+(have.length?have.map(s=>CRY_NAME[s.k]+' '+f(s.band)).join(', '):'hali natija yo‘q');
-  return `<svg viewBox="0 0 240 300" role="img" aria-label="${label}" xmlns="http://www.w3.org/2000/svg" class="cry${G?' gold':''}">`+
-    `<polygon class="cb" points="30,266 62,251 178,251 210,266 178,281 62,281" style="fill:${G?'#E8B54A':'var(--frost,#D6E2EC)'}" fill-opacity="${G?.18:.1}" stroke="${G?'#E8B54A':'#D6E2EC'}" stroke-opacity=".28"/>`+
-    sp+ch+'</svg>';
+  o=o||{};const m=crystalModel(sc,seed,o),G=m.gold,f=n=>(+n).toFixed(1),E=cryEye,see=P=>P.map(p=>E.see(p)),pt=P=>P.map(p=>f(p[0])+','+f(p[1])).join(' ');
+  const have=m.blocks.filter(b=>!b.stub),far=b=>E.turn(b.at)[2],L=have.slice().sort((a,b)=>far(a)-far(b));
+  const label='Band kristalli: '+(have.length?have.map(s=>CRY_NAME[s.k]+' '+f(s.band)).join(', '):'hali natija yo‘q');
+  const svg=(cls,h)=>`<svg viewBox="0 0 240 300" role="img" aria-label="${label}" xmlns="http://www.w3.org/2000/svg" class="cry${cls}">${h}</svg>`;
+  if(o.line)return svg('',cryLines(L.map(b=>b.faces.filter(P=>E.faces(P)).map(see))).map(P=>`<path d="M${P.map(p=>f(p[0])+' '+f(p[1])).join('L')}"/>`).join(''));
+  const id='c'+fnv1a([seed,G,o.hot].concat(m.blocks.map(b=>b.band)).join('|')).toString(36),ice=G?'#E8B54A':'var(--frost,#D6E2EC)',deep=G?'#3A2405':'#0B2A3E',red='var(--red,#E3101F)',hot=have.find(b=>b.hot);
+  const stops=(c,a,p)=>`<stop offset="${p}" style="stop-color:${c}" stop-opacity="0"/><stop offset="1" style="stop-color:${c}" stop-opacity="${a}"/></linearGradient>`;
+  let s=`<defs><linearGradient id="${id}d" x1="0" y1="0" x2="0" y2="1">${stops(deep,.62,.35)}`+(hot?`<linearGradient id="${id}r" x1="0" y1="0" x2="0" y2="1">${stops(red,.92,.3)}<radialGradient id="${id}g"><stop offset=".5" style="stop-color:${red}" stop-opacity=".7"/><stop offset="1" style="stop-color:${red}" stop-opacity="0"/></radialGradient>`:'')+'</defs>';
+  const top=m.rim.map(([x,z])=>[x,0,z]),low=m.rim.map(([x,z])=>[x,-m.thick,z]);
+  s+=top.map((p,i)=>[low[i],p,top[(i+1)%8],low[(i+1)%8]]).filter(P=>E.faces(P)).map(P=>`<polygon class="cb" points="${pt(see(P))}" style="fill:${ice}" fill-opacity=".3"/>`).join('')+
+    `<polygon class="cb" points="${pt(see(top))}" style="fill:${ice}" fill-opacity=".14" stroke="${G?'#E8B54A':'#D6E2EC'}" stroke-opacity=".5"/>`;
+  s+=m.chips.map(c=>`<polygon class="cc" points="${pt(see(c.p))}" style="fill:${G?'#E8B54A':'var(--snow,#F4F8FB)'}" fill-opacity=".5"/>`).join('');
+  m.blocks.filter(b=>b.stub).forEach(b=>{const P=see(b.place),near=P.slice().sort((a,c)=>c[1]-a[1]).slice(0,3).sort((a,c)=>a[0]-c[0]);
+    s+=`<g class="cs stub" data-k="${b.k}"><polygon class="f1" points="${pt(P)}" style="fill:${G?'#2A1B05':'#04090F'}" fill-opacity=".62"/><polyline points="${pt(near)}" fill="none" stroke="${ice}" stroke-opacity=".42" stroke-width="1.2"/></g>`});
+  L.forEach(b=>{const q=b.band/9,c=E.see(b.at);
+    s+=`<g class="cs${b.hot?' hot':''}" data-k="${b.k}">`+(b.hot?`<ellipse cx="${f(c[0])}" cy="${f(c[1]+4)}" rx="${f(b.w*68)}" ry="${f(b.w*40)}" fill="url(#${id}g)"/>`:'');
+    b.faces.map((P,i)=>({P,i,n:E.turn(cryN(P))})).filter(x=>E.faces(x.P)).sort((a,c)=>a.n[1]-c.n[1]).forEach(({P,i,n})=>{const p=pt(see(P)),up=n[1]>.6;
+      s+=`<polygon class="${up?'f2':'f1'}" points="${p}" style="fill:${cryShade(n,q,G)}" stroke="#fff" stroke-opacity="${f(.35+.4*q)}" stroke-width="1" stroke-linejoin="round"/>`+
+        b.marks.filter(k=>k.f===i).map(k=>`<polygon class="fi" points="${pt(see(k.p))}" fill="${k.light?'#fff':deep}" fill-opacity="${f((k.light?.2:.1)+.18*q)}"/>`).join('')+
+        (up?'':`<polygon class="fd" points="${p}" fill="url(#${id}${b.hot?'r':'d'})"/>`)});
+    s+='</g>'});
+  return svg(G?' gold':'',s);
 }
+/* the blocks' outlines (B: for each block its visible faces on the picture, the back one first) as open lines, without what a nearer block hides */
+function cryLines(B){const out=[],K=p=>p[0].toFixed(2)+','+p[1].toFixed(2),inP=(P,p)=>{const s=P.map((a,i)=>{const b=P[(i+1)%P.length];return (b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0])});return s.every(v=>v>=0)||s.every(v=>v<=0)};
+  B.forEach((F,i)=>{const M=new Map(),near=B.slice(i+1).flat();   // an edge of two visible faces lies inside; an edge of one is the outline
+    F.forEach(P=>P.forEach((a,j)=>{const b=P[(j+1)%P.length],k=[K(a),K(b)].sort().join();M.set(k,M.has(k)?null:[a,b])}));
+    const E=[...M.values()].filter(Boolean),S=E.splice(0,1);
+    while(E.length){const e=K(S[S.length-1][1]),j=E.findIndex(x=>K(x[0])===e||K(x[1])===e);if(j<0)break;const [a,b]=E.splice(j,1)[0];S.push(K(a)===e?[a,b]:[b,a])}
+    let run=null;S.forEach(([a,b])=>{const n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/2));
+      for(let j=0;j<n;j++){if(near.some(P=>inP(P,cryMix(a,b,(j+.5)/n)))){run=null;continue}
+        if(!run)out.push(run=[cryMix(a,b,j/n)]);else if(j)run.pop();run.push(cryMix(a,b,(j+1)/n))}})});
+  return out}
 /* app/voice.js: the teacher's voice cards (upgrade U6, 13.12.2026, IELTS - WORK - JS). Short notes he recorded (audio/ustoz/NN.aac, made
    by tools/voice/convert.mjs); a card shows only for a note that exists: VOICE = {N: {s: seconds}}, filled by build.py from voice.json
    (no notes: {} and no card anywhere). Which note where: the landing = note 1; Asosiy = voicePickHome (11 back after a week, 10 the goal
@@ -646,14 +701,14 @@ async function shareCard(o){
   if(typeof LOGO==='string')try{const lg=await shareImg(LOGO),lw=120,lh=Math.round(lw*(lg.naturalHeight||lg.height)/(lg.naturalWidth||lg.width||1));
     x.save();x.beginPath();if(x.roundRect)x.roundRect(540-lw/2,100,lw,lh,24);else x.rect(540-lw/2,100,lw,lh);x.clip();x.drawImage(lg,540-lw/2,100,lw,lh);x.restore();ty=100+lh+66}catch(e){}
   x.fillStyle='#F4F8FB';x.font='700 40px Unbounded, sans-serif';x.fillText(shareCut(x,'EDUNEST IELTS',SHARE_MAX),540,ty);
-  // the crystal, standing on y = 1230
+  // the crystal: its plate (0.763 of the picture's height, crystal-svg.js) ends on y = 1190; the empty edges of the picture are see-through
   let url=null;
   try{
-    let im,w,h;
-    if(o.img){im=await createImageBitmap(o.img);const s=Math.min(840/im.width,880/im.height);w=im.width*s;h=im.height*s}
-    else{url=URL.createObjectURL(new Blob([crystalSVG(o.sc||{},o.seed,{hot:o.hot,gold:o.gold}).replace('<svg ','<svg width="704" height="880" ')],{type:'image/svg+xml'}));
-      im=await shareImg(url);w=704;h=880}
-    x.drawImage(im,540-w/2,1230-h,w,h);
+    let im;const w=940;
+    if(o.img)im=await createImageBitmap(o.img);
+    else{url=URL.createObjectURL(new Blob([crystalSVG(o.sc||{},o.seed,{hot:o.hot,gold:o.gold}).replace('<svg ','<svg width="940" height="1175" ')],{type:'image/svg+xml'}));
+      im=await shareImg(url)}
+    const h=w*im.height/im.width;x.drawImage(im,540-w/2,1190-h*.763,w,h);
   }catch(e){}finally{if(url)URL.revokeObjectURL(url)}
   // the band (a score: a short red line under it), the test
   x.fillStyle='#F4F8FB';x.font='700 220px Unbounded, sans-serif';x.fillText(shareCut(x,band,SHARE_MAX),540,1470);
@@ -1011,7 +1066,10 @@ function confirmRestart(sv){let n=0;for(const k in (sv.A||{}))if(String(sv.A[k])
     <div class="row2"><button class="btn line" id="mNo">Bekor qilish</button><button class="btn" id="mYes">Ha, boshidan</button></div>`);
   $('#mNo').focus();$('#mNo').onclick=()=>{closeModal();if(back&&back.focus)back.focus()};$('#mYes').onclick=()=>{closeModal();ls.set(stKey(),null);intro(null)}}
 /* the test's audio, decrypted on this device once (the exam, and review / redo when the student asks for it) */
-async function getAudio(onp){if(!audioUrl){const raw=await decrypt(await fetchBin(DOC.audio,onp),IK);audioUrl=URL.createObjectURL(new Blob([raw],{type:'audio/mpeg'}))}return audioUrl}
+let AUP=null,AUF=null;   /* one download at a time: whoever asks meanwhile waits for the same one, the newest sees its progress; after an error, or 25 s without one byte, the next asks again */
+function getAudio(onp){if(audioUrl)return Promise.resolve(audioUrl);AUF=onp||AUF;
+  if(!AUP)AUP=fetchBin(DOC.audio,p=>{if(AUF)AUF(p)},25000).then(b=>decrypt(b,IK)).then(raw=>audioUrl=URL.createObjectURL(new Blob([raw],{type:'audio/mpeg'}))).finally(()=>{AUP=AUF=null});
+  return AUP}
 async function loadAudio(){
   try{
     await getAudio(p=>{const v=Math.round(p*100),b=$('#abar'),t=$('#apct');if(b)b.style.width=v+'%';if(t)t.textContent='Audio yuklanmoqda… '+v+'%'});
@@ -1277,7 +1335,7 @@ function submit(auto){
    certificate). When its files do not come within 2.5 s the long page is shown at once. A mistake is repaired in this player: the redo with three questions of one part
    (openRedo), then back; what is right now is kept like every redo's (fixSave: Xatolarim's «Tuzatildi»); the result itself never changes. NTR = {R: the result, A: the
    answers as they were handed in, ok(): the repair's end}. NATIJA_OFF: the page suites of the long page. ---- */
-const NATIJA={js:new URL('js/natija.js?v=e97096798a',document.baseURI).href,css:new URL('css/natija.css?v=4121eb1f6e',document.baseURI).href,karta:new URL('js/karta.js?v=b8865c0fde',document.baseURI).href,yoriq:new URL('js/yoriq.js?v=b48f94f76d',document.baseURI).href,kcss:new URL('css/karta.css?v=680d2e186e',document.baseURI).href,es:new URL('js/eshit.js?v=31c6a636bb',document.baseURI).href,ecss:new URL('css/eshit.css?v=ad61a8fcdf',document.baseURI).href,sfx:new URL('ovoz/sfx.js?v=6921acdc6e',document.baseURI).href,qadam:new URL('qadam/',document.baseURI).href},NATIJA_ON=!!NATIJA&&!self.NATIJA_OFF,NTR={R:null,A:null,ok:null};let NTM=null,NT=null;
+const NATIJA={js:new URL('js/natija.js?v=ee7230eb4c',document.baseURI).href,css:new URL('css/natija.css?v=4121eb1f6e',document.baseURI).href,karta:new URL('js/karta.js?v=b8865c0fde',document.baseURI).href,yoriq:new URL('js/yoriq.js?v=b48f94f76d',document.baseURI).href,kcss:new URL('css/karta.css?v=680d2e186e',document.baseURI).href,es:new URL('js/eshit.js?v=dd71a550ef',document.baseURI).href,ecss:new URL('css/eshit.css?v=bb025c2b45',document.baseURI).href,sfx:new URL('ovoz/sfx.js?v=2286b2ee3d',document.baseURI).href,qadam:new URL('qadam/',document.baseURI).href},NATIJA_ON=!!NATIJA&&!self.NATIJA_OFF,NTR={R:null,A:null,ok:null};let NTM=null,NT=null;
 const natijaMod=()=>NTM||(NTM=Promise.all([fetchRetry(NATIJA.js).then(()=>import(NATIJA.js)),new Promise((ok,no)=>{const l=document.createElement('link');l.rel='stylesheet';l.href=NATIJA.css;l.onload=ok;l.onerror=()=>{l.remove();no(new Error('css'))};document.head.append(l)})]).then(x=>x[0]).catch(e=>{NTM=null;throw e}));
 /* the sounds: only while the clear result is on screen. A running test, a repair, a review with its audio: quiet (a moment later, so the tap on the button is heard to its end) */
 const ntQuiet=()=>setTimeout(()=>ovozQuiet(!NT||!!NTR.ok),300);ovozQuiet(true);
@@ -1297,14 +1355,19 @@ async function natijaShow(){const R=RESULT;Object.assign(NTR,{R,A:Object.assign(
   paintSaved()}
 /* ---- «hear that place again» (fx/eshit.js, css/eshit.css; the big night): a Listening test whose words and seconds are there (ielts-<id>-tw, encrypted like the test; TW, filled by the
    build) gets a button at every wrong question of the review and the redo: only its own seconds, then slower, then with the words, then why. Never in a running test ---- */
-const TW=[];let TWD=null,TWP=null;
-const twLoad=()=>{if(TWD||!NATIJA||DEMO||T.kind!=='listening'||!TW.includes(TID)||!IK)return;if(!TWP)TWP=loadDoc('ielts-'+TID+'-tw',IK).then(d=>{TWD=d&&d.q||{};eshBtns()}).catch(()=>{TWP=null})};
-const eshMod=()=>Promise.all([fetchRetry(NATIJA.es).then(()=>import(NATIJA.es)),document.getElementById('esCss')?0:new Promise((ok,no)=>{const l=document.createElement('link');l.id='esCss';l.rel='stylesheet';l.href=NATIJA.ecss;l.onload=ok;l.onerror=()=>{l.remove();no(new Error('css'))};document.head.append(l)})]).then(x=>x[0]);
-function eshBtns(){if(!/^(review|checked|redo)$/.test(ui.mode))return;twLoad();if(!TWD)return;if(!document.getElementById('esCss'))eshMod().catch(()=>{});const p=DOC.parts[ui.part];
-  for(let n=p.from;n<=p.to;n++){const d=TWD[n];if(!d||$(`#pq [data-es="${n}"]`)||(ui.mode==='redo'?!OPEN.has(n):RESULT&&RESULT.ok[n])||(PRAC&&!OPEN.has(n))||oth(n))continue;
-    const b=document.createElement('button');b.type='button';b.className='es-btn';b.dataset.es=n;b.textContent='Shu joyni eshitish';b.setAttribute('aria-label',n+'-savol: shu joyni eshitish');const g=$(`#pq input.gap[data-q="${n}"], #pq select[data-k=pick][data-q="${n}"]`),k=g&&g.nextElementSibling&&g.nextElementSibling.classList.contains('key')?g.nextElementSibling:g;
-    if(k)k.insertAdjacentElement('afterend',b);else{const e=elFor(n);if(!e)continue;e.append(b)}
-    b.onclick=()=>{if(b.getAttribute('aria-busy'))return;$$('audio').forEach(a=>a.pause());b.setAttribute('aria-busy','true');const k0=(DOC.answers[n]||[''])[0],r=$$(`#pq input[name="q${n}"]`).find(i=>i.value===k0),lb=r&&r.closest('label');eshMod().then(m=>m.eshit({n,d,key:lb?lb.textContent.replace(/\s+/g,' ').trim():k0,said:String(A[n]||''),audio:p=>getAudio(p),calm:()=>LITE.on||matchMedia('(prefers-reduced-motion: reduce)').matches,onPlay:y=>y?LSES.on():LSES.off()}),()=>toast('Ochilmadi. Internetni tekshirib, qayta bosing.')).then(()=>b.removeAttribute('aria-busy'))}}}
+const TW=['l1','l10','l2','l27','l3','l5','l6','l7','l8','l9','lp1','lp10','lp11','lp12','lp13','lp14','lp15','lp16','lp17','lp18','lp19','lp2','lp20','lp21','lp22','lp23','lp24','lp25','lp26','lp28','lp29','lp3','lp30','lp4','lp5','lp6','lp7','lp8','lp9'],SAID={};let TWD=null,TWP=null,ESB=false;   /* SAID: a set opened again is emptied: the letters chosen before, by its first number (a missed letter's own place, setMiss; never by what is being chosen now) */
+const twLoad=()=>{if(TWD||!NATIJA||DEMO||T.kind!=='listening'||!TW.includes(TID)||!IK)return;if(!TWP)TWP=loadDoc('ielts-'+TID+'-tw',IK,25000).then(d=>{TWD=d&&d.q||{};eshBtns()}).catch(()=>{TWP=null})};
+let ESC=null;const esCss=()=>ESC||(ESC=new Promise((ok,no)=>{const l=document.createElement('link'),bad=()=>{clearTimeout(t);l.remove();ESC=null;no(new Error('css'))},t=setTimeout(bad,20000);l.id='esCss';l.rel='stylesheet';l.href=NATIJA.ecss;l.onload=()=>{clearTimeout(t);ok()};l.onerror=bad;document.head.append(l)}));   /* always waited for: without its look the window would stand behind the exam */
+const eshMod=()=>Promise.all([fetchRetry(NATIJA.es).then(()=>import(NATIJA.es)),esCss()]).then(x=>x[0]);
+/* a practice (Savol turlari) before its first «Tekshirish»: nothing was missed yet, and the window would tell the answer */
+function eshBtns(){if(!/^(review|checked|redo)$/.test(ui.mode)||(PRAC==='mashq'&&ui.mode==='redo'&&!ui.pracOnce))return;twLoad();if(!TWD)return;if(!document.getElementById('esCss'))eshMod().catch(()=>{});const p=DOC.parts[ui.part];
+  for(let n=p.from;n<=p.to;n++){const d=TWD[n],g0=grpOf(n);if(!d||$(`#pq [data-es="${n}"]`)||(g0?!setMiss(DOC,g0,ui.mode==='redo'?SAID[g0.q[0]]:A[g0.q[0]]).includes(n)||((PRAC||ui.mode==='redo')&&!g0.q.some(q=>OPEN.has(q)))||(g0.q.some(oth)&&!g0.q.some(q=>NTR.ns.includes(q))):(ui.mode==='redo'?!OPEN.has(n):RESULT&&RESULT.ok[n])||(PRAC&&!OPEN.has(n))||oth(n)))continue;
+    /* two or more missed letters of one set: «· 1», «· 2», so they are told apart (never by the letter: the redo would give it away) */
+    const mis=g0?setMiss(DOC,g0,ui.mode==='redo'?SAID[g0.q[0]]:A[g0.q[0]]).filter(q=>TWD[q]):[],no=mis.length>1?' · '+(mis.indexOf(n)+1):'',nom=g0?g0.q[0]+'–'+g0.q[g0.q.length-1]+'-savollar':n+'-savol';
+    const b=document.createElement('button');b.type='button';b.className='es-btn';b.dataset.es=n;b.textContent='Shu joyni eshitish'+no;b.setAttribute('aria-label',nom+': shu joyni eshitish'+no);const g=$(`#pq input.gap[data-q="${n}"], #pq select[data-k=pick][data-q="${n}"]`),k=g&&g.nextElementSibling&&g.nextElementSibling.classList.contains('key')?g.nextElementSibling:g;
+    if(k)k.insertAdjacentElement('afterend',b);else{const e=elFor(n);if(!e)continue;const tr=/^(LABEL|TR)$/.test(e.tagName)&&e.closest('tr');if(tr)b.classList.add('es-row');(tr?tr.cells[0]:e).append(b)}   /* a map's table: the button stands with the question's name (the older five have no labels: elFor gives the row) */
+    /* one window at a time, whichever button is tapped; its own files may hang too: after 25 s the buttons are free again */
+    b.onclick=()=>{if(ESB)return;const wait=v=>{ESB=v;if(v)b.setAttribute('aria-busy','true');else b.removeAttribute('aria-busy');$$('.es-btn').forEach(x=>{x.style.opacity=v?'.5':''})};wait(true);$$('audio').forEach(a=>a.pause());const k0=(DOC.answers[n]||[''])[0],r=$$(g0?`#pq [data-grp="${g0.q[0]}-${g0.q[g0.q.length-1]}"] input`:`#pq input[name="q${n}"]`).find(i=>i.value===k0),lb=r&&r.closest('label');Promise.race([eshMod(),new Promise((_,late)=>setTimeout(()=>late(new Error('late')),25000))]).then(m=>m.eshit({n,nom:nom+no,d,key:lb?lb.textContent.replace(/\s+/g,' ').trim():k0,said:String(A[n]||''),audio:p=>getAudio(p),calm:()=>LITE.on||matchMedia('(prefers-reduced-motion: reduce)').matches,onPlay:y=>y?LSES.on():LSES.off()}),()=>toast('Ochilmadi. Internetni tekshirib, qayta bosing.')).finally(()=>wait(false))}}}
 /* three mistakes in this player: only they are open (a set opens whole); «Tekshirish», then back to the bars. The result on the server has its own time (OB.saved) */
 function natijaFix(ns){return new Promise(ok=>{NTR.ok=ok;NTR.ns=ns;ntQuiet();const s=OB.saved[NTR.R.aid];LAST={at:s&&+s.at>0?+s.at:NTR.R.a.at};NT.hide();A=Object.assign({},NTR.A);rvOff();$('#screen').classList.add('hide');$('#exam').classList.remove('hide');openRedo(ns);goQ(Math.min(...ns))})}
 function natijaBack(){const f=NTR.ok,ns=NTR.ns,sc=RESULT&&RESULT.ok||{};if(!f)return;NTR.ok=null;ovozQuiet(false);const right=ns.filter(n=>sc[n]);A=Object.assign({},NTR.A);RESULT=NTR.R;ui.mode='done';screen('<p class="muted">Natija</p>');NT.show();f(right);
@@ -1493,7 +1556,7 @@ function rv3D(){
     let h;try{h=m.mountCrystal(v,RV.sc,RV.seed,{hot:RV.hot})}catch(e){liteSwitch('lost');return}
     RV.h=h;
     const c=v.querySelector('canvas.cry-gl'),s=v.querySelector('svg.cry');
-    if(c){c.setAttribute('role','img');c.setAttribute('aria-label',s?s.getAttribute('aria-label'):'Band kristali');c.addEventListener('webglcontextlost',()=>liteSwitch('lost'))}
+    if(c){c.setAttribute('role','img');c.setAttribute('aria-label',s?s.getAttribute('aria-label'):'Band kristalli');c.addEventListener('webglcontextlost',()=>liteSwitch('lost'))}
     f.classList.add('gl-on');
     requestAnimationFrame(()=>requestAnimationFrame(()=>{if(c)c.classList.add('on')}));
     if(LITE.probe)fpsProbe(2000).then(x=>{if(x<30)liteSwitch('fps')});
@@ -1669,6 +1732,7 @@ function openPractice(ns){
      marked from those would start a mistake's days again */
   if(PRAC==='takror'&&!ui.revIn){ui.revIn=1;revSync(CLOUD_URL,S.uid,S.t)}
   OPEN=new Set(ns);GRP().forEach(g=>{if(g.q.some(q=>OPEN.has(q)))g.q.forEach(q=>OPEN.add(q))});   /* a set opens whole */
+  {const was=ui.pracOnce?A:PRAC==='takror'&&LAST.ans||{};GRP().forEach(g=>{SAID[g.q[0]]=was[g.q[0]]})}
   A={};RESULT=null;ui.mode='redo';ui.cur=0;let kept=null;clearInterval(ui.mtI);
   if(MTX&&!ui.pracOnce){try{kept=JSON.parse(ls.get(mtKey())||'null')}catch(e){}if(!kept||typeof kept.A!=='object'||!kept.A)kept=null;ui.mt={s:kept?Math.max(0,+kept.s||0):0,t:Date.now(),over:kept&&+kept.s>=MT_S};if(kept)OPEN.forEach(n=>{if(kept.A[n])A[n]=kept.A[n]})}else ui.mt=null;
   if(!$('#exam .nav'))shell();else $('#sub').textContent='Tekshirish';
@@ -1717,7 +1781,7 @@ function pracHide(){
   $$('#pq input, #pq select').forEach(x=>{if(!open(x))x.disabled=true});
 }
 function openRedo(wrong){
-  OPEN=new Set(wrong);wrong.forEach(n=>delete A[n]);
+  OPEN=new Set(wrong);GRP().forEach(g=>{SAID[g.q[0]]=A[g.q[0]]});wrong.forEach(n=>delete A[n]);
   GRP().forEach(g=>{if(g.q.some(q=>OPEN.has(q)))g.q.forEach(q=>delete A[q])});   /* a set's letters are one list: it opens whole */
   RESULT=null;ui.mode='redo';
   if(!$('#exam .nav'))shell();else $('#sub').textContent='Tekshirish';

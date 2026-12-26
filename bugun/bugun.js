@@ -312,7 +312,9 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 // the white ring only for who walks with the keyboard
 addEventListener('keydown',e=>e.key==='Tab'&&document.body.classList.add('kb'));addEventListener('pointerdown',()=>document.body.classList.remove('kb'));
 // one small speaker (ovoz/sfx.js, 3 MAIN PLATFORMS); no sounds on the page = no speaker
-const spk=$('snd'),speaker=()=>{if(!window.Sfx)return;const show=()=>{spk.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.600l4.900 4v-13l-4.900 4Z"/><path d="${Sfx.on?'M16 9a4.200 4.200 0 0 1 0 6M18.600 6.400a8 8 0 0 1 0 11.200':'m16.500 9.500 5 5m0-5-5 5'}"/></svg>`;spk.setAttribute('aria-label',Sfx.on?'Ovozni o‘chirish':'Ovozni yoqish')};show();spk.hidden=false;spk.addEventListener('click',()=>{Sfx.on=!Sfx.on;show();snd('tap')})};
+const spk=$('snd'),speaker=()=>{if(!window.Sfx)return;const show=()=>{spk.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.600l4.900 4v-13l-4.900 4Z"/><path d="${Sfx.on?'M16 9a4.200 4.200 0 0 1 0 6M18.600 6.400a8 8 0 0 1 0 11.200':'m16.500 9.500 5 5m0-5-5 5'}"/></svg>`;spk.setAttribute('aria-label',Sfx.on?'Ovozni o‘chirish':'Ovozni yoqish')};show();spk.hidden=false;spk.addEventListener('click',()=>{Sfx.on=!Sfx.on;show();snd('tap')});
+  // switched on or off on another page meanwhile: the phone's Back, another tab (sfx.js has read the choice again by now)
+  addEventListener('pageshow',show);addEventListener('storage',show)};
 (async()=>{speaker();S.q=Number.isInteger(asked)&&asked>=1&&asked<=30?asked:ofDay(S.d);
   try{await Promise.all(['rasm','muz','glow'].map(async k=>{const im=new Image;im.src=k+'.webp';await im.decode();IM[k]=im}))}
   catch{const e=scene('pic','<div class="hd"><h1>Har kuni bitta savol</h1><p class="ln">Rasm ochilmadi. Internetni tekshirib, qayta urinib ko‘ring.</p></div><div class="below"><button type="button" class="red">Qayta urinish</button></div>');e.querySelector('.red').addEventListener('click',()=>location.reload());scr.replaceChildren(e);return}

@@ -156,6 +156,8 @@ b.qb{display:inline-grid;place-items:center;min-width:28px;height:24px;padding:0
 .ok-in{border-color:var(--ok)!important;background:var(--okbg)!important}
 .bad-in{border-color:var(--bad)!important;background:var(--badbg)!important}
 .key{display:inline-block;margin:0 4px;padding:2px 8px;border-radius:7px;background:var(--ok);color:var(--night);font-size:max(13px,.8em);font-weight:600;vertical-align:middle}
+.es-btn{display:inline-flex;align-items:center;gap:7px;min-height:40px;margin:4px 6px 4px 8px;padding:0 13px;border:1.5px solid currentColor;border-radius:10px;background:none;color:inherit;font:600 15px/1.2 var(--font-text,Inter,system-ui,sans-serif);cursor:pointer;vertical-align:middle}
+.es-btn::before{content:"";width:0;height:0;border:6px solid transparent;border-left:10px solid currentColor;border-right:0}.es-btn.es-row{display:flex;margin:6px 0 2px;padding:0 10px;text-align:left}
 label.key-opt{border-color:var(--ok)!important;background:var(--okbg)!important}
 label.bad-opt{border-color:var(--bad)!important;background:var(--badbg)!important}
 td.key-cell{background:var(--okbg)}td.bad-cell{background:var(--badbg)}

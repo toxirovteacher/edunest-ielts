@@ -1,6 +1,5 @@
 /* ---------- «hear that place again» (fx/eshit.js; first look by IELTS - WORK - JS, 23.12.2026; from here on IELTS design's file) ---------- */
-.es-btn{display:inline-flex;align-items:center;gap:7px;min-height:40px;margin:4px 6px 4px 8px;padding:0 13px;border:1.5px solid currentColor;border-radius:10px;background:none;color:inherit;font:600 15px/1.2 var(--font-text,Inter,system-ui,sans-serif);cursor:pointer;vertical-align:middle}
-.es-btn::before{content:"";width:0;height:0;border:6px solid transparent;border-left:10px solid currentColor;border-right:0}
+/* the button .es-btn itself: in test.html's own styles, so it never stands there without its look */
 .es{position:fixed;inset:0;z-index:960;display:flex;align-items:flex-end;justify-content:center;background:rgba(3,8,13,.66)}
 .es *{box-sizing:border-box}
 .es-b{position:relative;width:100%;max-width:620px;max-height:100%;overflow:auto;padding:18px 16px max(14px,env(safe-area-inset-bottom));border-radius:20px 20px 0 0;background:radial-gradient(120% 300px at 50% 0,#1B4058 0%,#102638 46%,#0A141D 100%);color:#F4F8FB;font:400 17px/1.45 var(--font-text,Inter,system-ui,sans-serif);text-align:left}

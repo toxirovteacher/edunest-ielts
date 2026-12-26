@@ -274,6 +274,9 @@ function scoreAll(doc,A){
   for(let q=1;q<=N;q++)if(ok[q])raw++;
   return {ok,raw,parts:doc.parts.map(p=>{let c=0;for(let q=p.from;q<=p.to;q++)if(ok[q])c++;return c})};
 }
+/* "Choose TWO/THREE": the numbers of a set g whose own letter is not among the chosen ones s. The marks go to the set's first numbers, so a number that is wrong says nothing
+   about its letter: what belongs to a missed answer («Shu joyni eshitish») goes by this (24.12.2026) */
+const setMiss=(doc,g,s)=>{const ch=String(s||'').split('').slice(0,g.q.length);return g.q.filter(q=>!ch.includes((doc.answers[q]||[])[0]))};
 /* a small object kept on this device (localStorage, JSON); {} when missing or broken */
 const devGet=k=>{try{const o=JSON.parse(localStorage.getItem(k)||'{}');return o&&typeof o==='object'&&!Array.isArray(o)?o:{}}catch(e){return {}}};
 const devSet=(k,o)=>{try{localStorage.setItem(k,JSON.stringify(o))}catch(e){}return o};
@@ -344,7 +347,7 @@ const ovoz=n=>{if(self.Sfx)self.Sfx.play(n)};
 const ovozOn=u=>self.Sfx?Promise.resolve():OVZ||(OVZ=new Promise((ok,no)=>{const s=document.createElement('script');s.dataset.names='tap right wrong crack page join melt win';s.onload=()=>{if(!self.Sfx)return no(new Error('sfx'));if(OVQ)self.Sfx.quiet(true);self.Sfx.load('right wrong crack');ok()};s.onerror=()=>{OVZ=null;s.remove();no(new Error('sfx'))};s.src=u;document.head.append(s)}));
 const ovozBtn=(b,u)=>{b.hidden=true;if(u)ovozOn(u).then(()=>{self.Sfx.button(b);b.hidden=false},()=>{})};
 
-self.OVOZ_SRC="../ovoz/sfx.js?v=6921acdc6e";
+self.OVOZ_SRC="../ovoz/sfx.js?v=2286b2ee3d";
 /* the visitor's page savol/ (IELTS - WORK - JS, 23.12.2026): five questions, or the one a friend sent (savol/#<id>). app/dars.js does the work, as in the app; here are
    only the few things it takes from the app. The storage is the site's own, so what a visitor did is there after the sign-in (body.html enter → darsKeep). */
 const ST='edunest_ielts:',$=s=>document.querySelector(s),VIEWS={},ui={},P=null;
