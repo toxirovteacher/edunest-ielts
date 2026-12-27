@@ -328,4 +328,4 @@ body.uh-on,body.uh-on *{cursor:text!important}
   input.gap,.tx,select[data-k=pick]{font-size:max(16px,.95em)}   /* an iPhone zooms the page into a smaller box */
   .sv{align-self:center}
 }
-@media(max-width:560px){[data-k=opts].tf label{padding:9px 8px;gap:6px;font-size:.88em}.tb span:not(.fi){display:none}.nf{padding:12px}.tw table{min-width:560px}}
+@media(max-width:560px){[data-k=opts].tf label{padding:9px 8px;gap:6px;font-size:.88em}.tb span:not(.fi){display:none}.nf{padding:12px}.tw table{min-width:720px}}

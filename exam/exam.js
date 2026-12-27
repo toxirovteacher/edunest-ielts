@@ -8,7 +8,9 @@ const API='https://tuffyskazbkbezsghgtk.supabase.co/functions/v1/exam';
 const Q0=new URLSearchParams(location.search),EID=/^[a-z0-9]{1,20}$/.test(Q0.get('e')||'')?Q0.get('e'):'e1',TEST=Q0.get('test')==='1';
 /* ?phone=1: the page as a phone shows it, on a computer (for checking) */
 if(Q0.get('phone')==='1'){Q0.delete('phone');document.body.innerHTML='<iframe title="Telefon" style="display:block;margin:0 auto;width:390px;height:100vh;border:0;border-left:1px solid #ccc;border-right:1px solid #ccc" src="?'+Q0+'"></iframe>';return}
-const ST='edunest_exam:'+EID+(TEST?':test':'')+':',LOGO='../img/logo.png';
+/* ?s=l | r | w: only that section, by its own link (27.12.2026, his "give me the links for the listening, for the reading, for the writing") */
+const ONE={l:'L',r:'R',w:'W'}[Q0.get('s')]||'',SN={L:'Listening',R:'Reading',W:'Writing Task 1'};
+const ST='edunest_exam:'+EID+(ONE?':'+ONE:'')+(TEST?':test':'')+':',LOGO='../img/logo.png';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const mem={};   /* a device that refuses to keep anything: the exam still runs from memory */
@@ -281,7 +283,7 @@ function wmark(el,name,tgu){
 const uuid=()=>{try{return crypto.randomUUID()}catch(e){const b=crypto.getRandomValues(new Uint8Array(16));b[6]=b[6]&15|64;b[8]=b[8]&63|128;const h=[...b].map(x=>x.toString(16).padStart(2,'0')).join('');return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20)}};
 const save=()=>{if(R)ls.set('run',JSON.stringify(R))};
 function load(){try{const o=JSON.parse(ls.get('run')||'null');return o&&o.v===1&&o.sid&&o.A?o:null}catch(e){return null}}
-const fresh=(name,grp)=>({v:1,sid:uuid(),name,grp,step:'L',A:{L:{},R:{}},F:{L:{},R:{}},W:'',t0:Date.now(),t1:0,Re:0,We:0,lv:0,part:0,cur:0});
+const fresh=(name,grp)=>({v:1,sid:uuid(),name,grp,step:ONE&&ONE!=='L'?ONE+'0':'L',A:{L:{},R:{}},F:{L:{},R:{}},W:'',t0:Date.now(),t1:0,Re:0,We:0,lv:0,part:0,cur:0});
 const EXAM=()=>!!R&&/^[LRW]$/.test(R.step)&&!$('#exam').classList.contains('hide');
 
 /* ---------- small screens, dialogs ---------- */
@@ -310,19 +312,21 @@ async function boot(){
   R?resume():intro();
 }
 function intro(){
-  screen(`<h1>IELTS Exam</h1><p class="muted">Listening, Reading va Writing Task 1. Hammasi bir o‘tirishda.</p>
-   <div class="facts"><div><b>40</b><small>Listening savoli</small></div><div><b>60</b><small>daqiqa Reading</small></div><div><b>20</b><small>daqiqa Writing</small></div></div>
+  const F={L:'<div><b>40</b><small>Listening savoli</small></div>',R:'<div><b>60</b><small>daqiqa Reading</small></div>',W:'<div><b>20</b><small>daqiqa Writing</small></div>'};
+  screen(`<h1>${ONE?'IELTS '+SN[ONE]:'IELTS Exam'}</h1><p class="muted">${ONE?{L:'4 qism, 40 ta savol.',R:'3 ta matn, 40 ta savol, 60 daqiqa.',W:'Bitta topshiriq, 20 daqiqa, kamida 150 so‘z.'}[ONE]:'Listening, Reading va Writing Task 1. Hammasi bir o‘tirishda.'}</p>
+   ${ONE?'':`<div class="facts">${F.L+F.R+F.W}</div>`}
    <form id="f" novalidate><label class="fl" for="nm">Ism va familiyangiz</label><input class="fi0" id="nm" maxlength="60" autocomplete="name" placeholder="Masalan: Ali Valiyev">
    <label class="fl" for="gr">Guruhingiz</label><input class="fi0" id="gr" maxlength="40" autocomplete="off" placeholder="Bilmasangiz, bo‘sh qoldiring">
    <p class="aerr hide" id="err" role="alert"></p>
-   <ul class="rules"><li><b>Listening:</b> audioni ustoz karnaydan qo‘yadi. Siz eshitib, javobni shu yerga yozasiz.</li><li>Bo‘limni tugatsangiz, unga qaytib bo‘lmaydi.</li><li>Javoblaringiz yozilgan zahoti shu qurilmada saqlanadi.</li><li>Oxirida <b>«Topshirish»</b>ni bosing. Javoblar ustozga boradi.</li></ul>
-   <button class="btn wide" id="go">Imtihonni boshlash</button></form>`);
+   <ul class="rules">${!ONE||ONE==='L'?'<li><b>Listening:</b> audioni ustoz karnaydan qo‘yadi. Siz eshitib, javobni shu yerga yozasiz.</li>':''}${ONE?'':'<li>Bo‘limni tugatsangiz, unga qaytib bo‘lmaydi.</li>'}<li>Javoblaringiz yozilgan zahoti shu qurilmada saqlanadi.</li><li>Oxirida <b>«Topshirish»</b>ni bosing. Javoblar ustozga boradi.</li></ul>
+   <button class="btn wide" id="go">${ONE&&ONE!=='L'?'Davom etish':'Imtihonni boshlash'}</button></form>`);
   $('#f').onsubmit=e=>{e.preventDefault();const n=$('#nm').value.replace(/\s+/g,' ').trim(),g=$('#gr').value.replace(/\s+/g,' ').trim(),er=$('#err');
     if(n.length<3||!/\p{L}{2}/u.test(n)){er.textContent='Ism va familiyangizni yozing.';er.classList.remove('hide');$('#nm').focus();return}
     HL.clear(ST+'hl:');R=fresh(n,g);Object.assign(R.A.R,(DOC.R&&DOC.R.fixed)||{});save();go()};
 }
 const STEP={L:'Listening',R:'Reading',W:'Writing',R0:'Reading',W0:'Writing'};
 function resume(){
+  if(ONE&&R.step==='R'&&R.Re<=Date.now()){finish(true);return}
   if(R.step==='R'&&R.Re<=Date.now()){R.step='W0';R.late=1;save()}
   if(R.step==='W'&&R.We<=Date.now()){finish(true);return}
   screen(`<h1>Davom ettirasizmi?</h1><p class="muted"><b>${esc(R.name)}</b>, siz ${STEP[R.step]} bo‘limidasiz. Javoblaringiz joyida.</p>
@@ -333,7 +337,7 @@ function other(){const un=R.step!=='done';modal('Yangi o‘quvchi?',un?`<b>${esc
 function go(){R.step==='W'?writing():/0$/.test(R.step)?gate():part()}
 /* between two sections: the clock starts only when the student presses the button */
 function gate(){const r=R.step==='R0',late=R.late;
-  screen(`<p class="okl">✓ ${r?'Listening':'Reading'} saqlandi${late?' (vaqt tugadi)':''}</p><h1>${r?'Reading':'Writing Task 1'}</h1>
+  screen(`${ONE?'':`<p class="okl">✓ ${r?'Listening':'Reading'} saqlandi${late?' (vaqt tugadi)':''}</p>`}<h1>${r?'Reading':'Writing Task 1'}</h1>
    <p class="muted">${r?'3 ta matn, 40 ta savol.':'Bitta topshiriq: diagrammani tasvirlab yozing, kamida 150 so‘z.'} Vaqt: <b>${r?DOC.R.min:DOC.W.min} daqiqa</b>. Vaqt tugmani bosganingizda boshlanadi.</p>
    <button class="btn wide" id="go" type="button">${r?'Readingni boshlash':'Writingni boshlash'}</button>`);
   $('#go').onclick=()=>{R.late=0;if(r){R.step='R';R.Re=Date.now()+DOC.R.min*MIN;R.part=0;R.cur=1}else{R.step='W';R.We=Date.now()+DOC.W.min*MIN}save();go()};
@@ -354,7 +358,7 @@ function part(){
    <div class="body ${L?'':'split'}" id="body">${L?'':'<div class="pane passage" id="pp"></div><div class="divider" id="div" role="separator" aria-label="Resize"></div>'}<div class="pane qs" id="pq"></div></div>
    <div class="nav"><div class="parts" id="parts"></div><button type="button" class="tb" id="flag" aria-pressed="false"><span class="fi" aria-hidden="true">⚑</span><span>Belgilash</span></button>
      <button type="button" class="tb" id="xgrid" aria-label="Savollar">${IC.grid}<span>Savollar</span><b id="xgn"></b></button>
-     <div class="arrows"><button class="ib" id="prev" type="button" aria-label="Oldingi savol">${IC.prev}</button><button class="ib" id="next" type="button" aria-label="Keyingi savol">${IC.next}</button></div><button class="submit" id="sub" type="button">Tugatish</button></div>`);
+     <div class="arrows"><button class="ib" id="prev" type="button" aria-label="Oldingi savol">${IC.prev}</button><button class="ib" id="next" type="button" aria-label="Keyingi savol">${IC.next}</button></div><button class="submit" id="sub" type="button">${ONE?'Topshirish':'Tugatish'}</button></div>`);
   $('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);$('#flag').onclick=()=>{const n=R.cur;if(F()[n])delete F()[n];else F()[n]=1;save();paint()};
   $('#xgrid').onclick=qmap;$('#sub').onclick=endPart;
   $$('#mtabs button').forEach(b=>b.onclick=()=>tab(b.dataset.v));
@@ -402,8 +406,9 @@ function qmap(){
   document.body.appendChild(d);const x=()=>d.remove();d.onclick=e=>{if(e.target===d)x()};d.querySelector('.qm-x').onclick=x;
   d.querySelectorAll('.qc[data-n]').forEach(b=>b.onclick=()=>{x();goQ(+b.dataset.n,true)})}
 function endPart(){const m=QT-count(),L=K==='L';
+  if(ONE){modal('Topshirasizmi?',(m?`<b>${m} ta savol</b> javobsiz qoldi. `:'Barcha savollarga javob berdingiz. ')+(L?'Audio tugagan bo‘lsagina bosing. ':'')+'Keyin javoblarni o‘zgartirib bo‘lmaydi.','Qaytish','Topshirish',()=>finish(false));return}
   modal(L?'Listening tugadimi?':'Readingni tugatasizmi?',(m?`<b>${m} ta savol</b> javobsiz qoldi. `:'Barcha savollarga javob berdingiz. ')+(L?'Audio tugagan bo‘lsagina bosing. ':'')+'Keyin bu bo‘limga qaytib bo‘lmaydi.','Qaytish','Ha, tugatdim',()=>closePart(false))}
-function closePart(late){$$('.ov').forEach(x=>x.remove());unmodal();R.step=K==='L'?'R0':'W0';R.late=late?1:0;R.part=0;R.cur=0;save();autosave(true);gate()}
+function closePart(late){if(ONE){finish(late);return}$$('.ov').forEach(x=>x.remove());unmodal();R.step=K==='L'?'R0':'W0';R.late=late?1:0;R.part=0;R.cur=0;save();autosave(true);gate()}
 
 /* ---------- Writing ---------- */
 const wc=t=>(String(t||'').match(/[\p{L}\p{N}'’‘-]+/gu)||[]).length;
@@ -433,12 +438,12 @@ function tick(){const t=$('#timer');if(!t||!R)return;
 
 /* ---------- sending ---------- */
 const arr=o=>{const a=[];for(let q=1;q<=QT;q++)a.push(String(o[q]||'').trim().slice(0,120));return a};
-const pack=fin=>({action:'submit',fin:!!fin,sid:R.sid,name:R.name,grp:R.grp,L:arr(R.A.L),R:arr(R.A.R),W:R.W,lv:R.lv,t0:R.t0,t1:R.t1||Date.now(),step:R.step,test:TEST});
+const pack=fin=>({action:'submit',fin:!!fin,sid:R.sid,name:R.name,grp:R.grp,L:arr(R.A.L),R:arr(R.A.R),W:R.W,part:ONE,lv:R.lv,t0:R.t0,t1:R.t1||Date.now(),step:R.step,test:TEST});
 /* a quiet copy on the server once a minute and after each section: a phone that dies takes nothing with it */
 let last='';
 function autosave(now){if(!R||/^(send|done)$/.test(R.step))return;const b=pack(false),k=JSON.stringify([b.sid,b.L,b.R,b.W,b.step]);if(k===last)return;last=k;post(b,15000).then(j=>{if(!j||!j.ok)last=''}).catch(()=>{last=''})}
 setInterval(()=>autosave(),60000);
-function finish(late){$$('.ov').forEach(x=>x.remove());unmodal();clearInterval(tk);wakeOff();R.step='send';R.t1=Math.min(Date.now(),R.We||Date.now());R.late=late?1:0;save();sendScreen()}
+function finish(late){$$('.ov').forEach(x=>x.remove());unmodal();clearInterval(tk);wakeOff();R.step='send';R.t1=Math.min(Date.now(),R.We||R.Re&&ONE&&R.Re||Date.now());R.late=late?1:0;save();sendScreen()}
 let busy=false,tries=0,rt=0;
 function sendScreen(){
   screen(`<h1>Javoblar yuborilmoqda…</h1><div id="sb"><div class="spin"></div></div>`);
@@ -447,7 +452,7 @@ function sendFail(){const b=$('#sb');if(!b)return;b.previousElementSibling.textC
   b.innerHTML=`<p class="aerr" role="alert">Internet yo‘q yoki sekin. Javoblaringiz shu qurilmada turibdi.</p><p class="muted"><b>Bu sahifani yopmang.</b> Internet kelishi bilan o‘zi yuboriladi.</p>
    <button class="btn wide" id="rs" type="button">Hozir qayta yuborish</button><button class="lnk" id="cp" type="button">Javoblarimni nusxalash</button>`;
   $('#rs').onclick=()=>{$('#rs').disabled=true;$('#rs').textContent='Yuborilmoqda…';clearTimeout(rt);send()};
-  $('#cp').onclick=async()=>{const p=pack(true),t=`${R.name}${R.grp?' · '+R.grp:''}\n\nLISTENING\n${p.L.map((x,i)=>(i+1)+'. '+(x||'—')).join('\n')}\n\nREADING\n${p.R.map((x,i)=>(i+1)+'. '+(x||'—')).join('\n')}\n\nWRITING TASK 1\n${p.W}`;
+  $('#cp').onclick=async()=>{const p=pack(true),t=`${R.name}${R.grp?' · '+R.grp:''}`+[['L','LISTENING',p.L],['R','READING',p.R],['W','WRITING TASK 1',p.W]].filter(x=>!ONE||x[0]===ONE).map(x=>'\n\n'+x[1]+'\n'+(Array.isArray(x[2])?x[2].map((v,i)=>(i+1)+'. '+(v||'—')).join('\n'):x[2])).join('');
     try{await navigator.clipboard.writeText(t);toast('Nusxalandi. Uni ustozga Telegramda yuborishingiz mumkin.',5000)}catch(e){toast('Nusxalab bo‘lmadi. Sahifani ochiq qoldiring.',4000)}}}
 async function send(){if(busy||!R||R.step!=='send')return;busy=true;let j=null;
   try{j=await post(pack(true),30000)}catch(e){}
