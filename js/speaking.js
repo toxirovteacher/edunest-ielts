@@ -217,6 +217,14 @@ async function start(mode){
   backTo(()=>{if(confirm('Imtihonni to‘xtatasizmi? Yozilgan javoblar tekshirilmaydi.'))quit()});
   spWake(true);intro();
 }
+/* the recordings are only on this page: it asks before they are thrown away */
+const lostQ=()=>'Chiqasizmi? Natijasi chiqmagan javoblaringiz o‘chadi'+(RUN.mode==='full'?', to‘liq imtihon natijasi chiqmaydi.':'.');
+function leave(){const ps=RUN.parts;
+  if(ps.some(p=>p.sending)?!confirm('Tekshiruv hali tugamadi. Chiqasizmi?'):ps.some(p=>p.res||p.items.some(heard))&&!confirm(lostQ()))return;
+  quit()}
+/* the logo is a link out of the page: while an exam is on it asks what «← Orqaga» asks; the browser asks by itself only while there are answers without a result */
+$('.brand').onclick=e=>{const ask=$('#backBtn').onclick;if(!RUN||!ask||e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();ask();if(!RUN)location.href='./#/me'};
+addEventListener('beforeunload',e=>{if(RUN&&RUN.parts.some(p=>!p.res&&p.items.some(heard))){e.preventDefault();e.returnValue=''}});
 function quit(){if(RUN)RUN.stop=true;if(RUN&&RUN.cur)RUN.cur.abort();RUN=null;spWake(false);spMicOff();spStop();home()}
 const PART_INFO={
   '1':['Part 1 · Suhbat','Ekzaminator o‘zingiz va kundalik hayotingiz haqida 4 ta savol beradi. Har biriga 2–4 gap bilan javob bering (20–30 soniya).'],
@@ -246,10 +254,10 @@ const LINES={p1:["Hello. In this first part of the test, I'd like to ask you som
   p2go:["All right. Remember, you have one to two minutes for this. Please start speaking now.",'x-p2go.mp3'],
   p3:["Now let's discuss some more general questions related to this topic.",'x-p3.mp3'],
   end:["Thank you. That is the end of the speaking test.",'x-end.mp3']};
-async function ask(text,who,au,pre){
+async function ask(text,who,au,pre,main){   /* main = the question before a follow-up that is asked again */
   const bub=t=>t.split(/\s+/).filter(Boolean).map(w=>`<span class="dim">${esc(w)}</span>`).join(' ');
   view(`${progHtml()}<div class="exm talk" id="exm"><div class="ring"></div><div class="ring r2"></div><div class="ring r3"></div><div class="face">${FACE}</div></div>
-    <div class="who" id="who">${who}</div><div class="bubble" id="bub">${bub(pre?pre[0]:text)}</div>
+    ${main?`<div class="qsmall"><small>Savol</small>${esc(main)}</div>`:''}<div class="who" id="who">${who}</div><div class="bubble" id="bub">${bub(pre?pre[0]:text)}</div>
     <div class="hint">Savol tugashi bilan yozuv o‘zi boshlanadi</div><div class="again"><button type="button" id="sayq">🔊 Qayta eshitish</button></div>`);
   let sp=[...$('#bub').children];const lit=k=>sp.forEach((s,j)=>s.classList.toggle('dim',j>=k));
   let again=false,skip=false;$('#sayq').onclick=()=>{if(pre)skip=true;else again=true;spStop()};
@@ -326,10 +334,10 @@ function countdown(sec,btn){return new Promise(res=>{
     t.textContent=mmss(Math.ceil(left));b.style.width=Math.min(100,used/sec*100)+'%';if(left<=0)fin()},250);
   if(btn)btn.onclick=fin})}
 /* recording one answer; the WAV is made right away (the blob is not kept) */
-async function record(s){
+async function record(s,at){   /* at = the place of an empty answer that is recorded again */
   const box=$('#recbox'),P=RUN.parts[RUN.k];let stream;
   try{stream=await spMic()}catch(e){box.innerHTML=`<div class="note bad">${spMicErr(e)}</div><div class="btns"><button class="btn" id="again">Qayta urinish</button></div>`;
-    await new Promise(r=>$('#again').onclick=r);return record(s)}
+    await new Promise(r=>$('#again').onclick=r);return record(s,at)}
   SPhid=false;
   box.innerHTML=`<div class="wave" id="wave">${'<i></i>'.repeat(25)}</div><div class="time"><b id="tt">0:00</b><small>${mmss(s.rec)} dan · yozilmoqda</small></div><div class="tline" id="tl"><i></i></div>
     <div class="dock"><button class="stop" id="fin" type="button" disabled aria-label="Javobni tugatish"><i></i></button><b>Javobni tugatish</b><small>${(s.fu?HINTF:HINT)[P.set.part]}</small></div>`;
@@ -341,38 +349,64 @@ async function record(s){
     $('#fin').onclick=fin;RUN.cur={abort:fin}});
   stopM();const out=await rec.stop();
   if(!RUN||RUN.stop)return;
-  box.innerHTML='<div class="saving"><div class="spin"></div>Javob saqlanmoqda…</div>';
+  box.innerHTML='<div class="saving"><div class="spin"></div>Javob tayyorlanmoqda…</div>';
   let w=null;try{w=await spWav(out.blob)}catch(e){}
-  P.items.push({q:s.q,a:w?w.b64:'',sec:Math.round(w?w.sec:out.sec),url:w?w.url:'',quiet:!w||w.rms<.003,hid:SPhid,fu:s.fu?1:0});
+  P.items[at==null?P.items.length:at]={q:s.q,a:w?w.b64:'',sec:Math.round(w?w.sec:out.sec),url:w?w.url:'',quiet:!w||w.rms<.003,hid:SPhid,fu:s.fu?1:0,st:s};
 }
 /* ---------------- checking ---------------- */
+/* 25.12.2026: an answer without sound no longer stops its part: the screen names the question; the student records only it again, or sends the rest */
+const heard=x=>!!x.a&&x.a.length>=1000,gaps=P=>P.items.map((x,i)=>heard(x)?-1:i).filter(i=>i>=0);
+const qName=(P,x)=>x.st&&x.st.prep?'Kartochka':x.fu?'Qo‘shimcha savol':P.items.slice(0,P.items.indexOf(x)+1).filter(y=>!y.fu).length+'-savol';
+/* a follow-up («Why?») says nothing alone: the question before it */
+const mainQ=(P,x)=>{const m=x.fu&&P.items.slice(0,P.items.indexOf(x)).reverse().find(y=>!y.fu);return m?(m.st&&m.st.prep?P.set.card.t:m.q):''};
+const gapCard=(P,k)=>{const g=gaps(P),all=g.length===P.items.length,one=g.length===1;
+  return `<div class="card"><h2>Part ${P.set.part} · ovozi yozilmagan javob</h2><ul class="li">${g.map(i=>`<li><b>${qName(P,P.items[i])}:</b> ${mainQ(P,P.items[i])?esc(mainQ(P,P.items[i]))+' → ':''}${esc(P.items[i].st&&P.items[i].st.prep?P.set.card.t:P.items[i].q)}</li>`).join('')}</ul>
+    <p>${one?'Faqat shu savolga':'Faqat shu savollarga'} qayta javob bering.${all?'':' Boshqa javoblaringiz shu sahifada turibdi: yuborilguncha sahifani yopmang.'}</p>
+    <div class="btns"><button class="btn" type="button" data-redo="${k}">Qayta javob berish</button>${all?'':`<button class="btn line" type="button" data-skip="${k}">${one?'Usiz':'Ularsiz'} yuborish</button>`}</div></div>`};
+async function redo(k){
+  const run=RUN,P=run.parts[k];if(say())auWake();
+  run.waiting=false;run.k=k;backTo(()=>{if(confirm(lostQ()))quit()});
+  for(const i of gaps(P)){
+    const s=P.items[i].st,c=P.set.card,m=mainQ(P,P.items[i]);run.i=Math.max(0,P.set.steps.indexOf(s));
+    if(!s.prep&&say()){await ask(s.q,'Ekzaminator so‘ramoqda…',s.au,null,m);if(RUN!==run||run.stop)return}
+    view(progHtml()+(s.prep?`<div class="cuec mini"><b>${esc(c.t)}</b><ul>${c.pts.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:`<div class="qsmall">${m?`<small>Savol</small>${esc(m)}<small style="margin-top:10px">Qo‘shimcha savol</small>`:`<small>${s.fu?'Qo‘shimcha savol':'Savol'}</small>`}${esc(s.q)}</div>`)+'<div id="recbox"></div>');
+    await record(s,i);if(RUN!==run||run.stop)return;
+  }
+  P.sid='';run.k=run.parts.length;run.i=0;send(k);waitAll(true);
+}
+function skip(k){const P=RUN.parts[k];P.skip=(P.skip||0)+gaps(P).length;P.items=P.items.filter(heard);P.sid='';send(k)}
 async function send(k){
-  const P=RUN.parts[k],run=RUN;P.sending=true;P.err='';P.t0=Date.now();render();
+  const P=RUN.parts[k],run=RUN,n=gaps(P).length;P.err='';
+  if(n){P.sending=false;P.err=n===P.items.length?'empty':'gap';render();return}
+  /* one attempt = one number: after a lost answer the saved check is found by it, never by similar questions */
+  const again=!!P.sid;if(!again){P.sid='a'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);P.lost=false}
+  P.sending=true;P.t0=Date.now();render();
   const items=P.items.map(x=>({q:x.q,a:x.a,sec:x.sec,fu:x.fu||0}));
-  if(items.every(x=>!x.a||x.a.length<1000)){P.sending=false;P.err='empty';render();return}
-  let r=null;
-  try{const c=new AbortController(),t=setTimeout(()=>c.abort(),240000);
-    r=await fetch(CLOUD_URL,{method:'POST',body:JSON.stringify({action:'iais',id:S.uid,t:S.t,part:P.set.part,mock:run.mockId,topic:P.set.topic,items}),signal:c.signal}).then(x=>x.json());clearTimeout(t)}
-  catch(e){r=await savedTwin(P)||{ok:false,error:'net'}}
+  let r=P.lost?await savedTwin(P):null;if(RUN!==run)return;   /* the last answer was lost on the way: the history first */
+  if(!r)try{const c=new AbortController(),t=setTimeout(()=>c.abort(),240000);
+    r=await fetch(CLOUD_URL,{method:'POST',body:JSON.stringify({action:'iais',id:S.uid,t:S.t,part:P.set.part,mock:run.mockId,topic:P.set.topic,sid:P.sid,items}),signal:c.signal}).then(x=>x.json());clearTimeout(t)}
+  catch(e){P.lost=true;r=await savedTwin(P)||{ok:false,error:'net'}}
+  if(again&&r&&!r.ok&&r.error==='limit')r=await savedTwin(P)||r;   /* saved while this try was on its way */
   if(RUN!==run)return;
   P.sending=false;
   if(r&&r.ok){P.res=r.r;if(Q&&Q.used&&r.used)Q.used=r.used}else P.err=(r&&r.error)||'fail';
+  if(P.err==='short'&&Array.isArray(r.empty)&&r.empty.length){r.empty.forEach(i=>{if(P.items[i])P.items[i].a=''});P.err=gaps(P).length===P.items.length?'empty':'gap'}
   render();
 }
 /* a long upload on a phone network can lose the answer although the server saved the check: then the history is asked once */
 async function savedTwin(P){
-  const h=await api('iaih',20000);if(!h||!h.ok)return null;
+  const [h,q]=await Promise.all([api('iaih',20000),api('iaiq')]);if(!h||!h.ok)return null;
   const want=P.items.map(x=>x.q).join('\n'),secs=P.items.map(x=>x.sec).join(',');
-  const c=(h.checks||[]).find(c=>c.r&&c.r.part===P.set.part&&(c.r.qs||[]).join('\n')===want&&(c.r.secs||[]).join(',')===secs&&Date.now()-c.at<6*3600000);
-  return c?{ok:true,r:c.r}:null;
+  const c=(h.checks||[]).find(c=>c.r&&c.r.sid?c.r.sid===P.sid:c.r&&c.r.part===P.set.part&&(c.r.qs||[]).join('\n')===want&&(c.r.secs||[]).join(',')===secs&&Date.now()-c.at<6*3600000);
+  return c?{ok:true,r:c.r,used:q&&q.ok?q.used:null}:null;
 }
-const ERR={net:'Internet uzildi. Javoblaringiz telefonda saqlangan — qayta yuboring.',busy:'AI hozir band. Bir daqiqadan so‘ng qayta yuboring.',
+const ERR={gap:'Ba’zi javoblarning ovozi yozilmadi.',net:'Internet uzildi. Sahifani yopmang va qayta yuboring.',busy:'AI hozir band. Bir daqiqadan so‘ng qayta yuboring.',
   limit:'Bugungi limit tugadi. Ertaga yana urinib ko‘ring.',off:'Speaking AI hozircha o‘chirilgan.',empty:'Ovoz yozilmadi: mikrofon jim bo‘lib qolgan.',
   short:'Javoblar juda qisqa yoki ovoz eshitilmadi.',long:'Yozuv juda katta. Javoblarni qisqaroq qiling.',auth:'Kirish muddati tugagan. Qayta kiring.',fail:'Tekshirib bo‘lmadi. Qayta yuboring.'};
 const TIPS=['Part 3 da fikringizni «For example…» bilan misol bilan quvvatlash Ravonlik va Lug‘at bandini oshiradi.',
   'Part 1 da «Yes» yoki «No» bilan to‘xtamang: sabab va kichik misol qo‘shing.','Part 2 da kartochkadagi 4 ta savolning hammasiga javob bering — vaqt yetadi.',
   '«very good» o‘rniga «excellent», «really useful» kabi aniqroq so‘zlar Lug‘at bandini ko‘taradi.','Xato qilsangiz to‘xtamang: o‘zingizni tuzatib davom eting — bu Ravonlikka zarar qilmaydi.'];
-function waitAll(){if(say()&&RUN.mode==='full')voice(...LINES.end);RUN.waiting=true;RUN.tip=TIPS[Math.floor(Math.random()*TIPS.length)];render();
+function waitAll(more){if(!more&&say()&&RUN.mode==='full')voice(...LINES.end);RUN.waiting=true;RUN.tip=TIPS[Math.floor(Math.random()*TIPS.length)];render();
   const run=RUN,iv=setInterval(()=>{if(RUN!==run||!RUN.waiting)return clearInterval(iv);const o=$('#orb');if(o)paintOrb(o)},400)}
 /* the progress circle: a finished part counts whole, a part being checked fills slowly (a typical check takes about 40 s) */
 function pct(){const ps=RUN.parts;return Math.round(ps.reduce((a,p)=>a+(p.res?1:p.sending?Math.min(.9,(Date.now()-p.t0)/45000):0),0)/ps.length*100)}
@@ -382,20 +416,22 @@ function render(){
   const ps=RUN.parts;
   if(ps.every(p=>p.res)){const run=RUN;spWake(false);spMicOff();const r=combine(run),type=run.mode==='full'?'full':'s'+run.parts[0].set.part;
     const prev=HIST.find(x=>x.type===type);HIST.unshift({type,r,at:Date.now()});RUN=null;showResult(r,()=>home(),prev&&prev.r);return}
-  backTo(()=>{if(ps.some(p=>p.sending)&&!confirm('Tekshiruv hali tugamadi. Chiqasizmi?'))return;quit()});
+  backTo(leave);
   const bad=ps.some(p=>p.err);
   view(`<div class="ck"><div class="orb" id="orb"><div></div></div><h2>${bad?'Tekshiruvda muammo':'AI javoblaringizni tinglayapti'}</h2><p>${bad?'Quyidagi xabarni o‘qing.':'Odatda 30–60 soniya. Sahifani yopmang.'}</p></div>
     <div class="steps">${ps.map((p,j)=>`<div class="${p.res?'ok':p.sending?'run':p.err?'err':'wait'}"><i>${p.res?'✓':p.err?'!':p.sending?'●':j+1}</i><span>Part ${p.set.part} · ${p.res?'baholandi':p.sending?'AI tinglamoqda va baholamoqda…':p.err?esc(ERR[p.err]||ERR.fail):'navbatda'}</span></div>`).join('')}</div>
-    ${ps.some(p=>p.err&&p.err!=='limit'&&p.err!=='off'&&p.err!=='empty')?'<div class="btns"><button class="btn" id="retry">Qayta yuborish</button></div>':''}
-    ${ps.some(p=>p.err==='empty'||p.err==='limit'||p.err==='off')?'<div class="btns"><button class="btn line" id="leave">Bosh sahifa</button></div>':''}
+    ${ps.map((p,j)=>p.err==='gap'||p.err==='empty'?gapCard(p,j):'').join('')}
+    ${ps.some(p=>p.err&&!/^(limit|off|empty|gap|short|long)$/.test(p.err))?'<div class="btns"><button class="btn" id="retry">Qayta yuborish</button></div>':''}
+    ${ps.some(p=>/^(limit|off|empty|short|long)$/.test(p.err))?'<div class="btns"><button class="btn line" id="leave">Bosh sahifa</button></div>':''}
     ${bad?'':`<div class="tipc"><b>Bilasizmi?</b> ${esc(RUN.tip||TIPS[0])}</div>`}`);
   paintOrb($('#orb'));
-  const rb=$('#retry');if(rb)rb.onclick=()=>RUN.parts.forEach((p,j)=>{if(p.err&&!p.res)send(j)});
-  const lb=$('#leave');if(lb)lb.onclick=quit;
+  const rb=$('#retry');if(rb)rb.onclick=()=>RUN.parts.forEach((p,j)=>{if(p.err&&!p.res&&p.err!=='gap'&&p.err!=='empty')send(j)});
+  document.querySelectorAll('[data-redo]').forEach(b=>b.onclick=()=>redo(+b.dataset.redo));document.querySelectorAll('[data-skip]').forEach(b=>b.onclick=()=>skip(+b.dataset.skip));
+  const lb=$('#leave');if(lb)lb.onclick=leave;
 }
 /* one result for the screen: a part's result as it is; the full mock = every criterion averaged over the parts, then the IELTS band */
 function combine(run){
-  const rs=run.parts.map(p=>Object.assign({},p.res,{audio:p.items.map(x=>x.url),quiet:p.items.map(x=>x.quiet||x.hid)}));
+  const rs=run.parts.map(p=>Object.assign({},p.res,{audio:p.items.map(x=>x.url),quiet:p.items.map(x=>x.quiet||x.hid),skip:p.skip||0}));
   if(rs.length===1)return rs[0];
   /* each criterion is a whole band in IELTS: the parts' average, rounded to the nearest whole band */
   const sc={};CRIT.forEach(([k])=>{sc[k]=Math.round(rs.reduce((a,r)=>a+((r.scores||{})[k]||0),0)/rs.length)});
@@ -447,7 +483,7 @@ function partBody(r,mode){
   const pa=az?`<div class="card pa"><h2>Talaffuz tahlili</h2><div class="bars">${bar('Talaffuz',az.pron)}${bar('Aniqlik',az.acc)}${bar('Ravonlik',az.flu)}${bar('Ohang',az.pros)}</div>
     <p class="lg"><span class="w2">och sariq</span> — biroz noaniq, <span class="w3">to‘q sariq</span> — noto‘g‘ri aytilgan so‘z</p>${ws}${pr?`<div class="pws" style="margin-top:12px">${pr}</div>`:''}</div>`:'';
   const snd=r.sounds_uz?`<p class="snd">${esc(r.sounds_uz)}</p>`:'';
-  return `${r.summary_uz?`<div class="card"><h2>Ekzaminator xulosasi</h2><p style="margin:0">${esc(r.summary_uz)}</p></div>`:''}
+  return `${r.skip?`<div class="note warn">${r.skip} ta savol baholanmadi: javobning ovozi yozilmagan.</div>`:''}${r.summary_uz?`<div class="card"><h2>Ekzaminator xulosasi</h2><p style="margin:0">${esc(r.summary_uz)}</p></div>`:''}
     ${(r.strengths_uz||[]).length?`<div class="card"><h2>Yaxshi tomonlar</h2><ul class="li">${li(r.strengths_uz)}</ul></div>`:''}
     <div class="card"><h2>Savollar va javoblaringiz</h2>${qs}</div>
     ${ms?`<div class="card"><h2>Xatolar</h2><div class="mis">${ms}</div></div>`:''}

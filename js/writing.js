@@ -52,7 +52,12 @@ async function boot(){
   home();
 }
 function leftOf(k){const l=(Q.lim||{})[k],u=(Q.used||{})[k]||0;return l==null?null:Math.max(0,l-u)}
-function draft(){let d=null;try{d=JSON.parse(ls.get('wr:draft')||'null')}catch(e){}return d&&d.mode&&Array.isArray(d.tasks)&&Date.now()-d.t0<48*3600000?d:null}
+/* one draft per student (wr:draft:<uid>). A draft of the older page (wr:draft) does not say whose it is: it is shown as before, never written over, and removed when it is finished or deleted */
+const DRAFT=()=>'wr:draft:'+S.uid;
+function readDraft(k){let d=null;try{d=JSON.parse(ls.get(k)||'null')}catch(e){}return d&&d.mode&&Array.isArray(d.tasks)&&Date.now()-d.t0<48*3600000?d:null}
+/* an own draft without words does not hide the older page's essay (unless it is that essay, erased by the student) */
+function draft(){const d=readDraft(DRAFT()),o=readDraft('wr:draft'),n=d=>d.texts.some(t=>wcount(t));return d&&o&&d.t0!==o.t0&&!n(d)&&n(o)?o:d||o}
+const wipe=t0=>[DRAFT(),'wr:draft'].forEach(k=>{const d=readDraft(k);if(d&&d.t0===t0)ls.set(k,null)});
 function home(){
   backTo(null);RUN=null;clearInterval(TICK);
   const off=!Q.on,l1=leftOf('w1'),l2=leftOf('w2'),fullOff=off||l1===0||l2===0,d=draft();
@@ -72,7 +77,7 @@ function home(){
   document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{if(!b.disabled)start(b.dataset.m)});
   document.querySelectorAll('.hrow').forEach(b=>b.onclick=()=>{const i=+b.dataset.h,c=HIST[i],prev=HIST.slice(i+1).find(x=>x.type===c.type);showResult([c.r],()=>home(),prev&&prev.r)});
   const ct=$('#cont');if(ct)ct.onclick=()=>resume(d);
-  const dr=$('#drop');if(dr)dr.onclick=()=>{if(confirm('Yozganingiz o‘chirilsinmi?')){ls.set('wr:draft',null);home()}};
+  const dr=$('#drop');if(dr)dr.onclick=()=>{if(confirm('Yozganingiz o‘chirilsinmi?')){wipe(d.t0);home()}};
 }
 
 /* ---------------- the tasks (a task is not repeated until the student has seen all of that kind) ---------------- */
@@ -82,22 +87,25 @@ function pick(list,key){
   const x=fresh[Math.floor(Math.random()*fresh.length)];ls.set(k,JSON.stringify(seen.concat([x.id])));return x;
 }
 function start(mode){
+  const d=readDraft(DRAFT()),n=d?d.texts.reduce((a,t)=>a+wcount(t),0):0;
+  if(n&&!confirm(`Tugallanmagan yozuvingiz bor (${n} so‘z). Yangi test boshlasangiz, u o‘chadi. Boshlaysizmi?`))return;
+  if(n)wipe(d.t0);   /* the older page's copy too */
   const tasks=mode==='full'?[{task:'1',b:pick(BANK.t1,'1')},{task:'2',b:pick(BANK.t2,'2')}]:[{task:mode,b:pick(BANK['t'+mode],mode)}];
-  RUN={mode,tasks,texts:tasks.map(()=>''),k:0,t0:Date.now(),tk:[Date.now()],res:tasks.map(()=>null),err:tasks.map(()=>''),sending:tasks.map(()=>false)};
+  RUN={mode,tasks,texts:tasks.map(()=>''),k:0,t0:Date.now(),tk:[Date.now()],tries:[],at:[],res:tasks.map(()=>null),err:tasks.map(()=>''),sending:tasks.map(()=>false)};
   save();write();
 }
 function resume(d){
   const find=(task,id)=>BANK['t'+task].find(x=>x.id===id);
   const tasks=d.tasks.map(x=>({task:x.task,b:find(x.task,x.id)}));
-  if(tasks.some(x=>!x.b)){ls.set('wr:draft',null);home();return}
-  RUN={mode:d.mode,tasks,texts:d.texts.slice(0,tasks.length),k:Math.min(d.k||0,tasks.length-1),t0:d.t0,tk:d.tk||[d.t0],res:tasks.map(()=>null),err:tasks.map(()=>''),sending:tasks.map(()=>false)};
+  if(tasks.some(x=>!x.b)){wipe(d.t0);home();return}
+  RUN={mode:d.mode,tasks,texts:d.texts.slice(0,tasks.length),k:Math.min(d.k||0,tasks.length-1),t0:d.t0,tk:d.tk||[d.t0],tries:(d.tries||[]).map(a=>(a||[]).map(x=>({...x,l:1}))),at:[],res:tasks.map(()=>null),err:tasks.map(()=>''),sending:tasks.map(()=>false)};
   while(RUN.texts.length<tasks.length)RUN.texts.push('');
   /* a task already sent before the student left: its saved check is taken from the history, so it is not checked (and counted) twice */
   const same=(a,b)=>String(a||'').replace(/\s+/g,' ').trim()===String(b||'').replace(/\s+/g,' ').trim();
-  RUN.tasks.forEach((t,j)=>{if(j<RUN.k){const c=HIST.find(c=>c.r&&c.r.task===t.task&&same(c.r.text,RUN.texts[j]));if(c)RUN.res[j]=c.r}});
+  RUN.tasks.forEach((t,j)=>{if(j<RUN.k){const c=HIST.find(c=>c.r&&c.r.task===t.task&&c.r.tid===t.b.id&&same(c.r.text,RUN.texts[j]));if(c){RUN.res[j]=c.r;RUN.at[j]=c.at}}});
   write();
 }
-function save(){if(!RUN)return;ls.set('wr:draft',JSON.stringify({mode:RUN.mode,tasks:RUN.tasks.map(x=>({task:x.task,id:x.b.id})),texts:RUN.texts,k:RUN.k,t0:RUN.t0,tk:RUN.tk}))}
+function save(){if(!RUN)return;ls.set(DRAFT(),JSON.stringify({mode:RUN.mode,tasks:RUN.tasks.map(x=>({task:x.task,id:x.b.id})),texts:RUN.texts,k:RUN.k,t0:RUN.t0,tk:RUN.tk,tries:RUN.tries}))}
 
 /* ---------------- the charts of Task 1: drawn from the bank's figures; the same figures go to the examiner as text ---------------- */
 const COL=['var(--s1)','var(--s2)','var(--s3)','var(--s4)','var(--s5)','var(--s6)'];
@@ -185,24 +193,32 @@ function write(){
 }
 
 /* ---------------- checking ---------------- */
+/* the same essay? Extra spaces and blank lines do not count; another word, sign or paragraph does */
+const plain=t=>String(t||'').split(/[\r\n]+/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean).join('\n');
 async function send(j){
   const R=RUN,T=R.tasks[j];R.sending[j]=true;R.err[j]='';R.st=R.st||[];R.st[j]=Date.now();render();
+  /* 25.12.2026: one attempt = one number (s), kept in the draft with the question (q) and the text (t) it was sent with: after a lost answer or a
+     closed page (l) the saved check is found by it. The same essay again goes with its number and exactly its first text, a changed one gets a new number */
+  const X=R.tries[j]=R.tries[j]||[];let x=X.find(x=>x.q===T.b.id&&plain(x.t)===plain(R.texts[j]));
+  if(!x){X.push(x={s:'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,8),q:T.b.id,t:R.texts[j]});X.splice(0,X.length-5);save()}
   const sec=Math.round(((j+1<R.tasks.length&&R.tk[j+1]?R.tk[j+1]:Date.now())-(R.tk[j]||R.t0))/1000);
-  const body={action:'iaiw',id:S.uid,t:S.t,task:T.task,tid:T.b.id,title:T.b.title,prompt:fullPrompt(T.task,T.b),data:T.task==='1'?dataText(T.b):'',text:R.texts[j],sec};
-  let r=null;
-  try{const c=new AbortController(),t=setTimeout(()=>c.abort(),170000);
+  const body={action:'iaiw',id:S.uid,t:S.t,task:T.task,tid:T.b.id,title:T.b.title,prompt:fullPrompt(T.task,T.b),data:T.task==='1'?dataText(T.b):'',text:x.t,sec,sid:x.s};
+  let r=x.l?await savedTwin(R,T,x):null;if(RUN!==R)return;   /* the history first */
+  if(!r)try{const c=new AbortController(),t=setTimeout(()=>c.abort(),170000);
     r=await fetch(CLOUD_URL,{method:'POST',body:JSON.stringify(body),signal:c.signal}).then(x=>x.json());clearTimeout(t)}
-  catch(e){r=await savedTwin(T.task,R.texts[j])||{ok:false,error:'net'}}
+  catch(e){x.l=1;r=await savedTwin(R,T,x)||{ok:false,error:'net'}}
+  if(r&&!r.ok&&r.error==='limit')r=await savedTwin(R,T,x,true)||r;   /* perhaps the limit was reached by this very essay */
   if(RUN!==R)return;
   R.sending[j]=false;
-  if(r&&r.ok){R.res[j]=r.r;if(Q&&r.used)Q.used=r.used}else R.err[j]=(r&&r.error)||'fail';
+  if(r&&r.ok){R.res[j]=r.r;R.at[j]=r.at;if(Q&&r.used)Q.used=r.used}else R.err[j]=(r&&r.error)||'fail';
   render();
 }
 /* a lost answer on a phone network although the server saved the check: the history is asked once */
-async function savedTwin(task,text){
-  const h=await api('iaih',20000,{k:'w'});if(!h||!h.ok)return null;
-  const c=(h.checks||[]).find(c=>c.r&&c.r.task===task&&String(c.r.text||'').replace(/\s+/g,' ').trim()===String(text).replace(/\s+/g,' ').trim()&&Date.now()-c.at<6*3600000);
-  return c?{ok:true,r:c.r}:null;
+async function savedTwin(R,T,x,any){   /* any = also a check of the same essay with another number or none (a draft of the older page), made since this essay was begun */
+  const [h,q]=await Promise.all([api('iaih',20000,{k:'w'}),api('iaiq')]);if(!h||!h.ok)return null;
+  const L=(h.checks||[]).filter(c=>c.r&&c.r.task===T.task),same=c=>c.r.tid===T.b.id&&plain(c.r.text)===plain(x.t);
+  const c=L.find(c=>c.r.sid===x.s)||L.find(c=>!c.r.sid&&same(c)&&Date.now()-c.at<6*3600000)||(any&&L.find(c=>same(c)&&c.at>R.t0-6*3600000));
+  return c?{ok:true,r:c.r,at:c.at,used:q&&q.ok?q.used:null}:null;
 }
 const ERR={net:'Internet uzildi. Matningiz telefonda saqlangan — qayta yuboring.',busy:'AI hozir band. Bir daqiqadan so‘ng qayta yuboring.',
   limit:'Bugungi limit tugadi. Matningiz saqlangan — ertaga yuboring.',off:'Writing AI hozircha o‘chirilgan.',short:'Matn juda qisqa (kamida 20 so‘z).',
@@ -215,8 +231,10 @@ function pct(){const R=RUN;return Math.round(R.tasks.reduce((a,t,j)=>a+(R.res[j]
 function paintOrb(o){const p=pct();o.style.setProperty('--p',p);o.firstChild.textContent=p+'%'}
 function render(){
   const R=RUN;if(!R||!R.waiting)return;
-  if(R.res.every(Boolean)){ls.set('wr:draft',null);const rs=R.res.slice(),prev=rs.length===1?HIST.find(x=>x.type==='w'+rs[0].task):null;
-    rs.forEach(r=>HIST.unshift({type:'w'+r.task,r,at:Date.now()}));RUN=null;showResult(rs,()=>home(),prev&&prev.r);return}
+  if(R.res.every(Boolean)){wipe(R.t0);const rs=R.res.slice();
+    HIST=HIST.filter(x=>!rs.some((r,j)=>x.r&&x.r.sid?r.sid===x.r.sid:x.type==='w'+r.task&&x.at===R.at[j]));   /* a check found in the history is listed once and not compared with itself */
+    const prev=rs.length===1?HIST.find(x=>x.type==='w'+rs[0].task&&(!R.at[0]||x.at<R.at[0])):null;
+    rs.forEach((r,j)=>HIST.unshift({type:'w'+r.task,r,at:R.at[j]||Date.now()}));RUN=null;showResult(rs,()=>home(),prev&&prev.r);return}
   backTo(()=>{if(R.sending.some(Boolean)&&!confirm('Tekshiruv hali tugamadi. Chiqasizmi? Matningiz saqlanadi.'))return;home()});
   const bad=R.err.some(Boolean);
   view(`<div class="ck"><div class="orb" id="orb"><div></div></div><h2>${bad?'Tekshiruvda muammo':'AI matningizni o‘qiyapti'}</h2><p>${bad?'Quyidagi xabarni o‘qing.':'Odatda 30–60 soniya. Sahifani yopmang.'}</p></div>
