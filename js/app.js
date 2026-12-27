@@ -3362,219 +3362,31 @@ async function xzShare(r,x){
   finally{b.disabled=false}
 }
 VIEWS.xazina={html:xazinaHTML,bind:xazinaBind,cls:'xz',night:true};
-/* ===== Ustoz paneli (IELTS 2.0, 02.12.2026; was in body.html). The users table with km (all time) and this week's km from api-ielts v2's
-   ilist, search, CSV; a student's page #/teacher/u/<uid>: activity (joined, last visit, visits, test days of the last 5 weeks), every
-   result with its parts, and per result "Xatolar" (idet: the saved answers + the IELTS key → the wrong ones with the right answers, the
-   same cards as Xatolarim). The password stays in this tab only (sessionStorage), as before. Behind api-ielts v1: km "—", Xatolar
-   "hozircha". 23.12.2026: a student who signed up with an email has no Telegram name and no phone: the email stands there, and the search
-   finds it; TMB = Brevo's last answer when it refused a reset mail (ilist's mailbad; null = the mails go): one line on top. ===== */
-let TD=null,TQ='',TMB=null;
-const TDET={};   /* idet per student: this visit only (the answers and the IELTS key stay in memory) */
-function teacher(uid,ai){
-  show('#app');$('#appSub').textContent='Ustoz paneli';
-  const k=ss.get('tk');
-  if(!k){$('#view').innerHTML=`<div class="ie-login"><div class="ie-lcard"><h1>Ustoz paneli</h1><p class="ie-muted">Ro‘yxatdan o‘tgan foydalanuvchilar va ularning kontaktlari.</p>
-      <form id="tf"><label class="ie-lab" for="tp">Ustoz paroli</label><input id="tp" type="password" autocomplete="current-password" required><button class="lp-btn ie-wide" type="submit">Kirish</button></form>
-      <p class="ie-err hide" id="terr">Parol noto‘g‘ri.</p><a class="ie-tlink" href="#/">← Bosh sahifa</a></div></div>`;
-    $('#tf').onsubmit=async e=>{e.preventDefault();const p=$('#tp').value.trim();let j=null;try{j=await cpost({action:'tauth',key:p})}catch(x){}
-      if(j&&j.ok){ss.set('tk',p);teacher(uid,ai)}else $('#terr').classList.remove('hide')};return}
-  if(ai==='lenta'){tLB();return}   /* #/teacher/lenta: the Lenta bot card (17.12.2026) */
-  if(ai){tAI();return}   /* #/teacher/ai: the Speaking AI box (06.12.2026) */
-  if(uid&&TD){tStudent(uid);return}   /* a student's page uses the list the table loaded; the table itself always loads it fresh */
-  $('#view').innerHTML='<div class="ie-wrap"><div class="ie-wait"><span class="ie-spin"></span>Yuklanmoqda…</div></div>';
+/* ===== The way into Ustoz paneli (26.12.2026). The panel is IELTS - TEACHER PANEL's: fx/panel.js (js/panel.js, a plain script, all inside one
+   function; it sets self.PANEL(uid, sub)) and css/panel.css. Both come only at #/teacher…, so a student's phone never loads them. route()
+   (body.html) calls teacher() at every #/teacher… address; the panel reads the page from the address and has the sign-in itself. A lost line:
+   fetchRetry's tries, then a message, and «Qayta urinish» asks again for what is missing. PANEL_URL, PANEL_CSS: build.py's addresses. ===== */
+const PANEL_URL=new URL('js/panel.js?v=4c805ecc02',document.baseURI).href;
+const PANEL_CSS=new URL('css/panel.css?v=88188dcb4d',document.baseURI).href;
+const PNL={};   /* each file's promise: on its way or here; a lost one is taken out, so the next try asks for it again */
+let pnlOn=false;
+function pnlGet(u,tag,at){
+  return PNL[u]||(PNL[u]=fetchRetry(u,{onBytes(){}}).then(()=>new Promise((yes,no)=>{   /* read whole first, so the tag finds it here */
+    const e=Object.assign(document.createElement(tag),at),lost=()=>{e.remove();no(new Error(u))};
+    e.onerror=lost;e.onload=()=>tag==='script'&&typeof self.PANEL!=='function'?lost():yes();document.head.append(e)})).catch(x=>{delete PNL[u];throw x}))}
+async function teacher(uid,sub){
   const flow=ui.flow;
-  cget({action:'ilist',key:k}).then(j=>{if(flow!==ui.flow)return;if(!j.ok){ss.set('tk',null);teacher(uid);return}
-    TD=j.users.sort((a,b)=>b.joined-a.joined);TMB=j.mailbad==null?null:+j.mailbad;uid?tStudent(uid):tdraw(TQ)})
-    .catch(()=>{if(flow===ui.flow)$('#view').innerHTML='<div class="ie-wrap"><p class="ie-err">Yuklab bo‘lmadi. Internetni tekshiring.</p></div>'});
-}
-const dt=t=>{if(!t)return '—';const d=new Date(t);return d.toLocaleDateString('uz-UZ',{day:'2-digit',month:'2-digit',year:'numeric'})+' '+d.toLocaleTimeString('uz-UZ',{hour:'2-digit',minute:'2-digit'})};
-const tdate=t=>t?new Date(t).toLocaleDateString('uz-UZ',{day:'2-digit',month:'2-digit',year:'numeric'}):'—';
-const phoneNice=p=>{const d=String(p||'').replace(/\D/g,'');return d.length===12?`+${d.slice(0,3)} ${d.slice(3,5)} ${d.slice(5,8)} ${d.slice(8,10)} ${d.slice(10)}`:(p||'—')};
-const tgLink=u=>u.tgu?`<a href="https://t.me/${esc(u.tgu.slice(1))}" target="_blank" rel="noopener">${esc(u.tgu)}</a>`:u.email?`<a href="mailto:${esc(u.email)}">${esc(u.email)}</a>`:'<i>username yo‘q</i>';
-/* the reset mails do not go out: what Brevo said (0 = nothing) and what to do about it. 401: a dead key or a blocked server address (Brevo
-   writes to the account's email); 402, 429: the free plan's mails of the day are used up; 400: the sender's or that student's address */
-const tMail=n=>`<p class="ie-err ie-mb" role="alert">Parol tiklash xatlari ketmayapti (${n?'Brevo: '+n:'Brevo javob bermadi'}).${n===401?' Emailingizga Brevo’dan kelgan xatni oching.':n===402||n===429?' Bugungi xatlar soni tugagan: ertaga yana ketadi.':n===400?' Yuboruvchi email yoki o‘quvchining emaili xato bo‘lishi mumkin.':''}</p>`;
-const telLink=u=>u.phone?`<a href="tel:${esc(u.phone)}">${esc(phoneNice(u.phone))}</a>`:'—';
-/* km from ilist (api-ielts v2): T all time, w this week; the old server sends none: "—" */
-const kmc=(u,k)=>u.km&&isFinite(u.km[k])?String(u.km[k]):'—';
-/* redesign Task 16: the student's target band (api-ielts v10's goal: 5–9 in halves, or null; the old server sends none): "7.5", or "" */
-const goalc=u=>{const g=u.goal==null||u.goal===''?NaN:+u.goal;return GOALS.includes(g)?g.toFixed(1):''};
-/* how many times the student left the test page during this attempt (v10's lv; null = not counted: an old attempt or an old page) */
-const lvLab=r=>r.lv==null||r.lv===''||!isFinite(+r.lv)?'':` <em class="ie-lv${+r.lv>0?' on':''}" title="Test vaqtida sahifadan necha marta chiqqan">Chiqishlar: ${+r.lv}</em> `;
-/* one skill column: the latest result of that skill, which test it was, and how many different tests were done */
-function bandOf(u,k){const r=(u.results||[]).filter(x=>String(x.test)[0]===k[0]).sort((a,b)=>b.at-a.at);if(!r.length)return '<i>—</i>';
-  const n=new Set(r.map(x=>x.test)).size;return `<b class="ie-bd sm">${(+r[0].band).toFixed(1)}</b><i>T${esc(String(NUM(r[0].test)))} ·${r[0].raw}/${QN(r[0].test)}${n>1?' · '+n+' test':''}</i>`}
-function tdraw(q){
-  TQ=q;const now=Date.now(),day=864e5,U=TD;
-  const kp=[['Jami foydalanuvchi',U.length],['Bugun qo‘shilgan',U.filter(u=>now-u.joined<day).length],['So‘nggi 7 kunda',U.filter(u=>now-u.joined<7*day).length],['Test ishlaganlar',U.filter(u=>(u.results||[]).length).length]];
-  const f=q?U.filter(u=>(u.name+' '+u.tgu+' '+u.phone+' '+(u.email||'')).toLowerCase().includes(q.toLowerCase())):U;
-  $('#view').innerHTML=`<div class="ie-wrap ie-tw"><div class="ie-thead"><h1>Foydalanuvchilar</h1><div class="ie-tact"><a class="lp-btn lp-btn-sm lp-btn-line" id="tai" href="#/teacher/ai">🎙️ AI</a><a class="lp-btn lp-btn-sm lp-btn-line" id="tlb" href="#/teacher/lenta">📰 Lenta boti</a><button class="lp-btn lp-btn-sm lp-btn-line" id="csv" type="button">CSV yuklab olish</button><button class="lp-btn lp-btn-sm lp-btn-line" id="tout" type="button">Chiqish</button></div></div>${TMB===null?'':tMail(TMB)}
-    <div class="ie-kpis">${kp.map(([l,v])=>`<div class="ie-kpi"><b>${v}</b><small>${l}</small></div>`).join('')}</div>
-    <input class="ie-search" id="tq" type="search" placeholder="Ism, @username, telefon, email" value="${esc(q)}" aria-label="Qidirish">
-    ${f.length?`<div class="ie-table ie-ut" role="table"><div class="ie-tr ie-trh" role="row"><span>Ism</span><span>Telegram</span><span>Telefon</span><span>Listening</span><span>Reading</span><span>Maqsad</span><span>km</span><span>Bu hafta</span><span>Qo‘shilgan</span><span>Oxirgi kirish</span></div>
-    ${f.map(u=>`<div class="ie-tr" role="row"><span class="nm"><a class="ie-nmb" href="#/teacher/u/${encodeURIComponent(u.uid)}" title="O‘quvchi sahifasi">${esc(u.name)}${(u.results||[]).length?` <em>${u.results.length}</em>`:''}</a></span><span>${tgLink(u)}</span>
-      <span>${telLink(u)}</span><span class="dl" data-l="Listening:">${bandOf(u,'listening')}</span><span class="dl" data-l="Reading:">${bandOf(u,'reading')}</span><span class="dl gl" data-l="Maqsad:">${goalc(u)||'—'}</span><span class="km" data-l="Jami km:">${kmc(u,'T')}</span><span class="kw" data-l="Bu hafta km:">${kmc(u,'w')}</span><span class="dl" data-l="Qo‘shilgan:">${dt(u.joined)}</span><span class="dl" data-l="Oxirgi kirish:">${dt(u.seen)}</span></div>`).join('')}</div>`
-    :`<div class="ie-empty"><b>${q?'Hech kim topilmadi':'Hali hech kim ro‘yxatdan o‘tmagan'}</b><p>${q?'Boshqa so‘z bilan qidirib ko‘ring.':'Sayt havolasini ulashing: foydalanuvchilar kirgach, shu yerda paydo bo‘ladi.'}</p></div>`}</div>`;
-  const tq=$('#tq');tq.oninput=()=>{const v=tq.value,pos=tq.selectionStart;tdraw(v);const n=$('#tq');n.focus();n.setSelectionRange(pos,pos)};
-  $('#tout').onclick=()=>{ss.set('tk',null);location.hash='#/'};
-  /* CSV: the latest result of every test (one column per test), how many times each user took a test, km (all time, this week);
-     redesign Task 16: the target band (Maqsad), 23.12.2026: the email, each added after the others, so the old columns keep their places.
-     A name that begins with = + - or @ gets an apostrophe: Excel would read it as a formula */
-  $('#csv').onclick=()=>{const lb=(u,t)=>{const r=(u.results||[]).filter(x=>x.test===t).sort((a,b)=>b.at-a.at)[0];return r?r.band+' ('+r.raw+'/'+QN(t)+')':''};
-    const rows=[['Ism','Telegram','Telefon',...TESTS.map(x=>TN(x.id)),'Testlar soni','km','Bu hafta km','Qo‘shilgan','Oxirgi kirish','Kirishlar','Maqsad','Email'],
-      ...TD.map(u=>[String(u.name||'').replace(/^(?=[=+\-@])/,"'"),u.tgu,u.phone,...TESTS.map(x=>lb(u,x.id)),(u.results||[]).length,u.km?u.km.T:'',u.km?u.km.w:'',dt(u.joined),dt(u.seen),u.visits,goalc(u),u.email])];
-    const csv='﻿'+rows.map(r=>r.map(c=>'"'+String(c==null?'':c).replace(/"/g,'""')+'"').join(',')).join('\n');
-    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='edunest-ielts-foydalanuvchilar.csv';a.click()};
-}
-/* a student's page: activity, test days, every result (newest first) with its parts; "Xatolar" opens that attempt's mistakes */
-function tStudent(uid){
-  const u=(TD||[]).find(x=>x.uid===uid),back='<a class="ie-back" href="#/teacher">← Foydalanuvchilar</a>';
-  if(!u){$('#view').innerHTML=`<div class="ie-wrap ie-tw">${back}<div class="ie-empty"><b>O‘quvchi topilmadi</b><p>Havola eskirgan bo‘lishi mumkin. Ro‘yxatdan qayta tanlang.</p></div></div>`;return}
-  const R=(u.results||[]).slice().sort((a,b)=>b.at-a.at),heat=heatHTML(testDays(R),5),nd=+((heat.match(/Test ishlangan kunlar: (\d+) kun/)||[])[1]||0);
-  /* V2 (I2-04, 09.12.2026): which try each row is. The server keeps rows in the order it received them (at = its own clock), so per test
-     the oldest row is the first, scored attempt and the later ones are retries; the newest of several is marked "so‘nggi". */
-  const TRY={};R.slice().reverse().forEach(r=>{(TRY[r.test]=TRY[r.test]||[]).push(r)});
-  const tryLab=r=>{const L=TRY[r.test]||[],i=L.indexOf(r);if(i<=0)return '<em class="ie-try first">1-urinish · baholangan</em>';
-    return `<em class="ie-try">${i===L.length-1?'So‘nggi qayta urinish':'Qayta urinish'} · ${i+1}-urinish</em>`};
-  const rs=r=>{const k=skOf(r.test),sz=pszOf(r.test)||[];
-    return `<div class="ie-rs" data-test="${esc(r.test)}" data-at="${+r.at}"><div class="ie-rs-h"><b class="ie-bd sm">${(+r.band).toFixed(1)}</b><span><b>${esc(TN(r.test))}</b>${tryLab(r)}${lvLab(r)}<i>${r.raw}/${QN(r.test)}${r.mins?' · '+r.mins+' daq.':''} · qabul qilindi ${dt(r.at)}</i></span>
-      ${+r.raw>=QN(r.test)?'<em class="ie-ok">Xatosiz ✓</em>':'<button class="lp-btn lp-btn-sm lp-btn-line ie-xbtn" type="button" aria-expanded="false">Xatolar</button>'}</div>
-      <div class="ie-rs-p">${(r.parts||[]).map((n,i)=>`<span>${PNM[k]} ${i+1} <b>${n}${sz[i]!=null?'/'+sz[i]:''}</b></span>`).join('')}</div><div class="ie-rs-x hide"></div></div>`};
-  $('#view').innerHTML=`<div class="ie-wrap ie-tw">${back}
-    <div class="ie-thead"><h1>${esc(u.name)}</h1><div class="ie-tlinks">${tgLink(u)}${u.phone?telLink(u):''}</div></div>
-    <div class="ie-kpis"><div class="ie-kpi sm" data-k="joined"><b>${tdate(u.joined)}</b><small>Qo‘shilgan</small></div>
-      <div class="ie-kpi sm" data-k="seen"><b>${agoUz(u.seen)}</b><small>Oxirgi kirish · ${dt(u.seen)}</small></div>
-      <div class="ie-kpi" data-k="visits"><b>${+u.visits||0}</b><small>Kirishlar</small></div>
-      <div class="ie-kpi" data-k="km"><b>${kmc(u,'T')}</b><small>km${u.km?' · bu hafta '+kmc(u,'w'):''}</small></div></div>
-    <div class="ie-tcard"><h3>Test kunlari <small>oxirgi 5 hafta · ${nd} kun</small></h3>${heat}</div>
-    <div class="ie-sh"><h2>Natijalar</h2><span><b>${R.length}</b> ta urinish</span></div>
-    ${R.length?R.map(rs).join(''):'<div class="ie-empty"><b>Hali test ishlamagan</b><p>Birinchi natijasi shu yerda chiqadi.</p></div>'}</div>`;
-  document.querySelectorAll('.ie-rs .ie-xbtn').forEach(b=>b.onclick=()=>{const c=b.closest('.ie-rs'),x=c.querySelector('.ie-rs-x'),open=!x.classList.toggle('hide');
-    b.setAttribute('aria-expanded',String(open));if(open&&!x.dataset.done){x.dataset.done='1';tWrong(u.uid,+c.dataset.at,c.dataset.test,x)}});
-}
-/* one attempt's mistakes: the saved answers from idet, scored with the test's own key (wrongOf, as Xatolarim) */
-async function tWrong(uid,at,test,box){
-  box.innerHTML='<div class="ie-wait"><span class="ie-spin"></span>Yuklanmoqda…</div>';
-  try{
-    if(!TDET[uid])TDET[uid]=cget({action:'idet',key:ss.get('tk'),uid}).then(j=>{if(!j||!j.ok)throw new Error((j&&j.error)||'idet');return j}).catch(e=>{delete TDET[uid];throw e});
-    const j=await TDET[uid],r=(j.results||[]).find(x=>+x.at===at&&x.test===test);
-    if(!r){box.innerHTML='<p class="ie-muted">Bu urinishning javoblari topilmadi.</p>';return}
-    const d=await docOf(r.test,j.ik),L=wrongOf(d,r),cut=isCut(r.test,scoreAll(d,Object.assign({},r.ans||{})).raw,r.raw);
-    box.innerHTML=(cut?'<p class="ie-note">Bu urinishning ba’zi javoblari saqlanmagan: ular “javob berilmagan” bo‘lib ko‘rinadi.</p>':'')+
-      (L.length?`<div class="ie-xl">${L.map(x=>xcHTML(r.test,x,false,'O‘quvchi javobi')).join('')}</div>`:'<p class="ie-muted">Bu urinishda xato yo‘q.</p>');
-  }catch(e){const m=String(e&&e.message);
-    if(m==='wrong teacher key'){ss.set('tk',null);teacher(uid);return}
-    box.dataset.done='';
-    box.innerHTML=m==='bad request'?'<p class="ie-muted">Xatolar hozircha ko‘rinmaydi: serverning yangi versiyasi kerak.</p>':'<p class="ie-err">Yuklab bo‘lmadi. Internetni tekshiring.</p>'}
-}
-/* ===== Lenta boti (17.12.2026, plan docs/superpowers/plans/2026-12-16-ielts-lenta.md, IELTS work): the teacher's OWN feed bot (a new bot
-   from BotFather, never the login bot). GET ifcfg = the card's state {set, bot, code, admin, channel, views30}, never the token; POST
-   isetfeed {key, token}: the server tests the token with Telegram before it saves it. The token is typed once, sent once and cleared:
-   it is never kept in the page (no storage, not in the markup). ===== */
-function tLB(msg){
-  const back='<a class="ie-back" href="#/teacher">← Foydalanuvchilar</a>',k=ss.get('tk'),flow=ui.flow;
-  $('#view').innerHTML=`<div class="ie-wrap ie-tw">${back}<div class="ie-wait"><span class="ie-spin"></span>Yuklanmoqda…</div></div>`;
-  cget({action:'ifcfg',key:k}).then(j=>{if(flow!==ui.flow)return;
-    if(!j||!j.ok){if(j&&j.error==='wrong teacher key'){ss.set('tk',null);teacher('','lenta');return}
-      $('#view').innerHTML=`<div class="ie-wrap ie-tw">${back}<div class="ie-empty"><b>Lenta boti hozircha ulanmagan</b><p>Serverning yangi versiyasi kerak.</p></div></div>`;return}
-    tLBdraw(j.cfg||{},msg)})
-    .catch(()=>{if(flow===ui.flow)$('#view').innerHTML=`<div class="ie-wrap ie-tw">${back}<p class="ie-err">Yuklab bo‘lmadi. Internetni tekshiring.</p></div>`});
-}
-function tLBdraw(C,msg){
-  const bot=String(C.bot||'').replace(/^@/,''),on=!!(C.set&&C.admin&&C.channel);
-  const stp=(done,h)=>`<li${done?' class="done"':''}>${h}</li>`;
-  const s2=!C.set?'<b>Botni oching va kodni yuboring.</b> <span class="ie-muted">Avval tokenni saqlang.</span>'
-    :`<b>Botni oching va kodni yuboring:</b> <a href="https://t.me/${esc(bot)}" target="_blank" rel="noopener">@${esc(bot)}</a>`
-      +(C.admin?' <span class="lb-ok">✓ admin</span>':C.code?` → <code id="lbCode">/start ${esc(C.code)}</code>`:'');
-  $('#view').innerHTML=`<div class="ie-wrap ie-tw"><a class="ie-back" href="#/teacher">← Foydalanuvchilar</a>
-    <div class="ie-thead"><h1>Lenta boti</h1><span class="ai-st ${on?'on':''}" id="lbSt">${on?'Ulangan':'Ulanmagan'}</span></div>
-    ${msg?`<p class="ai-msg ${msg[0]}" id="lbMsg">${esc(msg[1])}</p>`:''}
-    <div class="ai-grid">
-      <form class="ie-tcard" id="lbF" autocomplete="off"><h3>Bot tokeni <small id="lbKs">${C.set?'o‘rnatilgan ✓ @'+esc(bot):'o‘rnatilmagan'}</small></h3>
-        <p class="ie-muted ai-p">Token faqat serverda saqlanadi va bu yerda qayta ko‘rsatilmaydi. Saqlashdan oldin server uni Telegram bilan tekshiradi.</p>
-        <input class="ai-in" id="lbTok" type="password" autocomplete="new-password" spellcheck="false" placeholder="${C.set?'Yangi token bilan almashtirish':'Tokenni shu yerga qo‘ying'}" aria-label="Lenta boti tokeni">
-        <button class="lp-btn lp-btn-sm" type="submit" id="lbB">Tekshirib saqlash</button></form>
-      <div class="ie-tcard"><h3>Qadamlar</h3>
-        <ol class="lb-steps">
-          ${stp(!!C.set,'<b>Yangi bot yarating:</b> Telegram’da @BotFather → <code>/newbot</code> → tokenni nusxalab, shu yerga qo‘ying.')}
-          ${stp(!!C.admin,s2)}
-          ${stp(!!C.channel,'<b>Yopiq kanal yarating,</b> botni kanalga admin qiling va kanaldagi bitta xabarni botga forward qiling.')}
-        </ol>
-        <p class="lb-chk" id="lbChk"><span class="${C.admin?'lb-ok':'lb-no'}">${C.admin?'✓':'—'} admin</span> <span class="${C.channel?'lb-ok':'lb-no'}">${C.channel?'✓':'—'} kanal</span></p>
-        <p class="ie-muted ai-p" id="lbViews">30 kunda ${+C.views30||0} ko‘rish</p>
-        <button class="lp-btn lp-btn-sm lp-btn-line" type="button" id="lbRe">Holatni yangilash</button></div>
-    </div></div>`;
-  $('#lbRe').onclick=()=>tLB();
-  $('#lbF').onsubmit=async e=>{e.preventDefault();const inp=$('#lbTok'),v=inp.value.trim();if(!v){inp.value='';inp.focus();return}
-    const b=$('#lbB');b.disabled=true;b.classList.add('ie-busy');b.textContent='Tekshirilmoqda…';inp.value='';
-    let r=null;try{r=await cpost({action:'isetfeed',key:ss.get('tk'),token:v})}catch(x){}
-    b.disabled=false;b.classList.remove('ie-busy');
-    if(r&&r.error==='wrong teacher key'){ss.set('tk',null);teacher('','lenta');return}
-    if(r&&r.ok){tLBdraw(r.cfg||{},['ok','Token tekshirildi va saqlandi. Endi botni oching va kodni yuboring.']);return}
-    tLBdraw(C,['er',r&&r.error==='badtoken'?'Token noto‘g‘ri: Telegram uni qabul qilmadi. Eski token o‘zgarmadi.':'Saqlab bo‘lmadi. Internetni tekshiring.'])};
-}
-/* ===== AI (06.12.2026, his "Yes, connect it" typed in session 5): IELTS Speaking AI (session 8's speaking.html, api-ielts v5 iai.ts).
-   The Gemini key is sent once as "aikey" (isetai); the server tests it with Google before it saves it and never sends it back: the page
-   only knows "set / not set". On/off, the 6 daily limits per student (Writing w1/w2 since 19.12.2026), and the newest 300 checks from iail (name, part, band, time;
-   the same mock id = one full mock). ===== */
-const AIP={s1:'Part 1',s2:'Part 2',s3:'Part 3',w1:'Writing Task 1',w2:'Writing Task 2'},AIL=[['s1','Part 1'],['s2','Part 2'],['s3','Part 3'],['sfull','To‘liq mock'],['w1','Writing Task 1'],['w2','Writing Task 2']];   /* 19.12.2026 + Writing AI's w1/w2 (api-ielts: defaults 2 / 1) */
-function tAI(msg){
-  const back='<a class="ie-back" href="#/teacher">← Foydalanuvchilar</a>',k=ss.get('tk'),flow=ui.flow;
-  $('#view').innerHTML=`<div class="ie-wrap ie-tw">${back}<div class="ie-wait"><span class="ie-spin"></span>Yuklanmoqda…</div></div>`;
-  cget({action:'iail',key:k}).then(j=>{if(flow!==ui.flow)return;
-    if(!j||!j.ok){if(j&&j.error==='wrong teacher key'){ss.set('tk',null);teacher('',true);return}
-      $('#view').innerHTML=`<div class="ie-wrap ie-tw">${back}<div class="ie-empty"><b>AI hozircha ulanmagan</b><p>Serverning yangi versiyasi kerak.</p></div></div>`;return}
-    tAIdraw(j,msg)})
-    .catch(()=>{if(flow===ui.flow)$('#view').innerHTML=`<div class="ie-wrap ie-tw">${back}<p class="ie-err">Yuklab bo‘lmadi. Internetni tekshiring.</p></div>`});
-}
-function tAIdraw(j,msg){
-  const A=j.ai||{},L=A.limits||{},C=j.checks||[],now=Date.now(),day=864e5,M={};let mn=0;
-  C.forEach(c=>{if(c.mock&&!M[c.mock])M[c.mock]=++mn});
-  const kp=[['Jami tekshiruv',C.length],['Oxirgi 24 soatda',C.filter(c=>now-c.at<day).length],['O‘quvchilar',new Set(C.map(c=>c.uid)).size],['To‘liq mock',mn]];
-  $('#view').innerHTML=`<div class="ie-wrap ie-tw"><a class="ie-back" href="#/teacher">← Foydalanuvchilar</a>
-    <div class="ie-thead"><h1>Speaking AI</h1><span class="ai-st ${A.on?'on':''}" id="aiSt">${A.on?'Yoqilgan':'O‘chirilgan'}</span></div>
-    ${msg?`<p class="ai-msg ${msg[0]}" id="aiMsg">${esc(msg[1])}</p>`:''}
-    <div class="ie-kpis">${kp.map(([l,v])=>`<div class="ie-kpi"><b>${v}</b><small>${l}</small></div>`).join('')}</div>
-    <div class="ai-grid">
-      <form class="ie-tcard" id="aiKeyF" autocomplete="off"><h3>Gemini kaliti <small id="aiKs">${A.keySet?'o‘rnatilgan ✓':'o‘rnatilmagan'}</small></h3>
-        <p class="ie-muted ai-p">Kalit faqat serverda saqlanadi va bu yerda qayta ko‘rsatilmaydi. Saqlashdan oldin server uni Google bilan tekshiradi.</p>
-        <input class="ai-in" id="aiKey" type="password" autocomplete="new-password" spellcheck="false" placeholder="${A.keySet?'Yangi kalit bilan almashtirish':'Kalitni shu yerga qo‘ying'}" aria-label="Gemini kaliti">
-        <button class="lp-btn lp-btn-sm" type="submit" id="aiKeyB">Tekshirib saqlash</button></form>
-      <form class="ie-tcard" id="azF" autocomplete="off"><h3>Azure Speech kaliti <small>talaffuz uchun, ixtiyoriy</small></h3>
-        <p class="ie-muted ai-p" id="azSt">${A.azSet?'Azure: ✓ ulangan ('+esc(A.azRegion||'')+') — talaffuz haqiqiy ball bilan':'Azure: ulanmagan — talaffuzni AI o‘zi baholaydi'}</p>
-        <input class="ai-in" id="azKey" type="password" autocomplete="new-password" spellcheck="false" placeholder="${A.azSet?'Yangi kalit bilan almashtirish':'Kalitni shu yerga qo‘ying'}" aria-label="Azure Speech kaliti (talaffuz uchun, ixtiyoriy)">
-        <label class="ai-rg"><span>Region</span><input class="ai-in" id="azRg" type="text" autocomplete="off" spellcheck="false" placeholder="eastus" value="${esc(A.azRegion||'eastus')}" aria-label="Region"></label>
-        <button class="lp-btn lp-btn-sm" type="submit" id="azB">Azure’ni saqlash</button></form>
-      <div class="ie-tcard"><h3>Holati</h3>
-        <label class="ai-sw"><input type="checkbox" id="aiOn" ${A.on?'checked':''} ${A.keySet?'':'disabled'}><span>O‘quvchilar uchun yoqilgan</span></label>
-        <p class="ie-muted ai-p">${A.keySet?'O‘chirsangiz, o‘quvchilar sahifada “hozircha yoqilmagan” ni ko‘radi.':'Avval Gemini kalitini saqlang: kalit saqlanganda AI o‘zi yoqiladi.'}</p></div>
-      <form class="ie-tcard" id="aiLimF"><h3>Kunlik limit <small>har bir o‘quvchiga, Toshkent kuni</small></h3>
-        <div class="ai-lims">${AIL.map(([k,l])=>`<label><span>${l}</span><input type="number" min="0" max="50" step="1" inputmode="numeric" data-k="${k}" value="${+L[k]||0}"></label>`).join('')}</div>
-        <button class="lp-btn lp-btn-sm lp-btn-line" type="submit" id="aiLimB">Limitni saqlash</button></form>
-    </div>
-    <div class="ie-sh"><h2>Tekshiruvlar</h2><span><b>${C.length}</b> ta · eng yangisi tepada</span></div>
-    ${C.length?`<div class="ie-table ai-tbl" role="table"><div class="ie-tr ie-trh" role="row"><span>Ism</span><span>Qism</span><span>Band</span><span>Vaqt</span></div>
-      ${C.map(c=>`<div class="ie-tr" role="row"><span class="nm">${esc(c.name||'—')}</span><span class="dl" data-l="Qism:">${AIP[c.kind]||esc(c.kind)}${c.mock?` <em class="ai-mk" title="Bir xil raqam = bitta to‘liq mock">Mock ${M[c.mock]}</em>`:''}</span><span class="dl" data-l="Band:"><b class="ie-bd sm">${(+c.band).toFixed(1)}</b></span><span class="dl" data-l="Vaqt:">${dt(c.at)}</span></div>`).join('')}</div>`
-      :'<div class="ie-empty"><b>Hali tekshiruv yo‘q</b><p>O‘quvchilar Speaking AI’da gapirganda shu yerda chiqadi.</p></div>'}</div>`;
-  const busy=(b,on)=>{b.disabled=on;b.classList.toggle('ie-busy',on)};
-  const send=async(o,b)=>{if(b)busy(b,true);let r=null;try{r=await cpost(Object.assign({action:'isetai',key:ss.get('tk')},o))}catch(e){}if(b)busy(b,false);
-    if(r&&r.error==='wrong teacher key'){ss.set('tk',null);teacher('',true);return null}return r};
-  $('#aiKeyF').onsubmit=async e=>{e.preventDefault();const inp=$('#aiKey'),v=inp.value.trim();if(!v){inp.focus();return}
-    const b=$('#aiKeyB');b.textContent='Tekshirilmoqda…';const r=await send({aikey:v},b);inp.value='';if(r===null)return;
-    if(r&&r.ok)tAI(['ok',r.warn?'Kalit saqlandi. Google hozir band edi, shuning uchun to‘liq tekshirib bo‘lmadi.':'Kalit tekshirildi va saqlandi. AI yoqildi.']);
-    else tAI(['er',r&&r.error==='badkey'?'Kalit noto‘g‘ri: Google uni qabul qilmadi. Eski kalit o‘zgarmadi.':'Saqlab bo‘lmadi. Internetni tekshiring.'])};
-  /* Azure (api-ielts v6): azkey + azregion through isetai; an empty key removes the saved one (asked first); the key is never shown again */
-  $('#azF').onsubmit=async e=>{e.preventDefault();const inp=$('#azKey'),v=inp.value.trim(),rg=$('#azRg').value.trim()||'eastus';
-    if(!v&&!A.azSet){inp.focus();return}
-    if(!v&&!confirm('Azure kaliti o‘chirilsinmi? Talaffuzni yana AI o‘zi baholaydi.'))return;
-    const b=$('#azB');b.textContent='Tekshirilmoqda…';const r=await send({azkey:v,azregion:rg},b);inp.value='';if(r===null)return;
-    if(r&&r.ok)tAI(['ok',v?'Azure kaliti tekshirildi va saqlandi.':'Azure kaliti o‘chirildi.']);
-    else tAI(['er',r&&r.error==='badazkey'?'Azure kaliti noto‘g‘ri':r&&r.error==='badregion'?'Region noto‘g‘ri (masalan: eastus)':'Saqlab bo‘lmadi. Internetni tekshiring.'])};
-  $('#aiOn').onchange=async e=>{const on=e.target.checked,r=await send({on},null);if(r===null)return;
-    tAI(r&&r.ok?['ok',on?'AI yoqildi.':'AI o‘chirildi.']:['er','Saqlab bo‘lmadi. Internetni tekshiring.'])};
-  $('#aiLimF').onsubmit=async e=>{e.preventDefault();const lim={};document.querySelectorAll('#aiLimF input[data-k]').forEach(i=>{lim[i.dataset.k]=Math.max(0,Math.min(50,Math.round(+i.value||0)))});
-    const r=await send({limits:lim},$('#aiLimB'));if(r===null)return;
-    tAI(r&&r.ok?['ok','Limit saqlandi.']:['er','Saqlab bo‘lmadi. Internetni tekshiring.'])};
+  if(!pnlOn){
+    show('#app');$('#appSub').textContent='Ustoz paneli';
+    $('#view').innerHTML='<div class="ie-wrap"><div class="ie-wait" role="status"><span class="ie-spin"></span>Yuklanmoqda…</div></div>';
+    const r=await Promise.allSettled([pnlGet(PANEL_CSS,'link',{rel:'stylesheet',href:PANEL_CSS}),pnlGet(PANEL_URL,'script',{src:PANEL_URL})]);
+    const all=r.every(x=>x.status==='fulfilled');if(all)pnlOn=true;
+    if(flow!==ui.flow)return;   /* another page was opened meanwhile */
+    if(!all){
+      $('#view').innerHTML='<div class="ie-wrap"><p class="ie-err" role="alert">Ustoz paneli ochilmadi. Internetni tekshirib, qayta urinib ko‘ring.</p><button class="lp-btn" id="pnlRe" type="button">Qayta urinish</button></div>';
+      $('#pnlRe').onclick=()=>teacher(uid,sub);return}
+  }
+  self.PANEL(uid,sub);
 }
 /* the front page's question (24.12.2026, IELTS design; next/front/front_page.py; only in js/app.js when that page is on). landingStart() calls frontStart() at every visit of the landing; it works once.
    The player, the ice and their look are those of «5 savol» (app/dars.js KARTA_SRC); the question stands in #lpHero[data-card]. The headline answers too: it follows the player's states */
