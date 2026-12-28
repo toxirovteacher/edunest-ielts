@@ -112,10 +112,29 @@ function bootRetry(W){
   W.addEventListener('error',e=>{const s=e&&e.target;if(!ours(s)||(s._r||0)>=6||fail.includes(s))return;fail.push(s);plan()},true);
   W.addEventListener('online',()=>{if(fail.length)again()});
 }
+/* a picture of ours that the network dropped (28.12.2026, the teacher: on a friend's laptop the five pictures of the front page stood
+   broken; every file was on the server). A browser asks for a picture only once, so one moment without a line left it broken until a
+   reload. It is asked for again at a new address (...r=n) after 1.5 s, 3 s, 6 s, then every 12 s, at most 6 tries; when the network is
+   back ('online') or the visitor returns to the tab: at once, and the six begin anew. Until it is there its place stays calm (opacity 0:
+   no broken sign, no words over the frame; a screen reader still has its text). Ours only; one with its own onerror is left to it */
+function picRetry(W){
+  const D=W.document,M=new Map();
+  const ours=i=>{try{return !!i&&i.tagName==='IMG'&&!i.onerror&&/^https?:/.test(i.src)&&new W.URL(i.src).origin===W.location.origin}catch(e){return false}};
+  const go=(i,m)=>{W.clearTimeout(m.t);if(!i.isConnected){M.delete(i);return}
+    m.out=false;m.k++;m.n++;i.src=m.u=m.s+(m.s.includes('?')?'&':'?')+'r='+m.n};
+  const wait=(i,m)=>{m.t=W.setTimeout(()=>go(i,m),1500*2**Math.min(3,m.k))};
+  const now=()=>M.forEach((m,i)=>{if(m.out){m.k=0;go(i,m)}});
+  W.addEventListener('error',e=>{const i=e&&e.target;if(!ours(i))return;let m=M.get(i);
+    if(!m||m.u!==i.src){if(m)W.clearTimeout(m.t);m={s:i.src,u:i.src,o:m?m.o:i.style.opacity,n:0,k:0,t:0};M.set(i,m);i.style.opacity='0'}   /* m.u: the page may have given it another picture since */
+    m.out=true;if(m.k<6)wait(i,m)},true);
+  D.addEventListener('load',e=>{const i=e&&e.target,m=M.get(i);if(!m)return;W.clearTimeout(m.t);M.delete(i);i.style.opacity=m.o},true);   /* on the document: a picture's load never reaches the window */
+  W.addEventListener('online',now);D.addEventListener('visibilitychange',()=>{if(D.visibilityState==='visible')now()});
+}
 (function(){
   const D=typeof document!=='undefined'?document:null;
   if(!D||!D.currentScript)return;   // only in the page (the unit test loads the functions alone)
   try{bootRetry(window)}catch(e){}   /* a script of ours that the network dropped is added again: see bootRetry */
+  try{picRetry(window)}catch(e){}   /* ... and a picture is asked for again: see picRetry */
   const H=D.documentElement,ST='edunest_ielts:',MAX=2500,OUT=450;
   const FILES=['img/front/ustoz.webp?v=f61c01a36d','fonts/unbounded-latin-wght-normal.woff2','fonts/inter-latin-wght-normal.woff2'],SIZES=[70446,50904,48256];
   try{if(lpFirst(localStorage,location))H.dataset.lp='1'}catch(e){}   /* upgrade U8: see lpFirst */
