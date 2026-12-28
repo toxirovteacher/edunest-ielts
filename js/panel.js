@@ -8,11 +8,11 @@
    From the site: $ esc ss ls ui show cget cpost CLOUD_URL TESTS TN QN GOALS PNM pszOf skOf partNo tday dnum agoUz overall docOf wrongOf scoreAll isCut.
    Server: tauth, ilist, idet, iail, isetai, ifcfg, isetfeed (api-ielts) and kun… (tgbot), all as they are.
    The password stays in this tab (sessionStorage 'tk'). The list, answers and the IELTS key stay in memory. Tokens and keys that are typed are
-   sent once and cleared. «Ko‘rdim» is kept in this browser only: localStorage edunest_ielts:panel:seen = {uid: [what was seen, when]}.
+   sent once and cleared. «Ko‘rdim» and «message opened» are kept in this browser only: localStorage edunest_ielts:panel:seen = {uid: [what, when, 1 = message]}.
    Body class upn-on: on while the panel is open, off at any other address. ===== */
 (()=>{
 const KUN_API=CLOUD_URL.replace(/[^/]+$/,'tgbot');
-const DAY=864e5,MAXD=7,SKL=[['L','Listening'],['R','Reading'],['W','Writing'],['S','Speaking']];
+const DAY=864e5,MAXD=7,NEWD=3,SKL=[['L','Listening'],['R','Reading'],['W','Writing'],['S','Speaking']];
 const AIN={s1:'Speaking Part 1',s2:'Speaking Part 2',s3:'Speaking Part 3',w1:'Writing Task 1',w2:'Writing Task 2',sfull:'To‘liq Speaking mock'};
 const N={U:null,A:null,at:0,mail:null,f:'all',q:'',n:40,det:{},kun:null,kerr:'',kl:{open:false,link:'',found:null,err:''},fb:undefined,lim:null,all:false,open:''};
 let busy=false,token=0;
@@ -59,28 +59,33 @@ function resRow(u,r,who){const p=before(u,r),up=p&&+r.band>+p.band,L=resOf(u).fi
 /* ---------- who needs the teacher today ---------- */
 const SEEN='panel:seen',seenAll=()=>{try{const o=JSON.parse(ls.get(SEEN)||'{}');return o&&typeof o==='object'&&!Array.isArray(o)?o:{}}catch(e){return {}}};
 const seenSet=o=>ls.set(SEEN,JSON.stringify(o));
+/* the small step the messages ask for: the site's five questions (savol/), each with one trap; no sign-in needed */
+const FIVE=new URL('savol/',document.baseURI).href,TRAP='Har savolda bitta tuzoq bor. Qaysi biri ushlab qolsa, menga yozib yuboring, birga ko‘ramiz.';
 function cards(){
   const now=Date.now(),T=[];
   for(const u of N.U){
     const R=resOf(u),r=R[0],g=goalOf(u),f=first(u),w=weak(R)[0],age=r?now-r.at:Infinity,away=Math.floor((now-(+u.seen||+u.joined))/DAY),joined=Math.floor((now-u.joined)/DAY);
-    if(!r){if(joined>=2&&joined<=14)T.push({o:2,u,sig:'none',why:`${joined} kun oldin qo‘shildi, hali birorta test ishlamadi.`,
-      msg:`Assalomu alaykum, ${f}! Saytga xush kelibsiz. Birinchi qadam uchun bitta Listening testini ishlab ko‘ring. Savolingiz bo‘lsa, menga yozing.`});continue}
+    if(!r){if(joined>=1)T.push({o:2,u,sig:'none',why:`${joined} kun oldin qo‘shilgan. Birinchi qadamga taklif qiling: 5 savol, 4 daqiqa.`,
+      msg:`Assalomu alaykum, ${f}! Siz uchun kichik bir narsa bor: 5 ta savol, taxminan 4 daqiqa.\n${FIVE}\n${TRAP}`});continue}
     const lp=weak([r])[0],nm=tn(r.test);
     if(age<3*DAY&&g&&+r.band>=g)T.push({o:0,u,sig:'r'+r.at,why:`${nm}: ${b1(r.band)}. Maqsadi ${b1(g)} edi, yetdi!`,
       msg:`${f}, tabriklayman! ${nm} natijangiz ${b1(r.band)}: maqsadingizga yetdingiz.${w?` Endi ${w.name} ustida ishlaymiz.`:''}`});
     else if(away>=5&&away<=21)T.push({o:1,u,sig:'away',why:`${away} kundan beri kirmadi. Oxirgi ishi: ${nm}, ${b1(r.band)}.`,
-      msg:`Assalomu alaykum, ${f}! ${nm} natijangiz ${b1(r.band)} edi.${w?` Hozir eng qiyin joyingiz ${w.name}.`:''} Shu hafta yana bitta test ishlab ko‘ring, keyin birga ko‘rib chiqamiz.`});
+      msg:`Assalomu alaykum, ${f}! ${nm} dan keyin davom etish uchun kichik bir qadam bor: 5 ta savol, taxminan 4 daqiqa.\n${FIVE}\n${TRAP}`});
     else if(age<3*DAY&&lp&&lp.p<50)T.push({o:3,u,sig:'r'+r.at,why:`${nm} testida ${PNM[lp.k]} ${lp.i+1} qiyin bo‘ldi: ${lp.n}/${lp.of}.`,
       msg:`${f}, ${nm} natijangizni ko‘rdim: ${b1(r.band)}. Hamma testlaringizda eng qiyin joyingiz ${w.name}. Xatolaringizni bir ko‘rib chiqing, keyin birga gaplashamiz.`});
   }
-  return T.sort((a,b)=>a.o-b.o||b.u.seen-a.u.seen)}
-/* seen: the same thing is not shown again; «away» and «no test» come back after a week */
-function deck(){const S=seenAll(),now=Date.now(),t0=tday(now),done=c=>{const s=S[c.u.uid];return !!s&&s[0]===c.sig&&(c.sig[0]==='r'||now-s[1]<7*DAY)};
-  const C=cards(),did=C.filter(c=>done(c)&&tday(S[c.u.uid][1])===t0).length,room=Math.max(0,MAXD-did),L=C.filter(c=>!done(c)).slice(0,room);
-  return {L,did,n:did+L.length}}
-function deckHTML(){const {L,did,n}=deck(),t=L[0];
-  if(!t)return `<div class="up-calm"><h2>${did?'Bugun hammani ko‘rdingiz':'Hozir hammasi joyida'}</h2><p>Yangi natija kelsa yoki kimdir to‘xtab qolsa, shu yerda chiqadi.</p>${did?'<button class="up-lnk" type="button" data-a="again">Ro‘yxatni qayta ochish</button>':''}</div>`;
-  return `<div class="up-deck${L.length>1?' more':''}${L.length>2?' most':''}"><article class="up-slab"><p class="up-cnt">${did+1}-o‘quvchi, jami ${n} ta</p><h2>${esc(t.u.name)}</h2><p class="up-why">${esc(t.why)}</p>
+  return T.sort((a,b)=>a.o-b.o||(a.o===2?b.u.joined-a.u.joined:b.u.seen-a.u.seen))}
+/* seen {uid:[what, when, 1 = the message was opened to send]}: the same thing is not shown again; «away» and «no test» come back after a week,
+   after a message only after 30 days. Students without a test come NEWD a day, the newest first */
+const mark=(c,sent)=>{const S=seenAll(),old=Date.now()-60*DAY;Object.keys(S).forEach(k=>{if(!S[k]||S[k][1]<old)delete S[k]});S[c.u.uid]=sent?[c.sig,Date.now(),1]:[c.sig,Date.now()];seenSet(S)};
+function deck(){const S=seenAll(),now=Date.now(),t0=tday(now),done=c=>{const s=S[c.u.uid];return !!s&&s[0]===c.sig&&(c.sig[0]==='r'||now-s[1]<(s[2]?30:7)*DAY)};
+  const C=cards(),D=C.filter(c=>done(c)&&tday(S[c.u.uid][1])===t0),did=D.length;let fresh=NEWD-D.filter(c=>c.o===2).length;
+  const L=C.filter(c=>!done(c)&&(c.o!==2||fresh-->0)).slice(0,Math.max(0,MAXD-did));
+  return {L,did,back:D.some(c=>!S[c.u.uid][2])}}
+function deckHTML(){const {L,did,back}=deck(),t=L[0];
+  if(!t)return `<div class="up-calm"><h2>${did?'Bugun hammani ko‘rdingiz':'Hozir hammasi joyida'}</h2><p>Yangi natija kelsa yoki kimdir to‘xtab qolsa, shu yerda chiqadi.</p>${back?'<button class="up-lnk" type="button" data-a="again">Ro‘yxatni qayta ochish</button>':''}</div>`;
+  return `<div class="up-deck${L.length>1?' more':''}${L.length>2?' most':''}"><article class="up-slab"><h2>${esc(t.u.name)}</h2><p class="up-why">${esc(t.why)}</p>
     <div class="up-row"><button class="up-btn red" type="button" data-a="write" data-u="${esc(t.u.uid)}">Xabar yozish</button><button class="up-btn" type="button" data-a="seen" data-u="${esc(t.u.uid)}">Ko‘rdim</button></div>
     <a class="up-lnk" href="${uh(t.u)}">Natijalarini ochish</a></article></div>`}
 const h1Today=()=>{const n=deck().L.length;return n?`Bugun ${n} o‘quvchiga qarang`:'Bugun'};
@@ -231,7 +236,7 @@ function csv(){
 function write(uid){
   const u=N.U.find(x=>x.uid===uid),c=cards().find(x=>x.u===u),d=$('#upDlg');if(!u)return;
   const how=u.tgu?'Telegramda ochish':u.email?'Emailda ochish':'Matnni nusxalash';
-  d.innerHTML=`<div><h2>${esc(first(u))} uchun xabar</h2><p class="up-sm">Matn tayyor. O‘zingizcha o‘zgartiring, yuborishni o‘zingiz bosasiz.</p><textarea class="up-in" id="upMsg" rows="6" aria-label="Xabar matni">${esc(c?c.msg:`Assalomu alaykum, ${first(u)}! `)}</textarea>
+  d.innerHTML=`<div><h2>${esc(first(u))} uchun xabar</h2><p class="up-sm">Matn tayyor. O‘zingizcha o‘zgartiring, yuborishni o‘zingiz bosasiz.</p><textarea class="up-in" id="upMsg" rows="${c&&c.msg.includes(FIVE)?10:6}" aria-label="Xabar matni">${esc(c?c.msg:`Assalomu alaykum, ${first(u)}! `)}</textarea>
     <button class="up-btn red wide" type="button" data-a="send" data-u="${esc(uid)}">${how}</button><button class="up-btn wide" type="button" data-a="close">Yopish</button></div>`;d.showModal()}
 async function send(uid){
   const u=N.U.find(x=>x.uid===uid),m=$('#upMsg').value.trim(),q=encodeURIComponent(m);let ok=true;
@@ -239,7 +244,8 @@ async function send(uid){
   if(u.tgu)open('https://t.me/'+encodeURIComponent(u.tgu.replace(/^@/,''))+'?text='+q,'_blank','noopener');else if(u.email)location.href='mailto:'+encodeURIComponent(u.email).replace('%40','@')+'?subject='+encodeURIComponent('EDUNEST IELTS')+'&body='+q;
   try{await copy}catch(e){ok=false}
   if(!u.tgu&&!u.email&&!ok){say('Nusxalab bo‘lmadi. Matnni o‘zingiz belgilab nusxalang.');return}
-  $('#upDlg').close();say(ok?'Matn nusxalandi. Kerak bo‘lsa, chatga qo‘ying.':'Ochildi. Yuborishni o‘zingiz bosasiz.');if(page()[0]==='bugun'&&deck().L[0]&&deck().L[0].u===u)done(uid)}
+  $('#upDlg').close();say(ok?'Matn nusxalandi. Kerak bo‘lsa, chatga qo‘ying.':'Ochildi. Yuborishni o‘zingiz bosasiz.');
+  const c=cards().find(x=>x.u===u);if(page()[0]==='bugun'&&deck().L[0]&&deck().L[0].u===u&&!busy)done(uid,1);else if(c)mark(c,1)}
 
 /* a yes or no in the panel's own look (some browsers block confirm()): true only for the red button */
 let askR=null;const answer=v=>{const f=askR;askR=null;if(f)f(v)};
@@ -247,9 +253,9 @@ const ask=(h,p,yes)=>new Promise(ok=>{const d=$('#upDlg');askR=ok;d.innerHTML=`<
   d.onclose=()=>{if(!d.open)answer(false)};d.showModal()});   /* Esc; a late word of the box before this one finds this one open */
 
 /* ---------- «Ko‘rdim»: the ice of this card cracks from its left edge, thin and branching, and falls; the next student stands there ---------- */
-function done(uid){
+function done(uid,sent){
   if(busy)return;const c=deck().L.find(x=>x.u.uid===uid);if(!c)return;
-  const next=()=>{busy=false;const S=seenAll(),old=Date.now()-60*DAY;Object.keys(S).forEach(k=>{if(!S[k]||S[k][1]<old)delete S[k]});S[uid]=[c.sig,Date.now()];seenSet(S);if($('#upDeck')){$('#upDeck').innerHTML=deckHTML();$('#upH').textContent=h1Today();const f=$('#upDeck .up-btn,#upDeck .up-lnk');if(f)f.focus({preventScroll:true})}};
+  const next=()=>{busy=false;mark(c,sent);if($('#upDeck')){$('#upDeck').innerHTML=deckHTML();$('#upH').textContent=h1Today();const f=$('#upDeck .up-btn,#upDeck .up-lnk');if(f)f.focus({preventScroll:true})}};
   const s=$('#upDeck .up-slab');if(!s||calm()){next();return}
   busy=true;const me=++token,W=s.offsetWidth,H=s.offsetHeight,rnd=(a,b)=>a+Math.random()*(b-a),M=[[0,H*rnd(.5,.62)]];
   for(let x=0,up=1;x<W;){x=Math.min(W,x+rnd(9,26));up=Math.random()<.78?-up:up;const y=M[M.length-1][1];M.push([x,Math.max(H*.32,Math.min(H*.7,y+up*rnd(2,9)-H*.006))])}
@@ -263,7 +269,7 @@ function done(uid){
 
 /* ---------- what each button does ---------- */
 const ACT={
-  seen:d=>done(d.u),again:()=>{const S=seenAll(),t=tday(Date.now());Object.keys(S).forEach(k=>{if(tday(S[k][1])===t)delete S[k]});seenSet(S);draw()},
+  seen:d=>done(d.u),again:()=>{const S=seenAll(),t=tday(Date.now());Object.keys(S).forEach(k=>{if(tday(S[k][1])===t&&!S[k][2])delete S[k]});seenSet(S);draw()},
   write:d=>write(d.u),send:d=>send(d.u),hush:()=>{$('#upSay').hidden=true},close:()=>{$('#upDlg').close();answer(false)},yes:()=>{$('#upDlg').close();answer(true)},
   fil:d=>{N.f=d.f;N.n=40;all('.up-chips button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.f===N.f)));rows()},more:()=>{N.n+=40;rows()},wrong:(d,b)=>wrong(b),
   reload:()=>{N.at=0;N.fb=undefined;teacher()},out:()=>{signOut();document.body.classList.remove('upn-on');location.hash='#/'},csv,

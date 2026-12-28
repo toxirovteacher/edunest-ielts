@@ -3366,7 +3366,7 @@ VIEWS.xazina={html:xazinaHTML,bind:xazinaBind,cls:'xz',night:true};
    function; it sets self.PANEL(uid, sub)) and css/panel.css. Both come only at #/teacher…, so a student's phone never loads them. route()
    (body.html) calls teacher() at every #/teacher… address; the panel reads the page from the address and has the sign-in itself. A lost line:
    fetchRetry's tries, then a message, and «Qayta urinish» asks again for what is missing. PANEL_URL, PANEL_CSS: build.py's addresses. ===== */
-const PANEL_URL=new URL('js/panel.js?v=4c805ecc02',document.baseURI).href;
+const PANEL_URL=new URL('js/panel.js?v=b36b9342d5',document.baseURI).href;
 const PANEL_CSS=new URL('css/panel.css?v=88188dcb4d',document.baseURI).href;
 const PNL={};   /* each file's promise: on its way or here; a lost one is taken out, so the next try asks for it again */
 let pnlOn=false;
