@@ -16,6 +16,7 @@ const DAY=864e5,MAXD=7,NEWD=3,SKL=[['L','Listening'],['R','Reading'],['W','Writi
 const AIN={s1:'Speaking Part 1',s2:'Speaking Part 2',s3:'Speaking Part 3',w1:'Writing Task 1',w2:'Writing Task 2',sfull:'To‘liq Speaking mock'};
 const N={U:null,A:null,at:0,mail:null,f:'all',q:'',n:40,det:{},kun:null,kerr:'',kl:{open:false,link:'',found:null,err:''},fb:undefined,lim:null,all:false,open:''};
 let busy=false,token=0;
+const LENTA=false;   /* build.py's switch LENTA (28.12.2026): false = the row «Lenta boti» rests and nothing asks for the bot; the old address #/teacher/lenta opens Sozlamalar */
 
 /* ---------- small things ---------- */
 const all=q=>[...document.querySelectorAll(q)],b1=n=>(+n).toFixed(1),pad=n=>String(n).padStart(2,'0'),V=()=>$('#view');
@@ -198,13 +199,13 @@ function pSet(open){
     <h3>Bir o‘quvchiga kunlik limit</h3>${limKeys.map(k=>`<div class="up-lim"><span>${AIN[k]}</span><span class="stp"><button type="button" data-a="lim" data-k="${k}" data-d="-1" aria-label="${AIN[k]}: kamaytirish">−</button><b id="upL-${k}">${+L[k]||0}</b><button type="button" data-a="lim" data-k="${k}" data-d="1" aria-label="${AIN[k]}: ko‘paytirish">+</button></span></div>`).join('')}
     <button class="up-btn red wide" type="button" id="upLS" data-a="limsave"${N.lim?'':' hidden'}>Limitni saqlash</button>
     <h3>Oxirgi tekshiruvlar</h3>${C.length?`<ul class="up-list">${C.slice(0,N.all?300:5).map(c=>`<li><a class="up-stu sm" href="${uh(c)}"><span><b>${esc(c.name||'—')}</b><small>${esc(AIN[c.kind]||c.kind)}${c.mock?', to‘liq mock ichida':''}, ${agoUz(+c.at)}</small></span>${bd(c.band)}</a></li>`).join('')}</ul>${C.length>5&&!N.all?`<button class="up-lnk" type="button" data-a="aiall">Hammasini ko‘rish (${C.length})</button>`:''}`:'<p>Hali tekshiruv yo‘q.</p>'}`}</div></details>
-  <details class="up-set" data-k="lenta"${is('lenta')}>${sum('Lenta boti',F===undefined?'yuklanmoqda':F===null?'holati yuklanmadi':fon?'ulangan':'ulanmagan')}<div>${!F?(F===null?no:'<p class="up-wait">Yuklanmoqda…</p>'):`
+  ${!LENTA?'':`<details class="up-set" data-k="lenta"${is('lenta')}>${sum('Lenta boti',F===undefined?'yuklanmoqda':F===null?'holati yuklanmadi':fon?'ulangan':'ulanmagan')}<div>${!F?(F===null?no:'<p class="up-wait">Yuklanmoqda…</p>'):`
     <ol class="up-steps"><li><b>Yangi bot yarating.</b> Telegram’da @BotFather ga /newbot yozing, tokenni nusxalab shu yerga qo‘ying.${F.set?` <span class="up-up">Tayyor: @${esc(fbot)}</span>`:''}</li>
       <li><b>Botni oching va kodni yuboring.</b> ${!F.set?'Avval tokenni saqlang.':F.admin?'<span class="up-up">Tayyor</span>':`<a href="https://t.me/${esc(fbot)}" target="_blank" rel="noopener">@${esc(fbot)}</a>${F.code?` ga <code>/start ${esc(F.code)}</code>`:''}`}</li>
       <li><b>Yopiq kanal yarating,</b> botni admin qiling va kanaldagi bitta xabarni botga forward qiling.${F.channel?' <span class="up-up">Tayyor</span>':''}</li></ol>
     <p class="up-sm">Lenta 30 kunda ${+F.views30||0} marta ko‘rilgan.</p>
     <form data-f="feed" autocomplete="off"><input class="up-in" type="password" autocomplete="new-password" spellcheck="false" placeholder="${F.set?'Yangi token bilan almashtirish':'Bot tokeni'}" aria-label="Lenta boti tokeni"><button class="up-btn wide" type="submit">Tekshirib saqlash</button></form>
-    <button class="up-lnk" type="button" data-a="fbre">Holatni yangilash</button>`}</div></details>
+    <button class="up-lnk" type="button" data-a="fbre">Holatni yangilash</button>`}</div></details>`}
   <details class="up-set" data-k="keys"${is('keys')}>${sum('Kalitlar',!A?'holati yuklanmadi':`Gemini ${A.keySet?'o‘rnatilgan':'o‘rnatilmagan'}, Azure ${A.azSet?'o‘rnatilgan':'o‘rnatilmagan'}`)}<div>${!A?no:`
     <p class="up-sm">Kalit faqat serverda saqlanadi va qayta ko‘rsatilmaydi. Saqlashdan oldin server uni tekshiradi.</p>
     <form data-f="gem" autocomplete="off"><h3>Gemini kaliti</h3><input class="up-in" type="password" autocomplete="new-password" spellcheck="false" placeholder="${A.keySet?'Yangi kalit bilan almashtirish':'Kalitni shu yerga qo‘ying'}" aria-label="Gemini kaliti"><button class="up-btn wide" type="submit">Tekshirib saqlash</button></form>
@@ -314,7 +315,7 @@ async function teacher(){
   if(!here())return;                                                                                    /* a late answer after the panel was left draws nothing */
   const flow=ui.flow;show('#app');document.body.classList.add('upn-on');$('#appSub').textContent='Ustoz paneli';document.title='Ustoz paneli · EDUNEST IELTS';token++;busy=false;
   const k=ss.get('tk');if(!k){pLogin();return}
-  const after=()=>{const p=page()[0];if(p==='kun'&&!N.kun&&!N.kerr)loadKun();if(p==='set'&&N.fb===undefined)loadFeed()};
+  const after=()=>{const p=page()[0];if(p==='kun'&&!N.kun&&!N.kerr)loadKun();if(LENTA&&p==='set'&&N.fb===undefined)loadFeed()};
   const fresh=N.U&&Date.now()-N.at<60e3;if(fresh){draw();after();return}
   const had=!!N.U;if(had){draw();after()}else frame('<p class="up-wait" role="status">Yuklanmoqda…</p>');                     /* an older list is shown at once, the new one comes over it */
   const [j,a]=await Promise.all([cget({action:'ilist',key:k}).catch(()=>null),cget({action:'iail',key:k}).catch(()=>null)]);
