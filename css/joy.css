@@ -1,0 +1,133 @@
+/* ---------- «Shu joyni eshitish», the full scene (fx/joy.js; look by IELTS - DESIGN - CSS and IELTS - WORK - JS, 26.12.2026, after 3 MAIN PLATFORMS' trial page test-copies/eshit) ----------
+   One screen, top to bottom: what to do now, the question on a slab of ice, the lake with the sound, the words and the reason, the red button. data-at: near (listening) | own (writing alone) | end. The lake takes all the room that is left, on every screen: no step has an empty half */
+.jy{--red:#E3101F;--ink:#0A121A;--tx:#1A2632;--snow:#F4F8FB;--frost:#D6E2EC;--fog:#A9BBCB;--face:linear-gradient(174deg,#FBFEFF 0%,#EAF5FB 30%,#D3E8F3 66%,#AFD0E1 100%);--cut:polygon(8px 0,calc(100% - 11px) 0,100% 8px,calc(100% - 2px) calc(100% - 9px),calc(100% - 10px) 100%,6px calc(100% - 1px),0 calc(100% - 9px),1px 7px);
+  position:fixed;left:0;right:0;top:0;height:100vh;height:100dvh;z-index:970;display:flex;flex-direction:column;overflow:hidden;color:var(--snow);font:400 17px/1.5 var(--font-text,Inter,system-ui,sans-serif);text-align:left;background:radial-gradient(130% 560px at 50% 90px,#1D4660 0%,#12293C 40%,rgba(10,14,20,0) 84%) no-repeat,#0A0E14;-webkit-font-smoothing:antialiased}
+.jy *{box-sizing:border-box;margin:0;min-width:0}.jy [hidden]{display:none!important}
+.jy h1,.jy h2,.jy-w,.jy-num{font-family:var(--font-display,Unbounded,system-ui,sans-serif);font-weight:700;letter-spacing:-.015em}
+.jy button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}.jy button:focus-visible,.jy input:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.jy-v{flex:1;min-height:0;display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) 16px 0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none}.jy-v::-webkit-scrollbar{display:none}
+.jy-x{position:absolute;right:max(8px,env(safe-area-inset-right));top:max(7px,env(safe-area-inset-top));width:46px;height:46px;border:0;border-radius:12px;background:none}
+.jy-x svg{width:20px;height:20px;fill:none;stroke:var(--frost);stroke-width:2;stroke-linecap:round}
+.jy.sc .jy-x{z-index:7;border-radius:50%;background:#16374D;box-shadow:0 0 0 1px rgba(214,226,236,.34),0 6px 18px rgba(5,10,16,.6)}
+
+/* what to do now, and where we are */
+.jy-top{flex:none;padding-right:44px;margin-bottom:12px}
+.jy-n{min-height:21px;font-size:15.5px;line-height:21px;color:var(--fog)}.jy-n:empty{display:none}
+.jy-h{color:#fff;font-size:21px;line-height:1.28;text-wrap:balance}
+.jy-way{list-style:none;display:flex;gap:6px;padding:0;margin:10px -44px 0 0!important}.jy-way:empty{display:none}
+.jy-way li{position:relative;flex:1 1 auto;padding-top:9px;font-size:15px;line-height:1.3;color:var(--fog);white-space:nowrap}.jy-way li::marker{content:none}
+.jy-way li::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:rgba(163,179,194,.34);clip-path:polygon(2px 0,100% 0,calc(100% - 2px) 100%,0 100%)}
+.jy-way .was::before,.jy-way .now::before{background:linear-gradient(90deg,#CFEAF7,#fff)}.jy-way .was{color:var(--frost)}.jy-way .now{color:#fff;font-weight:600}
+
+/* the sheet: a piece of the test on a slab of ice. The question (.jy-me) lies on it as a brighter slab, its answer in the gap; the lines around it (.jy-l, .hd a heading, .far the second one) are quieter, never small or grey.
+   data-kind: gap | abc (the options are the buttons) | pick | table | flow. It keeps its height in all five steps */
+.jy-ask{flex:none;margin-bottom:10px}
+.jy-slab{position:relative}.jy-side{position:absolute;inset:0;transform:translateY(8px);background:linear-gradient(180deg,#8FC0D8 0%,#4C86A5 50%,#235068 100%)}
+.jy-face{position:relative;isolation:isolate;overflow:hidden;padding:9px 0 11px;background:linear-gradient(174deg,#E4F1F8 0%,#D6E8F2 40%,#C3DCE9 100%);color:#1F3545}.jy-face>canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1;opacity:.62}
+.jy-l{padding:2px 16px;font-size:16px;line-height:1.38;color:#1F3545;text-wrap:pretty}.jy-l.hd{padding-top:5px;font-weight:700;color:#0F2B3D}
+.jy-num{font-size:13.5px;color:#0F3A55}.jy-gap{display:inline-block;width:46px;height:15px;margin:0 3px;border-bottom:2px solid #42697F;vertical-align:-2px}
+.jy-me{margin:6px 0;padding:8px 16px;background:#fff;box-shadow:0 0 0 1px rgba(47,98,128,.35),0 5px 14px -4px rgba(12,42,62,.45);color:var(--ink)}
+div.jy-me>.jy-num{margin-right:4px}.jy-me .jy-num{font-size:16px;color:var(--ink)}.jy-q{display:inline;font-weight:600;font-size:18px;line-height:1.4;color:var(--ink);text-wrap:pretty}.jy-me .jy-gap{border-color:#5F8296}
+.jy-box{display:inline-flex;align-items:center;gap:9px;min-width:176px;max-width:100%;min-height:42px;margin:0 4px;padding:5px 12px;vertical-align:middle;clip-path:var(--cut);color:#07130C;font-weight:600;font-size:17.5px;line-height:1.25}
+.jy-val{flex:1;overflow-wrap:anywhere}.jy-ic{flex:none;width:20px;height:20px}.jy-ic:empty{display:none}.jy-ic svg{display:block;width:100%;height:100%;fill:none;stroke:#07130C;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.jy-box.no,.jy-face .jy-o.no{background:linear-gradient(180deg,#FFDB98,#F8B23A)}.jy-box.ok,.jy-face .jy-o.ok{background:linear-gradient(180deg,#8CEBB8,#3CCB7F)}.jy-box.none,.jy-box.wait{background:#D8E9F3;font-weight:500;color:#31495C}.jy-box.pick{background:#17405A;color:#fff}
+.jy-box.write{position:relative;padding:0;clip-path:none;background:none}.jy-in{display:block;width:0;min-width:100%;height:42px;padding:0 12px;border:0;border-radius:9px;background:#EFF7FB;box-shadow:inset 0 0 0 2px #2F6280;color:var(--ink);font:600 18px/1 var(--font-text,Inter,system-ui,sans-serif);-webkit-appearance:none;appearance:none}
+.jy-in:focus{outline:0!important;box-shadow:inset 0 0 0 3px #17405A}.jy-box.write.no .jy-in{background:linear-gradient(180deg,#FFE9C2,#FFD488);box-shadow:inset 0 0 0 2px #B4720A}.jy-box.write .jy-ic{position:absolute;right:12px}
+/* a choice: its options, all of them, under the question */
+.jy-opts{display:grid;gap:6px;margin-top:8px}.jy-face .jy-o{min-height:42px;padding:5px 12px;gap:10px;background:#D8E9F3;color:var(--ink);font-size:16px;line-height:1.3;font-weight:500;padding-right:40px;position:relative}.jy-face .jy-o .jy-ic{position:absolute;right:12px}.jy-face .jy-o span{flex:1}.jy-face .jy-o b{min-width:14px;color:var(--ink)}.jy-face .jy-o[aria-disabled]{cursor:default;filter:none}
+.jy-face .jy-o[aria-pressed=true]{background:#17405A;color:#fff;font-weight:500}.jy-face .jy-o[aria-pressed=true] b{color:#fff}.jy-face .jy-o:focus-visible{outline-color:#17405A}
+/* a table: on a phone every row is told as «heading: words», on a computer it is a table */
+.jy-tb{width:100%;border-collapse:collapse;text-align:left}.jy-tb thead{display:none}.jy-tb tr{display:block}.jy-tb td{padding:0;vertical-align:middle}.jy-tb .jy-l td{display:inline}.jy-tb .jy-l td>div{display:inline}.jy-c+.jy-c::before{content:"· "}.jy-tb .jy-l td+td::before,.jy-tb .jy-l div+div::before{content:" · "}.jy-tb .jy-l td:first-child{font-weight:700}
+.jy-tb .jy-me td{display:block;font-weight:600;font-size:17px;line-height:1.4}.jy-tb .jy-me td>div:only-child{display:inline}.jy-tb .jy-me td+td{margin-top:3px}.jy-tb .jy-me td::before{content:attr(data-h) ": ";font-weight:500;color:#2B4A5E}.jy-tb .jy-me td[data-h=""]::before{content:none}.jy-sheet [data-nd]::before{content:none!important}.jy-tb .jy-me .jy-box{margin-top:3px;margin-bottom:3px}
+/* a flow chart: the way down */
+[data-kind=flow] .jy-l{position:relative;padding-left:37px}[data-kind=flow] .jy-l::before{content:"↓";position:absolute;left:17px;font-weight:700;color:#2F6280}
+
+/* the lake: from edge to edge; .jy-deep holds all that is drawn at the waterline and moves as one */
+.jy-lake{position:relative;flex:1 1 240px;min-height:204px;max-height:max(420px,58vh);margin:0 -16px}
+.jy-deep{position:absolute;inset:0;will-change:transform}.jy-deep canvas{position:absolute;left:0;top:0;width:100%;height:100%;-webkit-mask-image:linear-gradient(#000 calc(100% - min(38px,22%)),transparent);mask-image:linear-gradient(#000 calc(100% - min(38px,22%)),transparent)}.jy-deep>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.jy-lake:has(+.wait){flex-basis:110px;min-height:100px}
+[data-at=own] .jy-lake{flex:1 1 96px;min-height:72px;max-height:68vh}[data-at=end] .jy-lake{flex:1 1 200px;min-height:120px;max-height:68vh;order:3}
+.jy-w{position:absolute;left:0;top:0;white-space:nowrap;font-size:19px;line-height:1;opacity:0}.jy-w span{display:flex;align-items:center;gap:9px;height:43px;padding:0 15px;color:#07130C}
+.jy-w svg{position:static!important;flex:none;width:18px!important;height:18px!important;fill:none;stroke:#07130C;stroke-width:2.7;stroke-linecap:round;stroke-linejoin:round}
+.jy-w.hit span{background:linear-gradient(180deg,#FFDB98,#F6A92B);clip-path:var(--cut)}.jy-w.hit i{position:absolute;inset:0;font-style:normal}.jy-w.hit svg{margin-right:6px}
+.jy-w.win{font-size:22px}.jy-w.win span{height:50px;padding:0 18px;background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,0) 60%);clip-path:var(--cut)}.jy-w.win svg{width:22px!important;height:22px!important;stroke-width:2.9}.jy .wn path:nth-child(4){fill:#56D791}   /* the right word: green ice over the crack, as the wrong one is amber */
+.jy-w.long.win{font-size:17.5px}.jy-w.long.hit{font-size:16.5px}
+
+/* the words as they are said, and why */
+.jy-low{flex:none;padding-bottom:14px}.jy-low.wait{display:none}   /* before the words come the lake has their room too */
+.jy-said{font-size:18.5px;line-height:1.58;font-weight:500;color:var(--snow);text-wrap:pretty}.jy-said p+p{margin-top:5px}.jy-said p.far{margin-top:11px;padding-top:9px;border-top:1px solid rgba(214,226,236,.22)}
+.jy-said .w{opacity:.14;transition:opacity .12s linear}.jy-said .bad,.jy-said .true{font-weight:700}.jy-said .w.on{opacity:1}.jy-said .on.bad{color:#FFCB70;font-weight:700}.jy-said .on.true{color:#8DF0BA;font-weight:700}
+.jy-why{margin-top:14px;opacity:0}.jy-why.on{opacity:1}.jy-why h2{color:#fff;font-size:19px;line-height:1.3;margin-bottom:5px}.jy-why p{color:#E6EEF5}.jy-why p+p{margin-top:5px;color:var(--frost)}
+
+/* alone: the options of a letter question */
+.jy-own{flex:none;padding-bottom:12px}.jy-os{display:grid;gap:8px}.jy-os.abc{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}.jy-os.abc .jy-o{justify-content:center;padding:9px 6px}.jy-os.abc span{display:none}
+.jy-map{display:block;width:100%;max-height:46vh;margin-bottom:10px;object-fit:contain;background:#fff}
+.jy-o{display:flex;gap:12px;align-items:center;width:100%;min-height:50px;padding:9px 15px;border:0;clip-path:var(--cut);background:linear-gradient(176deg,rgba(58,104,132,.97),rgba(24,54,74,.98));color:#EAF3F9;text-align:left;font-size:16.5px;line-height:1.35}
+.jy-o b{flex:none;min-width:18px;font-weight:700;color:#fff}.jy-o[aria-pressed=true]{background:var(--face);color:#0C1822;font-weight:600}.jy-o[aria-pressed=true] b{color:#0C1822}.jy-o:focus-visible{outline-offset:-4px!important}.jy-o[aria-pressed=true]:focus-visible{outline-color:#17405A!important}
+
+/* the end: every place as a piece of ice, clear green or amber */
+.jy-end{flex:none;padding:2px 0 8px}.jy-end p{color:var(--frost)}
+.jy-end ul{list-style:none;display:flex;flex-wrap:wrap;gap:9px;padding:0;margin-top:16px}.jy-end li{display:flex;align-items:center;gap:9px;height:52px;padding:0 17px;clip-path:var(--cut);color:#07130C;font-weight:700;font-size:18.5px}.jy-end li::marker{content:none}
+.jy-end .ok{background:linear-gradient(180deg,#8CEBB8,#3CCB7F)}.jy-end .no{background:linear-gradient(180deg,#FFDB98,#F8B23A)}.jy-end li svg{width:17px;height:17px;fill:none;stroke:#07130C;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+
+/* one red button, always in the same place under the thumb, and one quiet one */
+.jy-dock{position:relative;z-index:6;flex:none;padding:10px 16px max(8px,env(safe-area-inset-bottom))}
+.jy-dock::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:22px;background:linear-gradient(rgba(10,15,22,0),rgba(10,15,22,.94));pointer-events:none}   /* what goes on under the button fades: there is more to scroll */
+.jy-st{min-height:0;padding-bottom:8px;text-align:center;font-size:16px;line-height:1.35;color:#fff}.jy-st:empty{display:none}
+.jy-red{display:block;width:100%;min-height:58px;padding:6px 16px;border:0;border-radius:12px;background:var(--red);color:#fff!important;font-weight:600!important;font-size:17.5px!important;box-shadow:0 16px 32px -14px rgba(227,16,31,.85);transition:background .15s,transform .09s}
+.jy-red:active{background:#C70D1A;transform:translateY(2px)}.jy-red[aria-disabled]{background:#7E2A33}@media(hover:hover){.jy-red:hover{background:#C70D1A}.jy-o:hover{filter:brightness(1.12)}}
+.jy-quiet{display:block;min-height:48px;margin:2px auto 0!important;padding:0 18px;border:0;background:none;color:var(--frost)!important;font-size:16px!important;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
+.jy-quiet[hidden]{display:block!important;visibility:hidden}   /* it keeps its room: the red button never moves under the thumb */
+
+@media(max-height:719px){.jy-top{margin-bottom:8px}.jy-h{font-size:19px}.jy-way{margin-top:7px!important}.jy-lake{flex-basis:200px;min-height:172px}.jy-said{font-size:17.5px;line-height:1.5}.jy-why{margin-top:9px}.jy-why h2{font-size:18px}.jy-why p{font-size:16.5px;line-height:1.42}.jy-v{padding-top:max(8px,env(safe-area-inset-top))}.jy-x{top:max(3px,env(safe-area-inset-top))}.jy-ask{margin-bottom:8px}.jy-low{padding-bottom:6px}.jy-own{padding-bottom:8px}.jy-os{gap:6px}.jy-o{min-height:46px;padding:6px 14px;font-size:16px}.jy-dock{padding-top:7px;padding-bottom:4px}.jy-dock::before{height:14px}.jy-red{min-height:54px}.jy-quiet{min-height:44px;margin-top:0!important}}
+@media(max-height:599px) and (max-width:759px){.jy-way li{height:4px;padding:0;overflow:hidden;color:transparent!important}}   /* the smallest phones: the way is five lights, without its words */
+@media(max-width:374px){.jy-way{gap:5px}.jy-way li{font-size:14px}.jy-w{font-size:18px}.jy-w.win{font-size:20px}.jy-w.long.win{font-size:16px}.jy-w.long.hit{font-size:15.5px}}
+
+/* a tablet and a laptop: the same order, with room; the words on the left, the reason beside them, the buttons in one row */
+@media(min-width:760px){
+  .jy-v{padding:18px 32px 0}.jy-lake{margin:0 -32px}
+  .jy-top{width:100%;max-width:1040px;margin:0 auto 14px;padding:0 60px;text-align:center}.jy-h{font-size:27px}.jy-way{max-width:620px;margin:12px auto 0!important;gap:9px}.jy-way li{flex:1 1 0;font-size:16px}
+  .jy-ask,.jy-own,.jy-end{width:100%;max-width:1040px;margin-left:auto;margin-right:auto}
+  .jy-low{width:100%;max-width:1040px;margin:0 auto;padding-top:12px;padding-bottom:20px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:36px}.jy-why{margin-top:0}.jy-said{font-size:20px;line-height:1.55}.jy-why h2{font-size:21px}.jy-why p{font-size:17.5px}
+  .jy-w{font-size:22px}.jy-w.win{font-size:26px}.jy-w.win span{height:56px}.jy-w.long.win{font-size:21px}.jy-w.long.hit{font-size:19px}
+  .jy-os:not(.abc){grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px}.jy-end{text-align:center}.jy-end ul{justify-content:center}
+  .jy-dock{display:grid;grid-template-columns:1fr minmax(320px,380px) 1fr;align-items:center;column-gap:14px;padding:12px 32px 18px}.jy-st{grid-column:1/-1}.jy-red{grid-column:2}.jy-quiet{grid-column:3;justify-self:start;margin:0!important}
+}
+@media(min-width:760px) and (max-height:719px){.jy-v{padding-top:12px}.jy-top{margin-bottom:9px}.jy-h{font-size:23px}.jy-way{margin-top:8px!important}.jy-ask{margin-bottom:6px}.jy-lake{flex-basis:200px;min-height:172px}.jy-low{padding-top:9px;padding-bottom:26px}.jy-said{font-size:18.5px;line-height:1.45}.jy-why h2{font-size:19px;margin-bottom:3px}.jy-why p{font-size:16.5px}.jy-dock{padding:6px 32px 10px}}
+@media(min-width:1600px){.jy-ask,.jy-own,.jy-end{max-width:1240px}.jy-low,.jy-top{max-width:1240px}.jy-h{font-size:32px}.jy-said{font-size:23px}.jy-why p{font-size:19px}.jy-lake{max-height:max(520px,58vh)}}
+/* the sheet on every screen */
+@media(max-width:759px){.jy [data-kind=abc] .far,.jy [data-kind=table] .far,.jy [data-kind=flow] .far{display:none}}
+@media(max-width:759px){.jy-tb td:empty{display:none!important}.jy-top{margin-bottom:9px}.jy-ask{margin-bottom:8px}.jy-low{padding-bottom:22px}.jy-said{line-height:1.5}.jy-face{padding:7px 0 9px}.jy-l{padding-top:1px;padding-bottom:1px}.jy-me{margin:4px 0;padding-top:6px;padding-bottom:6px}.jy-lake{min-height:172px}.jy-why{margin-top:10px}}
+@media(max-width:759px) and (max-height:779px){.jy-low{padding-bottom:25px}.jy-face{padding:6px 0 8px}.jy-l{padding:1px 14px;line-height:1.32}.jy-me{margin:4px 0;padding:6px 14px}.jy-q{font-size:17px;line-height:1.34}.jy-opts{gap:5px;margin-top:6px}.jy-face .jy-o{min-height:40px;padding:4px 38px 4px 11px}.jy-box{min-height:40px}.jy-in{height:40px}}
+@media(max-width:374px){.jy-box{min-width:158px;margin:0 2px}}
+@media(min-width:760px){.jy-l{padding:2px 22px;font-size:17px}[data-kind=flow] .jy-l{padding-left:46px}[data-kind=flow] .jy-l::before{left:23px}.jy-me{padding:8px 22px}.jy-q{font-size:19.5px}.jy-me .jy-num{font-size:17.5px}.jy-num{font-size:14.5px}.jy-box{min-width:230px;font-size:18.5px}.jy-in{font-size:19px}
+  .jy-opts{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.jy-face .jy-o{min-height:46px;font-size:16.5px}
+  .jy-tb thead{display:table-header-group}.jy-tb tr{display:table-row}.jy-tb th{padding:1px 14px 3px;font-size:15.5px;font-weight:600;color:#0F3A55}.jy-tb .jy-l td,.jy-tb .jy-me td{display:table-cell;padding:4px 14px;font-size:16.5px;line-height:1.35}.jy-tb .jy-me td{padding:7px 14px;font-size:17px}.jy-tb th:first-child,.jy-tb td:first-child{padding-left:22px!important}.jy-tb .jy-l td>div{display:block}.jy-tb .jy-l td+td::before,.jy-tb .jy-l div+div::before,.jy-tb .jy-me td::before{content:none}.jy-tb .jy-box{min-width:150px}}
+@media(min-width:760px) and (max-height:719px){.jy-face{padding:6px 0 8px}.jy-l{padding:1px 22px;font-size:16.5px;line-height:1.36}.jy-l.hd{padding-top:3px}.jy-me{margin:4px 0;padding:5px 22px}.jy-q{font-size:18.5px;line-height:1.35}.jy-opts{margin-top:6px}.jy-face .jy-o{min-height:42px;padding:4px 38px 4px 12px;font-size:16px;line-height:1.25}.jy-box{min-height:40px}.jy-in{height:40px}}
+@media(min-width:1600px){.jy-l{font-size:19px}.jy-q{font-size:22px}.jy-face .jy-o{font-size:18.5px}}
+
+/* the keyboard is up: the question and its nearest lines */
+.jy.keys .far,.jy.keys .jy-l.hd{display:none}
+
+/* a phone on its side: the question and one line around it */
+@media(max-height:479px) and (min-width:760px){.jy-sheet .far{display:none}}
+/* a phone on its side */
+@media(max-height:459px){.jy-n,.jy-way{display:none}.jy-dock::before{display:none}.jy-lake{min-height:200px}.jy-dock{display:flex;align-items:center;gap:10px}.jy-st{order:3;padding:0}.jy-red{flex:1;width:auto;min-height:48px}.jy-quiet{margin:0!important}}
+/* the keyboard of a phone is up: the question, the box and the red button stay */
+.jy.keys .jy-lake,.jy.keys .jy-way,.jy.keys .jy-n{display:none}.jy.keys .jy-quiet{display:none!important}
+@media(prefers-reduced-motion:reduce){.jy *{transition:none!important}}
+/* ---- IELTS work, 27.12.2026 (BUGS-2712 no. 29, 30); the look belongs to IELTS design ---- */
+/* the answer and the wrong answer cannot be read in the sentence before they are said (the other words stand there faintly) */
+.jy-said .w.true:not(.on),.jy-said .w.bad:not(.on){opacity:0}
+/* the letter that was wrong the first time stays chosen, but amber */
+.jy .jy-o.no,.jy-face .jy-o.no[aria-pressed=true]{background:linear-gradient(180deg,#FFDB98,#F8B23A);color:var(--ink)}.jy .jy-o.no b,.jy-face .jy-o.no[aria-pressed=true] b{color:var(--ink)}
+/* the map beside the reason of a map question; a tap opens it over everything */
+.jy-mini{float:right;width:116px;margin:3px 0 8px 14px;padding:4px;border:0;background:#fff;clip-path:var(--cut);cursor:zoom-in}.jy-mini img{display:block;width:100%;height:auto}.jy-why:not(.on) .jy-mini{visibility:hidden}.jy-why:has(.jy-mini)::after{content:"";display:block;clear:both}
+.jy-big{position:absolute;inset:0;z-index:9;display:grid;place-items:center;width:100%;padding:12px;border:0;background:rgba(6,11,17,.94);cursor:zoom-out}.jy-big img{width:100%;height:100%;object-fit:contain}
+@media(min-width:760px){.jy-mini{width:168px}.jy-big{padding:28px}}
+/* 28.12.2026: the page has moved up (a small screen): the × goes down to the quiet button's row, which always keeps its room, so nothing lies under it. A wide screen has free room beside the sheet: it stays above */
+@media(max-width:1159px){.jy.sc:not(.keys) .jy-x{top:auto;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 1px);border-radius:12px;background:none;box-shadow:none}}
+@media(max-width:1159px) and (max-height:719px){.jy.sc:not(.keys) .jy-x{bottom:max(3px,env(safe-area-inset-bottom))}}
+@media(min-width:760px) and (max-width:1159px){.jy.sc:not(.keys) .jy-x{right:max(8px,env(safe-area-inset-right));bottom:24px}.jy.sc:not(.keys) .jy-quiet{padding-right:0;max-width:calc(100% - 24px)}}   /* a tablet: the quiet button ends before the × */
+@media(min-width:760px) and (max-width:1159px) and (max-height:719px){.jy.sc:not(.keys) .jy-x{bottom:14px}}
+@media(max-height:459px){.jy.sc:not(.keys) .jy-x{right:max(8px,env(safe-area-inset-right));bottom:9px}.jy.sc:not(.keys) .jy-dock{padding-right:calc(max(8px,env(safe-area-inset-right)) + 56px)}}   /* a phone on its side: the × at the end of the buttons' row */

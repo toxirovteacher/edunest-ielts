@@ -192,7 +192,7 @@ function shade(cv,src){const g=cv.getContext('2d');cv.width=src.width;cv.height=
 
 /* ---------- the page ----------
    o = {title, d (above, + groups' third item = the part's name), band: '6.5' | '', bandNote, soft, easy(): the five easy questions, can(n) = this question can be repaired here,
-        fix(ns) → Promise<[numbers that are right now]>, other: [label, fn] in the place of the repair when nothing can be repaired here, healed(k) → the lines under «k ta xato tuzatildi»,
+        fix(ns) → Promise<[numbers that are right now]>, hear: {say(n), go(ns) → Promise<{ok, seen}>} in its place for a Listening test with its places (fx/joy.js), other: [label, fn] in the place of the repair when nothing can be repaired here, healed(k) → the lines under «k ta xato tuzatildi»,
         time: [[minutes, title, line, go()], …], links: [[label, fn], …], saved: the receipt's HTML, calm, sound(name), speaker(button)} → {fig(raw, band), saved(html), hide(), show(), destroy()} */
 const SHARD=['M4 8 10 1.5 20 3.5 23.5 12 18.5 22 7.5 22.5 1.5 15.5Z'];
 export function natija(o){const D=document,V=self,calm=()=>!!(typeof o.calm==='function'?o.calm():o.calm),snd=n=>{if(o.sound)try{o.sound(n)}catch(e){}},E=(t,c,h)=>{const e=D.createElement(t);if(c)e.className=c;if(t==='button')e.type='button';if(h!=null)e.innerHTML=h;return e};
@@ -214,12 +214,12 @@ export function natija(o){const D=document,V=self,calm=()=>!!(typeof o.calm==='f
   function plate(){const w=bnd.offsetWidth,h=bnd.offsetHeight;if(!w)return;const P=outline(w,h,rng('band')),c='polygon('+P.map(p=>f1(p[0])+'px '+f1(p[1])+'px').join(',')+')';bnd.querySelector('.nt-bf').style.clipPath=bnd.querySelector('.nt-bs').style.clipPath=c;ice(bnd.querySelector('canvas'),w,h,P,'band',false)}
   function labels(all){lbs.innerHTML='';d.groups.forEach(([a,z,name],j)=>{const L=to(a,z),n=cnt(d,L,'o'),e=E('div','nt-lb');e.style.top=SC.rows[j].y+4+'px';e.append(E('span','',name||`${j+1}-qism`),E('b',all?'':'nt-off',L.every(q=>d.st[q]==='-')?'bo‘sh':n+' / '+L.length));lbs.append(e)})}
   const told=()=>{const L=to(1,d.n),x=L.filter(q=>d.st[q]==='x');return `${d.n} ta savol: ${d.raw} ta to‘g‘ri, ${x.length} ta xato, ${cnt(d,L,'-')} ta bo‘sh.${x.length?' Xato savollar: '+x.join(', ')+'.':''}`};
-  const three=()=>natijaThree(d,n=>!tried.has(n)&&(!o.can||o.can(n)));
+  const three=()=>o.hear?to(1,d.n).filter(n=>d.st[n]!=='o'&&!fixed.has(n)&&(!o.can||o.can(n))):natijaThree(d,n=>!tried.has(n)&&(!o.can||o.can(n)));   /* hear: every missed place, one after another (fx/joy.js) */
   const home=()=>{const k=tried.size,L=o.links.slice(),W=three();
     if(stage==='soft'){button('5 ta oson savol · 4 daqiqa',o.easy)}
-    else if(!k&&W.length)button(`${W.length} ta xatoni tuzatish · 4 daqiqa`,()=>repair(W));
+    else if(!k&&W.length)button(o.hear?o.hear.say(W.length):`${W.length} ta xatoni tuzatish · 4 daqiqa`,()=>repair(W));
     else if(!k&&d.raw<d.n&&o.other)button(...o.other);
-    else{button('Davom etish',time);if(k&&W.length)L.unshift(['Yana xato tuzatish',()=>repair(W)])}
+    else{button('Davom etish',time);if(k&&W.length)L.unshift([o.hear?'Qolganlarini eshitish':'Yana xato tuzatish',()=>repair(W)])}
     come(red);quiet(L);hold(200);red.focus({preventScroll:true})};
   /* the bars rise: the clear ones are counted, the parts get their numbers, then the band and the sentence */
   function rise(){stage='res';hold(1e5);pool.setAttribute('aria-label',told());bnd.querySelector('b').textContent=band;bnd.querySelector('span').textContent=o.bandNote||'taxminiy band';fill(o.links);SC=Bars(pool,d.groups,d.st);SC.size();labels();const B=num.querySelector('b'),L=[...lbs.children],line=()=>say(`<p class="nt-on1">${natijaSay(d)}</p>`);
@@ -228,12 +228,12 @@ export function natija(o){const D=document,V=self,calm=()=>!!(typeof o.calm==='f
   /* far too hard: calm water, kind words, five easy questions */
   function soft(){stage='soft';hold(1e5);pool.setAttribute('aria-label','Tinch suv');ask.querySelector('h1').textContent='Bu test hali og‘ir ekan';ask.querySelector('p').textContent='Bu ayb emas. Osonidan boshlaymiz.';come(ask);const five={1:'o',2:'o',3:'o',4:'o',5:'o'};SC=Bars(pool,[[1,5]],five,true);SC.size();SC.wait=1;SC.paint();still=true;home()}
   /* the red button: the page's own way to repair these three; then their bars turn clear */
-  function repair(ns){hold(1e5);Promise.resolve(o.fix(ns)).then(ok=>{if(dead)return;ns.forEach(n=>tried.add(n));show(red,false);show(links,false);heal((ok||[]).filter(n=>ns.includes(n)&&!fixed.has(n)),ns)},()=>{if(!dead)home()})}
+  function repair(ns){hold(1e5);Promise.resolve(o.hear?o.hear.go(ns):o.fix(ns)).then(r=>{if(dead)return;const ok=o.hear?r&&r.ok:r,seen=o.hear?r?r.seen:[]:ns;if(!seen.length){home();return}seen.forEach(n=>tried.add(n));show(red,false);show(links,false);heal((ok||[]).filter(n=>ns.includes(n)&&!fixed.has(n)),seen)},()=>{if(!dead)home()})}
   /* none was repaired: o.back (the page knows) = [how many surely come back tomorrow, how many come back at all]; the day is said only where it is sure, nothing is promised when none does */
   const back=ns=>{const [k,m]=o.back?o.back(ns):[0,0],n=k||m;return !n?[]:[(n<ns.length?`${n} tasi`:`Bu xato${n>1?'lar':''}`)+(k?' ertaga':'')+' yana uchraydi.']};
   function heal(L,ns){const words=()=>say(`<h2>${L.length?`${fixed.size} ta xato tuzatildi`:'Bu safar tuzatilmadi'}</h2>`+(L.length?o.healed(fixed.size):back(ns)).map(x=>`<p>${x}</p>`).join(''));
     if(!L.length||calm()){L.forEach(n=>{fixed.add(n);SC.fixed.add(n)});SC.paint();words();home();return}
-    let i=0;talk.innerHTML='';const one=()=>{if(dead)return;if(i>=L.length){words();home();return}const n=L[i++];fixed.add(n);snd('melt');SC.run(1100,t=>{SC.heal={n,u:t/1100}},()=>{SC.heal=null;SC.fixed.add(n);SC.paint();one()})};later(one,260)}
+    let i=0;const ms=L.length>3?Math.max(260,3300/L.length):1100;talk.innerHTML='';const one=()=>{if(dead)return;if(i>=L.length){words();home();return}const n=L[i++];fixed.add(n);snd('melt');SC.run(ms,t=>{SC.heal={n,u:t/ms}},()=>{SC.heal=null;SC.fixed.add(n);SC.paint();one()})};later(one,260)}
   /* how much time next: three blocks of ice, as thick as their time; the red button opens the chosen one */
   function time(){stage='time';res.hidden=true;oth.hidden=false;scr.scrollTop=root.scrollTop=0;const Z=[[10,25,45],[12,32,60],[8,18,30]],K=[[84,100,124],[97,126,168],[70,82,100]],z=innerHeight>=745?1:innerHeight<600?2:0;
     oth.innerHTML='<h2 class="nt-ttl">Hozir qancha vaqtingiz bor?</h2><div class="nt-blks"></div><div class="nt-opn" role="status"></div>';const B=oth.querySelector('.nt-blks'),op=oth.querySelector('.nt-opn');

@@ -49,3 +49,5 @@ html.nt-on,html.nt-on body{overflow:hidden!important}
 @media(prefers-reduced-motion:reduce){.nt *{transition:none!important;animation:none!important}}
 /* the repair cards (fx/karta.js) lie over the bars */
 .nt-k{position:fixed;inset:0;z-index:945;overflow:hidden auto;background:#0A0E14}
+/* a short message over the result: a piece of snow at the top, never on the red button */
+body:has(.nt:not([hidden])) #toast{top:calc(env(safe-area-inset-top,0px) + 12px);bottom:auto;width:max-content;background:#F4F8FB;color:#0E1923;font-size:16px;line-height:1.35;text-align:center;box-shadow:0 14px 34px -12px rgba(0,0,0,.7)}

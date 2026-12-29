@@ -227,6 +227,8 @@ const attOk=r=>ansN(r)>=20;
    the newest with at least 20 answers, so a short new try hides no fuller one; only short ones: the one with the most answers (of two alike the newer); null = nothing was answered. Of it come back the questions that
    were answered (isAnswered) and are wrong, never the empty ones. One rule for Asosiy, Xatolarim (app/data.js attBack, app/xato.js xList) and the player's redo, review and result (test.html, tahlil/edn.js) */
 const attRet=L=>L.find(attOk)||L.reduce((b,r)=>ansN(r)>ansN(b)?r:b,null);
+/* 27.12.2026: its places in «Shu joyni eshitish»: of the wrong numbers ns of attempt r all, but of a short attempt only what was answered, as in Xatolarim (the result, the scene and the page «Dars» count the same) */
+const attPl=(r,ns)=>attOk(r)?ns:ns.filter(n=>isAnswered(r&&r.ans,n));
 /* 23.12.2026 (BIG-STEPS Part 5e): a mistake comes back after 1, 3, 7 and 14 days. One item per wrong question of a test's latest attempt,
    kept on this device (and on the server: revSync) (edunest_ielts:rev:<uid> = {"<test>:<n>": {a: that attempt's time, l: the step 0–4, d: the day it is due, c: the
    day it was last checked}}; days are Tashkent days). Step 0 comes back the day after the attempt; checked right on (or after) its day it
@@ -1915,7 +1917,8 @@ async function filmShow(b){
   if(!b.isConnected)return;if(E)E.play({mode:'show'});else toast('Ochilmadi. Internetni tekshirib, qayta urinib ko‘ring.')}
 async function me(h){
   const tab=VIEWS[h[1]]?h[1]:'home';ui.stab=tab;ui.sub=h[2]?decodeURIComponent(h[2]):'';ui.sub2=h[3]||'';
-  stShow(VIEWS[tab].night);setBack(VIEWS[tab].back||null,VIEWS[tab].backLabel);
+  const dv=tab==='turlar'||tab==='xato'||tab==='tahlil';if(!dv)ui.dars=tab==='dars';   /* these three opened by their door in Dars (app/dars.js darsMore): the way back is Dars */
+  stShow(VIEWS[tab].night);if(dv&&ui.dars)setBack('#/me/dars','Dars');else setBack(VIEWS[tab].back||null,VIEWS[tab].backLabel);
   if(!P||P.user.uid!==S.uid){P=pCached();lastFetch=0}
   if(ui.nw===S.uid){if(P&&worked(P))ui.nw='';else{P=null;lastFetch=0}}   /* just signed in, no work known yet: the home waits for the student's data, then maybe the film */
   ui.meHtml=null;ui.off=0;ui.xsDone=0;   /* Imtihon xonasi lands on the tapped skill once per visit (xona.js xonaBind) */
@@ -1936,7 +1939,7 @@ async function me(h){
 }
 function drawMe(){
   if(!P)return;const tab=ui.stab,V=VIEWS[tab]||VIEWS.home;
-  const html=`<div class="wrap st anim${V.cls?' '+V.cls:''}">${V.html(P)}</div>`+stNav(V.nav||NAVOF[tab]||tab);
+  const html=`<div class="wrap st anim${V.cls?' '+V.cls:''}">${V.html(P)}</div>`+stNav(tab==='turlar'&&ui.dars?'dars':V.nav||NAVOF[tab]||tab);
   if(ui.meHtml===html&&view().firstElementChild)return;   /* fresh data with the same numbers: the page stays as it is */
   ui.meHtml=html;view().innerHTML=html;
   document.querySelectorAll('#view img.tph').forEach(tph);
@@ -2777,7 +2780,7 @@ function turlarHTML(p){const k=xsk(),D=qtDoc(),c=qtCur(k,p);
     `<div class="qt-row"><nav class="xsw" aria-label="Bo‘limlar">${Object.keys(SK).map(s=>`<a href="#/me/turlar/${s}"${s===k?' class="on" aria-current="page"':''}>${SK[s]}</a>`).join('')}</nav>${QT_NC}</div>`
     +((QTD&&QTD.err)||(!D&&!p.ik&&ui.off)?errHTML('Savol turlari')
     :wait?'<div class="xb-e"><div class="spin"></div>Yuklanmoqda…</div>':`<div class="qt-list">${qtTypes(D,k,p).map((x,i)=>qtTile(x,i,k)).join('')}</div>`))}
-function turlarBind(){const k=xsk(),c=qtCur(k,P);ui.gsec=k;setBack(c?'#/me/turlar/'+k:'#/me/xona/'+k,c?'Savol turlari':'Imtihon xonasi');
+function turlarBind(){const k=xsk(),c=qtCur(k,P);ui.gsec=k;setBack(c?'#/me/turlar/'+k:ui.dars?'#/me/dars':'#/me/xona/'+k,c?'Savol turlari':ui.dars?'Dars':'Imtihon xonasi');
   errBind(()=>{QTG=QTD=null;qtRedraw();typSoon(P,qtRedraw)})}
 /* the tag file and the wrong numbers not worked out yet, in the background, then then() (also used by Tahlil and Asosiy); a tag file that did
    not open is asked for again at a later visit */
@@ -2981,7 +2984,7 @@ function tlLate(){if(ui.stab!=='tahlil'||!location.hash.startsWith('#/me/tahlil'
   if(moved&&q){const b=top()[q];if(b!=null&&Math.abs(b-a[q])>1)scrollBy({top:b-a[q],behavior:'instant'})}}
 VIEWS.tahlil={html:tahlilHTML,bind:bindTahlil,data:()=>{if(attAny(P)&&!accGet(P))typSoon(P,tlLate)}};
 /* ---------- Dars xonasi (#/me/dars): the page of the "Dars" tab, and everything around the one-card player (IELTS - WORK - JS, 23.12.2026,
-   «5 savol · 4 daqiqa»): the room's three doors, the red door for Asosiy, the guest's first five, a friend's question, and what is kept.
+   «5 savol · 4 daqiqa»): the room's doors, the red door for Asosiy, the guest's first five, a friend's question, and what is kept.
    The player (fx/karta.js), the ice (fx/yoriq.js) and the questions load at the first tap, their look (css/karta.css) with the view: KARTA_SRC = {karta, yoriq, css, bank} holds
    their addresses (savol/make.py writes it at the build; the visitor's page savol/ and the private page put the loaded parts into KARTA_NOW). Without either the tab stays as it was:
    it opens Asosiy (shell.js me()). KARTA_ON=false switches everything off.
@@ -2989,7 +2992,7 @@ VIEWS.tahlil={html:tahlilHTML,bind:bindTahlil,data:()=>{if(attAny(P)&&!accGet(P)
    d: {"<kind>": the day of the last finished round ("qadam" = of the last finished lesson)}, q: {n, t, o},
    n: {"<kind>": [[day, how many come back from that day on], …]}} (n: krtCount; q = a lesson opened: qadamTap; r = a round that is not finished; ids only, never texts; a pair in «Bir xilmi» = "=<id>"). A guest's own is krt:mehmon; it moves to the student at the
    sign-in (darsKeep). A round never touches band, km, the ranking or a test's result. ---------- */
-self.KARTA_SRC=self.KARTA_SRC||{karta:new URL('js/karta.js?v=caeca0182c',document.baseURI).href,yoriq:new URL('js/yoriq.js?v=b48f94f76d',document.baseURI).href,css:new URL('css/karta.css?v=680d2e186e',document.baseURI).href,bank:new URL('js/savollar.json?v=46b1f1fed8',document.baseURI).href,sfx:new URL('ovoz/sfx.js?v=2286b2ee3d',document.baseURI).href,qadam:new URL('qadam/',document.baseURI).href};
+self.KARTA_SRC=self.KARTA_SRC||{karta:new URL('js/karta.js?v=caeca0182c',document.baseURI).href,yoriq:new URL('js/yoriq.js?v=b48f94f76d',document.baseURI).href,css:new URL('css/karta.css?v=e3b27428e9',document.baseURI).href,bank:new URL('js/savollar.json?v=46b1f1fed8',document.baseURI).href,sfx:new URL('ovoz/sfx.js?v=2286b2ee3d',document.baseURI).href,qadam:new URL('qadam/',document.baseURI).href,joy:["l1","l2","l3","l5","l6","l7","l8","l9","l10","lp1"]};
 const KARTA_ON=true,DARS_K=[['savol','5 savol','Gapni matndan tekshiring'],['juft','Parafraz','Boshqa so‘z, bir xil ma’no'],['teng','Bir xilmi, teskarimi?','Ikki iborani solishtiring']];
 const KRT={},krtKey=(kind,id)=>(kind==='teng'?'=':'')+id;
 const krtGet=uid=>{if(!KRT[uid]){const o=devGet(ST+'krt:'+uid);const ob=x=>x&&typeof x==='object'?x:{};KRT[uid]={c:ob(o.c),r:ob(o.r),d:ob(o.d),n:ob(o.n)};if(ob(o.q).t)KRT[uid].q=o.q}return KRT[uid]};   /* held here too: a browser that keeps nothing still remembers while the page is open */
@@ -3077,11 +3080,11 @@ async function darsShare(c,fell){const m=darsMsg(c.id,fell);if(navigator.share)t
   const u='https://t.me/share/url?url='+encodeURIComponent(m.url)+'&text='+encodeURIComponent(m.text);if(!self.open(u,'_blank'))location.href=u}
 
 /* the room: rows only for what works (a kind without enough cards has no row) */
-const darsRow=(uid,[k,t,s],i)=>{const r=krtOpen(uid,k);return `<li><a class="kp-door${i?'':' on'}" href="#/me/dars/${k}" data-k="${k}"><b>${t}</b><small>${r?`${r.res.length+1}-savoldan davom etasiz`:s}</small></a></li>`};
+const darsRow=(uid,[k,t,s],i)=>{const r=krtOpen(uid,k);return `<li${i?'':' class="kp-1"'}><a class="kp-door${i?'':' on'}" href="#/me/dars/${k}" data-k="${k}"><b>${t}</b><small>${r?`${r.res.length+1}-savoldan davom etasiz`:s}</small></a></li>`};
 /* the shelf of the short Reading lessons «Qadam-baqadam» (3 MAIN PLATFORMS' own page qadam/; KARTA_SRC.qadam, savol/make.py QADAM_DOORS): one card that leads there. The page keeps its own note on
    this device, qadam-1 = {done: {"<lesson>": times}, at: [when, of the last 60 finished ones]}: how many of the eight are done */
 const qadamIs=()=>{const u=self.KARTA_SRC&&KARTA_SRC.qadam;if(!u)return null;const d=devGet('qadam-1').done||{},n=['tfng','ynng','headings','info','match','gaps','choice','short'].filter(k=>d[k]).length;
-  return {u:u+'?from=ielts',n,s:!n?'Avval ko‘ring, keyin o‘zingiz yeching':n<8?`${n} / 8 dars tugadi`:'Hamma darslar tugadi'}};
+  return {u:u+'?from=ielts',n,s:!n?'Ko‘ring, keyin yeching':n<8?`${n} / 8 dars tugadi`:'Hamma darslar tugadi'}};
 const darsQadam=()=>{const q=qadamIs();return q?`<li><a class="kp-door" href="${q.u}" data-k="qadam"><b>Qadam-baqadam</b><small>${q.s}</small></a></li>`:''};
 /* 25.12.2026: that note belongs to the phone, not to a student. So a tap on a door to the lessons keeps the moment t and how many were finished until then, n (qadamTap; the planet's door too: app/globe.js).
    Before the days are counted (data.js actDays), before the door and before the next tap, each lesson finished since that moment gives its own day (workDays; d.qadam = the last one). The note stays, however old,
@@ -3094,7 +3097,29 @@ function qadamSeen(uid){const s=krtGet(uid),q=s.q;if(!q)return;const N=qadamN(),
   if(L.length){s.d.qadam=Math.max(s.d.qadam||0,...L.map(revDay));s.q=T.length?{n:N,t:Math.max(...T)+1}:{n:N,t:Date.now(),o:1}}else if(!q.o&&revDay(q.t)<D-1)q.o=1;else return;
   krtSave(uid);new Map(L.map(t=>[revDay(t),t])).forEach(t=>workDays(uid,t))}
 function qadamOut(uid){qadamSeen(uid);const s=krtGet(uid);if(s.q){delete s.q;krtSave(uid)}}
-const darsRoom=(uid,has)=>`<section class="kp-room"><h1>Dars</h1><ul class="kp-doors">${DARS_K.filter(x=>!has||has(x[0])).map((x,i)=>darsRow(uid,x,i)).join('')}${darsQadam()}</ul></section>`;
+/* 26.12.2026 (the teacher: «this dars tab needs to have others too»): what else there is to learn with on the site, each as one more door of the same size; the red one spans the row (li.kp-1). A door only for what is
+   there and switched on. Xatolarim says how many wait today (xPlan), Muzobod how many of its seven places are awake (globe.js muzDoor; a button: it opens the card, as on the planet). [data-k, where, name, line] */
+const xatoLine=n=>n>0?`Bugun ${n} ta xato kutmoqda`:'Xato javoblaringiz bir joyda';
+/* its number is worked out a moment later: a review done on another device, or the tests' files not read on this one yet */
+function darsLate(){const e=P&&$('.kp-door[data-k=xato] small');if(e)e.textContent=xatoLine(xPlan(P).n);if(P&&$('.kp-room.hr'))drawMe()}
+function darsMore(p){if(!VIEWS.xona)return '';   /* the trial page sinov5: this room without the rest of the site */
+  const n=VIEWS.xato&&p.v2?xPlan(p).n:-1,m=typeof MUZ_ON!=='undefined'&&MUZ_ON?muzDoor().n:-1;
+  return [VIEWS.turlar&&['turlar','#/me/turlar','Savol turlari','Bitta turni mashq qiling'],
+    n>=0&&['xato','#/me/xato','Xatolarim',xatoLine(n)],
+    joyTests().length&&['eshit','#/me/dars/eshit','Shu joyni eshitish','Xatongizni audiodan toping'],
+    VIEWS.tahlil&&['tahlil','#/me/tahlil','Tahlil','Zaif joylaringizni ko‘ring'],
+    ['bugun','bugun/','Bugungi savol','Har kuni bitta savol'],
+    m>=0&&['muz','','Muzobod',!m?'Yozib shaharni uyg‘oting':m<7?`${m} / 7 joy uyg‘oq`:'Butun shahar uyg‘oq'],
+    ['guide','#/guide','Listening qo‘llanmasi','Ustozning o‘z usuli']].filter(Boolean)
+    .map(([k,h,t,s])=>`<li><${h?`a class="kp-door" href="${h}"`:'button class="kp-door" type="button" aria-haspopup="dialog"'} data-k="${k}"><b>${t}</b><small>${s}</small></${h?'a':'button'}></li>`).join('')}
+/* «Shu joyni eshitish» (26.12.2026; the scene itself: fx/joy.js in the test page): the Listening tests that have it (KARTA_SRC.joy, savol/make.py), each with what waits there. A test that is not done leads to the
+   test: nothing of its answers is shown or played */
+const joyTests=()=>self.KARTA_SRC&&KARTA_SRC.joy||[];
+function hearRows(p){const uid=p.user.uid,lg=revGet(uid);return joyTests().filter(id=>TESTS.some(t=>t.id===id)).map(id=>{const R=p.res.filter(r=>r.test===id),r=attRet(R)||R[0];if(!r||!ansN(r))return {id,h:'test.html#'+id,k:'new',s:'Avval testni ishlang'};
+  const F=xFix(uid,r,lg),w=attAll(uid)[attId(r)],ns=Array.isArray(w)?attPl(r,w):w,all=Array.isArray(ns)?ns.length:Math.max(0,(attOk(r)?QN(id):ansN(r))-(+r.raw||0)),n=Array.isArray(ns)?ns.filter(q=>!F.has(q)).length:Math.max(0,all-F.size);
+  return !all?{id,h:'',k:'ok',s:attOk(r)?'Hammasi to‘g‘ri edi':'Javob berganlaringiz to‘g‘ri edi'}:{id,h:'test.html#'+id+'/eshit',k:n?'wait':'ok',s:n?`${n} ta joy kutmoqda`:'Hammasi tuzatilgan'}})}
+const hearList=p=>`<section class="kp-room hr"><h1>Shu joyni eshitish</h1><p class="hr-l">Xato javob bergan joyingizni audiodan eshitasiz, keyin o‘zingiz yozasiz.</p><ol class="hr-ts">${hearRows(p).map(x=>`<li><${x.h?`a class="hr-t ${x.k}" href="${x.h}"`:`div class="hr-t ${x.k}"`}><b>${esc(NM(x.id))}</b><small>${x.s}</small></${x.h?'a':'div'}></li>`).join('')}</ol></section>`;
+const darsRoom=(p,has)=>`<section class="kp-room"><h1>Dars</h1><ul class="kp-doors">${DARS_K.filter(x=>!has||has(x[0])).map((x,i)=>darsRow(p.user.uid,x,i)).join('')}${darsQadam()}${darsMore(p)}</ul></section>`;
 /* the first small step not done today, in this order (25.12.2026; before it a test of 40 questions came right after the five): the five questions, Parafraz, «Bir xilmi, teskarimi?», a lesson of
    «Qadam-baqadam» (while one of the eight is new). {h: link, b: name, s: a line, a: more attributes}; null = all done, or switched off: Asosiy shows the next test */
 function darsStep(uid){if(!kartaIs())return null;qadamSeen(uid);
@@ -3105,10 +3130,11 @@ function darsStep(uid){if(!kartaIs())return null;qadamSeen(uid);
 const darsDoor=x=>`<a class="as-next kp-home" href="${x.h}"${x.a}><span class="as-nt"><b>${x.b}</b></span><small>${x.s}</small><i aria-hidden="true">→</i></a>`;
 /* on a slow line the room waits for its look (three seconds at most): it never stands there bare */
 function darsBare(){const r=$('.kp-room');if(!r||self.KARTA_NOW)return;const show=()=>{r.style.visibility=''};r.style.visibility='hidden';kartaLook().then(show,show);setTimeout(show,3000)}
-const darsKind=()=>DARS_K.some(x=>x[0]===ui.sub)?ui.sub:'';
+const darsKind=()=>DARS_K.some(x=>x[0]===ui.sub)?ui.sub:'',darsHear=()=>ui.sub==='eshit'&&joyTests().length>0;
 /* the player's box is the same text at every draw, so fresh data in the background never touch a running round (drawMe) */
-if(kartaIs()){kartaLook().catch(()=>{});VIEWS.dars={html:p=>darsKind()?'<div class="kp-box" id="kpBox"></div>':darsRoom(p.user.uid,self.KARTA_NOW&&KARTA_NOW.has),
-    bind(){const k=darsKind();if(k)darsUser($('#kpBox'),k,P.user.uid);else{darsStop();darsBare()}if(typeof setBack==='function')setBack(k?'#/me/dars':null,'Dars')}};
+if(kartaIs()){kartaLook().catch(()=>{});VIEWS.dars={html:p=>darsKind()?'<div class="kp-box" id="kpBox"></div>':darsHear()?hearList(p):darsRoom(p,self.KARTA_NOW&&KARTA_NOW.has),
+    bind(){const k=darsKind();if(k)darsUser($('#kpBox'),k,P.user.uid);else{darsStop();darsBare();const m=$('.kp-door[data-k=muz]');if(m)m.onclick=()=>muzOpen()}if(typeof setBack==='function')setBack(k||darsHear()?'#/me/dars':null,'Dars')},
+    data:()=>{if(attAny(P)&&!darsKind()){revSoon(P,darsLate);attSoon(P,darsLate)}}};
   addEventListener('hashchange',()=>{if(!/^#\/me\/dars\/\w/.test(location.hash))darsStop()});
   addEventListener('click',e=>{if(typeof S!=='undefined'&&S&&e.target.closest&&e.target.closest('a[data-k="qadam"]'))qadamTap(S.uid)},true)}
 

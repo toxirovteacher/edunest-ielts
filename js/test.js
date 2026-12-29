@@ -67,6 +67,8 @@ const attOk=r=>ansN(r)>=20;
    the newest with at least 20 answers, so a short new try hides no fuller one; only short ones: the one with the most answers (of two alike the newer); null = nothing was answered. Of it come back the questions that
    were answered (isAnswered) and are wrong, never the empty ones. One rule for Asosiy, Xatolarim (app/data.js attBack, app/xato.js xList) and the player's redo, review and result (test.html, tahlil/edn.js) */
 const attRet=L=>L.find(attOk)||L.reduce((b,r)=>ansN(r)>ansN(b)?r:b,null);
+/* 27.12.2026: its places in «Shu joyni eshitish»: of the wrong numbers ns of attempt r all, but of a short attempt only what was answered, as in Xatolarim (the result, the scene and the page «Dars» count the same) */
+const attPl=(r,ns)=>attOk(r)?ns:ns.filter(n=>isAnswered(r&&r.ans,n));
 /* 23.12.2026 (BIG-STEPS Part 5e): a mistake comes back after 1, 3, 7 and 14 days. One item per wrong question of a test's latest attempt,
    kept on this device (and on the server: revSync) (edunest_ielts:rev:<uid> = {"<test>:<n>": {a: that attempt's time, l: the step 0–4, d: the day it is due, c: the
    day it was last checked}}; days are Tashkent days). Step 0 comes back the day after the attempt; checked right on (or after) its day it
@@ -945,7 +947,7 @@ let S=null;try{S=JSON.parse(ls.get('session')||'null')}catch(e){}
 /* test.html#l2 = the test; #l2/review = its latest saved attempt, read-only; #l2/redo = only that attempt's wrong questions (02.12.2026);
    #l2/cert = the certificate of its latest saved attempt (09.12.2026, one flow: Tahlil olami's "Sertifikatni olish" links here, as its
    tests never reach this player's result screen) */
-const HP=location.hash.replace('#','').split('/'),TID=HP[0],MODE=['review','redo','cert','mashq','takror'].includes(HP[1])?HP[1]:'';
+const HP=location.hash.replace('#','').split('/'),TID=HP[0],MODE=['review','redo','cert','mashq','takror','eshit'].includes(HP[1])?HP[1]:'';
 /* 23.12.2026 (BIG-STEPS Part 5): #<id>/mashq/<n,n,…>/<type> = practise only these questions (Savol turlari, app/xona.js; the type: for the
    way back and the practice log); #<id>/takror/<n,n,…> = today's review of these mistakes of the latest attempt (Xatolarim). Both: no result,
    no band, no km (openPractice); a review sends only the days its mistakes come back (shared/score.js revSync), a practice sends nothing */
@@ -990,7 +992,7 @@ let A={},ui={part:0,mode:'exam',start:0,end:0,tick:0,audioEnded:false,cur:0,w:{}
    V2 = imy answered; FL = the flagged questions {n:1}; LAST = the attempt being reviewed / redone; OPEN = the questions open in a redo;
    RST = what happened to this result's save (V2, IEL-01: rcptHTML) */
 let ALL=[],V2=false,FL={},LAST=null,OPEN=new Set(),RST='local';   /* V2: RST = what happened to this result (rcptHTML) */
-/* 28.12.2026: «Qolganlarini qayta ishlash» in a practice: what was right already (the numbers). They stand in their boxes, green and locked, as in the redo of a whole test; not counted again */
+/* 28.12.2026: «Qolganlarini qayta ishlash» in a practice: what was right already and what was repaired by ear (the numbers). They stand in their boxes, green and locked, as in the redo of a whole test; not counted again */
 const KEEP=new Set();
 
 function toast(m,ms){const t=$('#toast'),b=$('#exam .nav'),r=b&&b.getBoundingClientRect();t.style.bottom=r&&r.height?Math.round(innerHeight-r.top+12)+'px':'';t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),ms||2600)}
@@ -1015,11 +1017,12 @@ async function boot(){
   const ask=a=>fetch(CLOUD_URL+'?'+new URLSearchParams({action:a,id:S.uid,t:S.t})).then(r=>r.json()).catch(()=>null);
   let me=await ask('imy');V2=!!(me&&me.ok);
   if(me&&me.ok===false&&me.error==='bad request')me=await ask('ime');
-  if(!me){/* V2 (IEL-01): no internet, but a finished attempt of this test is kept here: its result opens from this device */
+  const out=!!me&&me.error==='auth';   /* only this answer means an old sign-in; every other failure is the server's own and passes */
+  if(!me||!out&&(!me.ok||!me.ik)){/* V2 (IEL-01): no internet (or a server that fails), but a finished attempt of this test is kept here: its result opens from this device */
     const a=OB.list(S.uid).filter(x=>x.test===TID&&x.via!=='t'&&Array.isArray(x.pt)).sort((x,y)=>(y.at||0)-(x.at||0))[0];   /* via 't' = made in Tahlil olami: its own page */
     if(a&&!MODE){USER={name:S.name||''};DOC={title:a.title||TID,parts:a.pt.map(([title,from,to])=>({title,from,to})),answers:{},shim:1};reopen(a);return}
-    fail('Internet yo‘q','Ulanishni tekshirib, sahifani yangilang.','javascript:location.reload()','Qayta urinish');return}
-  if(!me.ok||!me.ik){ls.set('session',null);fail('Qayta kiring','Kirish muddati tugagan. Qayta kiring.');return}
+    if(me)fail('Server javob bermadi','Birozdan keyin qayta urinib ko‘ring.','javascript:location.reload()','Qayta urinish');else fail('Internet yo‘q','Ulanishni tekshirib, sahifani yangilang.','javascript:location.reload()','Qayta urinish');return}
+  if(out){ls.set('session',null);fail('Qayta kiring','Kirish muddati tugagan. Qayta kiring.');return}
   IK=me.ik;USER=me.user;ALL=(me.results||[]).filter(r=>r&&r.test).sort((x,y)=>(y.at||0)-(x.at||0));
   try{DOC=JSON.parse(new TextDecoder().decode(await decrypt(await fetchBin(T.file),IK)))}catch(e){fail('Yuklanmadi','Testni ochib bo‘lmadi. Sahifani yangilang.','javascript:location.reload()','Qayta urinish');return}
   /* the number students see = the test's place among its skill in TESTS (1–9, as on the home page); the file and its id keep the pack's number;
@@ -1218,7 +1221,7 @@ function showPart(i){
   $('#pq').innerHTML=p.questions;$('#pq').scrollTop=0;
   $$('.part').forEach(x=>x.classList.toggle('on',+x.dataset.i===i));
   if(!(ui.cur>=p.from&&ui.cur<=p.to))ui.cur=PRAC?Math.min(...[...OPEN].filter(n=>n>=p.from&&n<=p.to),p.to):p.from;   /* the current question (⚑ flags it) is in the part on screen */
-  wire();if(ui.mode==='review'||ui.mode==='checked')mark();else if(ui.mode==='redo'&&!PRAC)lockRight();if(PRAC){pracHide();KEEP.forEach(lockRight)}
+  wire();if(ui.mode==='review'||ui.mode==='checked')mark();else if(ui.mode==='redo'&&!PRAC)lockRight();if(PRAC){pracHide();HEARD.forEach(lockRight);KEEP.forEach(shutRight)}
   paintNav();setCur(ui.cur);HL.scan();eshBtns();
   if(ui.mode==='review'||$('#trp'))trpShow(i);
 }
@@ -1240,7 +1243,7 @@ function wire(){
   if(ui.mode!=='exam'&&ui.mode!=='redo')$$('#pq input, #pq select').forEach(x=>x.disabled=true);
 }
 /* redo: only the wrong questions of the attempt are open; the right ones keep their answers, locked and green */
-function lockRight(one){   /* one: only this question (KEEP) */
+function lockRight(one){   /* one: only this question (joyHeard, shutRight) */
   $$('#pq input, #pq select').forEach(x=>{let ns;
     if(x.type==='checkbox'){const box=x.closest('[data-grp]'),g=box&&grpOf(+box.dataset.grp.split('-')[0]);ns=g?g.q:[]}   /* a set opens whole */
     else ns=[+(x.dataset.q||String(x.name||'').replace(/^q/,''))];
@@ -1360,7 +1363,7 @@ function submit(auto){
    certificate). When its files do not come within 2.5 s the long page is shown at once. A mistake is repaired in this player: the redo with three questions of one part
    (openRedo), then back; what is right now is kept like every redo's (fixSave: Xatolarim's «Tuzatildi»); the result itself never changes. NTR = {R: the result, A: the
    answers as they were handed in, ok(): the repair's end, bk: what failed in a repair and comes back tomorrow}. NATIJA_OFF: the page suites of the long page. ---- */
-const NATIJA={js:new URL('js/natija.js?v=1906786852',document.baseURI).href,css:new URL('css/natija.css?v=4121eb1f6e',document.baseURI).href,karta:new URL('js/karta.js?v=caeca0182c',document.baseURI).href,yoriq:new URL('js/yoriq.js?v=b48f94f76d',document.baseURI).href,kcss:new URL('css/karta.css?v=680d2e186e',document.baseURI).href,es:new URL('js/eshit.js?v=4095ed6701',document.baseURI).href,ecss:new URL('css/eshit.css?v=bb025c2b45',document.baseURI).href,sfx:new URL('ovoz/sfx.js?v=2286b2ee3d',document.baseURI).href,qadam:new URL('qadam/',document.baseURI).href},NATIJA_ON=!!NATIJA&&!self.NATIJA_OFF,NTR={R:null,A:null,ok:null,bk:new Set()};let NTM=null,NT=null;
+const NATIJA={js:new URL('js/natija.js?v=ca6c2230a9',document.baseURI).href,css:new URL('css/natija.css?v=e5fb44af80',document.baseURI).href,karta:new URL('js/karta.js?v=caeca0182c',document.baseURI).href,yoriq:new URL('js/yoriq.js?v=b48f94f76d',document.baseURI).href,kcss:new URL('css/karta.css?v=e3b27428e9',document.baseURI).href,es:new URL('js/eshit.js?v=166e218b85',document.baseURI).href,ecss:new URL('css/eshit.css?v=b4965cdbbc',document.baseURI).href,sfx:new URL('ovoz/sfx.js?v=2286b2ee3d',document.baseURI).href,joy:new URL('js/joy.js?v=f66288a026',document.baseURI).href,jcss:new URL('css/joy.css?v=34bf7bcf9e',document.baseURI).href,qadam:new URL('qadam/',document.baseURI).href},NATIJA_ON=!!NATIJA&&!self.NATIJA_OFF,NTR={R:null,A:null,ok:null,bk:new Set()};let NTM=null,NT=null;
 const natijaMod=()=>NTM||(NTM=Promise.all([fetchRetry(NATIJA.js).then(()=>import(NATIJA.js)),new Promise((ok,no)=>{const l=document.createElement('link');l.rel='stylesheet';l.href=NATIJA.css;l.onload=ok;l.onerror=()=>{l.remove();no(new Error('css'))};document.head.append(l)})]).then(x=>x[0]).catch(e=>{NTM=null;throw e}));
 /* the sounds: only while the clear result is on screen. A running test, a repair, a review with its audio: quiet (a moment later, so the tap on the button is heard to its end) */
 const ntQuiet=()=>setTimeout(()=>ovozQuiet(!NT||!!NTR.ok),300);ovozQuiet(true);
@@ -1371,9 +1374,10 @@ function natijaData(R){const N=QT(),EX=N===40,L=T.kind==='listening',st={};for(l
   return {st,groups:DOC.parts.map((p,i)=>[p.from,p.to,L?'Part '+(i+1):(i+1)+'-matn']),kind:T.kind,n:N,raw:R.raw,free:!!R.free,prev:EX&&R.prev&&!EXT.includes(R.prev.test)&&isFinite(+R.prev.raw)?+R.prev.raw:null,next:EX?nextBand(T.kind,R.raw):null}}
 async function natijaShow(){const R=RESULT;Object.assign(NTR,{R,A:Object.assign({},A),ok:null,bk:new Set()});
   const m=await Promise.race([natijaMod(),new Promise((ok,no)=>setTimeout(()=>no(new Error('slow')),2500))]);if(RESULT!==R)return;
-  const d=natijaData(R),L=T.kind==='listening',EX=d.n===40,bd=()=>EX?(+NTR.R.band).toFixed(1):'~'+(+NTR.R.band).toFixed(1),long=()=>{natijaEnd();results2();rvSaved()};   /* rvSaved: its crystal grows from the saved result, as in Kristallar xazinasi */
+  if(joyOn()){twLoad();joyMod().catch(()=>{})}const d=natijaData(R),L=T.kind==='listening',EX=d.n===40,bd=()=>EX?(+NTR.R.band).toFixed(1):'~'+(+NTR.R.band).toFixed(1),long=()=>{natijaEnd();results2();rvSaved()};   /* rvSaved: its crystal grows from the saved result, as in Kristallar xazinasi */
   const done=new Set(ALL.map(x=>x.test).concat(TID)),nt=Object.keys(TESTS).find(k=>TESTS[k].kind===T.kind&&!done.has(k)&&!EXT.includes(k))||Object.keys(TESTS).find(k=>TESTS[k].kind===T.kind&&!done.has(k));
   NT=m.natija({title:DOC.title,d,band:bd(),bandNote:EX?'taxminiy band':'mashq bahosi',soft:m.natijaSoft(d),easy:()=>{location.href='./#/me/dars/savol'},fix:natijaFix,back:ns=>ntBack(ns.filter(n=>NTR.bk.has(n))),
+    can:joyOn()?n=>attPl({ans:NTR.A},[n]).length>0:null,hear:joyOn()?{say:n=>n>1?`Xatolaringizni eshiting · ${n}`:'Xatoingizni eshiting',go:ns=>joyOpen(x=>ns.includes(x.mark),'Natijaga qaytish',true)}:null,
     healed:()=>{const nb=EX?nextBand(T.kind,NTR.R.raw):null;return [`Test natijasi o‘zgarmaydi: ${NTR.R.raw} / ${d.n}.`].concat(nb?[`Yana ${nb.n} ta to‘g‘ri javob bo‘lsa, band ${nb.b.toFixed(1)}.`]:[])},
     time:[[5,'Yana 5 ta savol','Beshta qisqa savol ochiladi. Bugunga shu ham yetadi.',()=>{location.href='./#/me/dars/savol'}],
       [20,'Bitta savol turi','Eng ko‘p xato qilayotgan savol turingizdan mashq.',()=>{location.href='./#/me/turlar/'+T.kind}],
@@ -1382,19 +1386,119 @@ async function natijaShow(){const R=RESULT;Object.assign(NTR,{R,A:Object.assign(
   paintSaved()}
 /* ---- «hear that place again» (fx/eshit.js, css/eshit.css; the big night): a Listening test whose words and seconds are there (ielts-<id>-tw, encrypted like the test; TW, filled by the
    build) gets a button at every wrong question of the review and the redo: only its own seconds, then slower, then with the words, then why. Never in a running test ---- */
-const TW=['l1','l10','l2','l27','l3','l5','l6','l7','l8','l9','lp1','lp10','lp11','lp12','lp13','lp14','lp15','lp16','lp17','lp18','lp19','lp2','lp20','lp21','lp22','lp23','lp24','lp25','lp26','lp28','lp29','lp3','lp30','lp4','lp5','lp6','lp7','lp8','lp9'],SAID={};let TWD=null,TWP=null,ESB=false;   /* SAID: a set opened again is emptied: the letters chosen before, by its first number (a missed letter's own place, setMiss; never by what is being chosen now) */
-const twLoad=()=>{if(TWD||!NATIJA||DEMO||T.kind!=='listening'||!TW.includes(TID)||!IK)return;if(!TWP)TWP=loadDoc('ielts-'+TID+'-tw',IK,25000).then(d=>{TWD=d&&d.q||{};eshBtns()}).catch(()=>{TWP=null})};
-let ESC=null;const esCss=()=>ESC||(ESC=new Promise((ok,no)=>{const l=document.createElement('link'),bad=()=>{clearTimeout(t);l.remove();ESC=null;no(new Error('css'))},t=setTimeout(bad,20000);l.id='esCss';l.rel='stylesheet';l.href=NATIJA.ecss;l.onload=()=>{clearTimeout(t);ok()};l.onerror=bad;document.head.append(l)}));   /* always waited for: without its look the window would stand behind the exam */
-const eshMod=()=>Promise.all([fetchRetry(NATIJA.es).then(()=>import(NATIJA.es)),esCss()]).then(x=>x[0]);
+const TW=['l1','l10','l2','l27','l3','l5','l6','l7','l8','l9','lp1','lp10','lp11','lp12','lp13','lp14','lp15','lp16','lp17','lp18','lp19','lp2','lp20','lp21','lp22','lp23','lp24','lp25','lp26','lp28','lp29','lp3','lp30','lp4','lp5','lp6','lp7','lp8','lp9'],JOY=['l1','l2','l3','l5','l6','l7','l8','l9','l10','lp1'];let TWD=null,TWP=null,TW2=false,ESB=false,SAID={};   /* SAID: the answers as they were when a redo or a practice opened the questions again and emptied them (never what is being written now) */
+const twLoad=()=>{if(TWD||!NATIJA||DEMO||T.kind!=='listening'||!TW.includes(TID)||!IK)return Promise.resolve();if(!TWP)TWP=loadDoc('ielts-'+TID+'-tw',IK,25000).then(d=>{TWD=d&&d.q||{};TW2=!!d&&d.v===2;eshBtns()}).catch(()=>{TWP=null});return TWP};
+const WCS={},winCss=(id,u)=>WCS[id]||(WCS[id]=new Promise((ok,no)=>{const l=document.createElement('link'),bad=()=>{clearTimeout(t);l.remove();delete WCS[id];no(new Error('css'))},t=setTimeout(bad,20000);l.id=id;l.rel='stylesheet';l.href=u;l.onload=()=>{clearTimeout(t);ok()};l.onerror=bad;document.head.append(l)}));   /* always waited for: without its look the window would stand behind the exam */
+const winMod=(js,id,css)=>Promise.all([fetchRetry(js).then(()=>import(js)),winCss(id,css)]).then(x=>x[0]);
+/* the full scene (fx/joy.js, css/joy.css; 26.12.2026) for the tests in JOY (savol/make.py: their words file also has the traps that are really said, v 2): every missed place of the attempt from the clear result
+   and from the page «Dars» (#<id>/eshit), one place from the review and the redo. What the student writes there is kept like every redo's (fixSave: Xatolarim's «Tuzatildi»); the result never changes */
+const joyOn=()=>!!NATIJA&&!!NATIJA.joy&&!DEMO&&JOY.includes(TID),eshMod=()=>winMod(NATIJA.es,'esCss',NATIJA.ecss),joyMod=()=>winMod(NATIJA.joy,'joyCss',NATIJA.jcss),joyLate=()=>new Promise((_,no)=>setTimeout(()=>no(new Error('late')),25000));
+/* the missed places of the answers B: {n: the place, mark: the number that is counted wrong for it (a set gives its marks to its first numbers), said} */
+function joyMiss(B){const ok=scoreAll(DOC,B).ok,L=[];for(let n=1;n<=QT();n++){const g=grpOf(n);if(!g){if(!ok[n])L.push({n,mark:n,said:String(B[n]==null?'':B[n]).trim()});continue}
+    if(n!==g.q[0])continue;const ch=String(B[n]||'').split('').slice(0,g.q.length),bad=ch.filter(c=>!g.ans.includes(c)),W=g.q.filter(q=>!ok[q]);setMiss(DOC,g,B[n]).forEach((q,i)=>L.push({n:q,mark:W[i]||q,said:bad[i]||''}))}return L}
+/*SATR*/
+/* the lines around a question, as they stand in the test (the teacher, 27.12.2026: "one or two previous and one or two after lines from that test, and this rule applies for all"; then his own example: one line before, the question, one
+   line after). They are read from the part's own page, in its order, word for word; «Questions …», the instructions and the boxes of options are not lines, a heading is one. Another question's gap stays an empty gap with its number.
+   In a summary (a long paragraph with gaps) every sentence is a line. A second line only where the first says nothing alone (half a sentence). satr(root, n) → {k: gap | abc | pick | table | flow, b: [lines before], me, a: [lines after], h: the columns of its table} or null.
+   A line: {k, p: [words, or the number of a gap, …], lb: its label in a form of two columns, n: the numbers of a letter question, c: the cells of a row, each a list of points}. (server/test/unit/satr_test.mjs) */
+const SATR_N=1,SATR_H=/\b(should|must|will|would|can|could|may|to|is|are|was|were|be|have|has|includes?|by|for|with|of|at|in|on|from|the|an?|and|or|that)\s*:?$/i;   /* how many lines on each side; half a sentence */
+function satrs(R){const L=[],kd=e=>e.nodeType===1?e.getAttribute('data-k')||'':'',el=e=>e.nodeType===1,kids=e=>[...e.childNodes].filter(el),BL=/^(DIV|P|UL|OL|LI|TABLE|H\d)$/,any=(e,f)=>[...e.childNodes].some(c=>el(c)&&(f(c)||any(c,f))),
+    gap=e=>e.tagName==='INPUT'&&e.getAttribute('data-q')||kd(e)==='pick'?+e.getAttribute('data-q'):0,pickOne=e=>e.tagName==='INPUT'&&/^(radio|checkbox)$/.test(e.getAttribute('type')),block=e=>any(e,c=>BL.test(c.tagName)),
+    INS=/^(questions? \d|complete (the |[^.]* below\.?$)|write ([a-z](,| or) |the correct |no more|one |two |three |a number|your )|choose (the (correct|right)|one|two|three|four|five|six|seven|your)|label the |answer the questions|read the text|example$|section \d|part \d|you may |match (a letter|the) )/i;
+  /* words and gaps of one line; every <br> begins a new one */
+  const read=(ns,P)=>{let was=0;for(const c of ns){if(c.nodeType===3){P.push(c.nodeValue.replace(/\s+/g,' '));was=0;continue}if(!el(c)||c.tagName==='IMG')continue;if(c.tagName==='BR'){P.push(null);was=0;continue}if(was)P.push(' ');const g=gap(c);if(g)P.push(g);else if(!pickOne(c))read(c.childNodes,P);was=1}return P},
+    tidy=P=>{const O=[];for(const x of P){if(typeof x==='string'&&typeof O[O.length-1]==='string')O[O.length-1]+=x;else O.push(x)}let first=P.first||0,money=P.money||0;O.forEach((x,i)=>{if(typeof x!=='number')return;   /* the number in the text is written once: beside its gap, or where the test prints it: first = at the beginning of the line, money = before the money sign */
+        const a=O[i-1];if(typeof a==='string'){const s=a.replace(new RegExp('(^|[^\\w.,:])'+x+'[.)]?\\s*([$£€]?\\s*)$'),'$1$2');if(s!==a){if(/[$£€]\s*$/.test(s)&&!/[$£€]\s*$/.test(a.replace(/[$£€]\s*$/,''))&&new RegExp(x+'[.)]?\\s*[$£€]\\s*$').test(a))money=x;O[i-1]=s;return}}if(typeof O[0]==='string'){const s=O[0].replace(new RegExp('^\\s*'+x+'[.)]?\\s+'),'');if(s!==O[0]){O[0]=s;first=x}}});
+      for(let i=0;i<O.length;i++)if(typeof O[i]==='string'){let s=O[i].replace(/\s+/g,' ');if(!i)s=s.replace(/^\s*(?:[•◦*●·]|[-–]\s)?\s*/,'');if(i===O.length-1)s=s.trimEnd();if(typeof O[i-1]==='number')s=s.replace(/^\s+(?=[.,;:!?)]|['’”"](\s|[.,]|$))/,'');if(typeof O[i+1]==='number')s=s.replace(/(^|[\s(])(['‘“"(])\s+$/,'$1$2').replace(/(www\.)\s+$/,'$1');O[i]=s}return Object.assign(O.filter(x=>x!==''),{first,money})},
+    cut=P=>{const O=[[]];P.forEach(x=>x===null?O.push([]):O[O.length-1].push(x));return O.map(tidy).filter(p=>p.length)},say=p=>p.map(x=>typeof x==='string'?x:'').join(' ').trim(),has=p=>p.some(x=>typeof x==='number');
+  /* a long paragraph with a gap: its sentences; «e.g.» and «Mr.» end nothing. The number at its beginning goes to the sentence that has the gap */
+  const sent=p=>{if(!has(p)||p.reduce((a,x)=>a+(typeof x==='number'?8:x.length),0)<=90)return [p];const O=[[]];p.forEach((x,i)=>{if(typeof x==='number'){O[O.length-1].push(x);return}let a=0;
+      for(const m of x.matchAll(/[.!?]["'’”)]*\s+/g)){const e=m.index+m[0].length,z=x.slice(e);if(/(^|[^\w.])(Mr|Mrs|Ms|Dr|St|No|e\.g|i\.e|approx|vs)\.$/.test(x.slice(0,m.index+1))||(z?!/^[\p{Lu}‘’“"'(]/u.test(z):typeof p[i+1]!=='number'))continue;O[O.length-1].push(x.slice(a,e).trimEnd());O.push([]);a=e}
+      if(a<x.length)O[O.length-1].push(x.slice(a))});return O.length<2?[p]:O.filter(q=>q.length).map((q,i)=>Object.assign(q,{first:!i&&q.includes(p.first)?p.first:0,money:q.includes(p.money)?p.money:0}))};
+  let base=0,skip=null;   /* base: where the lines of these questions begin; skip: the last words that were an instruction */
+  const add=(P,k,strong,li)=>cut(P).forEach(p=>{if(!has(p))p=[say(p).replace(/(\?)\s+Choose (ONE|TWO|THREE|FOUR|FIVE|SIX|SEVEN) .*$/,'$1')];const t=say(p);if(!has(p)&&!/[a-z0-9]/i.test(t))return;if(!has(p)&&INS.test(t)){skip=p;return}const S=sent(p);if(S.length>1){S.forEach(p=>L.push({k,p}));return}L.push({k:k==='gap'&&!has(p)&&!li&&(strong||(t.split(' ').length<7&&!/[.!?]$|: \S|^[a-z(]|\d|^(If|When|While|Before|After|To) |\b([Hh]as|[Hh]ave|[Bb]orn|located)\b/.test(t)&&!SATR_H.test(t)))?'hd':k,p})});
+  const ask=(p,n)=>L.push({k:'abc',n,p:tidy([say(p).replace(/^\s*\d+(\s*[-–]\s*\d+)?[.)]?\s+/,'')])});
+  /* a <br> in a cell that only breaks a sentence */
+  const soft=(a,b)=>typeof b==='string'&&/^\s*[a-z]/.test(b)||typeof a==='string'&&SATR_H.test(a.trim());
+  const cell=c=>{const O=[],go=ns=>{let r=[];const f=()=>{cut(read(r,[]).map((x,i,P)=>x===null&&soft(P[i-1],P[i+1])?' ':x)).forEach(p=>O.push(p));r=[]};for(const x of ns)if(el(x)&&BL.test(x.tagName)){f();go(x.childNodes)}else r.push(x);f()};go(c.childNodes);return O};
+  const table=t=>{let h=null;const go=e=>kids(e).forEach(r=>{if(r.tagName!=='TR'){go(r);return}const C=kids(r);if(C.every(c=>c.tagName==='TH')){h=C.map(c=>say(tidy(read(c.childNodes,[]))));if(!any(t,pickOne))L.push({k:'head',h,c:h.map(x=>[[x]])});return}
+        let q=0;any(r,x=>pickOne(x)&&(q=+String(x.getAttribute('name')).replace(/\D/g,'')));if(q)L.push({k:'pick',p:tidy([...read(C[0].childNodes,[]),' ',q])});else L.push({k:'table',h,c:C.map(cell)})});go(t)};
+  /* a form in two columns: label, value, label, value … */
+  const two=e=>{const C=kids(e);return C.length>1&&C.length%2===0&&C.every((c,i)=>{if(c.tagName!=='DIV'||kd(c)||block(c))return false;if(i%2)return true;const p=read(c.childNodes,[]);return !has(p)&&!p.includes(null)&&/^.{1,40}$/.test(say(p).trim())})?C:null};
+  const walk=(e,k)=>{let r=[];const f=()=>{if(r.length)add(read(r,[]),k);r=[]};for(const c of e.childNodes){if(!el(c)||!BL.test(c.tagName)){r.push(c);continue}f();one(c,k)}f()};
+  const one=(c,k)=>{const d=kd(c);if(d==='arrow'||d==='list')return;if(d==='gtitle'){base=L.length;skip=null;return}
+    if(d==='opts'){const g=String(c.getAttribute('data-grp')||'').split('-').map(Number);if(g.length<2)return;const n=[];for(let i=g[0];i<=g[1];i++)n.push(i);const l=L.length>base&&L[L.length-1],own=l&&!l.n&&l.p&&!has(l.p);if(own)L.pop();ask(own?l.p:skip||[''],n);return}
+    if(d==='q'){const o=kids(c).filter(x=>kd(x)==='opts');if(o.some(x=>x.getAttribute('data-grp'))){walk(c,k);return}ask(kids(c).filter(x=>!o.includes(x)).flatMap(x=>tidy(read(x.childNodes,[]))),[+c.getAttribute('data-n')]);return}
+    if(c.tagName==='TABLE'){table(c);return}if(d==='match'){kids(c).filter(x=>!any(x,y=>kd(y)==='list')).forEach(x=>walk(x,'pick'));return}
+    const C=two(c);if(C){for(let i=0;i<C.length;i+=2)L.push({k:'gap',lb:say(tidy(read(C[i].childNodes,[]))),p:tidy(read(C[i+1].childNodes,[]).map(x=>x===null?' ':x))});return}
+    const K=d==='flow'?'flow':k;if(block(c)){walk(c,K);return}const p=read(c.childNodes,[]),s=c.childNodes.length&&[...c.childNodes].every(x=>el(x)?x.tagName==='STRONG':!x.nodeValue.trim());add(p,d==='mtitle'||(K==='pick'&&d!=='row'&&!has(p))?'gap':K,d==='mtitle'||s||(K==='pick'&&d!=='row'),c.tagName==='LI'||/^\s*([•◦*●·]|[-–]\s)/.test(say(p)))};
+  walk(R,'gap');return L}
+function satr(R,n){const L=satrs(R),of=l=>(l.n||[]).concat((l.c?l.c.flat():[l.p]).flat().filter(x=>typeof x==='number')),i=L.findIndex(l=>of(l).includes(n));if(i<0)return null;
+  const t=l=>l&&!l.c&&!l.lb&&!l.n&&l.p.length===1&&typeof l.p[0]==='string'?l.p[0]:'',low=l=>!!l&&!!l.p&&l.k!=='hd'&&(typeof l.p[0]==='number'||/^[a-z](?!\))/.test(l.p[0])),half=(l,x)=>!!t(l)&&l.k!=='hd'&&low(x)&&(SATR_H.test(t(l))||!low(l)&&(/:$/.test(t(l))||!/[.!?]$|: \S/.test(t(l))&&/^(is|are|was|were|has|have|can|could|will|would|may|must|should)\b/.test(x.p[0])));
+  let a=Math.max(0,i-SATR_N),b=Math.min(L.length-1,i+SATR_N);if(a<i&&a&&half(L[a-1],L[a]))a--;if(b>i&&b<L.length-1&&half(L[b],L[b+1]))b++;
+  return {k:L[i].k==='hd'?'gap':L[i].k,b:L.slice(a,i).filter(l=>l.k!=='head'||l.h!==L[i].h),me:L[i],a:L.slice(i+1,b+1),h:L[i].h||null}}
+/* the same lines as page parts, for a window whose classes begin with z (css/joy.css: jy-): .jy-sheet[data-kind] > .jy-l (one line; .hd a heading, .far the second one; data-ln: -1 the line before, 0 the question, 1 the line after), .jy-me (the question: .jy-num + .jy-q, its gap is .jy-box; the options of a
+   letter question are .jy-opts > button.jy-o), table.jy-tb with the rows tr.jy-l and tr.jy-me. Another number's gap: .jy-num + .jy-gap. Built from words only: nothing of the test's own markup comes along */
+function satrEl(s,z,n,opts){const C=(t,c,...k)=>{const e=document.createElement(t);if(c)e.className=c.split(' ').map(x=>x==='hd'||x==='far'?x:z+x).join(' ');e.append(...k);return e},num=x=>C('b','num',String(x)),box=()=>C('span','box',C('span','val'),C('i','ic')),
+    /* me: 1 = the question itself, its number stands at the very front; 2 = its row in a table */
+    words=(p,me)=>{const front=x=>me===1&&x===n,said=x=>x===p.first||x===p.money||front(x);return (p.first&&!front(p.first)?[num(p.first),' ']:[]).concat(p.flatMap((x,i)=>{if(typeof x!=='string')return [...(said(x)?[]:[num(x),' ']),me&&x===n?box():C('i','gap')];const m=p.money&&p.money===p[i+1]&&!front(p.money)&&x.match(/[$£€]\s*$/);return m?[x.slice(0,m.index),num(p.money),' ',m[0]]:[x]}))},no=l=>l.n?[num(l.n.length>1?l.n[0]+'–'+l.n[l.n.length-1]:l.n[0]),' ']:[],lb=l=>l.lb?[C('span','lb',l.lb),' ']:[];
+  const line=(l,far)=>C('p','l'+(l.k==='hd'||l.k==='head'?' hd':'')+(far?' far':''),...no(l),...lb(l),...(l.c?l.c.flat().flatMap((p,i)=>[i?' ':'',C('span','c',...words(p))]):words(l.p))),row=(l,me,far)=>C('tr',(me?'me':'l')+(far?' far':''),...l.c.flatMap((c,i)=>{const d=C('td','',...c.flatMap(p=>[C('div','',...words(p,me?2:0)),' ']));d.dataset.h=s.h&&s.h[i]||'';return [d,' ']}));
+  const ln=(e,i)=>{e.dataset.ln=i;return e},S=C('div','sheet'),in_=l=>s.k==='table'&&l.k==='table'&&l.h===s.me.h,far=(l,L,i)=>L.length>SATR_N&&(L===s.b?i<L.length-SATR_N:i>=SATR_N),nr=(l,L)=>L===s.b?L.indexOf(l)-L.length:L.indexOf(l)+1;S.lang='en';S.dataset.kind=s.k;
+  const rows=L=>L.filter(in_).map(l=>ln(row(l,0,far(l,L,L.indexOf(l))),nr(l,L))),out=L=>L.filter(l=>!in_(l)).map(l=>ln(line(l,far(l,L,L.indexOf(l))),nr(l,L)));S.append(...out(s.b));
+  if(s.k==='table')S.append(C('table','tb',...(s.h?[C('thead','',C('tr','',...s.h.flatMap(h=>[C('th','',h),' '])))]:[]),C('tbody','',...rows(s.b),ln(row(s.me,1),0),...rows(s.a))));
+  else{const O=s.k==='abc'&&opts&&opts.length?opts:null,q=C('div','q',...lb(s.me),...words(s.me.p,1),...(s.k==='abc'&&!O?[' ',box()]:[])),me=C('div','me',...(s.me.n?no(s.me):[num(n),' ']),q);
+    if(O)me.append(C('div','opts',...O.map(([k,t])=>{const b=C('button','o',C('b','',k),C('span','',t||''),C('i','ic'));b.type='button';b.dataset.k=k;return b})));S.append(ln(me,0))}
+  S.append(...out(s.a));return S}
+/*:SATR*/
+/* the options of a letter question, from the test's own page: [[letter, its words ('' on a map)], …] and the map; null: a word is written */
+function joyOpts(n){const p=DOC.parts.find(p=>n>=p.from&&n<=p.to),t=document.createElement('template'),g=grpOf(n);t.innerHTML=p.questions;const R=t.content,tx=(e,k)=>e?e.textContent.replace(/\s+/g,' ').trim().replace(new RegExp('^'+k+'(?![A-Za-z0-9])[.)]?\\s*'),''):'';
+  const S=R.querySelector(`select[data-k=pick][data-q="${n}"]`),I=g?[...R.querySelectorAll(`[data-grp="${g.q[0]}-${g.q[g.q.length-1]}"] input`)]:[...R.querySelectorAll(`input[name="q${n}"]`)];if(!S&&!I.length)return null;
+  const at=S||I[0],M=S&&S.closest('[data-k=match]'),opts=S?[...S.options].map(o=>o.value).filter(Boolean).map(k=>[k,tx(M&&[...M.querySelectorAll('li')].find(l=>new RegExp('^\\s*'+k+'(?![A-Za-z0-9])').test(l.textContent)),k)]):I.map(i=>[i.value,tx(i.closest('label'),i.value)]);
+  let b=at;while(b&&!(b.matches&&b.matches('[data-k=group]')))b=b.parentElement;const im=opts.every(x=>!x[1])&&((b||R).querySelector('img')||R.querySelector('img'));return {opts,pic:im?im.getAttribute('src'):''}}
+/* a question whose own line says nothing («39 ____», «25 The ____»): its words stand in the drawing of its group → the drawing's address or '' */
+function joyPic(n){const p=DOC.parts.find(p=>n>=p.from&&n<=p.to),t=document.createElement('template');if(!p||!/<img/.test(p.questions))return '';t.innerHTML=p.questions;const s=satr(t.content,n);if(!s||!s.me.p||/[A-Za-z]/.test(s.me.p.filter(x=>typeof x==='string').join(' ').replace(/\b(the|an?)\b/gi,'')))return '';
+  let b=t.content.querySelector(`[data-q="${n}"],[name="q${n}"]`);while(b&&!(b.matches&&b.matches('[data-k=group]')))b=b.parentElement;const i=b&&b.querySelector('img');return i?i.getAttribute('src'):''}
+/* question n between its lines; null: the scene shows the question alone, as it did before */
+function joySheet(n,z){const p=DOC.parts.find(p=>n>=p.from&&n<=p.to),t=document.createElement('template');if(!p)return null;t.innerHTML=p.questions;const s=satr(t.content,n);if(!s)return null;const O=s.k==='abc'?joyOpts(n):null;return satrEl(s,z||'jy-',n,O&&O.opts)}
+/* ok in the words file: more ways of saying the answer (a date, a number in words) that only the scene accepts, because no mark depends on it. show: the answer well written («TY12 60S»), only if it is the same answer (norm); asis: its
+   capitals stay as they are */
+function joyItem({n,mark,said,no}){const g=grpOf(n),K=DOC.answers[n]||[''],O=joyOpts(n),sh=!O&&TWD[n].show&&norm(TWD[n].show)===norm(K[0])?String(TWD[n].show):'',key=sh||O&&(O.opts.find(o=>norm(o[0])===norm(K[0]))||[K[0]])[0]||K[0],long=k=>{const x=O&&k&&O.opts.find(o=>norm(o[0])===norm(k));return x&&x[1]?x[0]+' · '+x[1]:k},short=k=>{const s=long(k);return s.length<=20?s:k};
+  return {n,mark,no:no||(g?g.q[0]+'–'+g.q[g.q.length-1]:n),ask:TWD[n].ask||'',said,sayd:long(said),sayw:short(said),key,keyd:long(key),keyw:short(key),asis:!!sh,opts:O&&O.opts,also:g?g.ans.filter(k=>k!==key):[],sheet:()=>joySheet(n),pic:O&&O.pic||joyPic(n),right:v=>O?norm(v)===norm(key):K.concat(TWD[n].ok||[]).some(k=>norm(k)===norm(v)),d:TWD[n]}}
+/* two or three wrong answers of one set are told apart as the buttons of the review do it: «24–25 · 1», «24–25 · 2» */
+function joyNos(L){const G={};L.forEach(x=>{const g=grpOf(x.n);if(g)(G[g.q[0]]=G[g.q[0]]||[]).push(x)});Object.values(G).forEach(S=>{if(S.length>1)S.forEach((x,i)=>{x.no=grpOf(x.n).q[0]+'–'+grpOf(x.n).q.slice(-1)[0]+' · '+(i+1)})});return L}
+/* opens it with the places that pick() lets through; → {ok, seen: the numbers repaired and tried} when it is closed, null when it did not open. back: the phone's Back closes it. again: they were all repaired before.
+   Its end speaks of Xatolarim only when this attempt is the one that stands there and nothing in it is only repeated */
+async function joyOpen(pick,end,back,again){if(ESB)return null;ESB=true;$$('audio').forEach(a=>a.pause());const q0=OVQ;
+  try{const [m]=await Promise.race([Promise.all([joyMod(),twLoad()]),joyLate()]);if(!TWD||!TW2)throw new Error('words');const L=joyNos(joyMiss(ui.mode==='redo'?SAID:A).filter(x=>TWD[x.n]&&TWD[x.n].w)).filter(pick).map(joyItem);if(!L.length){if(back)toast('Bu xatoning joyi audioda belgilanmagan.');return {ok:[],seen:[],none:true}}   /* (Listening 7 no. 20) */
+    /* the server may confirm the result while the scene is open: its time is the attempt's name from then on (OB.drop moves what is repaired by then), so it is asked for before every note */
+    const R=NTR.R||RESULT,at=()=>{const s=R&&R.aid&&OB.saved[R.aid];if(s&&+s.at>0)LAST={at:+s.at}},me=NTR.R?NTR.R.a:LAST,K=ALL.filter(x=>x.test===TID),top=attRet(NTR.R?[me,...K]:K);at();if(!LAST&&R&&R.a)LAST={at:R.a.at};
+    ovozQuiet(false);if(NATIJA.sfx)ovozOn(NATIJA.sfx).catch(()=>{});
+    return await new Promise(res=>{let own=back;const h=m.joy({title:DOC.title,list:L,audio:p=>getAudio(p),calm:()=>LITE.on||matchMedia('(prefers-reduced-motion: reduce)').matches,play:y=>y?LSES.on():LSES.off(),sound:ovoz,end,xato:!again&&!!top&&!!me&&+top.at===+me.at,fixed:q=>{at();if(LAST)fixSave([q.mark],[])},
+        onClose:(ok,seen)=>{at();removeEventListener('popstate',pop);if(seen.length)workDays(S.uid,Date.now());if(NT&&NTR.R&&LAST)ntFail(seen.filter(q=>!ok.includes(q)).map(q=>q.mark));if(own)history.back();res({ok:ok.map(q=>q.mark),seen:seen.map(q=>q.mark)})}}),pop=()=>{own=false;h.close()};if(back){history.pushState({joy:1},'');addEventListener('popstate',pop)}})}
+  catch(e){toast('Ochilmadi. Internetni tekshirib, qayta bosing.');return null}finally{ESB=false;ovozQuiet(q0)}}
+/* #<id>/eshit, from the page «Dars»: what is not repaired yet (all of them again when nothing is left) */
+async function openHear(){const B=['./#/me/dars/eshit','Shu joyni eshitish'],top=`${brandHTML()}<h1>${esc(DOC.title)}</h1>`,back=`<a class="btn line wide" href="${B[0]}">${B[1]}</a>`;const mine=joyMiss(A).filter(x=>attPl(LAST,[x.mark]).length);if(!mine.length){screen(`${top}<p class="muted">${attOk(LAST)?'Bu urinishda xato yo‘q. Barakalla!':'Javob bergan savollaringizda xato yo‘q.'}</p>${back}`);return}
+  screen(`${top}<p class="muted">Ochilmoqda…</p>`);let F=[];try{F=JSON.parse(localStorage.getItem(ST+'fix:'+S.uid+':'+TID+':'+LAST.at)||'[]')}catch(e){}F=new Set(Array.isArray(F)?F:[]);const left=mine.some(x=>!F.has(x.mark)),my=new Set(mine.map(x=>x.n));
+  const r=await joyOpen(x=>my.has(x.n)&&(!left||!F.has(x.mark)),'Tayyor',false,!left);if(r&&r.none){screen(`${top}<p class="muted">Qolgan xatoning joyi audioda belgilanmagan. Uni javoblar ichida ko‘ring.</p><a class="btn wide" href="test.html#${TID}/review">Javoblarni ko‘rish</a>${back}`);return}if(r){let o='';try{o=new URL(document.referrer).pathname}catch(e){}if(history.length>1&&o===new URL('./',location.href).pathname)history.back();else location.replace(B[0]);return}   /* closed: one step back to the page it came from, so the phone's Back never opens the scene again */
+  screen(`${top}<p class="muted">Internetni tekshirib, qayta bosing.</p><button class="btn wide" id="hAgain">Qayta urinish</button>${back}`);$('#hAgain').onclick=openHear}
 /* a practice (Savol turlari) before its first «Tekshirish»: nothing was missed yet, and the window would tell the answer */
-function eshBtns(){if(!/^(review|checked|redo)$/.test(ui.mode)||(PRAC==='mashq'&&ui.mode==='redo'&&!ui.pracOnce))return;twLoad();if(!TWD)return;if(!document.getElementById('esCss'))eshMod().catch(()=>{});const p=DOC.parts[ui.part];
+function eshBtns(){if(!/^(review|checked|redo)$/.test(ui.mode)||(PRAC==='mashq'&&ui.mode==='redo'&&!ui.pracOnce))return;twLoad();if(!TWD)return;{const J=joyOn()&&TW2;if(!document.getElementById(J?'joyCss':'esCss'))(J?joyMod:eshMod)().catch(()=>{})}const p=DOC.parts[ui.part];
   for(let n=p.from;n<=p.to;n++){const d=TWD[n],g0=grpOf(n);if(!d||$(`#pq [data-es="${n}"]`)||(g0?!setMiss(DOC,g0,ui.mode==='redo'?SAID[g0.q[0]]:A[g0.q[0]]).includes(n)||((PRAC||ui.mode==='redo')&&!g0.q.some(q=>OPEN.has(q)))||(g0.q.some(oth)&&!g0.q.some(q=>NTR.ns.includes(q))):(ui.mode==='redo'?!OPEN.has(n):RESULT&&RESULT.ok[n])||(PRAC&&!OPEN.has(n))||oth(n)))continue;
     /* two or more missed letters of one set: «· 1», «· 2», so they are told apart (never by the letter: the redo would give it away) */
     const mis=g0?setMiss(DOC,g0,ui.mode==='redo'?SAID[g0.q[0]]:A[g0.q[0]]).filter(q=>TWD[q]):[],no=mis.length>1?' · '+(mis.indexOf(n)+1):'',nom=g0?g0.q[0]+'–'+g0.q[g0.q.length-1]+'-savollar':n+'-savol';
     const b=document.createElement('button');b.type='button';b.className='es-btn';b.dataset.es=n;b.textContent='Shu joyni eshitish'+no;b.setAttribute('aria-label',nom+': shu joyni eshitish'+no);const g=$(`#pq input.gap[data-q="${n}"], #pq select[data-k=pick][data-q="${n}"]`),k=g&&g.nextElementSibling&&g.nextElementSibling.classList.contains('key')?g.nextElementSibling:g;
     if(k)k.insertAdjacentElement('afterend',b);else{const e=elFor(n);if(!e)continue;const tr=/^(LABEL|TR)$/.test(e.tagName)&&e.closest('tr');if(tr)b.classList.add('es-row');(tr?tr.cells[0]:e).append(b)}   /* a map's table: the button stands with the question's name (the older five have no labels: elFor gives the row) */
     /* one window at a time, whichever button is tapped; its own files may hang too: after 25 s the buttons are free again */
-    b.onclick=()=>{if(ESB)return;const wait=v=>{ESB=v;if(v)b.setAttribute('aria-busy','true');else b.removeAttribute('aria-busy');$$('.es-btn').forEach(x=>{x.style.opacity=v?'.5':''})};wait(true);$$('audio').forEach(a=>a.pause());const k0=(DOC.answers[n]||[''])[0],r=$$(g0?`#pq [data-grp="${g0.q[0]}-${g0.q[g0.q.length-1]}"] input`:`#pq input[name="q${n}"]`).find(i=>i.value===k0),lb=r&&r.closest('label');Promise.race([eshMod(),new Promise((_,late)=>setTimeout(()=>late(new Error('late')),25000))]).then(m=>m.eshit({n,nom:nom+no,d,key:lb?lb.textContent.replace(/\s+/g,' ').trim():k0,said:String(A[n]||''),audio:p=>getAudio(p),calm:()=>LITE.on||matchMedia('(prefers-reduced-motion: reduce)').matches,onPlay:y=>y?LSES.on():LSES.off()}),()=>toast('Ochilmadi. Internetni tekshirib, qayta bosing.')).finally(()=>wait(false))}}}
+    b.onclick=()=>{if(ESB)return;if(joyOn()&&TW2){$$('.es-btn').forEach(x=>{x.style.opacity='.5'});b.setAttribute('aria-busy','true');joyOpen(x=>x.n===n,'Tayyor',true).then(r=>{$$('.es-btn').forEach(x=>{x.style.opacity=''});b.removeAttribute('aria-busy');if(r&&r.ok.length){b.textContent='Tuzatildi · yana eshitish';joyHeard(r.ok)}});return}const wait=v=>{ESB=v;if(v)b.setAttribute('aria-busy','true');else b.removeAttribute('aria-busy');$$('.es-btn').forEach(x=>{x.style.opacity=v?'.5':''})};wait(true);$$('audio').forEach(a=>a.pause());const k0=(DOC.answers[n]||[''])[0],r=$$(g0?`#pq [data-grp="${g0.q[0]}-${g0.q[g0.q.length-1]}"] input`:`#pq input[name="q${n}"]`).find(i=>i.value===k0),lb=r&&r.closest('label');Promise.race([eshMod(),new Promise((_,late)=>setTimeout(()=>late(new Error('late')),25000))]).then(m=>{const Q=joyItem(joyMiss(ui.mode==='redo'?SAID:A).find(x=>x.n===n)||{n,mark:n,said:String(A[n]||'')});m.eshit({n,nom:nom+no,d,key:lb?lb.textContent.replace(/\s+/g,' ').trim():Q.asis?Q.key:k0,said:Q.said,sayd:Q.sayd,letter:Q.key,keyd:Q.keyd,pic:Q.pic,sheet:()=>joySheet(n,'es-'),audio:p=>getAudio(p),calm:()=>LITE.on||matchMedia('(prefers-reduced-motion: reduce)').matches,onPlay:y=>y?LSES.on():LSES.off()})},()=>toast('Ochilmadi. Internetni tekshirib, qayta bosing.')).finally(()=>wait(false))}}}
+/* places repaired in the scene from a button of this page (their numbers: HEARD). While questions are open (a redo, a review), such a question is closed with its answer, like the right ones; of a set («Choose TWO») only when nothing of it is
+   left. «Tekshirish» leaves them alone: they stay «Tuzatildi». In today's review it was not remembered, it was heard: it comes tomorrow again (as one that was wrong), never after 3 days */
+const HEARD=new Set(),keyOf=n=>{const g=grpOf(n);return g?g.ans.join(''):(DOC.answers[n]||[''])[0]};
+/* n (its whole set) closed with its right answer, A[n], in its box */
+function shutRight(n){const g=grpOf(n);$$('#pq input, #pq select').forEach(x=>{if(!nsOf(x).includes(n))return;if(x.type==='checkbox')x.checked=g.ans.includes(x.value);else if(x.type==='radio')x.checked=norm(x.value)===norm(A[n]);else x.value=x.tagName==='SELECT'?([...x.options].find(o=>norm(o.value)===norm(A[n]))||{}).value||'':A[n]});lockRight(n)}
+function joyHeard(L){L.forEach(n=>HEARD.add(n));if(PRAC==='takror'){revMark(S.uid,TID,LAST.at,L.filter(n=>PNS.includes(n)).map(n=>[n,false]),Date.now());revSync(CLOUD_URL,S.uid,S.t)}
+  if(ui.mode!=='redo'){const b=$('#again');if(b&&!Object.keys(RESULT&&RESULT.ok||{}).some(n=>OPEN.has(+n)&&!RESULT.ok[n]&&!HEARD.has(+n)))b.remove();return}
+  const ok=scoreAll(DOC,SAID).ok;L.forEach(n=>{const g=grpOf(n),q=g?g.q:[n];if(g&&q.some(x=>!ok[x]&&!HEARD.has(x)))return;
+    q.forEach(x=>{OPEN.delete(x);A[x]=keyOf(x)});shutRight(n)});paintNav()}
 /* three mistakes in this player: only they are open (a set opens whole); «Tekshirish», then back to the bars. The result on the server has its own time (OB.saved) */
 function natijaFix(ns){return new Promise(ok=>{NTR.ok=ok;NTR.ns=ns;ntQuiet();const s=OB.saved[NTR.R.aid];LAST={at:s&&+s.at>0?+s.at:NTR.R.a.at};NT.hide();A=Object.assign({},NTR.A);rvOff();$('#screen').classList.add('hide');$('#exam').classList.remove('hide');openRedo(ns);goQ(Math.min(...ns))})}
 function natijaBack(){const f=NTR.ok,ns=NTR.ns,sc=RESULT&&RESULT.ok||{};if(!f)return;NTR.ok=null;ovozQuiet(false);const right=ns.filter(n=>sc[n]);A=Object.assign({},NTR.A);RESULT=NTR.R;ui.mode='done';screen('<p class="muted">Natija</p>');NT.show();f(right);
@@ -1698,7 +1802,8 @@ function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)re
     if(++f<110)requestAnimationFrame(tick);else cv.remove()})()}
 /* review right after the test (part i): read-only, the right answers shown; "Natija" goes back to the result screen */
 function review(i,n){
-  rvOff();ui.mode='review';$('#screen').classList.add('hide');$('#exam').classList.remove('hide');
+  rvOff();ui.mode='review';if(!$('#exam .nav'))shell();   /* a result opened again (a reload, the time ran out): the frame was not drawn yet */
+  $('#screen').classList.add('hide');$('#exam').classList.remove('hide');
   /* V2 (IEL-03): a band only for a 40-question test, never for the demo */
   $('#timer').textContent=RESULT.raw+' / '+QT()+(QT()===40&&!DEMO?' · Band '+RESULT.band.toFixed(1):'');$('#timer').classList.remove('warn');$('#ban').innerHTML='';
   $('#sub').textContent=DEMO?'Natija':'Bosh sahifa';
@@ -1715,11 +1820,12 @@ function openSaved(){
   if(PRAC){openPractice(PNS);return}
   const top=`${brandHTML()}<h1>${esc(DOC.title)}</h1>`,home='<a class="btn wide" href="./#/me">Bosh sahifa</a>';
   if(!V2){screen(`${top}<p class="muted">${MODE==='review'?'Javoblarni ko‘rib chiqish hozircha mavjud emas.':'Xatolar ustida ishlash hozircha mavjud emas.'}</p>${home}`);return}
-  const shu=HP[2]==='shu',R=(MODE==='redo'&&!shu&&attRet(ALL.filter(x=>x.test===TID)))||ALL.find(x=>x.test===TID);
+  const shu=HP[2]==='shu',R=((MODE==='redo'||MODE==='eshit')&&!shu&&attRet(ALL.filter(x=>x.test===TID)))||ALL.find(x=>x.test===TID);
   if(!R){screen(`${top}<p class="muted">Bu testni hali ishlamagansiz.</p><a class="btn wide" href="test.html#${TID}">Testni boshlash</a>`);return}
   const ans=R.ans&&typeof R.ans==='object'?R.ans:{};
   if(!Object.keys(ans).length&&+R.raw>0){screen(`${top}<p class="muted">Bu urinishning javoblari saqlanmagan.</p>${home}`);return}
   LAST=R;A=Object.assign({},ans);const sc=scoreAll(DOC,A);
+  if(MODE==='eshit'){if(!joyOn()){location.replace('test.html#'+TID+'/review');location.reload();return}RESULT={ok:sc.ok};ui.mode='done';openHear();return}
   if(MODE==='review'){
     RESULT={raw:+R.raw,band:+R.band,ok:sc.ok,parts:sc.parts};ui.mode='review';shell();
     $('#timer').textContent=R.raw+' / '+QT()+(QT()===40?' · Band '+(+R.band).toFixed(1):'');
@@ -1760,8 +1866,8 @@ function openPractice(ns,right=[]){
      marked from those would start a mistake's days again */
   if(PRAC==='takror'&&!ui.revIn){ui.revIn=1;revSync(CLOUD_URL,S.uid,S.t)}
   OPEN=new Set(ns);GRP().forEach(g=>{if(g.q.some(q=>OPEN.has(q)))g.q.forEach(q=>OPEN.add(q))});   /* a set opens whole */
-  {const was=ui.pracOnce?A:PRAC==='takror'&&LAST.ans||{};GRP().forEach(g=>{SAID[g.q[0]]=was[g.q[0]]})}
-  const had=A;A={};KEEP.clear();right.forEach(n=>{if(!OPEN.has(n)){KEEP.add(n);A[n]=had[n]}});
+  SAID=Object.assign({},ui.pracOnce?A:PRAC==='takror'&&LAST.ans||{});
+  const had=A;A={};KEEP.clear();right.forEach(n=>{if(!OPEN.has(n)){KEEP.add(n);A[n]=HEARD.has(n)?keyOf(n):had[n]}});
   RESULT=null;ui.mode='redo';ui.cur=0;let kept=null;clearInterval(ui.mtI);
   if(MTX&&!ui.pracOnce){try{kept=JSON.parse(ls.get(mtKey())||'null')}catch(e){}if(!kept||typeof kept.A!=='object'||!kept.A)kept=null;ui.mt={s:kept?Math.max(0,+kept.s||0):0,t:Date.now(),over:kept&&+kept.s>=MT_S};if(kept)OPEN.forEach(n=>{if(kept.A[n])A[n]=kept.A[n]})}else ui.mt=null;
   if(!$('#exam .nav'))shell();else $('#sub').textContent='Tekshirish';
@@ -1786,20 +1892,20 @@ function pracNext(){const pr=pracGet(S.uid);if(MTX)return PNT.S.find(s=>Array.is
    this device: the set's first score (pracMark), or each mistake's next day (revMark), both in shared/score.js; the days go to the server
    too (revSync), so another device has the same ones. A mistake answered right in a review is fixed, as after the redo (fixSave) */
 function checkPractice(sure){
-  const q=[...OPEN].sort((a,b)=>a-b),miss=q.filter(n=>!answered(n)).length;
+  const q=[...OPEN].filter(n=>!HEARD.has(n)).sort((a,b)=>a-b),miss=q.filter(n=>!answered(n)).length,hd=HEARD.size?`Eshitib tuzatdingiz: ${HEARD.size} ta.`:'';
   if(miss&&sure!==true){modal(`<h2>Tekshirilsinmi?</h2><p class="muted"><b>${miss} ta savol</b> javobsiz qoldi. Tekshirgandan keyin to‘g‘ri javoblar ko‘rinadi.</p>
     <div class="row2"><button class="btn line" id="mNo">Qaytish</button><button class="btn" id="mYes">Tekshirish</button></div>`);
     $('#mNo').onclick=closeModal;$('#mYes').onclick=()=>{closeModal();checkPractice(true)};return}
   const sc=scoreAll(DOC,A),left=q.filter(n=>!sc.ok[n]),now=Date.now(),k=q.length-left.length,done=q.some(answered),seen=!!ui.pracNo,first=!ui.pracOnce||seen;ui.pracOnce=1;ui.pracNo=!done&&first;
   /* nothing answered at all: no work, no note (25.12.2026). The answers were seen then: what comes next in this opening is work, but no real check: nothing goes on to 3 days, a set's first score is 0 */
-  if(!done);else if(PRAC==='takror'){const R=PNS.filter(n=>OPEN.has(n));revMark(S.uid,TID,LAST.at,R.map(n=>[n,!seen&&!!sc.ok[n]]),now);fixSave(R.filter(n=>sc.ok[n]),R.filter(n=>!sc.ok[n]));revSync(CLOUD_URL,S.uid,S.t)}
-  else if(first)pracMark(S.uid,TID,MTX?'m'+mtP():q[0],seen?0:k,q.length,now,PTY);
+  if(!done);else if(PRAC==='takror'){const R=PNS.filter(n=>OPEN.has(n)&&!HEARD.has(n));revMark(S.uid,TID,LAST.at,R.map(n=>[n,!seen&&!!sc.ok[n]]),now);fixSave(R.filter(n=>sc.ok[n]),R.filter(n=>!sc.ok[n]));revSync(CLOUD_URL,S.uid,S.t)}
+  else if(first)pracMark(S.uid,TID,MTX?'m'+mtP():Math.min(...OPEN,...HEARD),seen?0:k,q.length+HEARD.size,now,PTY);
   if(done)workDays(S.uid,now);   /* today is a day of work (shared/score.js) */
   const min=ui.mt?Math.max(1,Math.round(ui.mt.s/60)):0;if(ui.mt){ls.set(mtKey(),null);clearInterval(ui.mtI);$('#timer').textContent='Bitta matn'}
   $('#toast').classList.remove('show');RESULT={ok:sc.ok};ui.mode='checked';ui.chkAt=Date.now();$('#sub').textContent=pracBack()[1];
-  savedBar(!left.length?`${q.length} ta savolning hammasi to‘g‘ri. Barakalla!`:`${q.length} tadan ${k} tasi to‘g‘ri${min?`, ${min} daqiqada`:''}.`+(PRAC==='takror'&&first&&done?(k&&!seen?' To‘g‘rilari keyinroq qaytadi, xatolari':' Xatolari')+' ertaga yana chiqadi.':''),'',false);
+  savedBar(!q.length?hd:(!left.length?`${q.length} ta savolning hammasi to‘g‘ri. Barakalla!`:`${q.length} tadan ${k} tasi to‘g‘ri${min?`, ${min} daqiqada`:''}.`+(PRAC==='takror'&&first&&done?(k&&!seen?' To‘g‘rilari keyinroq qaytadi, xatolari':' Xatolari')+' ertaga yana chiqadi.':''))+(hd?' '+hd:''),'',false);
   const bar=$('#rbar .reviewbar'),nx=PRAC==='mashq'?pracNext():null;
-  if(left.length){bar.insertAdjacentHTML('beforeend','<button class="btn ink" id="again">Qolganlarini qayta ishlash</button>');$('#again').onclick=()=>openPractice(left,[...KEEP,...q.filter(n=>sc.ok[n])])}
+  if(left.length){bar.insertAdjacentHTML('beforeend','<button class="btn ink" id="again">Qolganlarini qayta ishlash</button>');$('#again').onclick=()=>openPractice(left.filter(n=>!HEARD.has(n)),[...KEEP,...q.filter(n=>sc.ok[n]),...HEARD])}
   if(nx)bar.insertAdjacentHTML('beforeend',`<a class="btn ${left.length?'line':'ink'}" id="pNext" href="test.html#${nx[0]}/mashq/${nx[1].map(Number).join(',')}/${PTY}">${MTX?'Keyingi matn: '+esc(nx[2]||''):nx[0]===TID?'Keyingi mashq: '+esc(pracName(nx[1].map(Number))):'Keyingi test: '+esc(nx[2]||'')}</a>`);
   showPart(ui.part);
 }
@@ -1812,7 +1918,7 @@ function pracHide(){
   $$('#pq input, #pq select').forEach(x=>{if(!open(x))x.disabled=true});
 }
 function openRedo(wrong){
-  OPEN=new Set(wrong);GRP().forEach(g=>{SAID[g.q[0]]=A[g.q[0]]});wrong.forEach(n=>delete A[n]);
+  OPEN=new Set(wrong);SAID=Object.assign({},A);wrong.forEach(n=>delete A[n]);
   GRP().forEach(g=>{if(g.q.some(q=>OPEN.has(q)))g.q.forEach(q=>delete A[q])});   /* a set's letters are one list: it opens whole */
   RESULT=null;ui.mode='redo';
   if(!$('#exam .nav'))shell();else $('#sub').textContent='Tekshirish';
@@ -1833,17 +1939,18 @@ function savedBar(html,note,link){const au=$('#rbar audio');
 function fixSave(right,wrong){const s=NTR.ok&&OB.saved[NTR.R.aid];if(s&&+s.at>0)LAST={at:+s.at};const k=ST+'fix:'+S.uid+':'+TID+':'+LAST.at;let had=[];try{had=JSON.parse(localStorage.getItem(k)||'[]')}catch(e){}
   if(!Array.isArray(had))had=[];const o=new Set([...had,...right]);wrong.forEach(n=>o.delete(n));
   if(right.length||had.some(n=>!o.has(n)))try{localStorage.setItem(k,JSON.stringify([...o].sort((x,y)=>x-y)))}catch(e){}}
+/* a repair on the clear result (the open questions, or the listening scene): what failed again is noted (revFail: no review, today's five stay), so it is early in tomorrow's five (revPlan) and the result may say so (ntBack). Only what was answered in the
+   attempt, only of the attempt whose mistakes come back (attRet), and only once the server has it: its time is the mistake's name */
+function ntFail(left){if(!OB.saved[NTR.R.aid])return;const a=NTR.R.a,W=attRet([a,...ALL.filter(x=>x.test===TID)])===a?left.filter(n=>isAnswered(NTR.A,n)):[];if(W.length){revFail(S.uid,TID,LAST.at,W,Date.now());W.forEach(n=>NTR.bk.add(n))}}
 /* "Tekshirish" (redo): the open questions are scored again; the ones now right are kept as fixed. Nothing is sent: no new result, no km */
 function check(){
   if(PRAC){checkPractice();return}
-  const sc=scoreAll(DOC,A),fixed=[...OPEN].filter(n=>sc.ok[n]),left=[...OPEN].filter(n=>!sc.ok[n]);
+  const sc=scoreAll(DOC,A),mine=[...OPEN].filter(n=>!HEARD.has(n)),fixed=mine.filter(n=>sc.ok[n]),left=mine.filter(n=>!sc.ok[n]);HEARD.forEach(n=>{sc.ok[n]=true});
   fixSave(fixed,[]);if([...OPEN].some(answered))workDays(S.uid,Date.now());
-  /* a repair on the clear result: what failed again is noted (revFail: no review, today's five stay), so it is early in tomorrow's five (revPlan) and the result may say so (ntBack). Only what was answered in the attempt, only of the attempt whose mistakes come
-     back (attRet), and only once the server has it: its time is the mistake's name */
-  if(NTR.ok&&OB.saved[NTR.R.aid]){const a=NTR.R.a,W=attRet([a,...ALL.filter(x=>x.test===TID)])===a?left.filter(n=>isAnswered(NTR.A,n)):[];if(W.length){revFail(S.uid,TID,LAST.at,W,Date.now());W.forEach(n=>NTR.bk.add(n))}}
+  if(NTR.ok)ntFail(left);
   RESULT={ok:sc.ok};ui.mode='checked';ui.chkAt=Date.now();$('#sub').textContent=NTR.ok?'Natija':'Xatolarim';
-  savedBar(`${fixed.length} ta xato tuzatildi`+(left.length?` · ${left.length} ta hali xato`:'. Barakalla!'),'',false);
-  if(left.length){$('#rbar .reviewbar').insertAdjacentHTML('beforeend','<button class="btn ink" id="again">Qolganlarini qayta ishlash</button>');$('#again').onclick=()=>openRedo(left)}
+  savedBar(`${fixed.length+HEARD.size} ta xato tuzatildi`+(left.length?` · ${left.length} ta hali xato`:'. Barakalla!'),'',false);
+  if(left.length){$('#rbar .reviewbar').insertAdjacentHTML('beforeend','<button class="btn ink" id="again">Qolganlarini qayta ishlash</button>');$('#again').onclick=()=>openRedo(left.filter(n=>!HEARD.has(n)))}
   if(NTR.ok){$('#rbar .reviewbar').insertAdjacentHTML('beforeend','<button class="btn" id="ntBack" type="button">Natijaga qaytish</button>');$('#ntBack').onclick=natijaBack}
   showPart(ui.part);
 }
