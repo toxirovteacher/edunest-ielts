@@ -967,6 +967,8 @@ let A={},ui={part:0,mode:'exam',start:0,end:0,tick:0,audioEnded:false,cur:0,w:{}
    V2 = imy answered; FL = the flagged questions {n:1}; LAST = the attempt being reviewed / redone; OPEN = the questions open in a redo;
    RST = what happened to this result's save (V2, IEL-01: rcptHTML) */
 let ALL=[],V2=false,FL={},LAST=null,OPEN=new Set(),RST='local';   /* V2: RST = what happened to this result (rcptHTML) */
+/* 28.12.2026: «Qolganlarini qayta ishlash» in a practice: what was right already (the numbers). They stand in their boxes, green and locked, as in the redo of a whole test; not counted again */
+const KEEP=new Set();
 
 function toast(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),ms||2600)}
 function screen(html){rvOff();$('#exam').classList.add('hide');const s=$('#screen');s.classList.remove('hide');s.innerHTML=`<div class="card">${html}</div>`}
@@ -1193,7 +1195,7 @@ function showPart(i){
   $('#pq').innerHTML=p.questions;$('#pq').scrollTop=0;
   $$('.part').forEach(x=>x.classList.toggle('on',+x.dataset.i===i));
   if(!(ui.cur>=p.from&&ui.cur<=p.to))ui.cur=PRAC?Math.min(...[...OPEN].filter(n=>n>=p.from&&n<=p.to),p.to):p.from;   /* the current question (⚑ flags it) is in the part on screen */
-  wire();if(ui.mode==='review'||ui.mode==='checked')mark();else if(ui.mode==='redo'&&!PRAC)lockRight();if(PRAC)pracHide();
+  wire();if(ui.mode==='review'||ui.mode==='checked')mark();else if(ui.mode==='redo'&&!PRAC)lockRight();if(PRAC){pracHide();KEEP.forEach(lockRight)}
   paintNav();setCur(ui.cur);HL.scan();eshBtns();
   if(ui.mode==='review'||$('#trp'))trpShow(i);
 }
@@ -1215,11 +1217,11 @@ function wire(){
   if(ui.mode!=='exam'&&ui.mode!=='redo')$$('#pq input, #pq select').forEach(x=>x.disabled=true);
 }
 /* redo: only the wrong questions of the attempt are open; the right ones keep their answers, locked and green */
-function lockRight(){
+function lockRight(one){   /* one: only this question (KEEP) */
   $$('#pq input, #pq select').forEach(x=>{let ns;
     if(x.type==='checkbox'){const box=x.closest('[data-grp]'),g=box&&grpOf(+box.dataset.grp.split('-')[0]);ns=g?g.q:[]}   /* a set opens whole */
     else ns=[+(x.dataset.q||String(x.name||'').replace(/^q/,''))];
-    if(ns.some(n=>OPEN.has(n)))return;
+    if(ns.some(n=>OPEN.has(n))||(one&&!ns.includes(one)))return;
     x.disabled=true;if(ns.some(oth))return;
     if(x.matches('input.gap,select'))x.classList.add('ok-in');
     else if(x.checked){const c=x.closest('label')||x.closest('td');if(c)c.classList.add(c.tagName==='TD'?'key-cell':'key-opt')}})}
@@ -1721,8 +1723,8 @@ const pracBack=()=>PRAC==='takror'?['./#/me/xato','Xatolarim']:MTX?['./#/me/xona
 /* one text's clock: seconds seen, one step at a time (a sleeping phone adds nothing) */
 function mtClock(){const m=ui.mt,e=$('#timer');if(!m||ui.mode!=='redo'){clearInterval(ui.mtI);return}const now=Date.now();if(!document.hidden)m.s+=Math.min(2,(now-m.t)/1000);m.t=now;
   const l=Math.max(0,Math.ceil(MT_S-m.s)),x=l?mmss(l):'20 daqiqa o‘tdi';if(e.textContent!==x)e.textContent=x;if(!l&&!m.over){m.over=1;toast('20 daqiqa o‘tdi. Shoshilmang, sahifa yopilmaydi.',6000)}if((m.n=(m.n||0)+1)%10===0)saveState()}
-/* only the questions ns are open; the blocks and the parts without any of them are hidden (pracHide, paintNav) */
-function openPractice(ns){
+/* only the questions ns are open; the blocks and the parts without any of them are hidden (pracHide, paintNav). right: stay closed with their answers (KEEP) */
+function openPractice(ns,right=[]){
   const top=`${brandHTML()}<h1>${esc(DOC.title)}</h1>`,B=pracBack(),back=`<a class="btn wide" href="${B[0]}">${B[1]}</a>`;
   ns=ns.filter(n=>n<=QT());
   if(PRAC==='takror'){LAST=V2?ALL.find(x=>x.test===TID&&attOk(x))||null:null;   /* the mistakes belong to the latest attempt that counts (as in Xatolarim) */
@@ -1733,7 +1735,8 @@ function openPractice(ns){
   if(PRAC==='takror'&&!ui.revIn){ui.revIn=1;revSync(CLOUD_URL,S.uid,S.t)}
   OPEN=new Set(ns);GRP().forEach(g=>{if(g.q.some(q=>OPEN.has(q)))g.q.forEach(q=>OPEN.add(q))});   /* a set opens whole */
   {const was=ui.pracOnce?A:PRAC==='takror'&&LAST.ans||{};GRP().forEach(g=>{SAID[g.q[0]]=was[g.q[0]]})}
-  A={};RESULT=null;ui.mode='redo';ui.cur=0;let kept=null;clearInterval(ui.mtI);
+  const had=A;A={};KEEP.clear();right.forEach(n=>{if(!OPEN.has(n)){KEEP.add(n);A[n]=had[n]}});
+  RESULT=null;ui.mode='redo';ui.cur=0;let kept=null;clearInterval(ui.mtI);
   if(MTX&&!ui.pracOnce){try{kept=JSON.parse(ls.get(mtKey())||'null')}catch(e){}if(!kept||typeof kept.A!=='object'||!kept.A)kept=null;ui.mt={s:kept?Math.max(0,+kept.s||0):0,t:Date.now(),over:kept&&+kept.s>=MT_S};if(kept)OPEN.forEach(n=>{if(kept.A[n])A[n]=kept.A[n]})}else ui.mt=null;
   if(!$('#exam .nav'))shell();else $('#sub').textContent='Tekshirish';
   $('#timer').textContent=PRAC==='takror'?'Takrorlash':'Mashq';if(ui.mt){mtClock();ui.mtI=setInterval(mtClock,1000)}
@@ -1768,7 +1771,7 @@ function checkPractice(sure){
   RESULT={ok:sc.ok};ui.mode='checked';ui.chkAt=Date.now();$('#sub').textContent=pracBack()[1];
   savedBar(!left.length?`${q.length} ta savolning hammasi to‘g‘ri. Barakalla!`:`${q.length} tadan ${k} tasi to‘g‘ri${min?`, ${min} daqiqada`:''}.`+(PRAC==='takror'&&first?(k?' To‘g‘rilari keyinroq qaytadi, xatolari':' Xatolari')+' ertaga yana chiqadi.':''),'',false);
   const bar=$('#rbar .reviewbar'),nx=PRAC==='mashq'?pracNext():null;
-  if(left.length){bar.insertAdjacentHTML('beforeend','<button class="btn ink" id="again">Qolganlarini qayta ishlash</button>');$('#again').onclick=()=>openPractice(left)}
+  if(left.length){bar.insertAdjacentHTML('beforeend','<button class="btn ink" id="again">Qolganlarini qayta ishlash</button>');$('#again').onclick=()=>openPractice(left,[...KEEP,...q.filter(n=>sc.ok[n])])}
   if(nx)bar.insertAdjacentHTML('beforeend',`<a class="btn ${left.length?'line':'ink'}" id="pNext" href="test.html#${nx[0]}/mashq/${nx[1].map(Number).join(',')}/${PTY}">${MTX?'Keyingi matn: '+esc(nx[2]||''):nx[0]===TID?'Keyingi mashq: '+esc(pracName(nx[1].map(Number))):'Keyingi test: '+esc(nx[2]||'')}</a>`);
   showPart(ui.part);
 }
