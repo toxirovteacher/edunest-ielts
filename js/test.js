@@ -60,15 +60,19 @@ const devSet=(k,o)=>{try{localStorage.setItem(k,JSON.stringify(o))}catch(e){}ret
    corrected again: count it here, then the mistakes kept on a phone for that test (app/data.js attId) are worked out anew too */
 const KEYFIX={l1:1,l6:1,l7:1,l9:3,l10:3,lp1:2,lp5:1,lp7:1,lp11:1,lp14:3,lp15:3,lp16:1,lp19:1,lp20:1,lp25:1,lp30:1};
 const isCut=(id,raw,saved)=>raw+(KEYFIX[id]||0)<+saved;
-/* 23.12.2026: an attempt counts for the mistakes that come back and for the accuracy by question type only with at least 20 answers (the km
-   rule): a test opened and left almost empty gives no "mistakes" */
-const attOk=r=>{const A=r&&r.ans;return !!A&&typeof A==='object'&&Object.keys(A).filter(k=>String(A[k]==null?'':A[k]).trim()!=='').length>=20};
+/* 23.12.2026: an attempt counts for the accuracy by question type only with at least 20 answers (the km rule) */
+const ansN=r=>{const A=r&&r.ans;return A&&typeof A==='object'?Object.keys(A).filter(n=>isAnswered(A,n)).length:0};
+const attOk=r=>ansN(r)>=20;
+/* 25.12.2026: the mistakes that come back need no 20 answers (many attempts have fewer, and gave the student nothing the next day). L = one test's attempts, newest first → the one whose mistakes come back:
+   the newest with at least 20 answers, so a short new try hides no fuller one; only short ones: the one with the most answers (of two alike the newer); null = nothing was answered. Of it come back the questions that
+   were answered (isAnswered) and are wrong, never the empty ones. One rule for Asosiy, Xatolarim (app/data.js attBack, app/xato.js xList) and the player's redo, review and result (test.html, tahlil/edn.js) */
+const attRet=L=>L.find(attOk)||L.reduce((b,r)=>ansN(r)>ansN(b)?r:b,null);
 /* 23.12.2026 (BIG-STEPS Part 5e): a mistake comes back after 1, 3, 7 and 14 days. One item per wrong question of a test's latest attempt,
    kept on this device (and on the server: revSync) (edunest_ielts:rev:<uid> = {"<test>:<n>": {a: that attempt's time, l: the step 0–4, d: the day it is due, c: the
    day it was last checked}}; days are Tashkent days). Step 0 comes back the day after the attempt; checked right on (or after) its day it
    goes on (1 → 3 → 7 → 14 days, then learned, l = 4); checked wrong it comes back the next day (step 0); a right answer before its day
    changes nothing. A new attempt of the test starts its mistakes again. Practice only: never a result, a band, km or a place. */
-const REV_D=[1,3,7,14],REV_MAX=20;
+const REV_D=[1,3,7,14],REV_MAX=5;   /* 25.12.2026: five a day, done after five (before: 20) */
 const revDay=t=>Math.floor((+t+5*36e5)/864e5);
 function revItem(o,test,n,at){const x=o&&o[test+':'+n];return x&&x.a===+at&&x.l>=0?x:{a:+at,l:0,d:revDay(at)+REV_D[0]}}
 const revDue=(x,now)=>x.l<REV_D.length&&revDay(now)>=x.d;
@@ -77,17 +81,28 @@ function revStep(x,ok,now){const c=revDay(now);if(!ok)return {a:x.a,l:0,d:c+REV_
 const revKey=uid=>'edunest_ielts:rev:'+uid,revGet=uid=>devGet(revKey(uid));
 /* res: [[n, right?], …] of one test's attempt (its time at), checked at now */
 function revMark(uid,test,at,res,now){const o=revGet(uid);res.forEach(([n,ok])=>{o[test+':'+n]=revStep(revItem(o,test,n,at),ok,now)});return devSet(revKey(uid),o)}
+/* 25.12.2026: a repair right after a test that failed again (test.html check, tahlil/edn.js) comes back tomorrow, too. It is no review: it has no day of a check (c), so it takes nothing from today's five
+   and the server does not get it (one that keeps a check of today, k, has its c and goes there with it, as {a, l, d, c}); w = when it failed (this device only), the first of today counts. A check of today stays noted, also when it was of an older attempt of the test: today's five stay done */
+function revFail(uid,test,at,ns,now){const o=revGet(uid),c=revDay(now);ns.forEach(n=>{const x=revItem(o,test,n,at),y=o[test+':'+n],k=x.c||(y&&y.c===c?c:0);if((x.w&&revDay(x.w)===c)||(x.c===c&&!x.l))return;o[test+':'+n]=Object.assign({a:+at,l:0,d:c+REV_D[0],w:+now},k?{c:k}:{})});return devSet(revKey(uid),o)}
+const revK=x=>x.w?1:!x.c?3:x.l?2:0;
 /* today's review of the mistakes L = [{id, at, ns: the wrong numbers}] (newest attempt first): at most REV_MAX questions a day, the ones
-   already checked today count; first those already in the cycle, then new ones in L's order.
+   already checked today count; first those that were wrong at their last check (so «ertaga yana chiqadi» is true), then the failed repairs (the first ones first), then the others already
+   in the cycle, then new ones in L's order (revK).
    → {G: [{id, ns}], n (questions today), left (due, but over today's limit), next (the first later day something is due, or null), nn (how
    many come that day, never more than the limit), w (how many mistakes are on each step: 1, 3, 7, 14 days, learned)} */
 function revPlan(o,L,now){const day=revDay(now),due=[],w=[0,0,0,0,0],at={};let next=null;
   L.forEach((g,i)=>g.ns.forEach(n=>{const x=revItem(o,g.id,n,g.at);w[Math.min(x.l,4)]++;
-    if(revDue(x,now))due.push({i,n,k:x.c?0:1});else if(x.l<REV_D.length){at[x.d]=(at[x.d]||0)+1;if(next==null||x.d<next)next=x.d}}));
-  due.sort((a,b)=>a.k-b.k||a.i-b.i||a.n-b.n);
+    if(revDue(x,now))due.push({i,n,k:revK(x),w:x.w||0});else if(x.l<REV_D.length){at[x.d]=(at[x.d]||0)+1;if(next==null||x.d<next)next=x.d}}));
+  due.sort((a,b)=>a.k-b.k||a.w-b.w||a.i-b.i||a.n-b.n);
   const T=due.slice(0,Math.max(0,REV_MAX-Object.values(o||{}).filter(x=>x&&x.c===day).length)),left=due.length-T.length;
   return {G:L.map((g,i)=>({id:g.id,ns:T.filter(x=>x.i===i).map(x=>x.n).sort((a,b)=>a-b)})).filter(g=>g.ns.length),n:T.length,left,next:left?day+1:next,
     nn:Math.min(REV_MAX,left?left+(at[day+1]||0):at[next]||0),w}}
+/* how many of these failed repairs (revFail) are sure to be among tomorrow's five, so the result may say «ertaga»: the reviews go before them, both those that were wrong already and those that can still be
+   wrong today. old: there are mistakes of an older attempt that may be due today and have no note here; live(test, at): is this note's attempt the one whose mistakes come back (without it every note counts) */
+function revSure(uid,test,at,ns,now,old,live){const o=revGet(uid),day=revDay(now),mine=(k,x)=>x.a===+at&&k.split(':')[0]===test,X=Object.keys(o).map(k=>[k,o[k]]).filter(([k,x])=>x&&x.l<REV_D.length&&(mine(k,x)||!live||live(k.split(':')[0],x.a)));
+  const no=X.filter(([,x])=>!revK(x)),today=Object.values(o).filter(x=>x&&x.c===day).length,open=Math.max(0,REV_MAX-today-no.filter(([,x])=>x.d<=day).length),may=old?open:Math.min(open,X.filter(([,x])=>revK(x)&&x.d<=day).length);
+  const Q=X.filter(([,x])=>x.w&&x.d<=day+1).sort(([j,x],[k,y])=>x.w-y.w||+j.split(':')[1]-+k.split(':')[1]).slice(0,Math.max(0,REV_MAX-no.length-may));
+  return Q.filter(([k,x])=>mine(k,x)&&ns.includes(+k.split(':')[1])).length}
 /* the same days on every device (SITE & SERVER's idue / idues, 23.12.2026): the server keeps the newest record of each mistake, as this log
    has it. Newer = a newer attempt, else a later check, else the lower step (a wrong answer that day): the same rule there and here, so
    sending twice, late or from two devices is safe. revSync takes what is newer there and sends what is newer here (at most 1000 at a time,
@@ -113,6 +128,14 @@ async function revSync(url,uid,t){
    edunest_ielts:prac:<uid> = {"<test>:<its first question>": [when, right, questions, question type]} */
 const pracKey=uid=>'edunest_ielts:prac:'+uid,pracGet=uid=>devGet(pracKey(uid));
 function pracMark(uid,test,n,right,q,now,type){const o=pracGet(uid);o[test+':'+n]=[+now,right,q,type||''];return devSet(pracKey(uid),o)}
+/* 25.12.2026: the days with a finished small step: a round of «Dars» (app/dars.js), a review, a set of one type or one text, a repair of mistakes (test.html). Kept on this device only until the
+   server keeps them: edunest_ielts:ish:<uid> = {"<Tashkent day, revDay>": 1}. The steps' own notes hold only the last time of each thing, so the days are collected from them at every step's end and
+   whenever they are shown: the last check of each mistake (also the ones another device sent, revSync), each set's last practice, each kind's last round; now = this moment too, for a repair, which
+   keeps no day of its own. A day that has not come (this phone's date was ahead) never counts. → the day numbers */
+const workKey=uid=>'edunest_ielts:ish:'+uid;
+function workDays(uid,now){const o=devGet(workKey(uid)),to=revDay(Date.now()),n=Object.keys(o).length,V=x=>Object.values(x||{});
+  [now?revDay(now):0,...V(revGet(uid)).map(x=>x&&x.c),...V(pracGet(uid)).map(x=>x&&revDay(x[0])),...V(devGet('edunest_ielts:krt:'+uid).d)].forEach(d=>{if(d>0&&d<=to)o[d]=1});
+  const L=Object.keys(o);if(L.length>n)devSet(workKey(uid),o);return L.map(Number).filter(d=>d>0&&d<=to)}
 /* the small sounds (ovoz/: one free set by 3 MAIN PLATFORMS for the three sites, one home for every page of this one; the big night, 23.12.2026). A sound answers a press: never by itself, never before the first press, never in a
    running test, a recording or a Writing task. One setting on this device (edunest-ovoz: on unless switched off). ovozOn(address) brings them when the first card or the result is on screen;
    ovoz(name) plays one (which sound when: sfx's README: tap a choice, right, wrong, crack the ice breaks, page the next question, melt a repaired mistake, win once at the end, all right); ovozBtn(b, address) makes an empty button the small speaker */
@@ -970,7 +993,7 @@ let ALL=[],V2=false,FL={},LAST=null,OPEN=new Set(),RST='local';   /* V2: RST = w
 /* 28.12.2026: «Qolganlarini qayta ishlash» in a practice: what was right already (the numbers). They stand in their boxes, green and locked, as in the redo of a whole test; not counted again */
 const KEEP=new Set();
 
-function toast(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),ms||2600)}
+function toast(m,ms){const t=$('#toast'),b=$('#exam .nav'),r=b&&b.getBoundingClientRect();t.style.bottom=r&&r.height?Math.round(innerHeight-r.top+12)+'px':'';t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),ms||2600)}
 function screen(html){rvOff();$('#exam').classList.add('hide');const s=$('#screen');s.classList.remove('hide');s.innerHTML=`<div class="card">${html}</div>`}
 function brandHTML(){return `<a class="brand" href="./#/me"><img src="${LOGO}" alt=""><span>EDUNEST<small>IELTS platformasi</small></span></a>`}
 function fail(h,p,link,lt){screen(`${brandHTML()}<h1>${esc(h)}</h1><p class="muted">${esc(p)}</p><a class="btn" href="${link||'./#/login'}">${esc(lt||'Kirish')}</a>`)}
@@ -1336,19 +1359,21 @@ function submit(auto){
    student's own mistakes, then how much time is left. It stands over the long result page of before, which «Batafsil» opens (results2: the band crystal, the parts, the
    certificate). When its files do not come within 2.5 s the long page is shown at once. A mistake is repaired in this player: the redo with three questions of one part
    (openRedo), then back; what is right now is kept like every redo's (fixSave: Xatolarim's «Tuzatildi»); the result itself never changes. NTR = {R: the result, A: the
-   answers as they were handed in, ok(): the repair's end}. NATIJA_OFF: the page suites of the long page. ---- */
-const NATIJA={js:new URL('js/natija.js?v=ee7230eb4c',document.baseURI).href,css:new URL('css/natija.css?v=4121eb1f6e',document.baseURI).href,karta:new URL('js/karta.js?v=b8865c0fde',document.baseURI).href,yoriq:new URL('js/yoriq.js?v=b48f94f76d',document.baseURI).href,kcss:new URL('css/karta.css?v=680d2e186e',document.baseURI).href,es:new URL('js/eshit.js?v=4095ed6701',document.baseURI).href,ecss:new URL('css/eshit.css?v=bb025c2b45',document.baseURI).href,sfx:new URL('ovoz/sfx.js?v=2286b2ee3d',document.baseURI).href,qadam:new URL('qadam/',document.baseURI).href},NATIJA_ON=!!NATIJA&&!self.NATIJA_OFF,NTR={R:null,A:null,ok:null};let NTM=null,NT=null;
+   answers as they were handed in, ok(): the repair's end, bk: what failed in a repair and comes back tomorrow}. NATIJA_OFF: the page suites of the long page. ---- */
+const NATIJA={js:new URL('js/natija.js?v=1906786852',document.baseURI).href,css:new URL('css/natija.css?v=4121eb1f6e',document.baseURI).href,karta:new URL('js/karta.js?v=caeca0182c',document.baseURI).href,yoriq:new URL('js/yoriq.js?v=b48f94f76d',document.baseURI).href,kcss:new URL('css/karta.css?v=680d2e186e',document.baseURI).href,es:new URL('js/eshit.js?v=4095ed6701',document.baseURI).href,ecss:new URL('css/eshit.css?v=bb025c2b45',document.baseURI).href,sfx:new URL('ovoz/sfx.js?v=2286b2ee3d',document.baseURI).href,qadam:new URL('qadam/',document.baseURI).href},NATIJA_ON=!!NATIJA&&!self.NATIJA_OFF,NTR={R:null,A:null,ok:null,bk:new Set()};let NTM=null,NT=null;
 const natijaMod=()=>NTM||(NTM=Promise.all([fetchRetry(NATIJA.js).then(()=>import(NATIJA.js)),new Promise((ok,no)=>{const l=document.createElement('link');l.rel='stylesheet';l.href=NATIJA.css;l.onload=ok;l.onerror=()=>{l.remove();no(new Error('css'))};document.head.append(l)})]).then(x=>x[0]).catch(e=>{NTM=null;throw e}));
 /* the sounds: only while the clear result is on screen. A running test, a repair, a review with its audio: quiet (a moment later, so the tap on the button is heard to its end) */
 const ntQuiet=()=>setTimeout(()=>ovozQuiet(!NT||!!NTR.ok),300);ovozQuiet(true);
+/* of these failed repairs: [how many surely come tomorrow (score.js revSure), how many come back at all] */
+const ntBack=L=>[L.length?revSure(S.uid,TID,LAST.at,L,Date.now(),revDay(LAST.at)<revDay(Date.now())||ALL.some(r=>r.test!==TID&&ansN(r)&&revDay(r.at)<revDay(Date.now())),(t,at)=>{const r=attRet(ALL.filter(x=>x.test===t));return !!r&&+r.at===at}):0,L.length];
 const natijaEnd=()=>{if(NT){NT.destroy();NT=null}ntQuiet()};
 function natijaData(R){const N=QT(),EX=N===40,L=T.kind==='listening',st={};for(let n=1;n<=N;n++)st[n]=R.ok[n]?'o':isAnswered(NTR.A,n)?'x':'-';
   return {st,groups:DOC.parts.map((p,i)=>[p.from,p.to,L?'Part '+(i+1):(i+1)+'-matn']),kind:T.kind,n:N,raw:R.raw,free:!!R.free,prev:EX&&R.prev&&!EXT.includes(R.prev.test)&&isFinite(+R.prev.raw)?+R.prev.raw:null,next:EX?nextBand(T.kind,R.raw):null}}
-async function natijaShow(){const R=RESULT;Object.assign(NTR,{R,A:Object.assign({},A),ok:null});
+async function natijaShow(){const R=RESULT;Object.assign(NTR,{R,A:Object.assign({},A),ok:null,bk:new Set()});
   const m=await Promise.race([natijaMod(),new Promise((ok,no)=>setTimeout(()=>no(new Error('slow')),2500))]);if(RESULT!==R)return;
   const d=natijaData(R),L=T.kind==='listening',EX=d.n===40,bd=()=>EX?(+NTR.R.band).toFixed(1):'~'+(+NTR.R.band).toFixed(1),long=()=>{natijaEnd();results2();rvSaved()};   /* rvSaved: its crystal grows from the saved result, as in Kristallar xazinasi */
   const done=new Set(ALL.map(x=>x.test).concat(TID)),nt=Object.keys(TESTS).find(k=>TESTS[k].kind===T.kind&&!done.has(k)&&!EXT.includes(k))||Object.keys(TESTS).find(k=>TESTS[k].kind===T.kind&&!done.has(k));
-  NT=m.natija({title:DOC.title,d,band:bd(),bandNote:EX?'taxminiy band':'mashq bahosi',soft:m.natijaSoft(d),easy:()=>{location.href='./#/me/dars/savol'},fix:natijaFix,
+  NT=m.natija({title:DOC.title,d,band:bd(),bandNote:EX?'taxminiy band':'mashq bahosi',soft:m.natijaSoft(d),easy:()=>{location.href='./#/me/dars/savol'},fix:natijaFix,back:ns=>ntBack(ns.filter(n=>NTR.bk.has(n))),
     healed:()=>{const nb=EX?nextBand(T.kind,NTR.R.raw):null;return [`Test natijasi o‘zgarmaydi: ${NTR.R.raw} / ${d.n}.`].concat(nb?[`Yana ${nb.n} ta to‘g‘ri javob bo‘lsa, band ${nb.b.toFixed(1)}.`]:[])},
     time:[[5,'Yana 5 ta savol','Beshta qisqa savol ochiladi. Bugunga shu ham yetadi.',()=>{location.href='./#/me/dars/savol'}],
       [20,'Bitta savol turi','Eng ko‘p xato qilayotgan savol turingizdan mashq.',()=>{location.href='./#/me/turlar/'+T.kind}],
@@ -1683,13 +1708,14 @@ function review(i,n){
 }
 /* test.html#<id>/review and #<id>/redo (from Xatolarim and the home page): the student's latest saved attempt of this test, whose answers
    api-ielts v2 sends. Review = read-only with the right answers; redo = only its wrong questions open, no timer, "Tekshirish" (of the
-   latest attempt that counts, attOk, as in Xatolarim: xato.js xList; redo/shu, from a result screen: the very latest) */
+   attempt whose mistakes come back, attRet, as in Xatolarim: xato.js xList; of a short one only what was answered; redo/shu, from a result
+   screen: the very latest, all of it) */
 function openSaved(){
   if(MODE==='cert'){openCert();return}
   if(PRAC){openPractice(PNS);return}
   const top=`${brandHTML()}<h1>${esc(DOC.title)}</h1>`,home='<a class="btn wide" href="./#/me">Bosh sahifa</a>';
   if(!V2){screen(`${top}<p class="muted">${MODE==='review'?'Javoblarni ko‘rib chiqish hozircha mavjud emas.':'Xatolar ustida ishlash hozircha mavjud emas.'}</p>${home}`);return}
-  const R=(MODE==='redo'&&HP[2]!=='shu'&&ALL.find(x=>x.test===TID&&attOk(x)))||ALL.find(x=>x.test===TID);
+  const shu=HP[2]==='shu',R=(MODE==='redo'&&!shu&&attRet(ALL.filter(x=>x.test===TID)))||ALL.find(x=>x.test===TID);
   if(!R){screen(`${top}<p class="muted">Bu testni hali ishlamagansiz.</p><a class="btn wide" href="test.html#${TID}">Testni boshlash</a>`);return}
   const ans=R.ans&&typeof R.ans==='object'?R.ans:{};
   if(!Object.keys(ans).length&&+R.raw>0){screen(`${top}<p class="muted">Bu urinishning javoblari saqlanmagan.</p>${home}`);return}
@@ -1702,7 +1728,7 @@ function openSaved(){
     /* 09.12.2026: the Reading analysis of this attempt (the same newest saved attempt reading-tahlil.html opens) */
     if(AN.includes(TID))$('#rbar .reviewbar').insertAdjacentHTML('beforeend',`<a class="btn ink" href="reading-tahlil.html#${TID}">Tahlil olami</a>`);
     showPart(0);return}
-  const wrong=[];for(let n=1;n<=QT();n++)if(!sc.ok[n])wrong.push(n);
+  const wrong=[],all=shu||attOk(R)||isCut(TID,sc.raw,R.raw);for(let n=1;n<=QT();n++)if(!sc.ok[n]&&(all||isAnswered(A,n)))wrong.push(n);
   if(!wrong.length){screen(`${top}<p class="muted">Bu urinishda xato yo‘q. Barakalla!</p>${home}`);return}
   openRedo(wrong);
 }
@@ -1719,7 +1745,7 @@ function openCert(){
   $('#cert').onclick=certificate;certificate();
 }
 /* where a practice came from: this type's sets, or Xatolarim */
-const pracBack=()=>PRAC==='takror'?['./#/me/xato','Xatolarim']:MTX?['./#/me/xona/reading/matn','Bitta matn']:['./#/me/turlar/'+T.kind+(PTY?'/'+PTY:''),'Savol turlari'];
+const pracBack=()=>PRAC==='takror'?['./#/me/xato','Xatolarim']:MTX?['./#/me/xona/reading/matn','Boshqa matnlar']:['./#/me/turlar/'+T.kind+(PTY?'/'+PTY:''),'Savol turlari'];
 /* one text's clock: seconds seen, one step at a time (a sleeping phone adds nothing) */
 function mtClock(){const m=ui.mt,e=$('#timer');if(!m||ui.mode!=='redo'){clearInterval(ui.mtI);return}const now=Date.now();if(!document.hidden)m.s+=Math.min(2,(now-m.t)/1000);m.t=now;
   const l=Math.max(0,Math.ceil(MT_S-m.s)),x=l?mmss(l):'20 daqiqa o‘tdi';if(e.textContent!==x)e.textContent=x;if(!l&&!m.over){m.over=1;toast('20 daqiqa o‘tdi. Shoshilmang, sahifa yopilmaydi.',6000)}if((m.n=(m.n||0)+1)%10===0)saveState()}
@@ -1727,7 +1753,7 @@ function mtClock(){const m=ui.mt,e=$('#timer');if(!m||ui.mode!=='redo'){clearInt
 function openPractice(ns,right=[]){
   const top=`${brandHTML()}<h1>${esc(DOC.title)}</h1>`,B=pracBack(),back=`<a class="btn wide" href="${B[0]}">${B[1]}</a>`;
   ns=ns.filter(n=>n<=QT());
-  if(PRAC==='takror'){LAST=V2?ALL.find(x=>x.test===TID&&attOk(x))||null:null;   /* the mistakes belong to the latest attempt that counts (as in Xatolarim) */
+  if(PRAC==='takror'){LAST=V2?attRet(ALL.filter(x=>x.test===TID)):null;   /* the mistakes belong to this attempt (as in Xatolarim) */
     if(!LAST){screen(`${top}<p class="muted">Bu testni hali ishlamagansiz.</p>${back}`);return}}
   if(!ns.length){screen(`${top}<p class="muted">Savollar topilmadi.</p>${back}`);return}
   /* the days of the mistakes, once: this phone's own can be old or empty (a tab left open, Xatolarim opened without an answer), and an answer
@@ -1764,12 +1790,14 @@ function checkPractice(sure){
   if(miss&&sure!==true){modal(`<h2>Tekshirilsinmi?</h2><p class="muted"><b>${miss} ta savol</b> javobsiz qoldi. Tekshirgandan keyin to‘g‘ri javoblar ko‘rinadi.</p>
     <div class="row2"><button class="btn line" id="mNo">Qaytish</button><button class="btn" id="mYes">Tekshirish</button></div>`);
     $('#mNo').onclick=closeModal;$('#mYes').onclick=()=>{closeModal();checkPractice(true)};return}
-  const sc=scoreAll(DOC,A),left=q.filter(n=>!sc.ok[n]),now=Date.now(),k=q.length-left.length,first=!ui.pracOnce;ui.pracOnce=1;
-  if(PRAC==='takror'){const R=PNS.filter(n=>OPEN.has(n));revMark(S.uid,TID,LAST.at,R.map(n=>[n,!!sc.ok[n]]),now);fixSave(R.filter(n=>sc.ok[n]),R.filter(n=>!sc.ok[n]));revSync(CLOUD_URL,S.uid,S.t)}
-  else if(first)pracMark(S.uid,TID,MTX?'m'+mtP():q[0],k,q.length,now,PTY);
+  const sc=scoreAll(DOC,A),left=q.filter(n=>!sc.ok[n]),now=Date.now(),k=q.length-left.length,done=q.some(answered),seen=!!ui.pracNo,first=!ui.pracOnce||seen;ui.pracOnce=1;ui.pracNo=!done&&first;
+  /* nothing answered at all: no work, no note (25.12.2026). The answers were seen then: what comes next in this opening is work, but no real check: nothing goes on to 3 days, a set's first score is 0 */
+  if(!done);else if(PRAC==='takror'){const R=PNS.filter(n=>OPEN.has(n));revMark(S.uid,TID,LAST.at,R.map(n=>[n,!seen&&!!sc.ok[n]]),now);fixSave(R.filter(n=>sc.ok[n]),R.filter(n=>!sc.ok[n]));revSync(CLOUD_URL,S.uid,S.t)}
+  else if(first)pracMark(S.uid,TID,MTX?'m'+mtP():q[0],seen?0:k,q.length,now,PTY);
+  if(done)workDays(S.uid,now);   /* today is a day of work (shared/score.js) */
   const min=ui.mt?Math.max(1,Math.round(ui.mt.s/60)):0;if(ui.mt){ls.set(mtKey(),null);clearInterval(ui.mtI);$('#timer').textContent='Bitta matn'}
-  RESULT={ok:sc.ok};ui.mode='checked';ui.chkAt=Date.now();$('#sub').textContent=pracBack()[1];
-  savedBar(!left.length?`${q.length} ta savolning hammasi to‘g‘ri. Barakalla!`:`${q.length} tadan ${k} tasi to‘g‘ri${min?`, ${min} daqiqada`:''}.`+(PRAC==='takror'&&first?(k?' To‘g‘rilari keyinroq qaytadi, xatolari':' Xatolari')+' ertaga yana chiqadi.':''),'',false);
+  $('#toast').classList.remove('show');RESULT={ok:sc.ok};ui.mode='checked';ui.chkAt=Date.now();$('#sub').textContent=pracBack()[1];
+  savedBar(!left.length?`${q.length} ta savolning hammasi to‘g‘ri. Barakalla!`:`${q.length} tadan ${k} tasi to‘g‘ri${min?`, ${min} daqiqada`:''}.`+(PRAC==='takror'&&first&&done?(k&&!seen?' To‘g‘rilari keyinroq qaytadi, xatolari':' Xatolari')+' ertaga yana chiqadi.':''),'',false);
   const bar=$('#rbar .reviewbar'),nx=PRAC==='mashq'?pracNext():null;
   if(left.length){bar.insertAdjacentHTML('beforeend','<button class="btn ink" id="again">Qolganlarini qayta ishlash</button>');$('#again').onclick=()=>openPractice(left,[...KEEP,...q.filter(n=>sc.ok[n])])}
   if(nx)bar.insertAdjacentHTML('beforeend',`<a class="btn ${left.length?'line':'ink'}" id="pNext" href="test.html#${nx[0]}/mashq/${nx[1].map(Number).join(',')}/${PTY}">${MTX?'Keyingi matn: '+esc(nx[2]||''):nx[0]===TID?'Keyingi mashq: '+esc(pracName(nx[1].map(Number))):'Keyingi test: '+esc(nx[2]||'')}</a>`);
@@ -1809,7 +1837,10 @@ function fixSave(right,wrong){const s=NTR.ok&&OB.saved[NTR.R.aid];if(s&&+s.at>0)
 function check(){
   if(PRAC){checkPractice();return}
   const sc=scoreAll(DOC,A),fixed=[...OPEN].filter(n=>sc.ok[n]),left=[...OPEN].filter(n=>!sc.ok[n]);
-  fixSave(fixed,[]);
+  fixSave(fixed,[]);if([...OPEN].some(answered))workDays(S.uid,Date.now());
+  /* a repair on the clear result: what failed again is noted (revFail: no review, today's five stay), so it is early in tomorrow's five (revPlan) and the result may say so (ntBack). Only what was answered in the attempt, only of the attempt whose mistakes come
+     back (attRet), and only once the server has it: its time is the mistake's name */
+  if(NTR.ok&&OB.saved[NTR.R.aid]){const a=NTR.R.a,W=attRet([a,...ALL.filter(x=>x.test===TID)])===a?left.filter(n=>isAnswered(NTR.A,n)):[];if(W.length){revFail(S.uid,TID,LAST.at,W,Date.now());W.forEach(n=>NTR.bk.add(n))}}
   RESULT={ok:sc.ok};ui.mode='checked';ui.chkAt=Date.now();$('#sub').textContent=NTR.ok?'Natija':'Xatolarim';
   savedBar(`${fixed.length} ta xato tuzatildi`+(left.length?` · ${left.length} ta hali xato`:'. Barakalla!'),'',false);
   if(left.length){$('#rbar .reviewbar').insertAdjacentHTML('beforeend','<button class="btn ink" id="again">Qolganlarini qayta ishlash</button>');$('#again').onclick=()=>openRedo(left)}

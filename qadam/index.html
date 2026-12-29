@@ -731,9 +731,9 @@ $('go').onclick=()=>press(next,1);$('back').onclick=()=>press(back);$('share').o
 $('ice').addEventListener('click',e=>{const f=F,b=e.target.closest('button[data-v]');if(!f)return;if(b){f.ans&&!b.classList.contains('no')&&f.ans(b.dataset.v);return}if(!f.tap||f.slid||!e.target.closest('.win'))return;const B=f.sheet.getBoundingClientRect(),i=wordAt(f,e.clientX-B.left,e.clientY-B.top);if(i>=0)f.tap(i)});
 $('ice').addEventListener('keydown',e=>{const f=F,t=e.target;if((e.key!=='Enter'&&e.key!==' ')||!f||!f.tap||!t.closest('.txt'))return;e.preventDefault();const w=t.classList.contains('w')?t:t.querySelector('.w');f.tap(+w.dataset.i)});
 let rz=0,vw=innerWidth,vh=innerHeight;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(async()=>{const w=innerWidth,h=innerHeight;if(w===vw&&h===vh)return;const wide=w!==vw;vw=w;vh=h;if(!$('home').hidden){if(wide)floes();return}if(flow){const p=flow;rush();await p}if(top_())go_(top_(),1)},140)});
-/* ---------- progress: only on this phone, in localStorage['qadam-1'] = {v:1, done:{tfng:2,…}, last:{tfng:1 or 0,…}}; the platforms on the same address may read it ---------- */
+/* ---------- progress: only on this phone, in localStorage['qadam-1'] = {v:1, done:{tfng:2,…}, last:{tfng:1 or 0,…}, at:[ms of the last 60 finished lessons, oldest first]}; the platforms on the same address may read it ---------- */
 const Store={get(){let d={};try{d=JSON.parse(localStorage.getItem('qadam-1')||'{}')||{}}catch(e){}return{...d,v:1,done:{...(d.done||{})},last:{...(d.last||{})}}},
-  add(t,ok){const d=this.get();d.done[t]=(+d.done[t]||0)+1;d.last[t]=ok?1:0;try{localStorage.setItem('qadam-1',JSON.stringify(d))}catch(e){}}};
+  add(t,ok){const d=this.get();d.done[t]=(+d.done[t]||0)+1;d.last[t]=ok?1:0;d.at=[...(Array.isArray(d.at)?d.at:[]),Date.now()].slice(-60);try{localStorage.setItem('qadam-1',JSON.stringify(d))}catch(e){}}};
 /* the best next lesson: the first one not done yet (after this one); when all are done, one whose last question was missed, else the one done least */
 function nextOf(now){const d=Store.get(),i=ORDER.indexOf(now),R=[...ORDER.slice(i+1),...ORDER.slice(0,Math.max(0,i))].filter(t=>t!==now),free=R.find(t=>!d.done[t]);if(free)return{t:free,done:0};
   const miss=R.find(t=>d.last[t]===0);return{t:miss||R.slice().sort((a,b)=>d.done[a]-d.done[b])[0],done:1}}

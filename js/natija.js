@@ -228,8 +228,10 @@ export function natija(o){const D=document,V=self,calm=()=>!!(typeof o.calm==='f
   /* far too hard: calm water, kind words, five easy questions */
   function soft(){stage='soft';hold(1e5);pool.setAttribute('aria-label','Tinch suv');ask.querySelector('h1').textContent='Bu test hali og‘ir ekan';ask.querySelector('p').textContent='Bu ayb emas. Osonidan boshlaymiz.';come(ask);const five={1:'o',2:'o',3:'o',4:'o',5:'o'};SC=Bars(pool,[[1,5]],five,true);SC.size();SC.wait=1;SC.paint();still=true;home()}
   /* the red button: the page's own way to repair these three; then their bars turn clear */
-  function repair(ns){hold(1e5);Promise.resolve(o.fix(ns)).then(ok=>{if(dead)return;ns.forEach(n=>tried.add(n));show(red,false);show(links,false);heal((ok||[]).filter(n=>ns.includes(n)&&!fixed.has(n)),ns.length)},()=>{if(!dead)home()})}
-  function heal(L,of){const words=()=>say(`<h2>${L.length?`${fixed.size} ta xato tuzatildi`:'Bu safar tuzatilmadi'}</h2>`+(L.length?o.healed(fixed.size):[`Bu xato${of>1?'lar':''} ertaga yana uchraydi.`]).map(x=>`<p>${x}</p>`).join(''));
+  function repair(ns){hold(1e5);Promise.resolve(o.fix(ns)).then(ok=>{if(dead)return;ns.forEach(n=>tried.add(n));show(red,false);show(links,false);heal((ok||[]).filter(n=>ns.includes(n)&&!fixed.has(n)),ns)},()=>{if(!dead)home()})}
+  /* none was repaired: o.back (the page knows) = [how many surely come back tomorrow, how many come back at all]; the day is said only where it is sure, nothing is promised when none does */
+  const back=ns=>{const [k,m]=o.back?o.back(ns):[0,0],n=k||m;return !n?[]:[(n<ns.length?`${n} tasi`:`Bu xato${n>1?'lar':''}`)+(k?' ertaga':'')+' yana uchraydi.']};
+  function heal(L,ns){const words=()=>say(`<h2>${L.length?`${fixed.size} ta xato tuzatildi`:'Bu safar tuzatilmadi'}</h2>`+(L.length?o.healed(fixed.size):back(ns)).map(x=>`<p>${x}</p>`).join(''));
     if(!L.length||calm()){L.forEach(n=>{fixed.add(n);SC.fixed.add(n)});SC.paint();words();home();return}
     let i=0;talk.innerHTML='';const one=()=>{if(dead)return;if(i>=L.length){words();home();return}const n=L[i++];fixed.add(n);snd('melt');SC.run(1100,t=>{SC.heal={n,u:t/1100}},()=>{SC.heal=null;SC.fixed.add(n);SC.paint();one()})};later(one,260)}
   /* how much time next: three blocks of ice, as thick as their time; the red button opens the chosen one */

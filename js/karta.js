@@ -30,28 +30,43 @@ export function kartaText(p,c){
 const textOf=id=>String(id).replace(/-[^-]*$/,''),mix=(L,r)=>{const a=L.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 /* what comes first: due today, then new ones (easy first), then the ones seen longest ago; equal ones in random order */
 const order=(L,o,r)=>{const D=new Set(o.due||[]),S=o.seen||{},key=c=>D.has(c.id)?-1:S[c.id]==null?+c.lvl||1:1e6+ +S[c.id];return mix(L,r).map(c=>[key(c),c]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])};
+const cap=(a,n)=>a==='NOT GIVEN'?Math.min(2,Math.ceil(n/2)):Math.ceil(n/2);
 /* five questions: one a text, all three answers, none more than three times; the easy ones first; NOT GIVEN, where nothing cracks, comes third at
    the earliest and never more than twice; never the same answer three times running */
-function savol(L,n,o,r){const all=Math.min(n,new Set(L.map(c=>String(c.k[0]))).size),max=Math.ceil(n/2);let best=[],top=-1;
-  for(let go=0;go<60&&top<all;go++){const Q=order(L,o,r),R=[],T=new Set(),A={};
-    for(const strict of [2,1,0])for(const c of Q){if(R.length>=n)break;const t=textOf(c.id),a=String(c.k[0]);if(R.includes(c)||(strict&&T.has(t))||(strict>1&&(A[a]||0)>=(a==='NOT GIVEN'?Math.min(2,max):max)))continue;R.push(c);T.add(t);A[a]=(A[a]||0)+1}
+function savol(L,n,o,r){const all=Math.min(n,new Set(L.map(c=>String(c.k[0]))).size),F=certain('savol',L,o.due,n);let best=[],top=-1;
+  for(let go=0;go<60&&top<all;go++){const Q=F.concat(order(L,o,r).filter(c=>!F.includes(c))),R=[],T=new Set(),A={};
+    for(const strict of [2,1,0])for(const c of Q){if(R.length>=n)break;const t=textOf(c.id),a=String(c.k[0]);if(R.includes(c)||(strict&&T.has(t))||(strict>1&&(A[a]||0)>=cap(a,n)))continue;R.push(c);T.add(t);A[a]=(A[a]||0)+1}
     const k=Object.keys(A).length;if(k>top){top=k;best=R}}
   const fair=Q=>!Q.slice(0,2).some(c=>c.k[0]==='NOT GIVEN')&&Q.every((c,i)=>i<2||c.k[0]!==Q[i-1].k[0]||c.k[0]!==Q[i-2].k[0]);
   for(let go=0;go<120;go++){const m=mix(best,r),Q=go<60?m.sort((a,b)=>(+a.lvl||1)-(+b.lvl||1)):m;if(fair(Q))return Q}return best}
+/* 25.12.2026: of the cards that are due (their ids), the ones a round surely takes: in the order given, each that keeps the round's own rules with those before it (a text, an answer too often, a common
+   word). kartaPick begins with exactly these, so what the home says (app/dars.js krtCount) is what comes */
+function certain(kind,L,due,n){const R=[],T=new Set(),A={},U=new Set();
+  for(const id of due||[]){const c=L.find(x=>x.id===id);if(!c||R.length>=n||R.includes(c))continue;
+    if(kind==='savol'){const t=textOf(id),a=String(c.k[0]);if(T.has(t)||(A[a]||0)>=cap(a,n))continue;T.add(t);A[a]=(A[a]||0)+1}
+    else{if(!fits(c,R,U)||(kind==='teng'&&R.filter(p=>!p.opp===!c.opp).length>=(c.opp?3:n-2)))continue;stems(c).forEach(w=>U.add(w))}
+    R.push(c)}
+  return R}
 /* pairs that share a word (in a phrase or in the meaning) can both fit, so they never meet in one round (the rule of IELTS materials' pick.js) */
 const stems=p=>new Set(((p.a+' '+p.b+' '+p.uz+' '+(p.uza||'')).toLowerCase().replace(/[\u2018\u2019'\u02bb\u02bc]/g,'').match(/[a-z]{4,}/g)||[]).map(x=>x.slice(0,5)));
-function juftlar(L,n,o,r,R=[],U=new Set()){const b0=new Set(R.map(p=>p.b.toLowerCase())),q0=new Set(R.map(p=>textOf(p.id)));
-  for(const p of order(L,o,r)){if(R.length>=n)break;const s=stems(p),b=p.b.toLowerCase(),q=textOf(p.id);if(b0.has(b)||q0.has(q)||[...s].some(w=>U.has(w)))continue;R.push(p);b0.add(b);q0.add(q);s.forEach(w=>U.add(w))}return R}
+const fits=(p,R,U)=>!R.some(x=>x.b.toLowerCase()===p.b.toLowerCase()||textOf(x.id)===textOf(p.id))&&![...stems(p)].some(w=>U.has(w));
+function juftlar(L,n,o,r,R=[],U=new Set()){for(const p of order(L,o,r)){if(R.length>=n)break;if(fits(p,R,U)){R.push(p);stems(p).forEach(w=>U.add(w))}}return R}
 const juftCard=(R,r)=>R.map(p=>({id:p.id,t:'juft',a:p.a,b:p.b,uz:p.uz,lvl:p.lvl,k:[p.id],opts:mix([p,...mix(R.filter(q=>q!==p),r).slice(0,2)],r).map(q=>({v:q.id,b:q.b,uz:q.uz}))})),
   tengCard=R=>R.map(p=>({id:p.id,t:'teng',a:p.a,b:p.b,uz:p.uz,uza:p.uza||'',lvl:p.lvl,k:[p.opp?OPP:SAME],opts:[{v:SAME},{v:OPP}]}));
 /* one round: kind 'savol' | 'juft' | 'teng'; allow(card) = may this student see it; seen = {id: when}; due = [ids that come back today];
-   ids = these cards in this order (a round opened again, a friend's link; an id that is not known any more is left out) → cards */
+   ids = these cards in this order (a round opened again, a friend's link; an id that is not known any more is left out) → cards;
+   back = only: which of the due ones such a round takes for sure → ids */
 export function kartaPick(bank,o){const r=o.rnd||Math.random,n=o.n||5,ok=o.allow||(()=>true),P=(bank.pairs||[]).filter(ok),C=(bank.cards||[]).filter(c=>(o.ids?TEXT(c):c.t==='tfng')&&ok(c)),
     by=L=>o.ids.map(id=>L.find(c=>c.id===id)).filter(Boolean);
-  if(o.kind==='juft'){const R=o.ids?by(P):juftlar(P.filter(p=>!p.opp),n,o,r);return R.length<3?[]:juftCard(R,r)}
-  if(o.kind==='teng'){if(o.ids)return tengCard(by(P));const U=new Set(),R=juftlar(P.filter(p=>p.opp),Math.min(n,2+Math.floor(r()*2)),o,r,[],U);juftlar(P.filter(p=>!p.opp),n,o,r,R,U);
+  const L=o.kind==='savol'||!/^(juft|teng)$/.test(o.kind)?C:o.kind==='juft'?P.filter(p=>!p.opp):P,F=o.ids?[]:certain(L===C?'savol':o.kind,L,o.due,n),U=new Set(L===C?[]:F.flatMap(p=>[...stems(p)]));if(o.back)return F.map(c=>c.id);
+  if(o.kind==='juft'){const R=o.ids?by(P):juftlar(L,n,o,r,F,U);return R.length<3?[]:juftCard(R,r)}
+  if(o.kind==='teng'){if(o.ids)return tengCard(by(P));const k=Math.max(0,2+Math.floor(r()*2)-F.filter(p=>p.opp).length),R=juftlar(P.filter(p=>p.opp),Math.min(n,F.length+k),o,r,F,U);juftlar(P.filter(p=>!p.opp),n,o,r,R,U);
     return R.length<2||!R.some(p=>!p.opp)||!R.some(p=>p.opp)?[]:tengCard(mix(R,r))}
   return o.ids?by(C):savol(C,n,o,r)}
+
+/* the small line under a card until an answer comes: o.key on the first one (what TRUE, FALSE and NOT GIVEN mean), o.hint (what the underlined words do) on the first of the two that has room for it; n: how many
+   cards came before it on this page, words: this card has such words, said: said already, or a word was pressed → [text, is it the key] or null */
+export const kartaHint=(o,c,n,words,said)=>!n&&o.key&&c.t==='tfng'?[o.key,true]:o.hint&&n<2&&words&&!said?[o.hint,false]:null;
 
 /* ---- the player ---- */
 export const KARTA_TEXT={again:lit=>['Hali emas.',lit?'Yoritilgan joyni qayta o‘qing.':'Matnni diqqat bilan qayta o‘qing.'],was:(v,lit)=>[`Testda: ${v.replace(' ','\u00A0')}.`,lit?'Yoritilgan joyni qayta o‘qing.':'Matnni diqqat bilan qayta o‘qing.'],ok:'Topdingiz.',safe:(t,once)=>`Bu savolda “${t}” tuzog‘i bor edi.${once?' Siz unga tushmadingiz.':''}`,miss:k=>k?`Tuzoq edi. To‘g‘risi:\u00A0${k.replace(' ','\u00A0')}.`:'Tuzoq edi.',next:'Keyingi savol',last:'Natijani ko‘rish',close:'Yopish',
@@ -70,7 +85,7 @@ const pcs=(D,res,now,n,big,label)=>{const o=D.createElement('ol');o.className='k
 export function kartaRun(el,o){
   const D=el.ownerDocument,V=D.defaultView,T=Object.assign({},KARTA_TEXT,o.text||{}),cards=o.cards,n=cards.length,res=(o.res||[]).slice(0,o.at||0),fx=o.fx||{},calm=()=>!!(typeof o.calm==='function'?o.calm():o.calm);
   const E=(tag,cls,txt)=>{const e=D.createElement(tag);if(cls)e.className=cls;if(tag==='button')e.type='button';if(txt!=null)e.textContent=txt;return e},night=!!o.night,now=()=>V.performance.now();
-  let i=o.at||0,root=null,slab=null,st='',t0=0,crack=null,tm=0,ro=null,tip=null,tries=0,cut=[0,0];
+  let i=o.at||0,root=null,slab=null,st='',t0=0,crack=null,tm=0,ro=null,tip=null,tries=0,cut=[0,0],said=false;
   const snd=x=>{if(o.sound)try{o.sound(x)}catch(e){}},mode=c=>TEXT(c)?'savol':c.t,set=s=>{st=s;root.dataset.st=s};
   const shell=()=>{V.clearTimeout(tm);if(ro)ro.disconnect();crack=tip=null;const s=E('section','kp');s.dataset.who=o.who||'user';if(night)s.dataset.night='1';s.tabIndex=-1;el.replaceChildren(s);root=s};
   const top=()=>{const t=E('div','kp-top'),x=E('button','kp-x');x.setAttribute('aria-label',T.close);x.onclick=()=>{if(o.onClose)o.onClose()};if(o.onClose)t.append(x);const s=E('div','kp-say');s.setAttribute('role','status');t.append(s);if(o.speaker){const b=E('button','kp-snd');t.append(b);o.speaker(b)}if(n>1)t.append(pcs(D,res,i,n,false,T.pcs(Math.min(i+1,n),n)));return t};
@@ -88,7 +103,7 @@ export function kartaRun(el,o){
     c.opts.forEach(x=>{const v=typeof x==='string'?x:x.v,b=E('button','',typeof x==='string'?x:c.t==='teng'?(v===OPP?T.opp:T.same):x.b);b.dataset.v=v;if(c.t!=='teng')b.lang='en';b.onclick=e=>answer(v,b,e);A.append(b)});
     if(c.t==='juft')root.append(slab,A);else{f.append(A);root.append(slab)}
     const dk=E('div','kp-dock'),fb=E('div','kp-fb'),nx=E('button','kp-next');fb.setAttribute('role','status');nx.hidden=true;nx.onclick=next;dk.append(fb,nx);root.append(dk);
-    if(o.hint&&i===(o.at||0)&&slab.querySelector('.kp-w'))fb.append(E('p','kp-hint',o.hint));   /* what the lines under some words are for: on the first card, until a word is pressed or an answer comes */
+    const hi=kartaHint(o,c,i-(o.at||0),!!slab.querySelector('.kp-w'),said);if(hi){fb.append(E('p','kp-hint'+(hi[1]?' kp-key':''),hi[0]));if(!hi[1])said=true}
     set('ask');t0=now();
     root.addEventListener('click',e=>{const w=e.target.closest('.kp-w');if(w)help(w);else shut();if(crack&&!crack.done&&crack.ev!==e)crack.end()});   /* not the very press that started it */
     root.addEventListener('keydown',e=>{const w=e.target.closest&&e.target.closest('.kp-w');if(w&&(e.key==='Enter'||e.key===' ')){e.preventDefault();help(w)}else if(e.key==='Escape')shut()});
@@ -100,7 +115,7 @@ export function kartaRun(el,o){
   const ice=()=>{if(fx.muz)try{fx.muz(slab,{seed:cards[i].id,night})}catch(e){}const f=slab.querySelector('.kp-face');cut=[f.offsetWidth,f.offsetHeight]};
 
   /* the meaning of a word: one at a time, inside the slab; the next tap closes it */
-  function help(w){const was=tip&&tip.w===w,h=root.querySelector('.kp-hint');shut();if(h)h.remove();if(was)return;snd('tap');const f=slab.querySelector('.kp-face'),t=E('span','kp-tip',w.dataset.uz),R=f.getBoundingClientRect(),q=w.getClientRects()[0]||w.getBoundingClientRect();
+  function help(w){const was=tip&&tip.w===w,h=root.querySelector('.kp-hint:not(.kp-key)');said=true;shut();if(h)h.remove();if(was)return;snd('tap');const f=slab.querySelector('.kp-face'),t=E('span','kp-tip',w.dataset.uz),R=f.getBoundingClientRect(),q=w.getClientRects()[0]||w.getBoundingClientRect();
     t.setAttribute('role','status');f.append(t);const W=t.offsetWidth,Hh=t.offsetHeight,x=Math.max(10,Math.min(q.left-R.left+q.width/2-W/2,R.width-W-10)),under=q.bottom-R.top+7,y=under+Hh<R.height-8?under:q.top-R.top-Hh-7;
     t.style.left=Math.round(x)+'px';t.style.top=Math.round(y)+'px';w.setAttribute('aria-expanded','true');tip={w,t}}
   function shut(){if(!tip)return;tip.t.remove();tip.w.setAttribute('aria-expanded','false');tip=null}

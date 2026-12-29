@@ -220,15 +220,19 @@ const devSet=(k,o)=>{try{localStorage.setItem(k,JSON.stringify(o))}catch(e){}ret
    corrected again: count it here, then the mistakes kept on a phone for that test (app/data.js attId) are worked out anew too */
 const KEYFIX={l1:1,l6:1,l7:1,l9:3,l10:3,lp1:2,lp5:1,lp7:1,lp11:1,lp14:3,lp15:3,lp16:1,lp19:1,lp20:1,lp25:1,lp30:1};
 const isCut=(id,raw,saved)=>raw+(KEYFIX[id]||0)<+saved;
-/* 23.12.2026: an attempt counts for the mistakes that come back and for the accuracy by question type only with at least 20 answers (the km
-   rule): a test opened and left almost empty gives no "mistakes" */
-const attOk=r=>{const A=r&&r.ans;return !!A&&typeof A==='object'&&Object.keys(A).filter(k=>String(A[k]==null?'':A[k]).trim()!=='').length>=20};
+/* 23.12.2026: an attempt counts for the accuracy by question type only with at least 20 answers (the km rule) */
+const ansN=r=>{const A=r&&r.ans;return A&&typeof A==='object'?Object.keys(A).filter(n=>isAnswered(A,n)).length:0};
+const attOk=r=>ansN(r)>=20;
+/* 25.12.2026: the mistakes that come back need no 20 answers (many attempts have fewer, and gave the student nothing the next day). L = one test's attempts, newest first → the one whose mistakes come back:
+   the newest with at least 20 answers, so a short new try hides no fuller one; only short ones: the one with the most answers (of two alike the newer); null = nothing was answered. Of it come back the questions that
+   were answered (isAnswered) and are wrong, never the empty ones. One rule for Asosiy, Xatolarim (app/data.js attBack, app/xato.js xList) and the player's redo, review and result (test.html, tahlil/edn.js) */
+const attRet=L=>L.find(attOk)||L.reduce((b,r)=>ansN(r)>ansN(b)?r:b,null);
 /* 23.12.2026 (BIG-STEPS Part 5e): a mistake comes back after 1, 3, 7 and 14 days. One item per wrong question of a test's latest attempt,
    kept on this device (and on the server: revSync) (edunest_ielts:rev:<uid> = {"<test>:<n>": {a: that attempt's time, l: the step 0–4, d: the day it is due, c: the
    day it was last checked}}; days are Tashkent days). Step 0 comes back the day after the attempt; checked right on (or after) its day it
    goes on (1 → 3 → 7 → 14 days, then learned, l = 4); checked wrong it comes back the next day (step 0); a right answer before its day
    changes nothing. A new attempt of the test starts its mistakes again. Practice only: never a result, a band, km or a place. */
-const REV_D=[1,3,7,14],REV_MAX=20;
+const REV_D=[1,3,7,14],REV_MAX=5;   /* 25.12.2026: five a day, done after five (before: 20) */
 const revDay=t=>Math.floor((+t+5*36e5)/864e5);
 function revItem(o,test,n,at){const x=o&&o[test+':'+n];return x&&x.a===+at&&x.l>=0?x:{a:+at,l:0,d:revDay(at)+REV_D[0]}}
 const revDue=(x,now)=>x.l<REV_D.length&&revDay(now)>=x.d;
@@ -237,17 +241,28 @@ function revStep(x,ok,now){const c=revDay(now);if(!ok)return {a:x.a,l:0,d:c+REV_
 const revKey=uid=>'edunest_ielts:rev:'+uid,revGet=uid=>devGet(revKey(uid));
 /* res: [[n, right?], …] of one test's attempt (its time at), checked at now */
 function revMark(uid,test,at,res,now){const o=revGet(uid);res.forEach(([n,ok])=>{o[test+':'+n]=revStep(revItem(o,test,n,at),ok,now)});return devSet(revKey(uid),o)}
+/* 25.12.2026: a repair right after a test that failed again (test.html check, tahlil/edn.js) comes back tomorrow, too. It is no review: it has no day of a check (c), so it takes nothing from today's five
+   and the server does not get it (one that keeps a check of today, k, has its c and goes there with it, as {a, l, d, c}); w = when it failed (this device only), the first of today counts. A check of today stays noted, also when it was of an older attempt of the test: today's five stay done */
+function revFail(uid,test,at,ns,now){const o=revGet(uid),c=revDay(now);ns.forEach(n=>{const x=revItem(o,test,n,at),y=o[test+':'+n],k=x.c||(y&&y.c===c?c:0);if((x.w&&revDay(x.w)===c)||(x.c===c&&!x.l))return;o[test+':'+n]=Object.assign({a:+at,l:0,d:c+REV_D[0],w:+now},k?{c:k}:{})});return devSet(revKey(uid),o)}
+const revK=x=>x.w?1:!x.c?3:x.l?2:0;
 /* today's review of the mistakes L = [{id, at, ns: the wrong numbers}] (newest attempt first): at most REV_MAX questions a day, the ones
-   already checked today count; first those already in the cycle, then new ones in L's order.
+   already checked today count; first those that were wrong at their last check (so «ertaga yana chiqadi» is true), then the failed repairs (the first ones first), then the others already
+   in the cycle, then new ones in L's order (revK).
    → {G: [{id, ns}], n (questions today), left (due, but over today's limit), next (the first later day something is due, or null), nn (how
    many come that day, never more than the limit), w (how many mistakes are on each step: 1, 3, 7, 14 days, learned)} */
 function revPlan(o,L,now){const day=revDay(now),due=[],w=[0,0,0,0,0],at={};let next=null;
   L.forEach((g,i)=>g.ns.forEach(n=>{const x=revItem(o,g.id,n,g.at);w[Math.min(x.l,4)]++;
-    if(revDue(x,now))due.push({i,n,k:x.c?0:1});else if(x.l<REV_D.length){at[x.d]=(at[x.d]||0)+1;if(next==null||x.d<next)next=x.d}}));
-  due.sort((a,b)=>a.k-b.k||a.i-b.i||a.n-b.n);
+    if(revDue(x,now))due.push({i,n,k:revK(x),w:x.w||0});else if(x.l<REV_D.length){at[x.d]=(at[x.d]||0)+1;if(next==null||x.d<next)next=x.d}}));
+  due.sort((a,b)=>a.k-b.k||a.w-b.w||a.i-b.i||a.n-b.n);
   const T=due.slice(0,Math.max(0,REV_MAX-Object.values(o||{}).filter(x=>x&&x.c===day).length)),left=due.length-T.length;
   return {G:L.map((g,i)=>({id:g.id,ns:T.filter(x=>x.i===i).map(x=>x.n).sort((a,b)=>a-b)})).filter(g=>g.ns.length),n:T.length,left,next:left?day+1:next,
     nn:Math.min(REV_MAX,left?left+(at[day+1]||0):at[next]||0),w}}
+/* how many of these failed repairs (revFail) are sure to be among tomorrow's five, so the result may say «ertaga»: the reviews go before them, both those that were wrong already and those that can still be
+   wrong today. old: there are mistakes of an older attempt that may be due today and have no note here; live(test, at): is this note's attempt the one whose mistakes come back (without it every note counts) */
+function revSure(uid,test,at,ns,now,old,live){const o=revGet(uid),day=revDay(now),mine=(k,x)=>x.a===+at&&k.split(':')[0]===test,X=Object.keys(o).map(k=>[k,o[k]]).filter(([k,x])=>x&&x.l<REV_D.length&&(mine(k,x)||!live||live(k.split(':')[0],x.a)));
+  const no=X.filter(([,x])=>!revK(x)),today=Object.values(o).filter(x=>x&&x.c===day).length,open=Math.max(0,REV_MAX-today-no.filter(([,x])=>x.d<=day).length),may=old?open:Math.min(open,X.filter(([,x])=>revK(x)&&x.d<=day).length);
+  const Q=X.filter(([,x])=>x.w&&x.d<=day+1).sort(([j,x],[k,y])=>x.w-y.w||+j.split(':')[1]-+k.split(':')[1]).slice(0,Math.max(0,REV_MAX-no.length-may));
+  return Q.filter(([k,x])=>mine(k,x)&&ns.includes(+k.split(':')[1])).length}
 /* the same days on every device (SITE & SERVER's idue / idues, 23.12.2026): the server keeps the newest record of each mistake, as this log
    has it. Newer = a newer attempt, else a later check, else the lower step (a wrong answer that day): the same rule there and here, so
    sending twice, late or from two devices is safe. revSync takes what is newer there and sends what is newer here (at most 1000 at a time,
@@ -273,6 +288,14 @@ async function revSync(url,uid,t){
    edunest_ielts:prac:<uid> = {"<test>:<its first question>": [when, right, questions, question type]} */
 const pracKey=uid=>'edunest_ielts:prac:'+uid,pracGet=uid=>devGet(pracKey(uid));
 function pracMark(uid,test,n,right,q,now,type){const o=pracGet(uid);o[test+':'+n]=[+now,right,q,type||''];return devSet(pracKey(uid),o)}
+/* 25.12.2026: the days with a finished small step: a round of «Dars» (app/dars.js), a review, a set of one type or one text, a repair of mistakes (test.html). Kept on this device only until the
+   server keeps them: edunest_ielts:ish:<uid> = {"<Tashkent day, revDay>": 1}. The steps' own notes hold only the last time of each thing, so the days are collected from them at every step's end and
+   whenever they are shown: the last check of each mistake (also the ones another device sent, revSync), each set's last practice, each kind's last round; now = this moment too, for a repair, which
+   keeps no day of its own. A day that has not come (this phone's date was ahead) never counts. → the day numbers */
+const workKey=uid=>'edunest_ielts:ish:'+uid;
+function workDays(uid,now){const o=devGet(workKey(uid)),to=revDay(Date.now()),n=Object.keys(o).length,V=x=>Object.values(x||{});
+  [now?revDay(now):0,...V(revGet(uid)).map(x=>x&&x.c),...V(pracGet(uid)).map(x=>x&&revDay(x[0])),...V(devGet('edunest_ielts:krt:'+uid).d)].forEach(d=>{if(d>0&&d<=to)o[d]=1});
+  const L=Object.keys(o);if(L.length>n)devSet(workKey(uid),o);return L.map(Number).filter(d=>d>0&&d<=to)}
 /* the small sounds (ovoz/: one free set by 3 MAIN PLATFORMS for the three sites, one home for every page of this one; the big night, 23.12.2026). A sound answers a press: never by itself, never before the first press, never in a
    running test, a recording or a Writing task. One setting on this device (edunest-ovoz: on unless switched off). ovozOn(address) brings them when the first card or the result is on screen;
    ovoz(name) plays one (which sound when: sfx's README: tap a choice, right, wrong, crack the ice breaks, page the next question, melt a repaired mistake, win once at the end, all right); ovozBtn(b, address) makes an empty button the small speaker */
@@ -461,7 +484,7 @@ let S=null;try{S=JSON.parse(ls.get('session')||'null')}catch(e){}
 function show(id){['#landing','#ustoz','#guide','#app'].forEach(x=>$(x).classList.toggle('hide',x!==id));delete document.documentElement.dataset.lp;delete document.documentElement.dataset.app;/* the head boot's marks end here: upgrade U8's data-lp (app/boot.js lpFirst) and the app flag's data-app (appFirst; for Asosiy stShow() puts body.st-mode on right after, in the same step) */document.body.classList.remove('st-mode','dark','lpx-signin','st-night');
   document.body.classList.toggle('lpx-dark',id==='#landing'||id==='#ustoz');if(id!=='#landing')landingStop();scrollTo(0,0)}
 /* nothing of this student stays for the next one on this device: the results kept for a quick start, the email that was typed or saved */
-function forget(){if(S){store(ST+'p:'+S.uid,null);store(ST+'xato:s:'+S.uid,null)}S=null;P=null;ui.krE='';ui.em=null;ui.nw=''}
+function forget(){if(S){if(kartaIs())qadamOut(S.uid);store(ST+'p:'+S.uid,null);store(ST+'xato:s:'+S.uid,null)}S=null;P=null;ui.krE='';ui.em=null;ui.nw=''}
 function out(){forget();ls.set('session',null);ss.set('tk',null);location.hash='#/'}
 
 /* ---------- routes ---------- */
@@ -740,8 +763,12 @@ const WD=['Ya','Du','Se','Ch','Pa','Ju','Sh'];
 const agoUz=t=>{if(!t)return 'hech qachon';const d=(Date.now()-t)/60000;if(d<2)return 'hozirgina';if(d<60)return Math.round(d)+' daqiqa oldin';if(d<1440)return Math.round(d/60)+' soat oldin';const n=Math.round(d/1440);return n===1?'kecha':n+' kun oldin'};
 /* the days with at least one saved test, oldest first */
 function testDays(res){return [...new Set((res||[]).filter(r=>r.at).map(r=>tday(r.at)))].sort()}
-/* test days in a row: cur = the run that ends today (or yesterday: today is not over yet), best = the longest run */
-function streak(res,now){const D=testDays(res).map(dnum),set=new Set(D),t=dnum(tday(now||Date.now()));
+/* 25.12.2026: a day of work = a test day or a day with a finished small step (shared/score.js workDays: this device only, so the teacher's panel counts the tests alone) */
+const actDays=p=>{if(typeof qadamSeen==='function')qadamSeen(p.user.uid);   /* a lesson finished since the last look: its day first (dars.js) */
+  return [...new Set(testDays(p.res).concat(workDays(p.user.uid).map(dstr)))].sort()};
+/* days of work in a row: cur = the run that ends today (or yesterday: today is not over yet), best = the longest run */
+const WORK_T='5 savol, xatolarni takrorlash yoki bitta test. Shulardan bittasini qilsangiz, bugungi kun sanaladi.';   /* what a day needs: said wherever there is no row yet */
+function streak(p,now){const D=actDays(p).map(dnum),set=new Set(D),t=dnum(tday(now||Date.now()));
   let best=0,run=0,prev=null;for(const n of D){run=prev!=null&&n===prev+1?run+1:1;if(run>best)best=run;prev=n}
   let d=set.has(t)?t:t-1,cur=0;while(set.has(d)){cur++;d--}
   return {cur,best}}
@@ -752,8 +779,9 @@ const doneSet=res=>new Set((res||[]).map(r=>r.test));
 
 /* ---- 23.12.2026 (BIG-STEPS Part 5 b–e): the wrong questions of the saved attempts ----
    An attempt's wrong question numbers, worked out once from its saved answers and the test file with the player's own scoring (scoreAll),
-   then kept on this device: ST+'att:'+uid = {"<test>:<at>": [n, …]}; 0 = not all of its answers were saved, so it is not counted.
-   attOk (shared/score.js, the player has the same rule): only an attempt with at least 20 answers counts. */
+   then kept on this device: ST+'att:'+uid = {"<test>:<at>": [n, …]} (the empty ones, too); 0 = not all of its answers were saved, so it is
+   not counted. For the accuracy an attempt counts with at least 20 answers (attOk), for the mistakes that come back with one (attRet: both in
+   shared/score.js, the player has the same rules). */
 const attId=r=>r.test+':'+r.at+(KEYFIX[r.test]?':k'+KEYFIX[r.test]:'');   /* a corrected key (shared/score.js): its list is worked out anew */
 let ATT=null;   /* {uid, o}: read from the device once a page load */
 const attAll=uid=>(ATT&&ATT.uid===uid?ATT:(ATT={uid,o:devGet(ST+'att:'+uid)})).o;
@@ -762,14 +790,15 @@ const attSave=uid=>devSet(ST+'att:'+uid,attAll(uid));
    the newest 10 tests */
 const attFirst=(p,k)=>{const o={};p.res.slice().sort((a,b)=>(+a.at||0)-(+b.at||0)).forEach(r=>{if(!o[r.test]&&skOf(r.test)===k&&QN(r.test)===40&&TESTS.some(x=>x.id===r.test)&&attOk(r))o[r.test]=r});
   return Object.values(o).sort((a,b)=>(+b.at||0)-(+a.at||0)).slice(0,10)};
-/* is there anything to count: else no page asks for the tag file or a test file */
+/* is there anything to count for the accuracy: else Tahlil does not ask for the tag file or a test file */
 const attAny=p=>p.res.some(r=>TESTS.some(x=>x.id===r.test)&&attOk(r));
-/* the attempts whose mistakes come back (Bugun takrorlash): the latest one of each test that counts (an almost empty new try hides nothing),
+/* the attempts whose mistakes come back (Bugun takrorlash): one of each test (attRet, as Xatolarim's xList),
    the newest 10 tests and the older ones already in the review's days (a limit: the home page must not load every test of a long history; at
-   most 20 mistakes a day come back anyway) */
-const attBack=p=>{const o=revGet(p.user.uid),on=new Set(Object.keys(o).map(k=>attId({test:k.split(':')[0],at:(o[k]||{}).a})));return xLatest({res:p.res.filter(attOk)}).filter((r,i)=>i<10||on.has(attId(r)))};
-/* their mistakes, as revPlan (shared/score.js) wants them */
-const attRev=p=>{const o=attAll(p.user.uid);return attBack(p).filter(r=>Array.isArray(o[attId(r)])).map(r=>({id:r.test,at:+r.at,ns:o[attId(r)]}))};
+   most REV_MAX mistakes a day come back anyway) */
+const attBack=p=>{const o=revGet(p.user.uid),on=new Set(Object.keys(o).map(k=>attId({test:k.split(':')[0],at:(o[k]||{}).a})));return xList(p).filter(ansN).filter((r,i)=>i<10||on.has(attId(r)))};
+const attHas=p=>attBack(p).length>0;   /* can anything come back: else Asosiy makes no plan */
+/* their mistakes, as revPlan (shared/score.js) wants them: only what was answered */
+const attRev=p=>{const o=attAll(p.user.uid);return attBack(p).filter(r=>Array.isArray(o[attId(r)])).map(r=>({id:r.test,at:+r.at,ns:o[attId(r)].filter(n=>isAnswered(r.ans,n))}))};
 /* the attempts of both kinds not worked out yet */
 const attMiss=p=>[...new Set([...attBack(p),...attFirst(p,'listening'),...attFirst(p,'reading')])].filter(r=>attAll(p.user.uid)[attId(r)]===undefined);
 /* works them out in the background, three test files at a time, then calls then(); a file that did not open is asked for again after 30 s
@@ -2024,7 +2053,7 @@ const MORE=()=>[{k:'bugun',l:'Bugungi savol',e:'🖼️',c:'#FFC861',href:'bugun
   {k:'qadam',l:'Qadam-baqadam',e:'🧭',c:'#6FE3A5',href:self.KARTA_SRC&&KARTA_SRC.qadam?KARTA_SRC.qadam+'?from=ielts':'',need:12,spots:()=>[...(innerWidth<1024?[]:[[58,-2],[55,4],[55,9],[62,14]]),[82,18],[78,20],[92,18],[98,28],[74,-8]]}].filter(r=>r.href).map(r=>({...r,at:r.spots()[0],ts:[],d:0,n:0,open:false,game:true}));
 /* the home's places: Imtihon xonasi's two, Muzobod, the two above */
 const homeGreg=R=>[...R,...(MUZ_ON?[MUZ()]:[]),...(FULL_ON?MORE():[])];
-const globeOpen=k=>{const m=FULL_ON&&MORE().find(r=>r.k===k);if(m){sfx('open');location.href=m.href;return}if(k==='muz')return muzOpen();ui.gsec=k;sfx('open');location.hash='#/me/xona/'+k};   /* Imtihon xonasi on that skill alone (xona.js) */
+const globeOpen=k=>{const m=FULL_ON&&MORE().find(r=>r.k===k);if(m){if(k==='qadam'&&S)qadamTap(S.uid);sfx('open');location.href=m.href;return}if(k==='muz')return muzOpen();ui.gsec=k;sfx('open');location.hash='#/me/xona/'+k};   /* Imtihon xonasi on that skill alone (xona.js) */
 function globeInit(){
   const cv=$('#glbCv'),R=ui.greg||[];if(!cv||!R.length)return;
   const box=cv.parentNode,host=box.closest('.glb'),panel=$('#glbPanel'),back=$('#glbBack'),RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -2335,8 +2364,8 @@ function asNextHTML(p){const n=navNext(p.res,goalNow(p)),x=n.x;
    every evening; without the player, KARTA_ON=false: the next test, navNext, as before), each with its reason. The first one not done is the red button; a half-done test on this
    device is always the red one. The plan is made once a day (Tashkent) and kept on this device, ST+'day:'+uid = {d, T: [{t: 'rev', n} | {t:
    'type', k, c, en, a: [right, questions], w: the weakest of all, id, ns} | {t: 'savol'} | {t: 'test', id}]}, so the same tasks stay until midnight.
-   Keyingi qadam alone, as before: the skill chosen before signing in, no attempt that counts yet (data.js attAny), fewer than two tasks,
-   or the tag file does not open. A practice still never counts anywhere. The markup and the words: IELTS design's
+   Without a plan (no answer in any test yet, data.js attHas; the plan is not ready yet, or the tag file does not open): dayDoor. Keyingi
+   qadam alone, as before: the skill chosen before signing in (once). A practice still never counts anywhere. The markup and the words: IELTS design's
    (9-ielts-design/notes/2026-12-23-bugungi-reja.md). */
 const dayKey=uid=>ST+'day:'+uid;
 const dayTest=x=>TESTS.some(t=>t.id===x.id);
@@ -2361,35 +2390,41 @@ function dayDone(x,p){const td=revDay(Date.now());
   if(x.t==='savol')return darsDone(p.user.uid);
   if(x.t==='type'){const o=pracGet(p.user.uid);return Object.keys(o).some(q=>Array.isArray(o[q])&&o[q][3]===x.c&&skOf(q.split(':')[0])===x.k&&revDay(o[q][0])===td)}
   return !running()&&!!dayRes(x,p)}
-const DAY_EN={mcq:'Multiple choice',mcq_multi:'Multiple choice (2+)'};   /* short names, for the small cards */
+/* 25.12.2026: the types in Uzbek, short enough for the small cards (three lines at 320 px), after IELTS materials' names in the tag file; the exam's own name stands in the reason. TRUE / FALSE / NOT GIVEN and
+   YES / NO / NOT GIVEN stay as the exam prints them */
+const DAY_UZ={mcq:'Bitta javobli test',mcq_multi:'Bir nechta javobli test',headings:'Sarlavha topish',match_info:'Ma’lumotni topish',match_feat:'Moslashtirish',match_end:'Gap oxirini topish',sentence:'Gapni to‘ldirish',
+  summary:'Qisqa matnni to‘ldirish',note:'Qaydlarni to‘ldirish',table:'Jadvalni to‘ldirish',form:'Anketani to‘ldirish',flow:'Sxemani to‘ldirish',diagram:'Diagrammani belgilash',map:'Xaritani belgilash',short:'Qisqa javobli savollar'};
 /* a task's [link, name, why]; a type with its skill first, as a test's name: most types are in both */
 function dayTxt(x,p,done){
   if(x.t==='rev')return ['#/me/xato',`Xatolarim: ${done?+x.n||0:xPlan(p).n} ta`,'Takrorlash kuni bugun.'];
-  if(x.t==='type')return [qtHref(x,x.c),SK[x.k]+' · '+(DAY_EN[x.c]||String(x.en||'')),`${x.w&&x.a[1]>=20?'Eng zaif turingiz':'Shu turda'}${x.w&&x.a[1]>=20?':':''} ${+x.a[1]} tadan ${+x.a[0]} tasi to‘g‘ri.`];
-  if(x.t==='savol'){const l=krtOpen(p.user.uid,'savol');return ['#/me/dars/savol','5 savol · 4 daqiqa',l?`${l.res.length+1}-savolda qolgansiz.`:'Tuzoqlarni tanishga o‘rganasiz.']}
+  if(x.t==='type'){const u=DAY_UZ[x.c],en=String(x.en||''),w=x.w&&x.a[1]>=20;
+    return [qtHref(x,x.c),SK[x.k]+' · '+(u||en),`${u?`${en}:${w?' eng zaif turingiz,':''}`:w?'Eng zaif turingiz:':'Shu turda'} ${+x.a[1]} tadan ${+x.a[0]} tasi to‘g‘ri.`]}
+  if(x.t==='savol'){const u=p.user.uid,l=krtOpen(u,'savol'),n=krtBack(u,'savol',darsDay());return ['#/me/dars/savol','5 savol · 4 daqiqa',l?`${l.res.length+1}-savolda qolgansiz.`:n?`${n} ta savol qaytdi.`:'Tuzoqlarni tanishga o‘rganasiz.']}
   const run=running(),r=done?dayRes(x,p):null;if(r)return [testHref(r.test,p.res.includes(r)?'review':''),TN(r.test),''];
   if(run)return [testHref(run.id),TN(run.id),'Boshlagan testingiz: tugatib qo‘ying.'];
   const g=goalNow(p),k=skOf(x.id),l=navLatest(p.res,k),gap=g!=null&&l&&isFinite(+l.raw)?navGap(k,+l.raw,QN(l.test),g):null;
   return [testHref(x.id),TN(x.id),gap>0?`Maqsadgacha yana ${gap} ta to‘g‘ri javob.`:p.res.some(q=>q.test===x.id)?nextTest(p.res).why:'Hali ishlanmagan test.']}
-/* «5 savol» alone: the red door of a student without a plan, until today's five are done; a skill chosen before signing in or a half-done test goes first */
-const dayDoor=p=>kartaIs()&&!running()&&!darsDone(p.user.uid)?darsDoor(p.user.uid):asNextHTML(p);
+/* the red door of a student without a plan: today's small steps one after the other (dars.js darsStep), only then a test; a half-done test goes first */
+const dayDoor=p=>{const x=!running()&&darsStep(p.user.uid);return x?darsDoor(x):asNextHTML(p)};
+/* the skill chosen before the sign-in (body.html, 'want'): the home shows its test once; 25.12.2026: left or closed, the home forgets it, else it would hide the small steps for as long as the tab lives */
+const wantOff=()=>{if(ui.want){ui.want=0;ss.set('want',null)}};
+addEventListener('hashchange',()=>{if(!/^#\/me(\/home)?$/.test(location.hash))wantOff()});addEventListener('pagehide',wantOff);
 function asDayHTML(p){
-  if(nextTest(p.res).want)return asNextHTML(p);
-  if(!attAny(p))return dayDoor(p);
-  let T=dayGet(p)||dayMake(p);if(!T)return asNextHTML(p);
-  if(T.length===1)return dayDoor(p);
+  if(nextTest(p.res).want){ui.want=1;return asNextHTML(p)}
+  let T=attHas(p)&&(dayGet(p)||dayMake(p));if(!T||T.length===1)return dayDoor(p);
   const half=running();if(half)T=T.map(x=>x.t==='savol'?{t:'test',id:half.id}:x);   /* a half-done test takes the place of the five questions */
   const D=T.map(x=>dayDone(x,p)),k=D.filter(Boolean).length,rt=running()?T.findIndex(x=>x.t==='test'):-1,cur=rt<0?D.indexOf(false):rt;
-  if(cur<0){const m=mtNext(p),n=navNext(p.res,goalNow(p)).x;   /* one text not tried yet (xona.js mtNext); without the topics' file the next whole test, as before */
-    return `<section class="ob-day fin" aria-label="Bugungi reja"><a class="od-fin" href="${m?mtHref(m):testHref(n.id)}"><i aria-hidden="true">✓</i><b>Bugungi reja bajarildi</b><small>${m?`Yana ${MT_MIN} daqiqangiz bormi? Bitta matn, ${m.ns.length} savol`:`Yana mashq: ${esc(TN(n.id))}`} →</small></a></section>`}
+  if(cur<0){const q=darsStep(p.user.uid),m=!q&&mtNext(p),n=navNext(p.res,goalNow(p)).x;   /* 25.12.2026: the next small step; then one text not tried yet (xona.js mtNext); then the next whole test */
+    return `<section class="ob-day fin" aria-label="Bugungi reja"><a class="od-fin" href="${q?q.h:m?mtHref(m):testHref(n.id)}"${q?q.a:''}><i aria-hidden="true">✓</i><b>Bugungi reja bajarildi</b><small>${q?`Yana mashq: ${q.b}`:m?`Yana ${MT_MIN} daqiqangiz bormi? Bitta matn, ${m.ns.length} savol`:`Yana mashq: ${esc(TN(n.id))}`} →</small></a></section>`}
   return `<section class="ob-day" aria-labelledby="odH"><h2 class="od-h" id="odH">Bugungi reja <span>${k} / ${T.length} bajarildi</span></h2><ol class="od-l">${T.map((x,i)=>{const [h,b,s]=dayTxt(x,p,D[i]);
     return i===cur?`<li class="on"><a class="as-next" href="${h}"><span class="as-nt"><b>${esc(b)}</b></span><small>Nega shu? ${esc(s)}</small><i aria-hidden="true">→</i></a></li>`
-      :`<li${D[i]?' class="ok"':''}><a class="od-c" href="${h}"><i aria-hidden="true">${D[i]?'✓':i+1}</i><b>${esc(b.replace('December-January Prediction Test','Dec-Jan Test').replace('Matching sentence endings','Sentence endings'))}</b><small>${D[i]?'Bajarildi':'Nega shu? '+esc(s)}</small></a></li>`}).join('')}</ol></section>`}
+      :`<li${D[i]?' class="ok"':''}><a class="od-c" href="${h}"><i aria-hidden="true">${D[i]?'✓':i+1}</i><b>${esc(b.replace('December-January Prediction Test','Dec-Jan Test'))}</b><small>${D[i]?'Bajarildi':'Nega shu? '+esc(s)}</small></a></li>`}).join('')}</ol></section>`}
 /* the plan and the way to the goal are ready a moment after the first draw: only these two cards are drawn again, the planet goes on */
 function dayPatch(){if(ui.stab!=='home'||!P||!location.hash.startsWith('#/me'))return;
   const e=$('#view .ob-stage>.ob-day')||$('#view .ob-stage>.as-next'),was=ui.dayH,h=asDayHTML(P);
   if(e&&was&&h!==was){const on=e.contains(document.activeElement);e.outerHTML=h;ui.dayH=h;if(ui.meHtml)ui.meHtml=ui.meHtml.replace(was,()=>h);
     if(on){const a=$('#view .ob-stage a.as-next')||$('#view .ob-stage a.od-fin');if(a)a.focus({preventScroll:true})}}
+  const c0=ui.stH,c=$('#view .as-st'),ci=c&&c0?asStIn(P):c0;if(ci!==c0){c.innerHTML=ci;ui.stH=ci;if(ui.meHtml)ui.meHtml=ui.meHtml.replace(c0,()=>ci)}   /* the row of days (the server can bring one) and the line about tomorrow */
   const w0=ui.wayH,w=asWayHTML(P),duo='<div class="as-duo">',o=$('#view .asosiy>.gw')||$('#view .asosiy>.as-wk'),d=$('#view .asosiy>.as-duo');
   if(w0==null||w===w0||!d)return;if(o)o.remove();d.insertAdjacentHTML('beforebegin',w);ui.wayH=w;if(ui.meHtml)ui.meHtml=ui.meHtml.replace(w0+duo,()=>w+duo);voiceBind()}
 function asBandsHTML(p){
@@ -2411,8 +2446,13 @@ function asBandsHTML(p){
     <div class="as-bh"><h2 id="asBH">Oxirgi natijalar</h2><label class="as-goal"><span>Maqsad</span><select id="asGoal">
       <option value=""${g==null?' selected':''}>Tanlanmagan</option>${GOALS.map(v=>`<option value="${v}"${g===v?' selected':''}>${v.toFixed(1)}</option>`).join('')}</select></label></div>
     <div class="as-sk">${AS_SK.map(tile).join('')}</div></section>`}
-function asStreakHTML(p){const st=streak(p.res);
-  return `<div class="card as-st"><h2>Ketma-ket kunlar</h2><div class="as-sn">${ruN(st.cur,0)}<span>kun</span></div><small>Eng uzun seriya: ${st.best} kun</small></div>`}
+/* one line about tomorrow (25.12.2026), once today has its work: the small rounds' questions (dars.js krtTm) and the mistakes (revPlan) that come back then. Nothing comes back, or a test's mistakes are
+   not read yet: not a word. The rounds are kept on this device only, so another phone may say another number */
+function tmTxt(p){const uid=p.user.uid,A=attAll(uid);if(!actDays(p).includes(tday(Date.now()))||attBack(p).some(r=>A[attId(r)]===undefined))return '';
+  const n=krtTm(uid)+revPlan(revGet(uid),attRev(p),Date.now()+864e5).n;return n?`<br>Ertaga ${n} ta savol qaytadi.`:''}
+const asStIn=p=>{const st=streak(p);   /* no number for a zero: what counts as a day instead */
+  return `<h2>Ketma-ket kunlar</h2>${st.cur?`<div class="as-sn">${ruN(st.cur,0)}<span>kun</span></div><small>Eng uzun seriya: ${st.best} kun${tmTxt(p)}</small>`:`<small>${WORK_T}</small>`}`};
+const asStreakHTML=p=>`<div class="card as-st">${ui.stH=asStIn(p)}</div>`;
 /* the numbers count up (and the bars grow) once per page load; a redraw (a new goal, fresh data) shows them at once */
 function asRoll(){const anim=!ui.asRolled,root=$('#view .asosiy');ui.asRolled=1;
   if(!anim&&root)root.classList.add('still');
@@ -2427,21 +2467,21 @@ function xatoCard(p){if(!p.v2)return '';let s=null;try{s=JSON.parse(store(ST+'xa
   const n=s?+s.due||0:null;
   return `<a class="card dxato" href="#/me/xato"><span class="dx-ic" aria-hidden="true">${XICON}</span><span class="dx-t"><b>Xatolarim</b><small>${n==null?'Listening va Reading testlaringizdagi xatolar bir joyda: savol, javobingiz va to‘g‘ri javob':n?`${n} ta xato tuzatishni kutmoqda`:'Hamma xatolar tuzatilgan 👏'}</small></span><span class="dx-go"><span>${n?'Ishlash':'Ochish'}</span><i aria-hidden="true">→</i></span></a>`}
 
-/* "Bu hafta" (Monday to Sunday, Tashkent days) next to last week: test days, tests, minutes, km; the weekly race place */
-function weekHTML(p){const res=p.res.filter(r=>r.at),km=kmMe(p),td=tday(Date.now()),tn=dnum(td),mon=tn-(new Date(td+'T12:00:00Z').getUTCDay()+6)%7;
+/* "Bu hafta" (Monday to Sunday, Tashkent days) next to last week: days of work (data.js actDays), tests, minutes, km; the weekly race place. No number for a zero: «–» */
+function weekHTML(p){const res=p.res.filter(r=>r.at),A=actDays(p),km=kmMe(p),td=tday(Date.now()),tn=dnum(td),mon=tn-(new Date(td+'T12:00:00Z').getUTCDay()+6)%7;
   const inW=(at,w)=>{const n=dnum(tday(at));return n>=mon-7*w&&n<=mon-7*w+6};
-  const cnt=w=>{const R=res.filter(r=>inW(r.at,w));return {days:new Set(R.map(r=>tday(r.at))).size,tests:R.length,min:R.reduce((s,r)=>s+(+r.mins||0),0)}};
-  const c=cnt(0),l=cnt(1),had=res.some(r=>dnum(tday(r.at))<mon);   /* "last week" only for a student who was here before this week */
-  const cmp=(x,y)=>had?`<small class="${x>y?'up':x<y?'dn':''}">o‘tgan hafta: ${y}</small>`:'';
-  const days=new Set(res.map(r=>tday(r.at)));
+  const cnt=w=>{const R=res.filter(r=>inW(r.at,w));return {days:A.filter(d=>dnum(d)>=mon-7*w&&dnum(d)<=mon-7*w+6).length,tests:R.length,min:R.reduce((s,r)=>s+(+r.mins||0),0)}};
+  const c=cnt(0),l=cnt(1),z=v=>v||'–',had=A.some(d=>dnum(d)<mon);   /* "last week" only for a student who was here before this week */
+  const cmp=(x,y)=>had&&y?`<small class="${x>y?'up':x<y?'dn':''}">o‘tgan hafta: ${y}</small>`:'';
+  const days=new Set(A);
   let cells='';for(let i=0;i<7;i++){const n=mon+i,on=days.has(dstr(n));cells+=`<span class="dw-d${on?' on':''}${n===tn?' td':''}${n>tn?' fu':''}"><i aria-hidden="true">${on?'✓':''}</i><small>${WD[(i+1)%7]}</small></span>`}
   const dd=n=>dstr(n).slice(8,10)+'.'+dstr(n).slice(5,7);
   const race=km?`<a class="dw-r" href="#/me/liga"><span>🏁 Hafta poygasi: ${km.wplace?`<b>${km.wplace}-o‘rin</b> · ${km.n} kishi ichida`:'<b>start chizig‘idasiz</b> — birinchi kilometrni bosib o‘ting'}</span><i aria-hidden="true">→</i></a>`:'';
   return `<section class="card dweek" aria-label="Bu hafta">
     <div class="dw-h"><h2>Bu hafta</h2><small>${dd(mon)} – ${dd(mon+6)}</small></div>
-    <div class="dw-days" role="img" aria-label="Bu hafta ${c.days} kun test ishladingiz">${cells}</div>
-    <div class="dw-n"><div><b>${c.days}<i>/7</i></b><span>test kuni</span>${cmp(c.days,l.days)}</div><div><b>${c.tests}</b><span>test ishlandi</span>${cmp(c.tests,l.tests)}</div>
-      <div><b>${c.min}</b><span>daqiqa</span>${cmp(c.min,l.min)}</div><div><b>${km?km.w:'–'}</b><span>km</span>${km?cmp(km.w,km.l):''}</div></div>
+    <div class="dw-days" role="img" aria-label="${c.days?`Bu hafta ${c.days} kun mashq qildingiz`:'Bu hafta hali mashq qilmagansiz'}">${cells}</div>
+    <div class="dw-n"><div><b>${c.days?c.days+'<i>/7</i>':'–'}</b><span>mashq kuni</span>${cmp(c.days,l.days)}</div><div><b>${z(c.tests)}</b><span>test ishlandi</span>${cmp(c.tests,l.tests)}</div>
+      <div><b>${z(c.min)}</b><span>daqiqa</span>${cmp(c.min,l.min)}</div><div><b>${km?z(km.w):'–'}</b><span>km</span>${km?cmp(km.w,km.l):''}</div></div>
     ${race}</section>`}
 
 /* "Ko‘nikmalarim": Listening and Reading — the last band, how many results, the change since the result before */
@@ -2546,8 +2586,9 @@ function homeBind(){asRoll();voiceBind();   /* upgrade U6: the voice cards' butt
     const ok=await goalSet(v),kept=!ok&&!!S&&goalPending(S.uid)!==undefined;
     toast(ok?(v==null?'Maqsad olib tashlandi':'Maqsad saqlandi: '+v.toFixed(1)):kept?'Internet yo‘q: maqsad shu qurilmada saqlandi va internet bo‘lganda yuboriladi':'Maqsad saqlanmadi — qayta urinib ko‘ring');
     ui.meHtml=null;drawMe()}}
-VIEWS.home={html:homeHTML,bind:homeBind,data:()=>{if(!attAny(P))return;
-  const need=()=>{if(P&&ui.stab==='home'&&(!dayGet(P)||!accGet(P)))typSoon(P,dayPatch)};revSoon(P,()=>{dayPatch();need()});need()},night:true};   /* Orbita: always the night look */
+VIEWS.home={html:homeHTML,bind:homeBind,data:()=>{if(!attHas(P))return;
+  const need=()=>{if(P&&ui.stab==='home'&&(!dayGet(P)||!accGet(P)))typSoon(P,dayPatch);else if(P&&ui.stab==='home'&&attMiss(P).length)attSoon(P,dayPatch)};   /* the plan is there, a new attempt is not read yet: the line about tomorrow waits for it */
+ revSoon(P,()=>{dayPatch();need()});need()},night:true};   /* Orbita: always the night look */
 
 /* ================= Imtihon xonasi: every test (redesign "Break the Ice", 10.12.2026, plan Task 15) =================
    The test library moved here from the home page (Asosiy keeps the one next step): the list of every test, then the AI Speaking card
@@ -2797,7 +2838,7 @@ function lgMove(k,w,me){if(!S||!me.p)return '';const key=ST+'lgpos:'+S.uid+':'+k
   store(key,JSON.stringify({w:wk,p:me.p}));const d=B[k]?B[k]-me.p:0;
   return d?`<small class="lgmv ${d>0?'up':'dn'}">${d>0?'▲ '+d+' o‘ringa ko‘tarildingiz':'▼ '+(-d)+' o‘ringa tushdingiz'} — oxirgi kirganingizdan beri</small>`:''}
 /* the "Siz" card: place, km, the gap to the next place (the same gap as the home's "Keyingi o‘ringa"), the next test */
-function lgMe(R,k,p,w){const me=R.find(r=>r.me);if(!me)return '';const wk=k==='w',n=nextTest(p.res),st=streak(p.res);
+function lgMe(R,k,p,w){const me=R.find(r=>r.me);if(!me)return '';const wk=k==='w',n=nextTest(p.res),st=streak(p);
   const up=R.filter(r=>r.v>me.v),tg=up.length?up[up.length-1]:null;   /* R is sorted: the last one above is the nearest */
   let msg,bar='';
   if(!me.v&&wk)msg='Bu hafta hali yugurmadingiz. Bitta testni ishlang — poygaga qo‘shilasiz!';
@@ -2944,13 +2985,14 @@ VIEWS.tahlil={html:tahlilHTML,bind:bindTahlil,data:()=>{if(attAny(P)&&!accGet(P)
    The player (fx/karta.js), the ice (fx/yoriq.js) and the questions load at the first tap, their look (css/karta.css) with the view: KARTA_SRC = {karta, yoriq, css, bank} holds
    their addresses (savol/make.py writes it at the build; the visitor's page savol/ and the private page put the loaded parts into KARTA_NOW). Without either the tab stays as it was:
    it opens Asosiy (shell.js me()). KARTA_ON=false switches everything off.
-   Kept on this device only: edunest_ielts:krt:<uid> = {c: {"<card>": {l step, d day it comes back, c day of the last check}}, r: {"<kind>": {ids, res}},
-   d: {"<kind>": the day of the last finished round}} (r = a round that is not finished; ids only, never texts; a pair in «Bir xilmi» = "=<id>"). A guest's own is krt:mehmon; it moves to the student at the
+   Kept on this device only: edunest_ielts:krt:<uid> = {c: {"<card>": {l step, d day it comes back, c day of the last check}}, r: {"<kind>": {ids, res, d its day}},
+   d: {"<kind>": the day of the last finished round ("qadam" = of the last finished lesson)}, q: {n, t, o},
+   n: {"<kind>": [[day, how many come back from that day on], …]}} (n: krtCount; q = a lesson opened: qadamTap; r = a round that is not finished; ids only, never texts; a pair in «Bir xilmi» = "=<id>"). A guest's own is krt:mehmon; it moves to the student at the
    sign-in (darsKeep). A round never touches band, km, the ranking or a test's result. ---------- */
-self.KARTA_SRC=self.KARTA_SRC||{karta:new URL('js/karta.js?v=b8865c0fde',document.baseURI).href,yoriq:new URL('js/yoriq.js?v=b48f94f76d',document.baseURI).href,css:new URL('css/karta.css?v=680d2e186e',document.baseURI).href,bank:new URL('js/savollar.json?v=46b1f1fed8',document.baseURI).href,sfx:new URL('ovoz/sfx.js?v=2286b2ee3d',document.baseURI).href,qadam:new URL('qadam/',document.baseURI).href};
+self.KARTA_SRC=self.KARTA_SRC||{karta:new URL('js/karta.js?v=caeca0182c',document.baseURI).href,yoriq:new URL('js/yoriq.js?v=b48f94f76d',document.baseURI).href,css:new URL('css/karta.css?v=680d2e186e',document.baseURI).href,bank:new URL('js/savollar.json?v=46b1f1fed8',document.baseURI).href,sfx:new URL('ovoz/sfx.js?v=2286b2ee3d',document.baseURI).href,qadam:new URL('qadam/',document.baseURI).href};
 const KARTA_ON=true,DARS_K=[['savol','5 savol','Gapni matndan tekshiring'],['juft','Parafraz','Boshqa so‘z, bir xil ma’no'],['teng','Bir xilmi, teskarimi?','Ikki iborani solishtiring']];
 const KRT={},krtKey=(kind,id)=>(kind==='teng'?'=':'')+id;
-const krtGet=uid=>{if(!KRT[uid]){const o=devGet(ST+'krt:'+uid);const ob=x=>x&&typeof x==='object'?x:{};KRT[uid]={c:ob(o.c),r:ob(o.r),d:ob(o.d)}}return KRT[uid]};   /* held here too: a browser that keeps nothing still remembers while the page is open */
+const krtGet=uid=>{if(!KRT[uid]){const o=devGet(ST+'krt:'+uid);const ob=x=>x&&typeof x==='object'?x:{};KRT[uid]={c:ob(o.c),r:ob(o.r),d:ob(o.d),n:ob(o.n)};if(ob(o.q).t)KRT[uid].q=o.q}return KRT[uid]};   /* held here too: a browser that keeps nothing still remembers while the page is open */
 const krtSave=uid=>devSet(ST+'krt:'+uid,krtGet(uid));
 const kartaIs=()=>KARTA_ON&&!!(self.KARTA_NOW||self.KARTA_SRC);
 /* the look (css/karta.css), once, as soon as the view is there: the room, the red door and the cards «Yuklanmoqda…» and «Savollar ochilmadi» need it before
@@ -2962,13 +3004,26 @@ function kartaLook(){if(self.KARTA_NOW||!self.KARTA_SRC)return Promise.resolve()
 function kartaLoad(){if(self.KARTA_NOW)return Promise.resolve(self.KARTA_NOW);const U=self.KARTA_SRC;
   return KARTA_P||(KARTA_P=Promise.all([fetchRetry(U.karta).then(()=>import(U.karta)),fetchRetry(U.yoriq).then(()=>import(U.yoriq)).catch(()=>null),fetchRetry(U.bank).then(r=>r.json()),kartaLook().catch(()=>{})])
     .then(([k,fx,bank])=>Object.assign({fx,bank},{kartaRun:k.kartaRun,kartaPick:k.kartaPick,kartaStep:k.kartaStep,kartaTrap:k.kartaTrap})).catch(e=>{KARTA_P=null;throw e}))}
-/* the days: what comes back today, what was seen */
-function krtDue(uid,kind,day){const o=krtGet(uid).c,due=[],seen={};Object.keys(o).forEach(k=>{if((k[0]==='=')!==(kind==='teng'))return;const id=k.replace(/^=/,''),x=o[k];seen[id]=x.c||0;if(x.l<4&&x.d<=day)due.push(id)});return {due,seen}}
-const krtOpen=(uid,kind)=>{const r=krtGet(uid).r[kind];return r&&Array.isArray(r.ids)&&Array.isArray(r.res)&&r.res.length&&r.res.length<r.ids.length?r:null};
+/* the days: what comes back today, what was seen. 25.12.2026: a round takes what comes back in this order: the missed ones first, the last day's before older ones, of one day in the order they were missed
+   (krtPut), then the others. So nothing that is missed later that day (after «Yana 5 ta») takes the place of a card whose «ertaga» was said already */
+function krtDue(uid,kind,day){const o=krtGet(uid).c,miss=[],due=[],seen={};Object.keys(o).forEach(k=>{if((k[0]==='=')!==(kind==='teng'))return;const id=k.replace(/^=/,''),x=o[k];seen[id]=x.c||0;if(x.l<4&&x.d<=day)(x.l?due:miss).push([id,x.d])});
+  return {due:miss.sort((a,b)=>b[1]-a[1]).concat(due).map(x=>x[0]),seen}}
+/* an answer: a missed card goes to the end of the notes, once a day */
+function krtPut(s,k,x){const y=s.c[k];if(!x.l&&!(y&&!y.l&&y.d===x.d))delete s.c[k];s.c[k]=x}
+/* how many of a kind come back in one round, for the words at the doors and about tomorrow. A round cannot take all that is due (one question a text, no two pairs with a common word), so it is counted
+   while the questions are here (kartaPick, back), after every answer, for each day something becomes due, and kept. Not counted yet (notes of an older version): 0, not a word */
+function krtCount(uid,K){const s=krtGet(uid);s.n={};DARS_K.forEach(([kind])=>{const ids=krtDue(uid,kind,1e9).due,D=[...new Set(ids.map(id=>s.c[krtKey(kind,id)].d))].sort((a,b)=>a-b);
+    s.n[kind]=D.map(d=>[d,K.kartaPick(K.bank,{kind,n:5,due:krtDue(uid,kind,d).due,back:true}).length])})}
+const krtBack=(uid,kind,day)=>{const L=krtGet(uid).n[kind];return Array.isArray(L)?L.reduce((k,[d,n])=>d<=day?n:k,0):0};
+const krtTm=uid=>kartaIs()?DARS_K.reduce((n,[k])=>n+krtBack(uid,k,darsDay()+1),0):0;
+/* a round left in the middle goes on; one of an older day only while nothing has come back since: else a new round begins, with those (what was answered is kept) */
+const krtOpen=(uid,kind)=>{const r=krtGet(uid).r[kind];return r&&Array.isArray(r.ids)&&Array.isArray(r.res)&&r.res.length&&r.res.length<r.ids.length&&(r.d===darsDay()||!krtBack(uid,kind,darsDay()))?r:null};
 /* what a guest did today or yesterday goes with the sign-in (older answers may be somebody else's on a shared phone); the student's own days win */
-function darsKeep(uid){const g=krtGet('mehmon'),o=krtGet(uid),new_=x=>x>=darsDay()-1;let n=0;Object.keys(g.c).forEach(k=>{if(!o.c[k]&&new_(g.c[k].c)){o.c[k]=g.c[k];n++}});
-  if(n){Object.keys(g.d).forEach(k=>{if(new_(g.d[k])&&!(o.d[k]>=g.d[k]))o.d[k]=g.d[k]});Object.keys(g.r).forEach(k=>{if(!krtOpen(uid,k)&&krtOpen('mehmon',k))o.r[k]=g.r[k]});krtSave(uid)}
-  KRT.mehmon={c:{},r:{},d:{}};krtSave('mehmon');return n}
+function darsKeep(uid){const g=krtGet('mehmon'),o=krtGet(uid),new_=x=>x>=darsDay()-1,own=Object.keys(o.c).length;let n=0;Object.keys(g.c).forEach(k=>{if(!o.c[k]&&new_(g.c[k].c)){o.c[k]=g.c[k];n++}});
+  if(n)o.n=!own&&n===Object.keys(g.c).length?g.n:{};   /* counted again at the next round */
+  const D=Object.keys(g.d).filter(k=>new_(g.d[k])&&!(o.d[k]>=g.d[k]));D.forEach(k=>{o.d[k]=g.d[k]});   /* the day, also when every question was known already */
+  if(n)Object.keys(g.r).forEach(k=>{if(!krtOpen(uid,k)&&krtOpen('mehmon',k))o.r[k]=g.r[k]});if(n||D.length)krtSave(uid);
+  KRT.mehmon={c:{},r:{},d:{},n:{}};krtSave('mehmon');return n}
 /* a round of this kind was finished today */
 const darsDone=(uid,kind)=>krtGet(uid).d[kind||'savol']===darsDay();
 
@@ -2977,8 +3032,10 @@ const darsSum=res=>{const k=res.filter(x=>x==='ok').length,n=res.length;return k
 /* the small sounds of the player (shared/score.js ovoz): they load after the first card is there. The header's switch belongs to the site's older clicks (app/sound.js, off at first); «off» on
    either one makes everything quiet */
 const darsSfx=()=>self.OVOZ_SRC||(self.KARTA_SRC&&KARTA_SRC.sfx)||'',darsSnd={sound:ovoz,speaker(b){ovozBtn(b,darsSfx());b.addEventListener('click',()=>setTimeout(()=>{if(typeof SND!=='undefined'&&SND.on&&self.Sfx&&!Sfx.on)SND.toggle()},0))}};
-/* 24.12.2026 (fresh eyes on the live pages): whose page this is; what the underlined words do; what to do in the two word games: said once, on the first card */
-const DARS_BRAND='EDUNEST · IELTS READING',DARS_HINT='Tagi chizilgan so‘zni bosing: tarjimasi chiqadi.',DARS_TASK={juft:'Ma’nosi bir xilini toping.',teng:'Ma’nosi bir\u00A0xilmi, teskarimi?'};
+/* 24.12.2026 (fresh eyes on the live pages): whose page this is; what the underlined words do; what to do in the two word games: said once, on the first card. 25.12.2026: what the three answers
+   mean (the words of Savol turlari, app/xona.js QT_D) comes first, the underlined words then wait for the second card (fx/karta.js kartaHint): the first card stays as short as it was.
+   Who gets them is decided once, in darsRound (first); the front page's build changes that place by its exact words (next/front/front_page.py: its one question is no round yet) */
+const DARS_BRAND='EDUNEST · IELTS READING',DARS_HINT='Tagi chizilgan so‘zni bosing: tarjimasi chiqadi.',DARS_KEY='TRUE:\u00A0matnga\u00A0mos. FALSE:\u00A0matnga\u00A0zid. NOT\u00A0GIVEN:\u00A0matnda bu\u00A0haqda\u00A0aytilmagan.',DARS_TASK={juft:'Ma’nosi bir xilini toping.',teng:'Ma’nosi bir\u00A0xilmi, teskarimi?'};
 /* all right in the end, but not at the first press: said as it was, and the trap in that question gets its name (one wrong press does not prove that it was the trap) */
 const darsFell=(cards,f)=>{const c=cards.filter(x=>f.includes(x.id)&&x.trapName);return c.length>1?`${c.length} tasini ikkinchi urinishda topdingiz.`:c.length?`Bittasini ikkinchi urinishda topdingiz. Undagi tuzoq: “${c[0].trapName}”.`:''};
 let DARS_RUN=null;
@@ -2988,18 +3045,19 @@ function darsErr(box,again){box.innerHTML='<div class="kp-err" role="alert"><p>S
 async function darsRound(box,o){const again=()=>darsRound(box,o);let K;box.innerHTML='<div class="kp-wait" role="status">Yuklanmoqda…</div>';
   try{K=await kartaLoad()}catch(e){if(box.isConnected)darsErr(box,again);return}
   if(!box.isConnected)return;
-  const S0=krtGet(o.uid),day=darsDay(),r=krtOpen(o.uid,o.kind);let cards=r?K.kartaPick(K.bank,{kind:o.kind,ids:r.ids}):[],at=r?r.res.length:0,res=r?r.res.slice():[];
-  if(!r||cards.length!==r.ids.length){cards=K.kartaPick(K.bank,Object.assign({kind:o.kind,n:5},krtDue(o.uid,o.kind,day)));at=0;res=[];S0.r[o.kind]={ids:cards.map(c=>c.id),res:[]};krtSave(o.uid)}
+  const S0=krtGet(o.uid),day=darsDay(),first=o.kind==='savol'&&(o.who!=='user'||Object.keys(S0.c).length<2)?DARS_HINT:'',r=krtOpen(o.uid,o.kind);let cards=r?K.kartaPick(K.bank,{kind:o.kind,ids:r.ids}):[],at=r?r.res.length:0,res=r?r.res.slice():[];
+  if(!r||cards.length!==r.ids.length){cards=K.kartaPick(K.bank,Object.assign({kind:o.kind,n:5},krtDue(o.uid,o.kind,day)));at=0;res=[];S0.r[o.kind]={ids:cards.map(c=>c.id),res:[],d:day};krtSave(o.uid)}
   if(!cards.length){darsErr(box,again);return}
   if(DARS_RUN)DARS_RUN.destroy();if(o.who==='user')document.body.classList.add('kp-on');   /* not before: until the question is there, the header and the menu are the way out */
-  DARS_RUN=K.kartaRun(box,{cards,paras:K.bank.p||[],norm,at,res,who:o.who,line:o.line||(DARS_TASK[o.kind]?i=>i===at?DARS_TASK[o.kind]:'':undefined),brand:o.who==='user'?'':DARS_BRAND,hint:o.kind==='savol'&&(o.who!=='user'||Object.keys(S0.c).length<2)?DARS_HINT:'',fx:K.fx,calm:darsCalm,night:o.night,onClose:o.onClose,focus:o.focus,...darsSnd,
-    onAnswer(c,ok,tries,all){const s=krtGet(o.uid),k=krtKey(o.kind,c.id);s.c[k]=K.kartaStep(s.c[k],ok,darsDay());const r=s.r[o.kind];if(r){r.res=all.slice();if(!ok||tries>1)r.f=(r.f||[]).concat(c.id)}if(all.length>=cards.length)s.d[o.kind]=darsDay();krtSave(o.uid)},
-    end(all){const s=krtGet(o.uid),f=(s.r[o.kind]||{}).f||[];delete s.r[o.kind];s.d[o.kind]=darsDay();krtSave(o.uid);return o.end(all,cards,K,f)}})}
+  DARS_RUN=K.kartaRun(box,{cards,paras:K.bank.p||[],norm,at,res,who:o.who,line:o.line||(DARS_TASK[o.kind]?i=>i===at?DARS_TASK[o.kind]:'':undefined),brand:o.who==='user'?'':DARS_BRAND,key:first?DARS_KEY:'',hint:first,fx:K.fx,calm:darsCalm,night:o.night,onClose:o.onClose,focus:o.focus,...darsSnd,
+    onAnswer(c,ok,tries,all){const s=krtGet(o.uid),k=krtKey(o.kind,c.id);krtPut(s,k,K.kartaStep(s.c[k],ok,darsDay()));krtCount(o.uid,K);const r=s.r[o.kind];if(r){r.res=all.slice();if(!ok||tries>1)r.f=(r.f||[]).concat(c.id)}if(all.length>=cards.length)s.d[o.kind]=darsDay();krtSave(o.uid);if(all.length>=cards.length&&o.uid!=='mehmon')workDays(o.uid)},
+    end(all){const s=krtGet(o.uid),f=(s.r[o.kind]||{}).f||[];delete s.r[o.kind];krtSave(o.uid);return o.end(all,cards,K,f)}})}
 const darsAgain=(box,o)=>()=>darsRound(box,Object.assign({},o,{focus:true}));
 
 /* a student: from Asosiy's red door or from the room */
 function darsUser(box,kind,uid){const o={uid,kind,who:'user',night:document.body.classList.contains('dark'),onClose:()=>{location.hash='#/me/dars'},
-    end:(res,L,K,f)=>{const back=res.filter(x=>x==='no').length;return {h:darsSum(res),p:[back?`${back} tasi ertaga qaytadi.`:kind!=='savol'?'':f.length?darsFell(L,f):'Bu safar tuzoqqa tushmadingiz.'],main:['Yana 5 ta',darsAgain(box,o)],more:[['Dars xonasi',()=>{location.hash='#/me/dars'}]]}}};
+    end:(res,L,K,f)=>{const no=L.filter((c,i)=>res[i]==='no').map(c=>c.id),back=no.length,T=back?K.kartaPick(K.bank,{kind,n:5,due:krtDue(uid,kind,darsDay()+1).due,back:true}):[];   /* the day only when tomorrow's round surely takes them all */
+      return {h:darsSum(res),p:[back?`${back} tasi ${no.every(x=>T.includes(x))?'ertaga':'yana'} qaytadi.`:kind!=='savol'?'':f.length?darsFell(L,f):'Bu safar tuzoqqa tushmadingiz.'],main:['Yana 5 ta',darsAgain(box,o)],more:[['Dars xonasi',()=>{location.hash='#/me/dars'}]]}}};
   return darsRound(box,o)}
 /* a guest's first five. o = {save(): to the sign-in, share(card, fell), uid: somebody who is signed in here: their own days, save() = home} */
 function darsGuest(box,{save,share,uid}){const o={uid:uid||'mehmon',kind:'savol',who:'guest',line:i=>i?'':'IELTS’da qaysi tuzoqqa tushasiz?',
@@ -3010,8 +3068,8 @@ function darsGuest(box,{save,share,uid}){const o={uid:uid||'mehmon',kind:'savol'
 async function darsFriend(box,id,{five,share,uid}){const again=()=>darsFriend(box,id,{five,share,uid}),me=uid||'mehmon';let K;try{K=await kartaLoad()}catch(e){if(box.isConnected)darsErr(box,again);return}
   if(!box.isConnected)return;const cards=K.kartaPick(K.bank,{kind:'savol',ids:[id]});if(!cards.length){five();return}
   if(DARS_RUN)DARS_RUN.destroy();
-  DARS_RUN=K.kartaRun(box,{cards,paras:K.bank.p||[],norm,who:'friend',brand:DARS_BRAND,hint:DARS_HINT,line:'Do‘stingiz shu savolni yubordi. Topa olasizmi?',fx:K.fx,calm:darsCalm,...darsSnd,
-    onAnswer(c,ok,tries){DARS_RUN.fell=!ok||tries>1;const s=krtGet(me);s.c[c.id]=K.kartaStep(s.c[c.id],ok,darsDay());krtSave(me)},tail:[['Yana 5 ta',five],['Do‘stimga yuborish',()=>share(cards[0],DARS_RUN.fell)]]})}
+  DARS_RUN=K.kartaRun(box,{cards,paras:K.bank.p||[],norm,who:'friend',brand:DARS_BRAND,key:DARS_KEY,hint:DARS_HINT,line:'Do‘stingiz shu savolni yubordi. Topa olasizmi?',fx:K.fx,calm:darsCalm,...darsSnd,
+    onAnswer(c,ok,tries){DARS_RUN.fell=!ok||tries>1;const s=krtGet(me);krtPut(s,c.id,K.kartaStep(s.c[c.id],ok,darsDay()));krtCount(me,K);krtSave(me)},tail:[['Yana 5 ta',five],['Do‘stimga yuborish',()=>share(cards[0],DARS_RUN.fell)]]})}
 /* the words and the address of a question for a friend */
 const darsMsg=(id,fell)=>({text:fell?'Men shu savolda tuzoqqa tushdim. Sen-chi?':'Men bu tuzoqqa tushmadim. Sen-chi?',url:new URL(self.KARTA_NOW?'./':'savol/',document.baseURI).href+'#'+encodeURIComponent(id)});
 /* the phone's own share sheet; a browser without one: Telegram's share page */
@@ -3021,34 +3079,53 @@ async function darsShare(c,fell){const m=darsMsg(c.id,fell);if(navigator.share)t
 /* the room: rows only for what works (a kind without enough cards has no row) */
 const darsRow=(uid,[k,t,s],i)=>{const r=krtOpen(uid,k);return `<li><a class="kp-door${i?'':' on'}" href="#/me/dars/${k}" data-k="${k}"><b>${t}</b><small>${r?`${r.res.length+1}-savoldan davom etasiz`:s}</small></a></li>`};
 /* the shelf of the short Reading lessons «Qadam-baqadam» (3 MAIN PLATFORMS' own page qadam/; KARTA_SRC.qadam, savol/make.py QADAM_DOORS): one card that leads there. The page keeps its own note on
-   this device, qadam-1 = {done: {"<lesson>": times}}: how many of the eight are done */
-const darsQadam=()=>{const u=self.KARTA_SRC&&KARTA_SRC.qadam;if(!u)return '';const d=(devGet('qadam-1')||{}).done||{},n=['tfng','ynng','headings','info','match','gaps','choice','short'].filter(k=>d[k]).length;
-  return `<li><a class="kp-door" href="${u}?from=ielts" data-k="qadam"><b>Qadam-baqadam</b><small>${!n?'Avval ko‘ring, keyin o‘zingiz yeching':n<8?`${n} / 8 dars tugadi`:'Hamma darslar tugadi'}</small></a></li>`};
+   this device, qadam-1 = {done: {"<lesson>": times}, at: [when, of the last 60 finished ones]}: how many of the eight are done */
+const qadamIs=()=>{const u=self.KARTA_SRC&&KARTA_SRC.qadam;if(!u)return null;const d=devGet('qadam-1').done||{},n=['tfng','ynng','headings','info','match','gaps','choice','short'].filter(k=>d[k]).length;
+  return {u:u+'?from=ielts',n,s:!n?'Avval ko‘ring, keyin o‘zingiz yeching':n<8?`${n} / 8 dars tugadi`:'Hamma darslar tugadi'}};
+const darsQadam=()=>{const q=qadamIs();return q?`<li><a class="kp-door" href="${q.u}" data-k="qadam"><b>Qadam-baqadam</b><small>${q.s}</small></a></li>`:''};
+/* 25.12.2026: that note belongs to the phone, not to a student. So a tap on a door to the lessons keeps the moment t and how many were finished until then, n (qadamTap; the planet's door too: app/globe.js).
+   Before the days are counted (data.js actDays), before the door and before the next tap, each lesson finished since that moment gives its own day (workDays; d.qadam = the last one). The note stays, however old,
+   until the sign-out (qadamOut: what comes after it may be somebody else's). An old page still in the browser's cache notes no time: then the day of the tap, unless that is older than yesterday and was looked
+   at since (o) */
+const qadamN=()=>Object.values(devGet('qadam-1').done||{}).reduce((a,b)=>a+(+b||0),0);
+const qadamAt=()=>{const a=devGet('qadam-1').at;return Array.isArray(a)?a.map(Number).filter(t=>t>0):[]};
+function qadamTap(uid){qadamSeen(uid);krtGet(uid).q={n:qadamN(),t:Date.now()};krtSave(uid)}
+function qadamSeen(uid){const s=krtGet(uid),q=s.q;if(!q)return;const N=qadamN(),D=darsDay(),U=qadamAt().filter(t=>t>=q.t),T=U.filter(t=>revDay(t)<=D),L=T.length?T:!U.length&&N>q.n&&!q.o&&revDay(q.t)<=D?[q.t]:[];   /* a time that has not come (the phone's date was ahead) is no day */
+  if(L.length){s.d.qadam=Math.max(s.d.qadam||0,...L.map(revDay));s.q=T.length?{n:N,t:Math.max(...T)+1}:{n:N,t:Date.now(),o:1}}else if(!q.o&&revDay(q.t)<D-1)q.o=1;else return;
+  krtSave(uid);new Map(L.map(t=>[revDay(t),t])).forEach(t=>workDays(uid,t))}
+function qadamOut(uid){qadamSeen(uid);const s=krtGet(uid);if(s.q){delete s.q;krtSave(uid)}}
 const darsRoom=(uid,has)=>`<section class="kp-room"><h1>Dars</h1><ul class="kp-doors">${DARS_K.filter(x=>!has||has(x[0])).map((x,i)=>darsRow(uid,x,i)).join('')}${darsQadam()}</ul></section>`;
-/* Asosiy's one red door, in the place and with the shape of the old «Keyingi qadam» (.as-next) */
-const darsDoor=uid=>{const r=krtOpen(uid,'savol');return `<a class="as-next kp-home" href="#/me/dars/savol"><span class="as-nt"><b>5 savol · 4 daqiqa</b></span><small>${r?`${r.res.length+1}-savoldan davom etasiz`:''}</small><i aria-hidden="true">→</i></a>`};
+/* the first small step not done today, in this order (25.12.2026; before it a test of 40 questions came right after the five): the five questions, Parafraz, «Bir xilmi, teskarimi?», a lesson of
+   «Qadam-baqadam» (while one of the eight is new). {h: link, b: name, s: a line, a: more attributes}; null = all done, or switched off: Asosiy shows the next test */
+function darsStep(uid){if(!kartaIs())return null;qadamSeen(uid);
+  const x=DARS_K.find(([k])=>!(self.KARTA_NOW&&KARTA_NOW.has&&!KARTA_NOW.has(k))&&!darsDone(uid,k));
+  if(x){const [k,b,s]=x,r=krtOpen(uid,k),five=k==='savol',n=krtBack(uid,k,darsDay());return {h:'#/me/dars/'+k,b:five?'5 savol · 4 daqiqa':b,s:r?`${r.res.length+1}-savoldan davom etasiz`:n?`${n} ta savol qaytdi`:five?'':s,a:''}}
+  const q=qadamIs();return q&&q.n<8&&!darsDone(uid,'qadam')?{h:q.u,b:'Qadam-baqadam',s:q.s,a:' data-k="qadam"'}:null}
+/* Asosiy's one red door to it, in the place and with the shape of the old «Keyingi qadam» (.as-next) */
+const darsDoor=x=>`<a class="as-next kp-home" href="${x.h}"${x.a}><span class="as-nt"><b>${x.b}</b></span><small>${x.s}</small><i aria-hidden="true">→</i></a>`;
 /* on a slow line the room waits for its look (three seconds at most): it never stands there bare */
 function darsBare(){const r=$('.kp-room');if(!r||self.KARTA_NOW)return;const show=()=>{r.style.visibility=''};r.style.visibility='hidden';kartaLook().then(show,show);setTimeout(show,3000)}
 const darsKind=()=>DARS_K.some(x=>x[0]===ui.sub)?ui.sub:'';
 /* the player's box is the same text at every draw, so fresh data in the background never touch a running round (drawMe) */
 if(kartaIs()){kartaLook().catch(()=>{});VIEWS.dars={html:p=>darsKind()?'<div class="kp-box" id="kpBox"></div>':darsRoom(p.user.uid,self.KARTA_NOW&&KARTA_NOW.has),
     bind(){const k=darsKind();if(k)darsUser($('#kpBox'),k,P.user.uid);else{darsStop();darsBare()}if(typeof setBack==='function')setBack(k?'#/me/dars':null,'Dars')}};
-  addEventListener('hashchange',()=>{if(!/^#\/me\/dars\/\w/.test(location.hash))darsStop()})}
+  addEventListener('hashchange',()=>{if(!/^#\/me\/dars\/\w/.test(location.hash))darsStop()});
+  addEventListener('click',e=>{if(typeof S!=='undefined'&&S&&e.target.closest&&e.target.closest('a[data-k="qadam"]'))qadamTap(S.uid)},true)}
 
 /* ================= IELTS 2.0: the "Profil" tab (Multi-Level's, 02.12.2026) =================
-   Name, Telegram and the day the student joined, km; test days in a row (🔥) and the calendar of test days; the band of every result;
+   Name, Telegram and the day the student joined, km; days of work in a row (🔥) and their calendar (25.12.2026: data.js actDays); the band of every result;
    all results, newest first, with "Qayta ishlash" and, on the latest attempt of a test when the server sent its answers (api-ielts v2),
    "Ko‘rib chiqish" (test.html#<id>/review shows the latest attempt); the email and password way in (23.12.2026: a card that comes when the
    server says whether there is an email); this device's sound and vibration; "Hisobdan chiqish".
    No avatars, levels or gifts: IELTS has none. */
 const jMs=v=>{const n=typeof v==='number'?v:Date.parse(v||'');return isFinite(n)&&n>0?n:0};
-/* the calendar of test days: the last `weeks` weeks, Monday to Sunday, this week last (Multi-Level's, by Tashkent days) */
+/* the calendar of the days of work: the last `weeks` weeks, Monday to Sunday, this week last (Multi-Level's, by Tashkent days) */
 function heatHTML(days,weeks){const set=new Set(days),now=tday(Date.now()),end=dnum(now),wd=new Date(now+'T12:00:00Z').getUTCDay(),last=end+(6-((wd+6)%7));
   const first=last-weeks*7+1,inside=days.filter(s=>{const n=dnum(s);return n>=first&&n<=end}).length;let cols='';
   for(let w=0;w<weeks;w++){let c='';for(let d=0;d<7;d++){const n=first+w*7+d,s=dstr(n);c+=`<i class="${n>end?'fu':set.has(s)?'on':''}" title="${s}"></i>`}cols+=`<span>${c}</span>`}
-  return `<div class="heatw"><div class="heatl" aria-hidden="true"><span>Du</span><span></span><span>Ch</span><span></span><span>Ju</span><span></span><span>Ya</span></div><div class="heat" role="img" aria-label="Test ishlangan kunlar: ${inside} kun">${cols}</div></div>
-    <div class="heatk" aria-hidden="true"><i></i> test ishlanmagan <i class="on"></i> test ishlangan kun</div>`}
-/* the last 7 days: 🔥 on a test day (Multi-Level's) */
+  return `<div class="heatw"><div class="heatl" aria-hidden="true"><span>Du</span><span></span><span>Ch</span><span></span><span>Ju</span><span></span><span>Ya</span></div><div class="heat" role="img" aria-label="Mashq kunlari: ${inside} kun">${cols}</div></div>
+    <div class="heatk" aria-hidden="true"><i class="on"></i> mashq kuni</div>`}
+/* the last 7 days: 🔥 on a day of work (Multi-Level's) */
 function weekStrip(days){const set=new Set(days),end=dnum(tday(Date.now()));let h='';
   for(let n=end-6;n<=end;n++){const s=dstr(n),wd=new Date(s+'T12:00:00Z').getUTCDay();h+=`<span class="wk ${set.has(s)?'on':''} ${n===end?'td':''}"><i>${set.has(s)?'🔥':n===end?'·':''}</i><small>${WD[wd]}</small></span>`}
   return `<div class="wks">${h}</div>`}
@@ -3059,7 +3136,7 @@ function fxHTML(){const row=(id,on,t,d)=>`<label class="fxrow" data-press><span 
 function bindFx(){const s=$('#fxSnd'),h=$('#fxHap');
   if(s)s.onchange=()=>{if(s.checked!==SND.on)SND.toggle()};
   if(h)h.onchange=()=>{FEEL.set('hap',h.checked);if(h.checked)FEEL.haptic('success')}}
-function profHTML(p){const u=p.user||{},nm=u.name||(S&&S.name)||'',R=p.res,days=testDays(R),st=streak(R),today=days.includes(tday(Date.now())),km=kmMe(p),bs=bests(R),jt=jMs(u.joined),dn=doneSet(R);
+function profHTML(p){const u=p.user||{},nm=u.name||(S&&S.name)||'',R=p.res,days=actDays(p),st=streak(p),today=days.includes(tday(Date.now())),km=kmMe(p),bs=bests(R),jt=jMs(u.joined),dn=doneSet(R);
   const pts=R.filter(r=>okT(r.at)).slice().reverse().map(r=>({l:dmT(r.at),v:+r.band||0,t:TN(r.test)+' · Band '+band1(r.band)}));
   const seen=new Set(),rows=R.map(r=>{const t=TESTS.find(x=>x.id===r.test),latest=!seen.has(r.test);seen.add(r.test);
     const rev=!!(t&&latest&&p.v2&&r.ans&&typeof r.ans==='object'&&Object.keys(r.ans).length);
@@ -3067,9 +3144,9 @@ function profHTML(p){const u=p.user||{},nm=u.name||(S&&S.name)||'',R=p.res,days=
   return `<section class="pfh"><span class="pfav">${avHTML(nm,'xl')}</span>
     <div class="pfn"><h1>${esc(nm)}</h1><div class="st-meta">${u.tgu?`<span>${esc(u.tgu)}</span>`:''}${jt?`<span>📅 ${dmyT(jt)} dan beri</span>`:''}</div></div>
     ${km?`<a class="pfx" href="#/me/liga" aria-label="Reyting: ${km.T} km, ${km.place}-o‘rin"><b>${km.T}</b><small>km · ${km.place}-o‘rin</small></a>`:''}</section>
-  <section class="card pfs"><div class="pfsh"><div class="flame ${st.cur?'on':''}">🔥<b>${st.cur}</b></div>
-    <div><h2>${st.cur?st.cur+' kun ketma-ket':'Seriya hali yo‘q'}</h2><p class="muted">${today?'Bugun test ishladingiz ✓ Ertaga ham bitta test ishlang: seriya uzilmasin!':st.cur?'Bugun ham bitta test ishlang: seriya uzilmasin!':'Har kuni bitta test ishlang: ketma-ket kunlar shu yerda sanaladi.'}</p>
-      <div class="pfst2"><span>🏅 Eng uzun: <b>${st.best} kun</b></span><span>📅 Jami: <b>${days.length} kun</b></span></div></div></div>
+  <section class="card pfs"><div class="pfsh"><div class="flame ${st.cur?'on':''}">🔥${st.cur?`<b>${st.cur}</b>`:''}</div>
+    <div><h2>${st.cur?st.cur+' kun ketma-ket':'Ketma-ket kunlar'}</h2><p class="muted">${today?'Bugungi kun sanaldi ✓':WORK_T}</p>
+      ${days.length?`<div class="pfst2"><span>🏅 Eng uzun: <b>${st.best} kun</b></span><span>📅 Jami: <b>${days.length} kun</b></span></div>`:''}</div></div>
     ${weekStrip(days)}</section>
   <h2 class="sech">Natijalarim</h2>
   <div class="pft">
@@ -3079,7 +3156,7 @@ function profHTML(p){const u=p.user||{},nm=u.name||(S&&S.name)||'',R=p.res,days=
     <div class="card"><b>${bs.reading?band1(bs.reading.band):'–'}</b><span>Reading · eng yaxshi</span></div>
   </div>
   <div class="card pfc"><h3>Band natijalari <small>barcha testlar, vaqt bo‘yicha</small></h3>${pts.length>1?`<div class="cwrap" style="--cc:#E3101F">${lineChart(pts,bandC(pts,'Band natijalari'))}</div>`:`<p class="muted empty">${pts.length?'Yana bitta test ishlasangiz,':'Test ishlaganingiz sari'} natijalaringiz shu yerda chiziq bo‘lib chiqadi.</p>`}</div>
-  <div class="card pfc"><h3>Test kunlari <small>oxirgi 12 hafta</small></h3>${heatHTML(days,12)}</div>
+  <div class="card pfc"><h3>Mashq kunlari <small>oxirgi 12 hafta</small></h3>${heatHTML(days,12)}</div>
   <h2 class="sech">Barcha natijalar</h2>
   ${R.length?`<div class="card rlist">${rows}</div>`:'<div class="card sec"><p class="muted" style="margin:0">Hali natija yo‘q. Birinchi testni ishlang: natijangiz shu yerda chiqadi.</p></div>'}
   ${fxHTML()}
@@ -3135,7 +3212,7 @@ function around(s){if(s.length<=300)return s;const i=Math.max(0,s.indexOf('____'
 /* an element's text with its answer boxes written as "____" (this question's own) or "…" (the others) */
 function qText(el,n){const c=el.cloneNode(true);
   c.querySelectorAll('input.gap,select').forEach(x=>x.replaceWith(document.createTextNode(+x.dataset.q===n?' ____ ':' … ')));
-  return tidy(c.textContent)}
+  return ownOff(tidy(c.textContent),n)}
 const wds=s=>(String(s).match(/[A-Za-z]{2,}/g)||[]).length;   /* how many real words a text has */
 const lblOf=s=>s&&!s.querySelector('input,select,img')&&tidy(s.textContent).length<=90?tidy(s.textContent):'';   /* a form's label */
 /* the lines just before an element, up to its group title: the question or the instruction (another question stops it; pictures,
@@ -3146,7 +3223,9 @@ function before(a){const t=[];let s=a&&a.previousElementSibling;
   const r=t.filter(Boolean).join(' ');return r||!a||!a.parentElement||a.parentElement.dataset.k==='group'?r:before(a.parentElement)}
 const first=s=>{const m=String(s).match(/^.{20,}?[.?!:](?=\s|$)/);return m?m[0]:String(s).slice(0,140)};   /* an instruction's first sentence */
 const withQ=(q,t)=>q?q+' — '+t:t;
-const lead=n=>new RegExp('^'+n+'(?![\\d])[.)]?\\s*');   /* the question's own number at the start */
+const lead=n=>new RegExp('^'+n+'(?!\\d|[.,:]\\d)[.)]?\\s*');   /* the question's own number at the start */
+/* the card shows the number itself: it goes from the start of the words, and from before the question's own gap («better for 1 ____») */
+const ownOff=(t,n)=>t.includes('____')?t.replace(lead(n),'').replace(new RegExp('(^|[\\s(])'+n+'[.)]?\\s*(?=[£$€]?\\s*____)'),'$1').trim():t;
 /* a gap's or a dropdown's context: a table row (with its column's heading), else the sentence / row / list item around it, else the
    smallest block around it that says something, with a form's label before it, else the instruction of its group */
 function gapCtx(el,n){const td=el.closest('td,th');
@@ -3173,7 +3252,7 @@ function snippet(doc,n){const R=qRoot(doc,n);if(!R)return '';let el;
     return around(t)}
   if((el=R.querySelector(`input.gap[data-q="${n}"],select[data-q="${n}"]`)))return around(gapCtx(el,n));
   if((el=R.querySelector(`input[type="radio"][name="q${n}"]`))){const tr=el.closest('tr'),c=tr&&tr.querySelector('td,th');if(!c)return '';
-    let t=tidy(c.textContent);if(wds(t)<3)t=withQ(first(before(tr.closest('table')||tr)),t);return around(t)}
+    let t=tidy(c.textContent).replace(lead(n),'');if(wds(t)<3)t=withQ(first(before(tr.closest('table')||tr)),t);return around(t)}
   return ''}
 /* the text of an option (a radio's or a set's checkbox label) when it says more than the letter itself */
 function optLabel(doc,n,v){const R=qRoot(doc,n);if(!R||!v)return '';const g=grpOfQ(doc,n),box=g?grpBox(doc,R,g):R;if(!box)return '';
@@ -3191,11 +3270,10 @@ function wrongOf(doc,r){const A=Object.assign({},r.ans||{}),S=scoreAll(doc,A),ou
     out.push({n,yours:y,right:key.join(' / '),text:snippet(doc,n),yoursT:pick?'':optLabel(doc,n,y),rightT:key.map(v=>pick?pickOpt(doc,n,v):optLabel(doc,n,v)||v).join(' / ')})}
   return out.sort((a,b)=>a.n-b.n)}
 
-/* the latest attempt of each test (P.res is newest first) */
-function xLatest(p){const s=new Set();return p.res.filter(r=>{if(!TESTS.some(x=>x.id===r.test)||s.has(r.test))return false;s.add(r.test);return true})}
-/* the attempt of each test this page is about: the latest one that counts (attOk: at least 20 answers), as in the review (data.js attBack) and
-   the player's redo; a new one left almost empty hides nothing. A test with only such an attempt: that one */
-function xList(p){const o={};p.res.forEach(r=>{if(TESTS.some(x=>x.id===r.test)&&(!o[r.test]||(!attOk(o[r.test])&&attOk(r))))o[r.test]=r});return p.res.filter(r=>o[r.test]===r)}
+/* the attempt of each test this page is about: the one whose mistakes come back (shared/score.js attRet; P.res is newest first), as in the review (data.js attBack) and the player's redo. No answers in any of
+   them: the latest that had right ones (its answers were not saved: the page says so); one handed in empty has nothing to show */
+function xList(p){const by={};p.res.forEach(r=>{if(TESTS.some(x=>x.id===r.test))(by[r.test]=by[r.test]||[]).push(r)});
+  const s=new Set(Object.values(by).map(L=>attRet(L)||L.find(r=>+r.raw>0)));return p.res.filter(r=>s.has(r))}
 const xSig=p=>p.user.uid+'|'+xList(p).map(r=>r.test+':'+r.at).join(',');
 const fixKey=(uid,r)=>ST+'fix:'+uid+':'+r.test+':'+r.at;
 /* the numbers of attempt r answered right since: on this device (the player's fixSave), or in a review on another one, on their day (lg: the
@@ -3219,12 +3297,12 @@ function xkHTML(R,sure){if(!R.w.some(Boolean)||(!R.n&&!sure))return '';
   if(!R.n)return `<section class="xk none" aria-labelledby="xkH"><h2 id="xkH">Bugunga xato yo‘q</h2><p>${R.next==null?'Takrorlashdagi barcha xatolar yodda.':`Keyingisi: ${dayUz(R.next)}, ${R.nn} ta savol.`}</p>${w}</section>`;
   return `<section class="xk" aria-labelledby="xkH"><h2 id="xkH">Bugun takrorlash <b>${R.n} ta</b></h2><p>To‘g‘ri javob bergan savolingiz 3, keyin 7, keyin 14 kundan so‘ng qaytadi. Xato bo‘lsa, ertaga yana chiqadi.</p>
     <ul class="xk-l">${R.G.slice().sort((a,b)=>b.ns.length-a.ns.length).slice(0,3).map((g,i)=>`<li><a${i?'':' class="on"'} href="test.html#${g.id}/takror/${g.ns.join(',')}"><b>${esc(TN(g.id))}</b><em>${g.ns.length} ta</em><i aria-hidden="true">→</i></a></li>`).join('')}</ul>${w}</section>`}
-/* on a mistake's own card: when it comes back (o: the log, R: today's plan); «Navbatda» = its day has come, but it is over today's REV_MAX;
-   '' for an attempt that is not counted */
-function xdHTML(o,R,B,r,n){if(!B.has(attId(r)))return '';const x=revItem(o,r.test,n,r.at),d=x.d-revDay(Date.now());
+/* on a mistake's own card: when it comes back (o: the log, R: today's plan, M: tomorrow's, L: attRev); «Navbatda» = it waits, over the day's REV_MAX;
+   '' for one that does not come back (left empty, or an attempt that is not counted) */
+function xdHTML(o,R,M,L,r,n){if(!L.some(g=>g.id===r.test&&g.at===+r.at&&g.ns.includes(n)))return '';const x=revItem(o,r.test,n,r.at),d=x.d-revDay(Date.now()),on=P=>P.G.some(g=>g.id===r.test&&g.ns.includes(n));
   if(x.l>=REV_D.length)return '<i class="xc-d ok">Yodda ✓</i>';
-  if(R.G.some(g=>g.id===r.test&&g.ns.includes(n)))return '<i class="xc-d on">Bugun</i>';
-  return `<i class="xc-d">${d>1?d+' kundan keyin':d===1?'Ertaga':'Navbatda'}</i>`}
+  if(on(R))return '<i class="xc-d on">Bugun</i>';
+  return `<i class="xc-d">${d>1?d+' kundan keyin':on(M)?'Ertaga':'Navbatda'}</i>`}
 const xHero=(a,b,c)=>`<section class="xb-hero"><h1>Xatolarim</h1><p>Har bir testning oxirgi urinishidagi xatolar: savol, sizning javobingiz va to‘g‘ri javob.</p>
   <div class="xb-st"><div><b>${a}</b><span>tuzatish kerak</span></div><div><b>${b}</b><span>tuzatildi</span></div><div><b>${c}</b><span>test</span></div></div></section>`;
 /* the part (1-based) a question number is in, by that test's part sizes (02.12.2026: Reading 27 = 14 + 13 + 13) */
@@ -3243,7 +3321,7 @@ function xatoHTML(p){
   /* data-ik: the page changes when the key arrives with the fresh data, so it is drawn (and bound: the loading starts) again */
   if(!X&&!p.ik&&ui.off)return `<div class="xb" data-ready="0">${xHero('…','…',L.length)}${errHTML('Xatolar')}</div>`;
   if(!X||!X.ready)return `<div class="xb" data-ready="0" data-ik="${p.ik?1:0}">${xHero('…','…',L.length)}<div class="xb-e"><div class="spin"></div>Xatolar tekshirilmoqda… <b id="xbN">${X?X.n:0} / ${L.length}</b></div></div>`;
-  const uid=p.user.uid,tab=ui.xt==='fix'?'fix':'due',R=xPlan(p),lg=revGet(uid),B=new Set(attRev(p).map(g=>g.id+':'+g.at));let due=0,fix=0;
+  const uid=p.user.uid,tab=ui.xt==='fix'?'fix':'due',lg=revGet(uid),B=attRev(p),R=xPlan(p),M=revPlan(lg,B,Date.now()+864e5);let due=0,fix=0;
   const V=X.G.map(g=>{const F=xFix(uid,g.r,lg),its=(g.items||[]).map(x=>Object.assign({fx:F.has(x.n)},x));due+=its.filter(x=>!x.fx).length;fix+=its.filter(x=>x.fx).length;return {g,its:its.filter(x=>x.fx===(tab==='fix'))}})
     .filter(v=>v.its.length||(tab==='due'&&(v.g.err||v.g.none)));
   if(!ui.xOpen||ui.xOpen.sig!==X.sig+tab)ui.xOpen={sig:X.sig+tab,s:new Set(V.length?[V[0].g.id]:[])};
@@ -3253,7 +3331,7 @@ function xatoHTML(p){
     const sub=g.err?'Test faylini ochib bo‘lmadi. Internetni tekshirib, qayta urinib ko‘ring.':`${dmyT(r.at)} · Band ${band1(r.band)} · ${+r.raw||0}/${QN(r.test)}`;
     return `<section class="xg" data-id="${id}" style="--sc:${SKC[k]}"><button class="xg-h" type="button" aria-expanded="${open}" data-g="${id}"><span class="xg-ic">${k==='reading'?'R':'L'}${NUM(id)}</span><span class="xg-t"><b>${esc(TN(id))}</b><small>${sub}</small></span>${g.err||g.none?'':`<span class="xg-n${tab==='fix'?' z':''}">${its.length}</span>`}</button>
       <div class="xg-b"${open?'':' hidden'}>${g.err?'<button class="btn red" type="button" data-rt>Qayta urinish</button>':g.none?'<p class="xg-w">Bu urinishning javoblari saqlanmagan, shuning uchun xatolarni ko‘rsatib bo‘lmaydi.</p>'
-        :(g.cut?'<p class="xg-w">Bu urinishning ba’zi javoblari saqlanmagan: ular “javob berilmagan” bo‘lib ko‘rinadi.</p>':'')+its.map(x=>xcHTML(id,x,x.fx,'',xdHTML(lg,R,B,r,x.n))).join('')+
+        :(g.cut?'<p class="xg-w">Bu urinishning ba’zi javoblari saqlanmagan: ular “javob berilmagan” bo‘lib ko‘rinadi.</p>':'')+its.map(x=>xcHTML(id,x,x.fx,'',xdHTML(lg,R,M,B,r,x.n))).join('')+
         (inTahlil(id)?own(id,r,ansIn)?`<div class="xc-l"><a href="${testHref(id)}">Xatolarni Tahlil olamida ko‘rish →</a></div>`:''
           :`<div class="xc-l"><a href="test.html#${id}/redo">Faqat xatolarni qayta ishlash →</a>${own(id,r)?`<a href="test.html#${id}/review">Ko‘rib chiqish →</a>`:''}</div>`)}</div></section>`};
   return `<div class="xb" data-ready="1">${xHero(due,fix,X.G.length)}${xkHTML(R,attBack(p).every(r=>attAll(uid)[attId(r)]!==undefined))}
@@ -3275,13 +3353,15 @@ function bindXato(){if(!P||!P.v2)return;const uid=P.user.uid,L=xList(P);
   const X=XS={sig,G:L.map(r=>({r,id:r.test})),n:0,busy:true,ready:false},ik=P.ik;
   Promise.all(X.G.map(g=>{const A=g.r.ans&&typeof g.r.ans==='object'?g.r.ans:{};
     const job=!Object.keys(A).length&&+g.r.raw>0?Promise.resolve(g.none=true)
-      :docOf(g.id,ik).then(d=>{g.items=wrongOf(d,g.r);g.cut=isCut(g.id,scoreAll(d,A).raw,g.r.raw);attAll(uid)[attId(g.r)]=g.cut?0:g.items.map(x=>x.n)}).catch(()=>{g.err=true});
+      :docOf(g.id,ik).then(d=>{g.items=wrongOf(d,g.r);g.cut=isCut(g.id,scoreAll(d,A).raw,g.r.raw);attAll(uid)[attId(g.r)]=g.cut?0:g.items.map(x=>x.n);
+        if(!g.cut&&!attOk(g.r))g.items=g.items.filter(x=>isAnswered(g.r.ans,x.n))})   /* a short attempt: only what was answered, not 32 empty ones */
+      .catch(()=>{g.err=true});
     return job.then(()=>{X.n++;const b=$('#xbN');if(b&&XS===X)b.textContent=X.n+' / '+X.G.length})})).then(()=>{
     X.busy=false;X.ready=true;attSave(uid);if(XS!==X||!P||P.user.uid!==uid)return;   /* signed out meanwhile */
     xSum(uid,X);xRedraw()})}
 /* the days another device or the server has: asked in the background, the page is drawn again only when some came (they can also say that a
    mistake is fixed) */
-VIEWS.xato={html:xatoHTML,bind:bindXato,data:()=>{if(attAny(P))revSoon(P,n=>{if(!n)return;if(P&&XS&&XS.ready&&XS.sig===xSig(P))xSum(P.user.uid,XS);xRedraw()})},back:'#/me',backLabel:'Orqaga'};
+VIEWS.xato={html:xatoHTML,bind:bindXato,data:()=>{if(attHas(P))revSoon(P,n=>{if(!n)return;if(P&&XS&&XS.ready&&XS.sig===xSig(P))xSum(P.user.uid,XS);xRedraw()})},back:'#/me',backLabel:'Orqaga'};
 /* ================= Kristallar xazinasi (redesign "Break the Ice", plan Task 20, 10.12.2026) =================
    The Kristallar tab (#/me/xazina), always dark (VIEWS night: body.st-night, where shell.js puts the dark look on and hides the theme
    switch). One tile per saved result (P.res: imy, newest first): a button with the band crystal of that moment,
@@ -3422,9 +3502,9 @@ function frontStart(){const sec=$('#lpHero'),el=$('#lpKp'),bar=$('#lpGoBar');if(
     const ice=fetchRetry(U.yoriq).then(()=>import(U.yoriq)).then(m=>{const s=el.querySelector('.kp');if(s&&!/^(ask|again)$/.test(s.dataset.st))return;Object.assign(FX,m);if(s)m.muz(s.querySelector('.kp-slab'),{seed:card.id})}).catch(()=>{});
     Promise.all([fetchRetry(U.karta).then(()=>import(U.karta)),look(3)]).then(([k])=>{clearTimeout(stop);return Promise.race([ice,pause(2500)]).then(()=>run(k))}).catch(fail).finally(()=>{clearTimeout(stop);busy=false})}
   function run(k){if(on)return;const kept=tap(),held=A.contains(document.activeElement)&&document.activeElement.dataset.v,at=v=>[...el.querySelectorAll('.kp-ans button')].find(x=>x.dataset.v===v);let early='';
-    /* the answer is kept with the guest's other answers (app/dars.js), so «Yana 5 savol» does not bring this question again. The headline says whether one fell into the trap; the line under the ice says after every end what the trap is */
+    /* the answer is kept with the guest's other answers (app/dars.js), so «Yana 5 savol» does not bring this question again. How many come back (n) is counted with the questions at hand, which are not here: no number until the next round. The headline says whether one fell into the trap; the line under the ice says after every end what the trap is */
     k.kartaRun(el,{cards:[card],paras:[p],norm:s=>String(s).trim().toUpperCase(),who:'guest',fx:FX,calm:darsCalm,sound:x=>{if(SND.on)ovoz(x)},tail:[['Yana 5 savol · 4 daqiqa',()=>{location.href=more}]],text:card.trapLine?{safe:()=>(innerHeight<(innerWidth<900?640:560)?`Tuzoq: «${card.trapName}». `:'')+card.trapLine}:{},
-      onAnswer(c,ok){const s=krtGet('mehmon');s.c[c.id]=k.kartaStep(s.c[c.id],ok,darsDay());krtSave('mehmon')}});
+      onAnswer(c,ok){const s=krtGet('mehmon');krtPut(s,c.id,k.kartaStep(s.c[c.id],ok,darsDay()));s.n={};krtSave('mehmon')}});
     on=true;
     /* the headline follows the player. The end: in the same frame as the reason, when the ice has broken (then the button «Yana 5 savol» stands there) */
     new MutationObserver(()=>{const r=el.querySelector('.kp'),s=r&&r.dataset.st,b=el.querySelector('.kp-next:not([hidden])');if(!s||s==='ask'||s===sec.dataset.st)return;

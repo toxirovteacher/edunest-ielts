@@ -286,15 +286,19 @@ const devSet=(k,o)=>{try{localStorage.setItem(k,JSON.stringify(o))}catch(e){}ret
    corrected again: count it here, then the mistakes kept on a phone for that test (app/data.js attId) are worked out anew too */
 const KEYFIX={l1:1,l6:1,l7:1,l9:3,l10:3,lp1:2,lp5:1,lp7:1,lp11:1,lp14:3,lp15:3,lp16:1,lp19:1,lp20:1,lp25:1,lp30:1};
 const isCut=(id,raw,saved)=>raw+(KEYFIX[id]||0)<+saved;
-/* 23.12.2026: an attempt counts for the mistakes that come back and for the accuracy by question type only with at least 20 answers (the km
-   rule): a test opened and left almost empty gives no "mistakes" */
-const attOk=r=>{const A=r&&r.ans;return !!A&&typeof A==='object'&&Object.keys(A).filter(k=>String(A[k]==null?'':A[k]).trim()!=='').length>=20};
+/* 23.12.2026: an attempt counts for the accuracy by question type only with at least 20 answers (the km rule) */
+const ansN=r=>{const A=r&&r.ans;return A&&typeof A==='object'?Object.keys(A).filter(n=>isAnswered(A,n)).length:0};
+const attOk=r=>ansN(r)>=20;
+/* 25.12.2026: the mistakes that come back need no 20 answers (many attempts have fewer, and gave the student nothing the next day). L = one test's attempts, newest first → the one whose mistakes come back:
+   the newest with at least 20 answers, so a short new try hides no fuller one; only short ones: the one with the most answers (of two alike the newer); null = nothing was answered. Of it come back the questions that
+   were answered (isAnswered) and are wrong, never the empty ones. One rule for Asosiy, Xatolarim (app/data.js attBack, app/xato.js xList) and the player's redo, review and result (test.html, tahlil/edn.js) */
+const attRet=L=>L.find(attOk)||L.reduce((b,r)=>ansN(r)>ansN(b)?r:b,null);
 /* 23.12.2026 (BIG-STEPS Part 5e): a mistake comes back after 1, 3, 7 and 14 days. One item per wrong question of a test's latest attempt,
    kept on this device (and on the server: revSync) (edunest_ielts:rev:<uid> = {"<test>:<n>": {a: that attempt's time, l: the step 0–4, d: the day it is due, c: the
    day it was last checked}}; days are Tashkent days). Step 0 comes back the day after the attempt; checked right on (or after) its day it
    goes on (1 → 3 → 7 → 14 days, then learned, l = 4); checked wrong it comes back the next day (step 0); a right answer before its day
    changes nothing. A new attempt of the test starts its mistakes again. Practice only: never a result, a band, km or a place. */
-const REV_D=[1,3,7,14],REV_MAX=20;
+const REV_D=[1,3,7,14],REV_MAX=5;   /* 25.12.2026: five a day, done after five (before: 20) */
 const revDay=t=>Math.floor((+t+5*36e5)/864e5);
 function revItem(o,test,n,at){const x=o&&o[test+':'+n];return x&&x.a===+at&&x.l>=0?x:{a:+at,l:0,d:revDay(at)+REV_D[0]}}
 const revDue=(x,now)=>x.l<REV_D.length&&revDay(now)>=x.d;
@@ -303,17 +307,28 @@ function revStep(x,ok,now){const c=revDay(now);if(!ok)return {a:x.a,l:0,d:c+REV_
 const revKey=uid=>'edunest_ielts:rev:'+uid,revGet=uid=>devGet(revKey(uid));
 /* res: [[n, right?], …] of one test's attempt (its time at), checked at now */
 function revMark(uid,test,at,res,now){const o=revGet(uid);res.forEach(([n,ok])=>{o[test+':'+n]=revStep(revItem(o,test,n,at),ok,now)});return devSet(revKey(uid),o)}
+/* 25.12.2026: a repair right after a test that failed again (test.html check, tahlil/edn.js) comes back tomorrow, too. It is no review: it has no day of a check (c), so it takes nothing from today's five
+   and the server does not get it (one that keeps a check of today, k, has its c and goes there with it, as {a, l, d, c}); w = when it failed (this device only), the first of today counts. A check of today stays noted, also when it was of an older attempt of the test: today's five stay done */
+function revFail(uid,test,at,ns,now){const o=revGet(uid),c=revDay(now);ns.forEach(n=>{const x=revItem(o,test,n,at),y=o[test+':'+n],k=x.c||(y&&y.c===c?c:0);if((x.w&&revDay(x.w)===c)||(x.c===c&&!x.l))return;o[test+':'+n]=Object.assign({a:+at,l:0,d:c+REV_D[0],w:+now},k?{c:k}:{})});return devSet(revKey(uid),o)}
+const revK=x=>x.w?1:!x.c?3:x.l?2:0;
 /* today's review of the mistakes L = [{id, at, ns: the wrong numbers}] (newest attempt first): at most REV_MAX questions a day, the ones
-   already checked today count; first those already in the cycle, then new ones in L's order.
+   already checked today count; first those that were wrong at their last check (so «ertaga yana chiqadi» is true), then the failed repairs (the first ones first), then the others already
+   in the cycle, then new ones in L's order (revK).
    → {G: [{id, ns}], n (questions today), left (due, but over today's limit), next (the first later day something is due, or null), nn (how
    many come that day, never more than the limit), w (how many mistakes are on each step: 1, 3, 7, 14 days, learned)} */
 function revPlan(o,L,now){const day=revDay(now),due=[],w=[0,0,0,0,0],at={};let next=null;
   L.forEach((g,i)=>g.ns.forEach(n=>{const x=revItem(o,g.id,n,g.at);w[Math.min(x.l,4)]++;
-    if(revDue(x,now))due.push({i,n,k:x.c?0:1});else if(x.l<REV_D.length){at[x.d]=(at[x.d]||0)+1;if(next==null||x.d<next)next=x.d}}));
-  due.sort((a,b)=>a.k-b.k||a.i-b.i||a.n-b.n);
+    if(revDue(x,now))due.push({i,n,k:revK(x),w:x.w||0});else if(x.l<REV_D.length){at[x.d]=(at[x.d]||0)+1;if(next==null||x.d<next)next=x.d}}));
+  due.sort((a,b)=>a.k-b.k||a.w-b.w||a.i-b.i||a.n-b.n);
   const T=due.slice(0,Math.max(0,REV_MAX-Object.values(o||{}).filter(x=>x&&x.c===day).length)),left=due.length-T.length;
   return {G:L.map((g,i)=>({id:g.id,ns:T.filter(x=>x.i===i).map(x=>x.n).sort((a,b)=>a-b)})).filter(g=>g.ns.length),n:T.length,left,next:left?day+1:next,
     nn:Math.min(REV_MAX,left?left+(at[day+1]||0):at[next]||0),w}}
+/* how many of these failed repairs (revFail) are sure to be among tomorrow's five, so the result may say «ertaga»: the reviews go before them, both those that were wrong already and those that can still be
+   wrong today. old: there are mistakes of an older attempt that may be due today and have no note here; live(test, at): is this note's attempt the one whose mistakes come back (without it every note counts) */
+function revSure(uid,test,at,ns,now,old,live){const o=revGet(uid),day=revDay(now),mine=(k,x)=>x.a===+at&&k.split(':')[0]===test,X=Object.keys(o).map(k=>[k,o[k]]).filter(([k,x])=>x&&x.l<REV_D.length&&(mine(k,x)||!live||live(k.split(':')[0],x.a)));
+  const no=X.filter(([,x])=>!revK(x)),today=Object.values(o).filter(x=>x&&x.c===day).length,open=Math.max(0,REV_MAX-today-no.filter(([,x])=>x.d<=day).length),may=old?open:Math.min(open,X.filter(([,x])=>revK(x)&&x.d<=day).length);
+  const Q=X.filter(([,x])=>x.w&&x.d<=day+1).sort(([j,x],[k,y])=>x.w-y.w||+j.split(':')[1]-+k.split(':')[1]).slice(0,Math.max(0,REV_MAX-no.length-may));
+  return Q.filter(([k,x])=>mine(k,x)&&ns.includes(+k.split(':')[1])).length}
 /* the same days on every device (SITE & SERVER's idue / idues, 23.12.2026): the server keeps the newest record of each mistake, as this log
    has it. Newer = a newer attempt, else a later check, else the lower step (a wrong answer that day): the same rule there and here, so
    sending twice, late or from two devices is safe. revSync takes what is newer there and sends what is newer here (at most 1000 at a time,
@@ -339,6 +354,14 @@ async function revSync(url,uid,t){
    edunest_ielts:prac:<uid> = {"<test>:<its first question>": [when, right, questions, question type]} */
 const pracKey=uid=>'edunest_ielts:prac:'+uid,pracGet=uid=>devGet(pracKey(uid));
 function pracMark(uid,test,n,right,q,now,type){const o=pracGet(uid);o[test+':'+n]=[+now,right,q,type||''];return devSet(pracKey(uid),o)}
+/* 25.12.2026: the days with a finished small step: a round of «Dars» (app/dars.js), a review, a set of one type or one text, a repair of mistakes (test.html). Kept on this device only until the
+   server keeps them: edunest_ielts:ish:<uid> = {"<Tashkent day, revDay>": 1}. The steps' own notes hold only the last time of each thing, so the days are collected from them at every step's end and
+   whenever they are shown: the last check of each mistake (also the ones another device sent, revSync), each set's last practice, each kind's last round; now = this moment too, for a repair, which
+   keeps no day of its own. A day that has not come (this phone's date was ahead) never counts. → the day numbers */
+const workKey=uid=>'edunest_ielts:ish:'+uid;
+function workDays(uid,now){const o=devGet(workKey(uid)),to=revDay(Date.now()),n=Object.keys(o).length,V=x=>Object.values(x||{});
+  [now?revDay(now):0,...V(revGet(uid)).map(x=>x&&x.c),...V(pracGet(uid)).map(x=>x&&revDay(x[0])),...V(devGet('edunest_ielts:krt:'+uid).d)].forEach(d=>{if(d>0&&d<=to)o[d]=1});
+  const L=Object.keys(o);if(L.length>n)devSet(workKey(uid),o);return L.map(Number).filter(d=>d>0&&d<=to)}
 /* the small sounds (ovoz/: one free set by 3 MAIN PLATFORMS for the three sites, one home for every page of this one; the big night, 23.12.2026). A sound answers a press: never by itself, never before the first press, never in a
    running test, a recording or a Writing task. One setting on this device (edunest-ovoz: on unless switched off). ovozOn(address) brings them when the first card or the result is on screen;
    ovoz(name) plays one (which sound when: sfx's README: tap a choice, right, wrong, crack the ice breaks, page the next question, melt a repaired mistake, win once at the end, all right); ovozBtn(b, address) makes an empty button the small speaker */
@@ -386,28 +409,43 @@ function kartaText(p,c){
 const textOf=id=>String(id).replace(/-[^-]*$/,''),mix=(L,r)=>{const a=L.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 /* what comes first: due today, then new ones (easy first), then the ones seen longest ago; equal ones in random order */
 const order=(L,o,r)=>{const D=new Set(o.due||[]),S=o.seen||{},key=c=>D.has(c.id)?-1:S[c.id]==null?+c.lvl||1:1e6+ +S[c.id];return mix(L,r).map(c=>[key(c),c]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])};
+const cap=(a,n)=>a==='NOT GIVEN'?Math.min(2,Math.ceil(n/2)):Math.ceil(n/2);
 /* five questions: one a text, all three answers, none more than three times; the easy ones first; NOT GIVEN, where nothing cracks, comes third at
    the earliest and never more than twice; never the same answer three times running */
-function savol(L,n,o,r){const all=Math.min(n,new Set(L.map(c=>String(c.k[0]))).size),max=Math.ceil(n/2);let best=[],top=-1;
-  for(let go=0;go<60&&top<all;go++){const Q=order(L,o,r),R=[],T=new Set(),A={};
-    for(const strict of [2,1,0])for(const c of Q){if(R.length>=n)break;const t=textOf(c.id),a=String(c.k[0]);if(R.includes(c)||(strict&&T.has(t))||(strict>1&&(A[a]||0)>=(a==='NOT GIVEN'?Math.min(2,max):max)))continue;R.push(c);T.add(t);A[a]=(A[a]||0)+1}
+function savol(L,n,o,r){const all=Math.min(n,new Set(L.map(c=>String(c.k[0]))).size),F=certain('savol',L,o.due,n);let best=[],top=-1;
+  for(let go=0;go<60&&top<all;go++){const Q=F.concat(order(L,o,r).filter(c=>!F.includes(c))),R=[],T=new Set(),A={};
+    for(const strict of [2,1,0])for(const c of Q){if(R.length>=n)break;const t=textOf(c.id),a=String(c.k[0]);if(R.includes(c)||(strict&&T.has(t))||(strict>1&&(A[a]||0)>=cap(a,n)))continue;R.push(c);T.add(t);A[a]=(A[a]||0)+1}
     const k=Object.keys(A).length;if(k>top){top=k;best=R}}
   const fair=Q=>!Q.slice(0,2).some(c=>c.k[0]==='NOT GIVEN')&&Q.every((c,i)=>i<2||c.k[0]!==Q[i-1].k[0]||c.k[0]!==Q[i-2].k[0]);
   for(let go=0;go<120;go++){const m=mix(best,r),Q=go<60?m.sort((a,b)=>(+a.lvl||1)-(+b.lvl||1)):m;if(fair(Q))return Q}return best}
+/* 25.12.2026: of the cards that are due (their ids), the ones a round surely takes: in the order given, each that keeps the round's own rules with those before it (a text, an answer too often, a common
+   word). kartaPick begins with exactly these, so what the home says (app/dars.js krtCount) is what comes */
+function certain(kind,L,due,n){const R=[],T=new Set(),A={},U=new Set();
+  for(const id of due||[]){const c=L.find(x=>x.id===id);if(!c||R.length>=n||R.includes(c))continue;
+    if(kind==='savol'){const t=textOf(id),a=String(c.k[0]);if(T.has(t)||(A[a]||0)>=cap(a,n))continue;T.add(t);A[a]=(A[a]||0)+1}
+    else{if(!fits(c,R,U)||(kind==='teng'&&R.filter(p=>!p.opp===!c.opp).length>=(c.opp?3:n-2)))continue;stems(c).forEach(w=>U.add(w))}
+    R.push(c)}
+  return R}
 /* pairs that share a word (in a phrase or in the meaning) can both fit, so they never meet in one round (the rule of IELTS materials' pick.js) */
 const stems=p=>new Set(((p.a+' '+p.b+' '+p.uz+' '+(p.uza||'')).toLowerCase().replace(/[\u2018\u2019'\u02bb\u02bc]/g,'').match(/[a-z]{4,}/g)||[]).map(x=>x.slice(0,5)));
-function juftlar(L,n,o,r,R=[],U=new Set()){const b0=new Set(R.map(p=>p.b.toLowerCase())),q0=new Set(R.map(p=>textOf(p.id)));
-  for(const p of order(L,o,r)){if(R.length>=n)break;const s=stems(p),b=p.b.toLowerCase(),q=textOf(p.id);if(b0.has(b)||q0.has(q)||[...s].some(w=>U.has(w)))continue;R.push(p);b0.add(b);q0.add(q);s.forEach(w=>U.add(w))}return R}
+const fits=(p,R,U)=>!R.some(x=>x.b.toLowerCase()===p.b.toLowerCase()||textOf(x.id)===textOf(p.id))&&![...stems(p)].some(w=>U.has(w));
+function juftlar(L,n,o,r,R=[],U=new Set()){for(const p of order(L,o,r)){if(R.length>=n)break;if(fits(p,R,U)){R.push(p);stems(p).forEach(w=>U.add(w))}}return R}
 const juftCard=(R,r)=>R.map(p=>({id:p.id,t:'juft',a:p.a,b:p.b,uz:p.uz,lvl:p.lvl,k:[p.id],opts:mix([p,...mix(R.filter(q=>q!==p),r).slice(0,2)],r).map(q=>({v:q.id,b:q.b,uz:q.uz}))})),
   tengCard=R=>R.map(p=>({id:p.id,t:'teng',a:p.a,b:p.b,uz:p.uz,uza:p.uza||'',lvl:p.lvl,k:[p.opp?OPP:SAME],opts:[{v:SAME},{v:OPP}]}));
 /* one round: kind 'savol' | 'juft' | 'teng'; allow(card) = may this student see it; seen = {id: when}; due = [ids that come back today];
-   ids = these cards in this order (a round opened again, a friend's link; an id that is not known any more is left out) → cards */
+   ids = these cards in this order (a round opened again, a friend's link; an id that is not known any more is left out) → cards;
+   back = only: which of the due ones such a round takes for sure → ids */
 function kartaPick(bank,o){const r=o.rnd||Math.random,n=o.n||5,ok=o.allow||(()=>true),P=(bank.pairs||[]).filter(ok),C=(bank.cards||[]).filter(c=>(o.ids?TEXT(c):c.t==='tfng')&&ok(c)),
     by=L=>o.ids.map(id=>L.find(c=>c.id===id)).filter(Boolean);
-  if(o.kind==='juft'){const R=o.ids?by(P):juftlar(P.filter(p=>!p.opp),n,o,r);return R.length<3?[]:juftCard(R,r)}
-  if(o.kind==='teng'){if(o.ids)return tengCard(by(P));const U=new Set(),R=juftlar(P.filter(p=>p.opp),Math.min(n,2+Math.floor(r()*2)),o,r,[],U);juftlar(P.filter(p=>!p.opp),n,o,r,R,U);
+  const L=o.kind==='savol'||!/^(juft|teng)$/.test(o.kind)?C:o.kind==='juft'?P.filter(p=>!p.opp):P,F=o.ids?[]:certain(L===C?'savol':o.kind,L,o.due,n),U=new Set(L===C?[]:F.flatMap(p=>[...stems(p)]));if(o.back)return F.map(c=>c.id);
+  if(o.kind==='juft'){const R=o.ids?by(P):juftlar(L,n,o,r,F,U);return R.length<3?[]:juftCard(R,r)}
+  if(o.kind==='teng'){if(o.ids)return tengCard(by(P));const k=Math.max(0,2+Math.floor(r()*2)-F.filter(p=>p.opp).length),R=juftlar(P.filter(p=>p.opp),Math.min(n,F.length+k),o,r,F,U);juftlar(P.filter(p=>!p.opp),n,o,r,R,U);
     return R.length<2||!R.some(p=>!p.opp)||!R.some(p=>p.opp)?[]:tengCard(mix(R,r))}
   return o.ids?by(C):savol(C,n,o,r)}
+
+/* the small line under a card until an answer comes: o.key on the first one (what TRUE, FALSE and NOT GIVEN mean), o.hint (what the underlined words do) on the first of the two that has room for it; n: how many
+   cards came before it on this page, words: this card has such words, said: said already, or a word was pressed → [text, is it the key] or null */
+const kartaHint=(o,c,n,words,said)=>!n&&o.key&&c.t==='tfng'?[o.key,true]:o.hint&&n<2&&words&&!said?[o.hint,false]:null;
 
 /* ---- the player ---- */
 const KARTA_TEXT={again:lit=>['Hali emas.',lit?'Yoritilgan joyni qayta o‘qing.':'Matnni diqqat bilan qayta o‘qing.'],was:(v,lit)=>[`Testda: ${v.replace(' ','\u00A0')}.`,lit?'Yoritilgan joyni qayta o‘qing.':'Matnni diqqat bilan qayta o‘qing.'],ok:'Topdingiz.',safe:(t,once)=>`Bu savolda “${t}” tuzog‘i bor edi.${once?' Siz unga tushmadingiz.':''}`,miss:k=>k?`Tuzoq edi. To‘g‘risi:\u00A0${k.replace(' ','\u00A0')}.`:'Tuzoq edi.',next:'Keyingi savol',last:'Natijani ko‘rish',close:'Yopish',
@@ -426,7 +464,7 @@ const pcs=(D,res,now,n,big,label)=>{const o=D.createElement('ol');o.className='k
 function kartaRun(el,o){
   const D=el.ownerDocument,V=D.defaultView,T=Object.assign({},KARTA_TEXT,o.text||{}),cards=o.cards,n=cards.length,res=(o.res||[]).slice(0,o.at||0),fx=o.fx||{},calm=()=>!!(typeof o.calm==='function'?o.calm():o.calm);
   const E=(tag,cls,txt)=>{const e=D.createElement(tag);if(cls)e.className=cls;if(tag==='button')e.type='button';if(txt!=null)e.textContent=txt;return e},night=!!o.night,now=()=>V.performance.now();
-  let i=o.at||0,root=null,slab=null,st='',t0=0,crack=null,tm=0,ro=null,tip=null,tries=0,cut=[0,0];
+  let i=o.at||0,root=null,slab=null,st='',t0=0,crack=null,tm=0,ro=null,tip=null,tries=0,cut=[0,0],said=false;
   const snd=x=>{if(o.sound)try{o.sound(x)}catch(e){}},mode=c=>TEXT(c)?'savol':c.t,set=s=>{st=s;root.dataset.st=s};
   const shell=()=>{V.clearTimeout(tm);if(ro)ro.disconnect();crack=tip=null;const s=E('section','kp');s.dataset.who=o.who||'user';if(night)s.dataset.night='1';s.tabIndex=-1;el.replaceChildren(s);root=s};
   const top=()=>{const t=E('div','kp-top'),x=E('button','kp-x');x.setAttribute('aria-label',T.close);x.onclick=()=>{if(o.onClose)o.onClose()};if(o.onClose)t.append(x);const s=E('div','kp-say');s.setAttribute('role','status');t.append(s);if(o.speaker){const b=E('button','kp-snd');t.append(b);o.speaker(b)}if(n>1)t.append(pcs(D,res,i,n,false,T.pcs(Math.min(i+1,n),n)));return t};
@@ -444,7 +482,7 @@ function kartaRun(el,o){
     c.opts.forEach(x=>{const v=typeof x==='string'?x:x.v,b=E('button','',typeof x==='string'?x:c.t==='teng'?(v===OPP?T.opp:T.same):x.b);b.dataset.v=v;if(c.t!=='teng')b.lang='en';b.onclick=e=>answer(v,b,e);A.append(b)});
     if(c.t==='juft')root.append(slab,A);else{f.append(A);root.append(slab)}
     const dk=E('div','kp-dock'),fb=E('div','kp-fb'),nx=E('button','kp-next');fb.setAttribute('role','status');nx.hidden=true;nx.onclick=next;dk.append(fb,nx);root.append(dk);
-    if(o.hint&&i===(o.at||0)&&slab.querySelector('.kp-w'))fb.append(E('p','kp-hint',o.hint));   /* what the lines under some words are for: on the first card, until a word is pressed or an answer comes */
+    const hi=kartaHint(o,c,i-(o.at||0),!!slab.querySelector('.kp-w'),said);if(hi){fb.append(E('p','kp-hint'+(hi[1]?' kp-key':''),hi[0]));if(!hi[1])said=true}
     set('ask');t0=now();
     root.addEventListener('click',e=>{const w=e.target.closest('.kp-w');if(w)help(w);else shut();if(crack&&!crack.done&&crack.ev!==e)crack.end()});   /* not the very press that started it */
     root.addEventListener('keydown',e=>{const w=e.target.closest&&e.target.closest('.kp-w');if(w&&(e.key==='Enter'||e.key===' ')){e.preventDefault();help(w)}else if(e.key==='Escape')shut()});
@@ -456,7 +494,7 @@ function kartaRun(el,o){
   const ice=()=>{if(fx.muz)try{fx.muz(slab,{seed:cards[i].id,night})}catch(e){}const f=slab.querySelector('.kp-face');cut=[f.offsetWidth,f.offsetHeight]};
 
   /* the meaning of a word: one at a time, inside the slab; the next tap closes it */
-  function help(w){const was=tip&&tip.w===w,h=root.querySelector('.kp-hint');shut();if(h)h.remove();if(was)return;snd('tap');const f=slab.querySelector('.kp-face'),t=E('span','kp-tip',w.dataset.uz),R=f.getBoundingClientRect(),q=w.getClientRects()[0]||w.getBoundingClientRect();
+  function help(w){const was=tip&&tip.w===w,h=root.querySelector('.kp-hint:not(.kp-key)');said=true;shut();if(h)h.remove();if(was)return;snd('tap');const f=slab.querySelector('.kp-face'),t=E('span','kp-tip',w.dataset.uz),R=f.getBoundingClientRect(),q=w.getClientRects()[0]||w.getBoundingClientRect();
     t.setAttribute('role','status');f.append(t);const W=t.offsetWidth,Hh=t.offsetHeight,x=Math.max(10,Math.min(q.left-R.left+q.width/2-W/2,R.width-W-10)),under=q.bottom-R.top+7,y=under+Hh<R.height-8?under:q.top-R.top-Hh-7;
     t.style.left=Math.round(x)+'px';t.style.top=Math.round(y)+'px';w.setAttribute('aria-expanded','true');tip={w,t}}
   function shut(){if(!tip)return;tip.t.remove();tip.w.setAttribute('aria-expanded','false');tip=null}
@@ -715,13 +753,14 @@ return {muz,yoriq,besh}})(),bank:{"v":1,"p":["An octopus has eight arms, three h
    The player (fx/karta.js), the ice (fx/yoriq.js) and the questions load at the first tap, their look (css/karta.css) with the view: KARTA_SRC = {karta, yoriq, css, bank} holds
    their addresses (savol/make.py writes it at the build; the visitor's page savol/ and the private page put the loaded parts into KARTA_NOW). Without either the tab stays as it was:
    it opens Asosiy (shell.js me()). KARTA_ON=false switches everything off.
-   Kept on this device only: edunest_ielts:krt:<uid> = {c: {"<card>": {l step, d day it comes back, c day of the last check}}, r: {"<kind>": {ids, res}},
-   d: {"<kind>": the day of the last finished round}} (r = a round that is not finished; ids only, never texts; a pair in «Bir xilmi» = "=<id>"). A guest's own is krt:mehmon; it moves to the student at the
+   Kept on this device only: edunest_ielts:krt:<uid> = {c: {"<card>": {l step, d day it comes back, c day of the last check}}, r: {"<kind>": {ids, res, d its day}},
+   d: {"<kind>": the day of the last finished round ("qadam" = of the last finished lesson)}, q: {n, t, o},
+   n: {"<kind>": [[day, how many come back from that day on], …]}} (n: krtCount; q = a lesson opened: qadamTap; r = a round that is not finished; ids only, never texts; a pair in «Bir xilmi» = "=<id>"). A guest's own is krt:mehmon; it moves to the student at the
    sign-in (darsKeep). A round never touches band, km, the ranking or a test's result. ---------- */
 self.KARTA_SRC=self.KARTA_SRC||/*__KARTA__*/null;
 const KARTA_ON=true,DARS_K=[['savol','5 savol','Gapni matndan tekshiring'],['juft','Parafraz','Boshqa so‘z, bir xil ma’no'],['teng','Bir xilmi, teskarimi?','Ikki iborani solishtiring']];
 const KRT={},krtKey=(kind,id)=>(kind==='teng'?'=':'')+id;
-const krtGet=uid=>{if(!KRT[uid]){const o=devGet(ST+'krt:'+uid);const ob=x=>x&&typeof x==='object'?x:{};KRT[uid]={c:ob(o.c),r:ob(o.r),d:ob(o.d)}}return KRT[uid]};   /* held here too: a browser that keeps nothing still remembers while the page is open */
+const krtGet=uid=>{if(!KRT[uid]){const o=devGet(ST+'krt:'+uid);const ob=x=>x&&typeof x==='object'?x:{};KRT[uid]={c:ob(o.c),r:ob(o.r),d:ob(o.d),n:ob(o.n)};if(ob(o.q).t)KRT[uid].q=o.q}return KRT[uid]};   /* held here too: a browser that keeps nothing still remembers while the page is open */
 const krtSave=uid=>devSet(ST+'krt:'+uid,krtGet(uid));
 const kartaIs=()=>KARTA_ON&&!!(self.KARTA_NOW||self.KARTA_SRC);
 /* the look (css/karta.css), once, as soon as the view is there: the room, the red door and the cards «Yuklanmoqda…» and «Savollar ochilmadi» need it before
@@ -733,13 +772,26 @@ function kartaLook(){if(self.KARTA_NOW||!self.KARTA_SRC)return Promise.resolve()
 function kartaLoad(){if(self.KARTA_NOW)return Promise.resolve(self.KARTA_NOW);const U=self.KARTA_SRC;
   return KARTA_P||(KARTA_P=Promise.all([fetchRetry(U.karta).then(()=>import(U.karta)),fetchRetry(U.yoriq).then(()=>import(U.yoriq)).catch(()=>null),fetchRetry(U.bank).then(r=>r.json()),kartaLook().catch(()=>{})])
     .then(([k,fx,bank])=>Object.assign({fx,bank},{kartaRun:k.kartaRun,kartaPick:k.kartaPick,kartaStep:k.kartaStep,kartaTrap:k.kartaTrap})).catch(e=>{KARTA_P=null;throw e}))}
-/* the days: what comes back today, what was seen */
-function krtDue(uid,kind,day){const o=krtGet(uid).c,due=[],seen={};Object.keys(o).forEach(k=>{if((k[0]==='=')!==(kind==='teng'))return;const id=k.replace(/^=/,''),x=o[k];seen[id]=x.c||0;if(x.l<4&&x.d<=day)due.push(id)});return {due,seen}}
-const krtOpen=(uid,kind)=>{const r=krtGet(uid).r[kind];return r&&Array.isArray(r.ids)&&Array.isArray(r.res)&&r.res.length&&r.res.length<r.ids.length?r:null};
+/* the days: what comes back today, what was seen. 25.12.2026: a round takes what comes back in this order: the missed ones first, the last day's before older ones, of one day in the order they were missed
+   (krtPut), then the others. So nothing that is missed later that day (after «Yana 5 ta») takes the place of a card whose «ertaga» was said already */
+function krtDue(uid,kind,day){const o=krtGet(uid).c,miss=[],due=[],seen={};Object.keys(o).forEach(k=>{if((k[0]==='=')!==(kind==='teng'))return;const id=k.replace(/^=/,''),x=o[k];seen[id]=x.c||0;if(x.l<4&&x.d<=day)(x.l?due:miss).push([id,x.d])});
+  return {due:miss.sort((a,b)=>b[1]-a[1]).concat(due).map(x=>x[0]),seen}}
+/* an answer: a missed card goes to the end of the notes, once a day */
+function krtPut(s,k,x){const y=s.c[k];if(!x.l&&!(y&&!y.l&&y.d===x.d))delete s.c[k];s.c[k]=x}
+/* how many of a kind come back in one round, for the words at the doors and about tomorrow. A round cannot take all that is due (one question a text, no two pairs with a common word), so it is counted
+   while the questions are here (kartaPick, back), after every answer, for each day something becomes due, and kept. Not counted yet (notes of an older version): 0, not a word */
+function krtCount(uid,K){const s=krtGet(uid);s.n={};DARS_K.forEach(([kind])=>{const ids=krtDue(uid,kind,1e9).due,D=[...new Set(ids.map(id=>s.c[krtKey(kind,id)].d))].sort((a,b)=>a-b);
+    s.n[kind]=D.map(d=>[d,K.kartaPick(K.bank,{kind,n:5,due:krtDue(uid,kind,d).due,back:true}).length])})}
+const krtBack=(uid,kind,day)=>{const L=krtGet(uid).n[kind];return Array.isArray(L)?L.reduce((k,[d,n])=>d<=day?n:k,0):0};
+const krtTm=uid=>kartaIs()?DARS_K.reduce((n,[k])=>n+krtBack(uid,k,darsDay()+1),0):0;
+/* a round left in the middle goes on; one of an older day only while nothing has come back since: else a new round begins, with those (what was answered is kept) */
+const krtOpen=(uid,kind)=>{const r=krtGet(uid).r[kind];return r&&Array.isArray(r.ids)&&Array.isArray(r.res)&&r.res.length&&r.res.length<r.ids.length&&(r.d===darsDay()||!krtBack(uid,kind,darsDay()))?r:null};
 /* what a guest did today or yesterday goes with the sign-in (older answers may be somebody else's on a shared phone); the student's own days win */
-function darsKeep(uid){const g=krtGet('mehmon'),o=krtGet(uid),new_=x=>x>=darsDay()-1;let n=0;Object.keys(g.c).forEach(k=>{if(!o.c[k]&&new_(g.c[k].c)){o.c[k]=g.c[k];n++}});
-  if(n){Object.keys(g.d).forEach(k=>{if(new_(g.d[k])&&!(o.d[k]>=g.d[k]))o.d[k]=g.d[k]});Object.keys(g.r).forEach(k=>{if(!krtOpen(uid,k)&&krtOpen('mehmon',k))o.r[k]=g.r[k]});krtSave(uid)}
-  KRT.mehmon={c:{},r:{},d:{}};krtSave('mehmon');return n}
+function darsKeep(uid){const g=krtGet('mehmon'),o=krtGet(uid),new_=x=>x>=darsDay()-1,own=Object.keys(o.c).length;let n=0;Object.keys(g.c).forEach(k=>{if(!o.c[k]&&new_(g.c[k].c)){o.c[k]=g.c[k];n++}});
+  if(n)o.n=!own&&n===Object.keys(g.c).length?g.n:{};   /* counted again at the next round */
+  const D=Object.keys(g.d).filter(k=>new_(g.d[k])&&!(o.d[k]>=g.d[k]));D.forEach(k=>{o.d[k]=g.d[k]});   /* the day, also when every question was known already */
+  if(n)Object.keys(g.r).forEach(k=>{if(!krtOpen(uid,k)&&krtOpen('mehmon',k))o.r[k]=g.r[k]});if(n||D.length)krtSave(uid);
+  KRT.mehmon={c:{},r:{},d:{},n:{}};krtSave('mehmon');return n}
 /* a round of this kind was finished today */
 const darsDone=(uid,kind)=>krtGet(uid).d[kind||'savol']===darsDay();
 
@@ -748,8 +800,10 @@ const darsSum=res=>{const k=res.filter(x=>x==='ok').length,n=res.length;return k
 /* the small sounds of the player (shared/score.js ovoz): they load after the first card is there. The header's switch belongs to the site's older clicks (app/sound.js, off at first); «off» on
    either one makes everything quiet */
 const darsSfx=()=>self.OVOZ_SRC||(self.KARTA_SRC&&KARTA_SRC.sfx)||'',darsSnd={sound:ovoz,speaker(b){ovozBtn(b,darsSfx());b.addEventListener('click',()=>setTimeout(()=>{if(typeof SND!=='undefined'&&SND.on&&self.Sfx&&!Sfx.on)SND.toggle()},0))}};
-/* 24.12.2026 (fresh eyes on the live pages): whose page this is; what the underlined words do; what to do in the two word games: said once, on the first card */
-const DARS_BRAND='EDUNEST · IELTS READING',DARS_HINT='Tagi chizilgan so‘zni bosing: tarjimasi chiqadi.',DARS_TASK={juft:'Ma’nosi bir xilini toping.',teng:'Ma’nosi bir\u00A0xilmi, teskarimi?'};
+/* 24.12.2026 (fresh eyes on the live pages): whose page this is; what the underlined words do; what to do in the two word games: said once, on the first card. 25.12.2026: what the three answers
+   mean (the words of Savol turlari, app/xona.js QT_D) comes first, the underlined words then wait for the second card (fx/karta.js kartaHint): the first card stays as short as it was.
+   Who gets them is decided once, in darsRound (first); the front page's build changes that place by its exact words (next/front/front_page.py: its one question is no round yet) */
+const DARS_BRAND='EDUNEST · IELTS READING',DARS_HINT='Tagi chizilgan so‘zni bosing: tarjimasi chiqadi.',DARS_KEY='TRUE:\u00A0matnga\u00A0mos. FALSE:\u00A0matnga\u00A0zid. NOT\u00A0GIVEN:\u00A0matnda bu\u00A0haqda\u00A0aytilmagan.',DARS_TASK={juft:'Ma’nosi bir xilini toping.',teng:'Ma’nosi bir\u00A0xilmi, teskarimi?'};
 /* all right in the end, but not at the first press: said as it was, and the trap in that question gets its name (one wrong press does not prove that it was the trap) */
 const darsFell=(cards,f)=>{const c=cards.filter(x=>f.includes(x.id)&&x.trapName);return c.length>1?`${c.length} tasini ikkinchi urinishda topdingiz.`:c.length?`Bittasini ikkinchi urinishda topdingiz. Undagi tuzoq: “${c[0].trapName}”.`:''};
 let DARS_RUN=null;
@@ -759,18 +813,19 @@ function darsErr(box,again){box.innerHTML='<div class="kp-err" role="alert"><p>S
 async function darsRound(box,o){const again=()=>darsRound(box,o);let K;box.innerHTML='<div class="kp-wait" role="status">Yuklanmoqda…</div>';
   try{K=await kartaLoad()}catch(e){if(box.isConnected)darsErr(box,again);return}
   if(!box.isConnected)return;
-  const S0=krtGet(o.uid),day=darsDay(),r=krtOpen(o.uid,o.kind);let cards=r?K.kartaPick(K.bank,{kind:o.kind,ids:r.ids}):[],at=r?r.res.length:0,res=r?r.res.slice():[];
-  if(!r||cards.length!==r.ids.length){cards=K.kartaPick(K.bank,Object.assign({kind:o.kind,n:5},krtDue(o.uid,o.kind,day)));at=0;res=[];S0.r[o.kind]={ids:cards.map(c=>c.id),res:[]};krtSave(o.uid)}
+  const S0=krtGet(o.uid),day=darsDay(),first=o.kind==='savol'&&(o.who!=='user'||!Object.keys(S0.c).length)?DARS_HINT:'',r=krtOpen(o.uid,o.kind);let cards=r?K.kartaPick(K.bank,{kind:o.kind,ids:r.ids}):[],at=r?r.res.length:0,res=r?r.res.slice():[];
+  if(!r||cards.length!==r.ids.length){cards=K.kartaPick(K.bank,Object.assign({kind:o.kind,n:5},krtDue(o.uid,o.kind,day)));at=0;res=[];S0.r[o.kind]={ids:cards.map(c=>c.id),res:[],d:day};krtSave(o.uid)}
   if(!cards.length){darsErr(box,again);return}
   if(DARS_RUN)DARS_RUN.destroy();if(o.who==='user')document.body.classList.add('kp-on');   /* not before: until the question is there, the header and the menu are the way out */
-  DARS_RUN=K.kartaRun(box,{cards,paras:K.bank.p||[],norm,at,res,who:o.who,line:o.line||(DARS_TASK[o.kind]?i=>i===at?DARS_TASK[o.kind]:'':undefined),brand:o.who==='user'?'':DARS_BRAND,hint:o.kind==='savol'&&(o.who!=='user'||!Object.keys(S0.c).length)?DARS_HINT:'',fx:K.fx,calm:darsCalm,night:o.night,onClose:o.onClose,focus:o.focus,...darsSnd,
-    onAnswer(c,ok,tries,all){const s=krtGet(o.uid),k=krtKey(o.kind,c.id);s.c[k]=K.kartaStep(s.c[k],ok,darsDay());const r=s.r[o.kind];if(r){r.res=all.slice();if(!ok||tries>1)r.f=(r.f||[]).concat(c.id)}if(all.length>=cards.length)s.d[o.kind]=darsDay();krtSave(o.uid)},
-    end(all){const s=krtGet(o.uid),f=(s.r[o.kind]||{}).f||[];delete s.r[o.kind];s.d[o.kind]=darsDay();krtSave(o.uid);return o.end(all,cards,K,f)}})}
+  DARS_RUN=K.kartaRun(box,{cards,paras:K.bank.p||[],norm,at,res,who:o.who,line:o.line||(DARS_TASK[o.kind]?i=>i===at?DARS_TASK[o.kind]:'':undefined),brand:o.who==='user'?'':DARS_BRAND,key:first?DARS_KEY:'',hint:first,fx:K.fx,calm:darsCalm,night:o.night,onClose:o.onClose,focus:o.focus,...darsSnd,
+    onAnswer(c,ok,tries,all){const s=krtGet(o.uid),k=krtKey(o.kind,c.id);krtPut(s,k,K.kartaStep(s.c[k],ok,darsDay()));krtCount(o.uid,K);const r=s.r[o.kind];if(r){r.res=all.slice();if(!ok||tries>1)r.f=(r.f||[]).concat(c.id)}if(all.length>=cards.length)s.d[o.kind]=darsDay();krtSave(o.uid);if(all.length>=cards.length&&o.uid!=='mehmon')workDays(o.uid)},
+    end(all){const s=krtGet(o.uid),f=(s.r[o.kind]||{}).f||[];delete s.r[o.kind];krtSave(o.uid);return o.end(all,cards,K,f)}})}
 const darsAgain=(box,o)=>()=>darsRound(box,Object.assign({},o,{focus:true}));
 
 /* a student: from Asosiy's red door or from the room */
 function darsUser(box,kind,uid){const o={uid,kind,who:'user',night:document.body.classList.contains('dark'),onClose:()=>{location.hash='#/me/dars'},
-    end:(res,L,K,f)=>{const back=res.filter(x=>x==='no').length;return {h:darsSum(res),p:[back?`${back} tasi ertaga qaytadi.`:kind!=='savol'?'':f.length?darsFell(L,f):'Bu safar tuzoqqa tushmadingiz.'],main:['Yana 5 ta',darsAgain(box,o)],more:[['Dars xonasi',()=>{location.hash='#/me/dars'}]]}}};
+    end:(res,L,K,f)=>{const no=L.filter((c,i)=>res[i]==='no').map(c=>c.id),back=no.length,T=back?K.kartaPick(K.bank,{kind,n:5,due:krtDue(uid,kind,darsDay()+1).due,back:true}):[];   /* the day only when tomorrow's round surely takes them all */
+      return {h:darsSum(res),p:[back?`${back} tasi ${no.every(x=>T.includes(x))?'ertaga':'yana'} qaytadi.`:kind!=='savol'?'':f.length?darsFell(L,f):'Bu safar tuzoqqa tushmadingiz.'],main:['Yana 5 ta',darsAgain(box,o)],more:[['Dars xonasi',()=>{location.hash='#/me/dars'}]]}}};
   return darsRound(box,o)}
 /* a guest's first five. o = {save(): to the sign-in, share(card, fell), uid: somebody who is signed in here: their own days, save() = home} */
 function darsGuest(box,{save,share,uid}){const o={uid:uid||'mehmon',kind:'savol',who:'guest',line:i=>i?'':'IELTS’da qaysi tuzoqqa tushasiz?',
@@ -781,8 +836,8 @@ function darsGuest(box,{save,share,uid}){const o={uid:uid||'mehmon',kind:'savol'
 async function darsFriend(box,id,{five,share,uid}){const again=()=>darsFriend(box,id,{five,share,uid}),me=uid||'mehmon';let K;try{K=await kartaLoad()}catch(e){if(box.isConnected)darsErr(box,again);return}
   if(!box.isConnected)return;const cards=K.kartaPick(K.bank,{kind:'savol',ids:[id]});if(!cards.length){five();return}
   if(DARS_RUN)DARS_RUN.destroy();
-  DARS_RUN=K.kartaRun(box,{cards,paras:K.bank.p||[],norm,who:'friend',brand:DARS_BRAND,hint:DARS_HINT,line:'Do‘stingiz shu savolni yubordi. Topa olasizmi?',fx:K.fx,calm:darsCalm,...darsSnd,
-    onAnswer(c,ok,tries){DARS_RUN.fell=!ok||tries>1;const s=krtGet(me);s.c[c.id]=K.kartaStep(s.c[c.id],ok,darsDay());krtSave(me)},tail:[['Yana 5 ta',five],['Do‘stimga yuborish',()=>share(cards[0],DARS_RUN.fell)]]})}
+  DARS_RUN=K.kartaRun(box,{cards,paras:K.bank.p||[],norm,who:'friend',brand:DARS_BRAND,key:DARS_KEY,hint:DARS_HINT,line:'Do‘stingiz shu savolni yubordi. Topa olasizmi?',fx:K.fx,calm:darsCalm,...darsSnd,
+    onAnswer(c,ok,tries){DARS_RUN.fell=!ok||tries>1;const s=krtGet(me);krtPut(s,c.id,K.kartaStep(s.c[c.id],ok,darsDay()));krtCount(me,K);krtSave(me)},tail:[['Yana 5 ta',five],['Do‘stimga yuborish',()=>share(cards[0],DARS_RUN.fell)]]})}
 /* the words and the address of a question for a friend */
 const darsMsg=(id,fell)=>({text:fell?'Men shu savolda tuzoqqa tushdim. Sen-chi?':'Men bu tuzoqqa tushmadim. Sen-chi?',url:new URL(self.KARTA_NOW?'./':'savol/',document.baseURI).href+'#'+encodeURIComponent(id)});
 /* the phone's own share sheet; a browser without one: Telegram's share page */
@@ -792,19 +847,38 @@ async function darsShare(c,fell){const m=darsMsg(c.id,fell);if(navigator.share)t
 /* the room: rows only for what works (a kind without enough cards has no row) */
 const darsRow=(uid,[k,t,s],i)=>{const r=krtOpen(uid,k);return `<li><a class="kp-door${i?'':' on'}" href="#/me/dars/${k}" data-k="${k}"><b>${t}</b><small>${r?`${r.res.length+1}-savoldan davom etasiz`:s}</small></a></li>`};
 /* the shelf of the short Reading lessons «Qadam-baqadam» (3 MAIN PLATFORMS' own page qadam/; KARTA_SRC.qadam, savol/make.py QADAM_DOORS): one card that leads there. The page keeps its own note on
-   this device, qadam-1 = {done: {"<lesson>": times}}: how many of the eight are done */
-const darsQadam=()=>{const u=self.KARTA_SRC&&KARTA_SRC.qadam;if(!u)return '';const d=(devGet('qadam-1')||{}).done||{},n=['tfng','ynng','headings','info','match','gaps','choice','short'].filter(k=>d[k]).length;
-  return `<li><a class="kp-door" href="${u}?from=ielts" data-k="qadam"><b>Qadam-baqadam</b><small>${!n?'Avval ko‘ring, keyin o‘zingiz yeching':n<8?`${n} / 8 dars tugadi`:'Hamma darslar tugadi'}</small></a></li>`};
+   this device, qadam-1 = {done: {"<lesson>": times}, at: [when, of the last 60 finished ones]}: how many of the eight are done */
+const qadamIs=()=>{const u=self.KARTA_SRC&&KARTA_SRC.qadam;if(!u)return null;const d=devGet('qadam-1').done||{},n=['tfng','ynng','headings','info','match','gaps','choice','short'].filter(k=>d[k]).length;
+  return {u:u+'?from=ielts',n,s:!n?'Avval ko‘ring, keyin o‘zingiz yeching':n<8?`${n} / 8 dars tugadi`:'Hamma darslar tugadi'}};
+const darsQadam=()=>{const q=qadamIs();return q?`<li><a class="kp-door" href="${q.u}" data-k="qadam"><b>Qadam-baqadam</b><small>${q.s}</small></a></li>`:''};
+/* 25.12.2026: that note belongs to the phone, not to a student. So a tap on a door to the lessons keeps the moment t and how many were finished until then, n (qadamTap; the planet's door too: app/globe.js).
+   Before the days are counted (data.js actDays), before the door and before the next tap, each lesson finished since that moment gives its own day (workDays; d.qadam = the last one). The note stays, however old,
+   until the sign-out (qadamOut: what comes after it may be somebody else's). An old page still in the browser's cache notes no time: then the day of the tap, unless that is older than yesterday and was looked
+   at since (o) */
+const qadamN=()=>Object.values(devGet('qadam-1').done||{}).reduce((a,b)=>a+(+b||0),0);
+const qadamAt=()=>{const a=devGet('qadam-1').at;return Array.isArray(a)?a.map(Number).filter(t=>t>0):[]};
+function qadamTap(uid){qadamSeen(uid);krtGet(uid).q={n:qadamN(),t:Date.now()};krtSave(uid)}
+function qadamSeen(uid){const s=krtGet(uid),q=s.q;if(!q)return;const N=qadamN(),D=darsDay(),U=qadamAt().filter(t=>t>=q.t),T=U.filter(t=>revDay(t)<=D),L=T.length?T:!U.length&&N>q.n&&!q.o&&revDay(q.t)<=D?[q.t]:[];   /* a time that has not come (the phone's date was ahead) is no day */
+  if(L.length){s.d.qadam=Math.max(s.d.qadam||0,...L.map(revDay));s.q=T.length?{n:N,t:Math.max(...T)+1}:{n:N,t:Date.now(),o:1}}else if(!q.o&&revDay(q.t)<D-1)q.o=1;else return;
+  krtSave(uid);new Map(L.map(t=>[revDay(t),t])).forEach(t=>workDays(uid,t))}
+function qadamOut(uid){qadamSeen(uid);const s=krtGet(uid);if(s.q){delete s.q;krtSave(uid)}}
 const darsRoom=(uid,has)=>`<section class="kp-room"><h1>Dars</h1><ul class="kp-doors">${DARS_K.filter(x=>!has||has(x[0])).map((x,i)=>darsRow(uid,x,i)).join('')}${darsQadam()}</ul></section>`;
-/* Asosiy's one red door, in the place and with the shape of the old «Keyingi qadam» (.as-next) */
-const darsDoor=uid=>{const r=krtOpen(uid,'savol');return `<a class="as-next kp-home" href="#/me/dars/savol"><span class="as-nt"><b>5 savol · 4 daqiqa</b></span><small>${r?`${r.res.length+1}-savoldan davom etasiz`:''}</small><i aria-hidden="true">→</i></a>`};
+/* the first small step not done today, in this order (25.12.2026; before it a test of 40 questions came right after the five): the five questions, Parafraz, «Bir xilmi, teskarimi?», a lesson of
+   «Qadam-baqadam» (while one of the eight is new). {h: link, b: name, s: a line, a: more attributes}; null = all done, or switched off: Asosiy shows the next test */
+function darsStep(uid){if(!kartaIs())return null;qadamSeen(uid);
+  const x=DARS_K.find(([k])=>!(self.KARTA_NOW&&KARTA_NOW.has&&!KARTA_NOW.has(k))&&!darsDone(uid,k));
+  if(x){const [k,b,s]=x,r=krtOpen(uid,k),five=k==='savol',n=krtBack(uid,k,darsDay());return {h:'#/me/dars/'+k,b:five?'5 savol · 4 daqiqa':b,s:r?`${r.res.length+1}-savoldan davom etasiz`:n?`${n} ta savol qaytdi`:five?'':s,a:''}}
+  const q=qadamIs();return q&&q.n<8&&!darsDone(uid,'qadam')?{h:q.u,b:'Qadam-baqadam',s:q.s,a:' data-k="qadam"'}:null}
+/* Asosiy's one red door to it, in the place and with the shape of the old «Keyingi qadam» (.as-next) */
+const darsDoor=x=>`<a class="as-next kp-home" href="${x.h}"${x.a}><span class="as-nt"><b>${x.b}</b></span><small>${x.s}</small><i aria-hidden="true">→</i></a>`;
 /* on a slow line the room waits for its look (three seconds at most): it never stands there bare */
 function darsBare(){const r=$('.kp-room');if(!r||self.KARTA_NOW)return;const show=()=>{r.style.visibility=''};r.style.visibility='hidden';kartaLook().then(show,show);setTimeout(show,3000)}
 const darsKind=()=>DARS_K.some(x=>x[0]===ui.sub)?ui.sub:'';
 /* the player's box is the same text at every draw, so fresh data in the background never touch a running round (drawMe) */
 if(kartaIs()){kartaLook().catch(()=>{});VIEWS.dars={html:p=>darsKind()?'<div class="kp-box" id="kpBox"></div>':darsRoom(p.user.uid,self.KARTA_NOW&&KARTA_NOW.has),
     bind(){const k=darsKind();if(k)darsUser($('#kpBox'),k,P.user.uid);else{darsStop();darsBare()}if(typeof setBack==='function')setBack(k?'#/me/dars':null,'Dars')}};
-  addEventListener('hashchange',()=>{if(!/^#\/me\/dars\/\w/.test(location.hash))darsStop()})}
+  addEventListener('hashchange',()=>{if(!/^#\/me\/dars\/\w/.test(location.hash))darsStop()});
+  addEventListener('click',e=>{if(typeof S!=='undefined'&&S&&e.target.closest&&e.target.closest('a[data-k="qadam"]'))qadamTap(S.uid)},true)}
 
 
 /* somebody who is signed in on this device: their own days, and home in the place of the sign-in */
