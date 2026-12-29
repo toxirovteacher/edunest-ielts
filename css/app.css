@@ -3803,7 +3803,7 @@ body:has(#app .stnav) .ie-toast{bottom:calc(max(10px,env(safe-area-inset-bottom)
 @media(hover:hover){.q2-pin:hover i{transform:scale(1.1)}}
 @media(max-width:380px){.q2-pin{--b:44px;gap:4px}.q2-pin i{font-size:20px}.q2-pin b{padding:3px 7px}}
 
-/* the students: one card of ice paper, the same for all ten */
+/* the students: one card of ice paper, the same for all nine */
 .q2-cw{margin:28px auto 0;width:min(100%,430px);filter:drop-shadow(0 7px 0 #5E9BBB) drop-shadow(0 30px 34px rgba(0,0,0,.55))}
 .q2-card{--cut:12px 0,46% 0,48% 5px,53% 0,calc(100% - 20px) 0,100% 16px,100% 62%,calc(100% - 5px) 66%,100% 70%,100% calc(100% - 12px),calc(100% - 14px) 100%,34% 100%,31% calc(100% - 6px),27% 100%,18px 100%,0 calc(100% - 20px),0 34%,5px 30%,0 26%,0 12px;
  position:relative;clip-path:polygon(var(--cut));padding:26px 24px 24px;color:#0A0E14;background:linear-gradient(118deg,rgba(255,255,255,.85) 0 22%,transparent 22.2%),linear-gradient(302deg,rgba(158,201,222,.5) 0 18%,transparent 18.2%),linear-gradient(160deg,#fff,#E3F0F8 70%,#CFE4F0);text-align:center}

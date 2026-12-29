@@ -2048,12 +2048,15 @@ function muzOpen(){const was=document.activeElement;sfx('open');
 addEventListener('pageshow',e=>{const l=e.persisted&&$('.mz-l');if(l)l.textContent=muzDoor().line});   /* back from the town with the phone's Back button */
 /* 24.12.2026 the fuller planet (IELTS design; the teacher of the sketch: «Yes, I like it»), on the home alone. The student's own work lights it: every test has its own town, for good; a dark one waits as a small cold
    point, a finished one is lit (Listening violet, Reading teal) and the land round it takes that colour; the next one of each skill waits with a quiet ring; a press on a light says its test for two seconds.
-   Two more places, «Bugungi savol» and «Qadam-baqadam»: each stands in the first of its spots where the opening view has room for its badge and its name (rooms() in globeInit), else it is not drawn. On a computer the menu stands at both sides of the planet (tablets, and 1600 px and more: ON it) and the planet turns towards the right one: «Qadam-baqadam» starts there in the open sea, as low as the two AI cards leave room, so that it passes under the menu's rows or meets them late.
+   Two more places, «Bugungi savol» and «Qadam-baqadam»: each stands in the first of its spots where the opening view has room for its badge and its name (rooms() in globeInit), else it is not drawn. On a computer the menu stands at both sides of the planet (tablets, and 1600 px and more: ON it) and the planet turns towards the right one: «Qadam-baqadam» starts there in Arabia, so that it meets the menu's rows late.
+   26.12.2026 (the teacher of «Dars»: «why these are not in the globe?») «Parafraz» and «Bir xilmi?» (far): Dars's two other exercises, on the planet's other side, so the opening view stays as it is; they come as the planet turns, by itself or
+   under a finger, on every screen, and go out of sight under whatever lies over the planet. Every place stands on land, never on water.
    No server call: the lights are P.res. A new test in data.js needs a town here (id, longitude, latitude); without one it has no light. Check: server/test/pages-next/sayyora.mjs */
 let FULL_ON=true;   /* the switch: false = the planet exactly as before: three places, no lights, one unseen button */
 const TOWN={};`l1 67 39.7 l2 72.9 19.1 l3 36.8 -1.3 l5 29 41 l6 55.3 25.2 l7 77.2 28.6 l8 31.2 30 l9 71.4 51.2 l10 38.7 9 lp1 79.9 6.9 lp2 37.6 55.8 lp3 28 -26.2 lp4 51.4 35.7 lp5 88.4 22.6 lp6 32.5 15.6 lp7 12.5 41.9 lp8 100.5 13.8 lp9 82.9 55 lp10 47.5 -18.9 lp11 3.4 6.5 lp12 116.4 39.9 lp13 139.7 35.7 lp14 151.2 -33.9 lp15 -74 40.7 lp16 -46.6 -23.5 lp17 -99.1 19.4 lp18 -118.2 34.1 lp19 -77 -12 lp20 115.9 -32 lp21 121 14.6 lp22 106.8 -6.2 lp23 -79.4 43.7 lp24 -74.1 4.7 lp25 -58.4 -34.6 lp26 -123.1 49.3 l27 145 -37.8 lp28 129.7 62 lp29 -17.4 14.7 lp30 -149.9 61.2 r1 46.7 24.7 r2 77.6 13 r3 15.3 -4.3 r4 30.5 50.5 r5 67 24.9 r6 44.4 33.3 r7 76.9 43.2 r8 45.3 2 r10 39.3 -6.8 rp1 28.3 -15.4 rp2 69.2 34.5 rp3 91.1 29.7 rp4 60.6 56.8 rp5 13.4 52.5 rp6 44.2 15.4 rp7 15 12.1 rp8 13.2 32.9 rp9 32.6 -25.9 rp10 13.2 -8.8 rp11 87.6 43.8 rp12 121.5 31.2 rp13 127 37.5 rp14 105.8 21 rp15 101.7 3.1 rp16 18.4 -33.9 rp17 -3.7 40.4 rp18 2.3 48.9 rp19 18 59.3 rp20 -87.6 41.9 rp21 -80.2 25.8 rp22 -95.4 29.8 rp23 -70.7 -33.4 rp24 -43.2 -22.9 rp25 -47.9 -15.8 rp26 -66.9 10.5 r27 -105 39.7 rp28 153 -27.5 rp29 174.8 -36.8 rp30 -21.9 64.1`.split(' ').forEach((x,i,a)=>{if(i%3===0)TOWN[x]=[+a[i+1],+a[i+2]]});
 const MORE=()=>[{k:'bugun',l:'Bugungi savol',e:'🖼️',c:'#FFC861',href:'bugun/',need:6,spots:()=>[...(innerWidth<1024?[]:[[38,8]]),[20,16],[16,28],[38,8],[36,-4],[24,22],[30,28]]},
-  {k:'qadam',l:'Qadam-baqadam',e:'🧭',c:'#6FE3A5',href:self.KARTA_SRC&&KARTA_SRC.qadam?KARTA_SRC.qadam+'?from=ielts':'',need:12,spots:()=>[...(innerWidth<1024?[]:[[58,-2],[55,4],[55,9],[62,14]]),[82,18],[78,20],[92,18],[98,28],[74,-8]]}].filter(r=>r.href).map(r=>({...r,at:r.spots()[0],ts:[],d:0,n:0,open:false,game:true}));
+  {k:'qadam',l:'Qadam-baqadam',e:'🧭',c:'#6FE3A5',href:self.KARTA_SRC&&KARTA_SRC.qadam?KARTA_SRC.qadam+'?from=ielts':'',need:12,spots:()=>[...(innerWidth<1024?[]:[[44,24]]),[78,20],[79,21],[76,19],[46,-19],[68,60],[98,28]]},
+  ...(kartaIs()?[{k:'juft',l:'Parafraz',e:'🔄',c:'#FF9FB8',href:'#/me/dars/juft',far:true,at:[-83,43]},{k:'teng',l:'Bir xilmi?',e:'⚖️',c:'#8DB8FF',href:'#/me/dars/teng',far:true,at:[159,56]}]:[])].filter(r=>r.href).map(r=>({...r,at:r.at||r.spots()[0],ts:[],d:0,n:0,open:false,game:true}));
 /* the home's places: Imtihon xonasi's two, Muzobod, the two above */
 const homeGreg=R=>[...R,...(MUZ_ON?[MUZ()]:[]),...(FULL_ON?MORE():[])];
 const globeOpen=k=>{const m=FULL_ON&&MORE().find(r=>r.k===k);if(m){if(k==='qadam'&&S)qadamTap(S.uid);sfx('open');location.href=m.href;return}if(k==='muz')return muzOpen();ui.gsec=k;sfx('open');location.hash='#/me/xona/'+k};   /* Imtihon xonasi on that skill alone (xona.js) */
@@ -2188,7 +2191,7 @@ function globeInit(){
     for(const o of pins){const r=R[o.i],sel=o.i===S.sel,x=o.s[0],y=o.s[1];
       let al=Math.max(0,Math.min(1,(o.fz-zt+.1)/.28));if(S.sel>=0&&!sel)al*=1-.8*zp;if(sel)al=1;if(r.spots)al*=r.room||0;
       if(al<.03)continue;
-      const pr=20*Math.min(1.25,Math.max(.8,o.s[2]/k0))*(sel?1.08:1),under=a=>S.men?Math.max(0,Math.min(1,(apart([a],S.men)+14)/12)):1;   /* on a tablet and a computer the planet turns its places under the menu's buttons: a badge, or a name, goes out of sight there, never half of it */
+      const pr=20*Math.min(1.25,Math.max(.8,o.s[2]/k0))*(sel?1.08:1),under=a=>S.men?Math.max(0,Math.min(1,r.far?(apart([a],S.on)+3)/8:(apart([a],S.men)+14)/12)):1;   /* on a tablet and a computer the planet turns its places under the menu's buttons: a badge, or a name, goes out of sight there, never half of it */
       if((al*=under([x-pr,y-pr,2*pr,2*pr]))<.03)continue;
       ctx.globalAlpha=al*.85;ctx.strokeStyle=r.c;ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(o.b[0],o.b[1]);ctx.lineTo(x,y);ctx.stroke();
       ctx.globalCompositeOperation='lighter';
@@ -2223,7 +2226,7 @@ function globeInit(){
     S.look=t;const c=cv.getBoundingClientRect(),st=box.closest('.ob-stage');if(!W||!H||!st)return;
     const see=q=>[...st.querySelectorAll(q)].map(e=>{let b=e;if(/^(H1|SMALL)$/.test(e.tagName)){b=document.createRange();b.selectNodeContents(e)}b=b.getBoundingClientRect();return[b.left-c.left,b.top-c.top,b.width,b.height]}).filter(b=>b[2]>2);
     S.men=see('.ob-i,.ob-sp');const on=[...S.men,...see('.as-hi .avi,.as-hi h1,.as-hi small,.ob-day,.as-next')];S.on=[...on];
-    R.forEach((r,i)=>{if(!r.spots)on.push(...stand(r.at||ANC[i%ANC.length],r))});
+    R.forEach((r,i)=>{if(!r.spots&&!r.far)on.push(...stand(r.at||ANC[i%ANC.length],r))});
     MINE.forEach(r=>{const free=at=>{const A=stand(at,r);return Math.min(apart(A,on),apart(A,[[-9e3,-9e3,9e3,2e4],[W,-9e3,9e3,2e4],[-9e3,-9e3,2e4,9e3]]))};
       if(!(r.ok&&free(r.at)>=r.need-2)){const at=r.spots().find(a=>free(a)>=r.need);r.ok=!!at;if(at&&at!==r.at){r.at=at;C[R.indexOf(r)]={lo:at[0]*rad,la:at[1]*rad,v:V3(...at)};r.room=0}}
       if(r.ok)on.push(...stand(r.at,r))});
@@ -3545,11 +3548,11 @@ function frontStart(){const sec=$('#lpHero'),el=$('#lpKp'),bar=$('#lpGoBar');if(
     if(!kept)say(Q0);else if(/^(Javobingiz|Savol och|Internet)/.test(Q.textContent))say('Javobingiz olindi.');pics();story();if(SND.ice)SND.ice();   /* the sound was on already: its file comes now, before the first press (app/sound.js; it is asked for only with the switch on) */
   }
   const idle=self.requestIdleCallback?f=>requestIdleCallback(f,{timeout:900}):f=>setTimeout(f,120);idle(load);
-  /* the travelling red button (phones): away where the part has its own buttons, and at the teacher's certificates */
-  if(bar&&self.IntersectionObserver){const near=new Set(),io=new IntersectionObserver(E=>{E.forEach(e=>e.isIntersecting?near.add(e.target):near.delete(e.target));bar.hidden=near.size>0});[sec,$('#lpStory .lpx-blocks'),$('#q2Tabs'),$('#lpTeacher'),$('#lp-enroll')].forEach(x=>x&&io.observe(x))}
+  /* the travelling red button (phones): away where the part has its own buttons and at the teacher's certificates; away over the students' card too, whose results it would cover; it travels along over the planet: from where only the foot of the blocks is left at the top */
+  if(bar&&self.IntersectionObserver){const near=new Set(),see=(m,L)=>{const io=new IntersectionObserver(E=>{E.forEach(e=>e.isIntersecting?near.add(e.target):near.delete(e.target));bar.hidden=near.size>0},{rootMargin:m});L.forEach(x=>x&&io.observe(x))};see('0px',[sec,$('#q2Card'),$('#q2Tabs'),$('#lpTeacher'),$('#lp-enroll')]);see('-25% 0px 0px 0px',[$('#lpStory .lpx-blocks')])}
   frontGlobe();frontCard();frontCert();
 }
-/* the students: one card, the same for everybody; ten buttons. The first one is in the page itself (front_page.py) */
+/* the students: one card, the same for everybody; nine buttons. The first one is in the page itself (front_page.py) */
 function frontCard(){const K=$('#q2Card'),T=[...document.querySelectorAll('#q2Tabs button')];if(!K||!T.length)return;
   const show=b=>{const d=b.dataset,V=d.s.split(' ');T.forEach(t=>t.setAttribute('aria-pressed',t===b));$('#q2Nm').textContent=d.n;$('#q2Ov').textContent=d.o;$('#q2Dt').textContent=d.d;K.querySelectorAll('dd').forEach((e,i)=>{e.textContent=V[i]});
     K.classList.remove('in');void K.offsetWidth;K.classList.add('in')};
