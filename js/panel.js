@@ -11,10 +11,10 @@
    sent once and cleared. «Ko‘rdim» and «message opened» are kept in this browser only: localStorage edunest_ielts:panel:seen = {uid: [what, when, 1 = message]}.
    Body class upn-on: on while the panel is open, off at any other address. ===== */
 (()=>{
-const KUN_API=CLOUD_URL.replace(/[^/]+$/,'tgbot');
+const KUN_API=CLOUD_URL.replace(/[^/]+$/,'tgbot'),IBOT_API=CLOUD_URL.replace(/[^/]+$/,'ieltsbot');   /* ieltsbot (28.12.2026): the teacher's answer helper in Telegram, a function of its own */
 const DAY=864e5,MAXD=7,NEWD=3,SKL=[['L','Listening'],['R','Reading'],['W','Writing'],['S','Speaking']];
 const AIN={s1:'Speaking Part 1',s2:'Speaking Part 2',s3:'Speaking Part 3',w1:'Writing Task 1',w2:'Writing Task 2',sfull:'To‘liq Speaking mock'};
-const N={U:null,A:null,at:0,mail:null,f:'all',q:'',n:40,det:{},kun:null,kerr:'',kl:{open:false,link:'',found:null,err:''},fb:undefined,lim:null,all:false,open:''};
+const N={U:null,A:null,at:0,mail:null,f:'all',q:'',n:40,det:{},kun:null,kerr:'',kl:{open:false,link:'',found:null,err:''},fb:undefined,ib:undefined,il:'',lim:null,all:false,open:''};
 let busy=false,token=0;
 const LENTA=false;   /* build.py's switch LENTA (28.12.2026): false = the row «Lenta boti» rests and nothing asks for the bot; the old address #/teacher/lenta opens Sozlamalar */
 
@@ -33,7 +33,7 @@ const page=()=>{const h=location.hash.replace(/^#\/?/,'').split('/'),p=h[1]||'';
   return p==='ai'||p==='lenta'?['set',p]:[['list','kun','set'].includes(p)?p:'bugun','']};
 let sayT;const say=t=>{const e=$('#upSay');if(!e)return;e.textContent=t;e.hidden=false;clearTimeout(sayT);sayT=setTimeout(()=>{e.hidden=true},3600)};
 const wrongKey=j=>!!j&&j.error==='wrong teacher key';
-function signOut(){ss.set('tk',null);Object.assign(N,{U:null,A:null,at:0,det:{},kun:null,kerr:'',fb:undefined,lim:null,q:'',f:'all',kl:{open:false,link:'',found:null,err:''}})}
+function signOut(){ss.set('tk',null);Object.assign(N,{U:null,A:null,at:0,det:{},kun:null,kerr:'',fb:undefined,ib:undefined,il:'',lim:null,q:'',f:'all',kl:{open:false,link:'',found:null,err:''}})}
 const NET='Yuklab bo‘lmadi. Internetni tekshirib, qayta urinib ko‘ring.';
 
 const here=()=>/^#\/?teacher(\/|$)/.test(location.hash);
@@ -189,7 +189,7 @@ function pKun(){
 /* ---------- settings ---------- */
 const limKeys=['s1','s2','s3','sfull','w1','w2'];
 function pSet(open){
-  const A=N.A&&N.A.ai,F=N.fb,C=(N.A&&N.A.checks)||[],L=N.lim||(A&&A.limits)||{},is=k=>(N.open||open||'')===k?' open':'';
+  const A=N.A&&N.A.ai,F=N.fb,I=N.ib,C=(N.A&&N.A.checks)||[],L=N.lim||(A&&A.limits)||{},is=k=>(N.open||open||'')===k?' open':'';
   const fbot=F?String(F.bot||'').replace(/^@/,''):'',fon=!!(F&&F.set&&F.admin&&F.channel);
   const sum=(t,s)=>`<summary><span><b>${t}</b><small>${s}</small></span></summary>`;
   const no='<p>Yuklab bo‘lmadi. Internetni tekshiring.</p><button class="up-btn" type="button" data-a="reload">Qayta urinish</button>';
@@ -206,6 +206,11 @@ function pSet(open){
     <p class="up-sm">Lenta 30 kunda ${+F.views30||0} marta ko‘rilgan.</p>
     <form data-f="feed" autocomplete="off"><input class="up-in" type="password" autocomplete="new-password" spellcheck="false" placeholder="${F.set?'Yangi token bilan almashtirish':'Bot tokeni'}" aria-label="Lenta boti tokeni"><button class="up-btn wide" type="submit">Tekshirib saqlash</button></form>
     <button class="up-lnk" type="button" data-a="fbre">Holatni yangilash</button>`}</div></details>`}
+  <details class="up-set" data-k="ibot"${is('ibot')}>${sum('IELTS boti',I===undefined?'yuklanmoqda':I===null?'holati yuklanmadi':!I.set?'ulanmagan':I.owner?'ulangan':'Telegramingiz hali ulanmagan')}<div>${!I?(I===null?'<p>Yuklab bo‘lmadi. Internetni tekshiring.</p><button class="up-btn" type="button" data-a="ibre">Qayta urinish</button>':'<p class="up-wait">Yuklanmoqda…</p>'):`
+    <p>O‘quvchining xabarini botga yuborasiz, bot javobni tayyorlab, o‘quvchi uchun bitta savol ham tanlab beradi.</p>
+    ${!I.set?'':I.owner?`<p><a href="https://t.me/${esc(I.bot)}" target="_blank" rel="noopener">@${esc(I.bot)}</a> tayyor javoblarni faqat sizga beradi.</p>`:N.il?`<a class="up-btn red wide" href="${esc(N.il)}" target="_blank" rel="noopener">Telegramda ochish</a><p class="up-sm">Botda «Start»ni bosing. Havola 10 daqiqa ishlaydi.</p><button class="up-lnk" type="button" data-a="ibre">Holatni yangilash</button>`:'<button class="up-btn red wide" type="button" data-a="iblink">Telegramimni ulash</button>'}
+    <form data-f="ibot" autocomplete="off"><h3>${I.set?'Tokenni almashtirish':'Bot tokeni'}</h3><p class="up-sm">@BotFather bergan token. Faqat serverda saqlanadi, qayta ko‘rsatilmaydi.</p><input class="up-in" type="password" autocomplete="new-password" spellcheck="false" placeholder="Tokenni shu yerga qo‘ying" aria-label="IELTS boti tokeni"><button class="up-btn wide" type="submit">Tekshirib saqlash</button></form>
+    ${!I.set?'':`${I.owner?'<button class="up-lnk" type="button" data-a="iblink">Boshqa Telegramni ulash</button> ':''}<button class="up-lnk" type="button" data-a="iboff">Botni uzish</button>`}`}</div></details>
   <details class="up-set" data-k="keys"${is('keys')}>${sum('Kalitlar',!A?'holati yuklanmadi':`Gemini ${A.keySet?'o‘rnatilgan':'o‘rnatilmagan'}, Azure ${A.azSet?'o‘rnatilgan':'o‘rnatilmagan'}`)}<div>${!A?no:`
     <p class="up-sm">Kalit faqat serverda saqlanadi va qayta ko‘rsatilmaydi. Saqlashdan oldin server uni tekshiradi.</p>
     <form data-f="gem" autocomplete="off"><h3>Gemini kaliti</h3><input class="up-in" type="password" autocomplete="new-password" spellcheck="false" placeholder="${A.keySet?'Yangi kalit bilan almashtirish':'Kalitni shu yerga qo‘ying'}" aria-label="Gemini kaliti"><button class="up-btn wide" type="submit">Tekshirib saqlash</button></form>
@@ -218,9 +223,15 @@ async function setAI(o,b){
   if(wrongKey(r)){signOut();teacher();return null}if(r&&r.ok&&r.ai&&N.A)N.A.ai=r.ai;return r||{}}
 const SAVE='Saqlab bo‘lmadi. Internetni tekshiring.';
 async function loadFeed(){let j=null;try{j=await cget({action:'ifcfg',key:ss.get('tk')})}catch(e){}N.fb=j&&j.ok?j.cfg||{}:null;if(page()[0]==='set'&&!typing())draw()}
+/* ieltsbot: every answer brings the state; the token is sent once, the link stays in memory only */
+async function iCall(o){let j=null;try{const c=new AbortController(),t=setTimeout(()=>c.abort(),30000);j=await(await fetch(IBOT_API,{method:'POST',body:JSON.stringify(Object.assign({key:ss.get('tk')},o)),signal:c.signal})).json();clearTimeout(t)}catch(e){}if(j&&j.cfg)N.ib=j.cfg;return j}
+async function loadIbot(){const j=await iCall({action:'bcfg'});if(!(j&&j.ok))N.ib=null;N.il='';if(page()[0]==='set'&&!typing())draw()}
+async function iDo(o,b){if(busy)return null;busy=true;if(b)b.disabled=true;const j=await iCall(o);busy=false;if(b)b.disabled=false;if(wrongKey(j)){signOut();teacher();return null}return j||{}}
 const typing=()=>all('.up-main input').some(i=>i.type==='password'&&i.value);
 async function onForm(f){
   const i=f.querySelector('input'),v=i.value.trim(),b=f.querySelector('[type=submit]'),k=f.dataset.f;if(!v){i.focus();return}if(busy)return;i.value='';let r;
+  if(k==='ibot'){say('Tekshirilmoqda…');r=await iDo({action:'bset',token:v},b);if(!r)return;if(r.ok)N.il='';keep('ibot');
+    say(r.ok?(N.ib.owner?'Token saqlandi.':'Token saqlandi. Endi Telegramingizni ulang.'):r.error==='badtoken'?'Telegram bu tokenni qabul qilmadi. Hech narsa o‘zgarmadi.':r.error==='otherbot'?'Bu boshqa botning tokeni. @teachertxbot tokenini qo‘ying.':SAVE);return}
   if(k==='feed'){busy=true;b.disabled=true;say('Tekshirilmoqda…');r=null;try{r=await cpost({action:'isetfeed',key:ss.get('tk'),token:v},60000)}catch(e){}busy=false;b.disabled=false;if(wrongKey(r)){signOut();teacher();return}
     if(r&&r.ok)N.fb=r.cfg||{};keep('lenta');say(r&&r.ok?'Token saqlandi. Endi botni oching va kodni yuboring.':r&&r.error==='badtoken'?'Telegram bu tokenni qabul qilmadi. Eskisi o‘zgarmadi.':SAVE);return}
   say('Tekshirilmoqda…');r=await setAI(k==='gem'?{aikey:v}:{azkey:v,azregion:f.elements.rg.value.trim()||'eastus'},b);if(!r)return;keep('keys');
@@ -273,12 +284,14 @@ const ACT={
   seen:d=>done(d.u),again:()=>{const S=seenAll(),t=tday(Date.now());Object.keys(S).forEach(k=>{if(tday(S[k][1])===t&&!S[k][2])delete S[k]});seenSet(S);draw()},
   write:d=>write(d.u),send:d=>send(d.u),hush:()=>{$('#upSay').hidden=true},close:()=>{$('#upDlg').close();answer(false)},yes:()=>{$('#upDlg').close();answer(true)},
   fil:d=>{N.f=d.f;N.n=40;all('.up-chips button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.f===N.f)));rows()},more:()=>{N.n+=40;rows()},wrong:(d,b)=>wrong(b),
-  reload:()=>{N.at=0;N.fb=undefined;teacher()},out:()=>{signOut();document.body.classList.remove('upn-on');location.hash='#/'},csv,
+  reload:()=>{N.at=0;N.fb=N.ib=undefined;teacher()},out:()=>{signOut();document.body.classList.remove('upn-on');location.hash='#/'},csv,
   ai:async(d,b)=>{const on=!N.A.ai.on,r=await setAI({on},b);if(!r)return;keep('ai');say(r.ok?(on?'AI yoqildi':'AI o‘chirildi'):SAVE)},
   lim:d=>{if(!N.lim)N.lim=Object.assign({},N.A.ai.limits);N.lim[d.k]=Math.max(0,Math.min(50,(+N.lim[d.k]||0)+ +d.d));$('#upL-'+d.k).textContent=N.lim[d.k];$('#upLS').hidden=false},
   limsave:async(d,b)=>{const r=await setAI({limits:N.lim},b);if(!r)return;if(r.ok){N.lim=null;keep('ai')}say(r.ok?'Limit saqlandi':SAVE)},aiall:()=>{N.all=true;keep('ai')},
   azcut:async(d,b)=>{if(!await ask('Azure kaliti o‘chirilsinmi?','Talaffuzni yana AI o‘zi baholaydi.','O‘chirish'))return;const r=await setAI({azkey:''},b);if(!r)return;keep('keys');say(r.ok?'Azure kaliti o‘chirildi':SAVE)},
-  fbre:()=>{N.open='lenta';loadFeed()},
+  fbre:()=>{N.open='lenta';loadFeed()},ibre:()=>{N.open='ibot';loadIbot()},
+  iblink:async(d,b)=>{const r=await iDo({action:'blink'},b);if(!r)return;if(!r.ok){say(SAVE);return}N.il=/^https:\/\/t\.me\//.test(r.link)?r.link:'';if(N.ib)N.ib.owner=false;keep('ibot')},
+  iboff:async(d,b)=>{if(!await ask('Bot uzilsinmi?','Bot javob bermay qoladi. Qayta ulash uchun token yana kerak bo‘ladi.','Uzish'))return;const r=await iDo({action:'boff'},b);if(!r)return;N.il='';keep('ibot');say(r.ok?'Bot uzildi':SAVE)},
   kload:()=>{N.kerr='';draw();loadKun()},kopen:()=>{N.kl.open=true;draw();$('#upKL').focus()},kstop:()=>{N.kl={open:false,link:'',found:null,err:''};draw()},kno:()=>{N.kl.found=null;N.kl.link='';draw();$('#upKL').focus()},
   kyes:async()=>{const e=await kPut('kunlink',{g:'IELTS',link:N.kl.link,yes:true},r=>r.linked);if(!e)N.kl={open:false,link:'',found:null,err:''};else{N.kl.found=null;N.kl.err=e}kdraw();if(!e)say('Ulandi. Soatini tanlab, o‘zingiz yoqing.')},
   kon:async()=>{const r=kRow(),on=!r.on;if(on&&!await ask('Har kuni savol yozilsinmi?',`«${r.title}» guruhiga, soat ${pad(r.h)}:00 da. Istalgan payt o‘chirasiz.`,'Yoqish'))return;const e=await kPut('kunset',{g:'IELTS',on},x=>!!x.on===on);kdraw();say(e||(on?'Yoqildi':'O‘chirildi'))},
@@ -315,7 +328,7 @@ async function teacher(){
   if(!here())return;                                                                                    /* a late answer after the panel was left draws nothing */
   const flow=ui.flow;show('#app');document.body.classList.add('upn-on');$('#appSub').textContent='Ustoz paneli';document.title='Ustoz paneli · EDUNEST IELTS';token++;busy=false;
   const k=ss.get('tk');if(!k){pLogin();return}
-  const after=()=>{const p=page()[0];if(p==='kun'&&!N.kun&&!N.kerr)loadKun();if(LENTA&&p==='set'&&N.fb===undefined)loadFeed()};
+  const after=()=>{const p=page()[0];if(p==='kun'&&!N.kun&&!N.kerr)loadKun();if(LENTA&&p==='set'&&N.fb===undefined)loadFeed();if(p==='set'&&N.ib===undefined)loadIbot()};
   const fresh=N.U&&Date.now()-N.at<60e3;if(fresh){draw();after();return}
   const had=!!N.U;if(had){draw();after()}else frame('<p class="up-wait" role="status">Yuklanmoqda…</p>');                     /* an older list is shown at once, the new one comes over it */
   const [j,a]=await Promise.all([cget({action:'ilist',key:k}).catch(()=>null),cget({action:'iail',key:k}).catch(()=>null)]);
