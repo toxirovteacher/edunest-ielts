@@ -1062,19 +1062,11 @@ function intro(saved){
   if(saved&&saved.expired){expiredScreen(saved);return}
   const L=T.kind==='listening',fr=DEMO||(saved?!!saved.free:retry()),EX=QT()===40;
   const lab=DEMO?'<span class="v2-lab">Bepul demo · kirish shart emas</span>':EX?'<span class="v2-lab">Imtihon formati · 40 savol</span>':`<span class="v2-lab px">Qo‘shimcha mashq · ${QT()} savol (imtihonda 40)</span>`;
-  const rules=DEMO?['Bu — haqiqiy testlardagi pleer: matn chapda, savollar o‘ngda (telefonda «Passage / Questions» tugmalari).','Javob bering va «Submit»ni bosing: natija, matndagi dalil va yangi savol ko‘rsatiladi.','Demo natijasi hech qayerga yuborilmaydi va saqlanmaydi.']:[
-     ...(fr?[`<b>Qayta urinish: vaqt cheklanmagan</b> — shoshilmang. Sarflagan vaqtingiz yozib boriladi va natijada ko‘rsatiladi${firstMins()?` (1-urinish: ${firstMins()} daqiqa)`:''}. Km faqat birinchi urinishda beriladi.`]:[]),
-     ...(L?['Vaqt «Testni boshlash»ni bosganingizdan keyin, audio haqiqatan eshitila boshlaganda boshlanadi. Ovoz chiqmasa — vaqt boshlanmaydi, hech narsa hisoblanmaydi.',
-            'Audioni to‘xtatib bo‘lmaydi — xuddi imtihondagidek. Agar audio o‘zi uzilib qolsa (qo‘ng‘iroq, qurilma), to‘xtagan vaqt hisoblanmaydi: «Davom ettirish»ni bosasiz.',
-            'Quloqchin taqing va pastdagi «Ovozni tekshirish» bilan ovozni sinab ko‘ring — bu vaqtga kirmaydi.',...(fr?[]:['Audio tugagach, javoblarni tekshirish uchun 2 daqiqa beriladi.'])]
-         :[...(fr?[]:['Vaqt 60 daqiqa. Vaqt tugasa, test avtomatik topshiriladi.']),'Pastdagi raqamlar orqali istalgan savolga o‘tasiz.']),
-     ...(fr?[]:['Sahifani yopsangiz ham vaqt davom etadi (imtihondagidek). Qaytganingizda javoblaringiz, qism va savol shu qurilmada tiklanadi; vaqt tugagan bo‘lsa, javoblarni topshirish taklif qilinadi.']),
-     'Matnni <b>belgilash</b> (highlight) mumkin: so‘zlarni belgilang va «Highlight»ni bosing (telefonda so‘zni bosib turing, keyin suring).',
-     'Savolni <b>⚑</b> bilan belgilab qo‘yishingiz mumkin: «Savollar» oynasida bo‘sh va belgilangan savollar ko‘rinadi.',
-     `Natija darhol chiqadi: to‘g‘ri javoblar soni${EX?', taxminiy band':''} va har bir savolning to‘g‘ri javobi. Natija avval shu qurilmada saqlanadi, keyin ustozga yuboriladi.`];
-  screen(`${brandHTML()}${lab}<h1>${esc(DOC.title)}</h1><p class="muted">${DEMO?'Haqiqiy Reading testidan olingan parcha va 3 ta savol. Telefon raqami yoki kirish shart emas.':L?'Kompyuterdagi IELTS formatida: audio faqat bir marta eshittiriladi.':'Kompyuterdagi IELTS formatida: matn va savollar yonma-yon.'}</p>
+  /* 28.12.2026: no list of rules on the start screen any more, it was too much to read before a test. One sentence stays, the one that costs time when it is not known: the clock goes on when the page is
+     closed; or, on a second try, how long the first one took and that it gives no km (the tile says that there is no clock). All else is said where it happens: the sound check, «Audio to‘xtadi», «Audio tugadi», the buttons, the result */
+  const more=DEMO?'':fr?` <b>Qayta urinish</b>${firstMins()?` (1-urinish: ${firstMins()} daqiqa)`:''}. Km faqat birinchi urinishda beriladi.`:' Sahifani yopsangiz ham vaqt davom etadi.';
+  screen(`${brandHTML()}${lab}<h1 class="st-h">${esc(DOC.title)}</h1><p class="muted">${DEMO?'Haqiqiy Reading testidan olingan parcha va 3 ta savol. Telefon raqami yoki kirish shart emas.':L?'Kompyuterdagi IELTS formatida: audio faqat bir marta eshittiriladi.':'Kompyuterdagi IELTS formatida: matn va savollar yonma-yon.'}${more}</p>
    <div class="facts">${DEMO?'<div><b>1</b><small>matn (parcha)</small></div><div><b>3</b><small>savol</small></div><div><b>∞</b><small>vaqt cheklanmagan</small></div>':`<div><b>${DOC.parts.length}</b><small>${L?'qism':'matn'}</small></div><div><b>${QT()}</b><small>savol</small></div>${fr?'<div><b>∞</b><small>vaqt cheklanmagan</small></div>':`<div><b>${L?'~'+(T.min||35):'60'}</b><small>daqiqa</small></div>`}`}</div>
-   <ul class="rules">${rules.map(x=>`<li>${x}</li>`).join('')}</ul>
    ${L?'<div id="aload"><small class="muted" id="apct">Audio yuklanmoqda… 0%</small><div class="prog"><i id="abar"></i></div></div><div class="schk hide" id="schk"><button class="btn line" id="sbtn" type="button">🔊 Ovozni tekshirish</button><span>Qisqa signal chalinadi. Vaqtga kirmaydi.</span></div><p class="aerr hide" id="aerr" role="alert"></p>':''}
    <button class="btn wide" id="go" ${L?'disabled':''}>${DEMO?'Demoni boshlash':saved?'Testni davom ettirish':'Testni boshlash'}</button>
    ${saved?'<button class="btn line wide" id="restart" style="margin-top:10px">Boshidan boshlash</button>':''}
