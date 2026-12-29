@@ -57,8 +57,9 @@ const devSet=(k,o)=>{try{localStorage.setItem(k,JSON.stringify(o))}catch(e){}ret
 /* 24.12.2026: Listening keys corrected (19) or widened by more ways of writing them (6) after students had done the test (found in the recordings by IELTS materials; the teacher's «Yes,
    change them» and «Yes, accept them»): how many in each test. A result saved
    before that was marked with the old key, so it may be that much higher than its answers give today: that alone does not mean that answers were lost when they were saved (isCut). A key
-   corrected again: count it here, then the mistakes kept on a phone for that test (app/data.js attId) are worked out anew too */
-const KEYFIX={l1:1,l6:1,l7:1,l9:3,l10:3,lp1:2,lp5:1,lp7:1,lp11:1,lp14:3,lp15:3,lp16:1,lp19:1,lp20:1,lp25:1,lp30:1};
+   corrected again: count it here, then the mistakes kept on a phone for that test (app/data.js attId) are worked out anew too.
+   28.12.2026: with number 8: ten more keys of five tests only widened (the teacher's «Yes, fix them all»): l1 +1, l3 +1, l7 +3, l10 +4, lp1 +1 */
+const KEYFIX={l1:2,l3:1,l6:1,l7:4,l9:3,l10:7,lp1:3,lp5:1,lp7:1,lp11:1,lp14:3,lp15:3,lp16:1,lp19:1,lp20:1,lp25:1,lp30:1};
 const isCut=(id,raw,saved)=>raw+(KEYFIX[id]||0)<+saved;
 /* 23.12.2026: an attempt counts for the accuracy by question type only with at least 20 answers (the km rule) */
 const ansN=r=>{const A=r&&r.ans;return A&&typeof A==='object'?Object.keys(A).filter(n=>isAnswered(A,n)).length:0};
