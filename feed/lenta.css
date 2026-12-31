@@ -66,6 +66,12 @@ button{font:inherit;color:inherit}
 .ln-mute{position:absolute;top:12px;right:12px;display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;
   background:rgba(10,14,20,.62);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-size:20px;cursor:pointer}
 .ln-mute[aria-pressed=true]{background:rgba(10,14,20,.38)}
+/* 28.12.2026: the video rests after three times, or waits for a tap: ▶ in the middle */
+.ln-again{position:absolute;inset:0;margin:auto;display:none;place-items:center;width:76px;height:76px;padding:0;border:0;border-radius:50%;background:rgba(10,14,20,.62);color:#fff;
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);cursor:pointer;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.34)}
+.ln-again svg{width:36px;height:36px;margin-left:3px;fill:currentColor}
+.rest .ln-again{display:grid}
+.rest video{opacity:.62}
 .ln-heart{position:absolute;left:50%;top:50%;font-size:96px;line-height:1;opacity:0;transform:translate(-50%,-50%) scale(.4);pointer-events:none;
   filter:drop-shadow(0 6px 18px rgba(0,0,0,.5))}
 .ln-heart.on{animation:lnBurst .8s cubic-bezier(.2,.8,.2,1) both}
@@ -112,6 +118,8 @@ button{font:inherit;color:inherit}
 .is-right .ln-kres{background:rgba(47,191,113,.14)}.is-right .ln-kres b{color:#5FE09A}
 .is-wrong .ln-kres{background:rgba(245,158,11,.14)}.is-wrong .ln-kres b{color:#FBBF4E}
 .ln-card.is-right{border-color:rgba(47,191,113,.45)}.ln-card.is-wrong{border-color:rgba(245,158,11,.45)}
+.ln-knew{margin:12px 0 4px;line-height:1.4;color:#FFB68A;font-size:15px;font-weight:600}
+.ln-card[data-kind=kun]{scroll-margin-top:calc(var(--bar) + var(--tabs) + 8px)}
 .ln-kerr,.ln-sh-err{margin:10px 0 0;color:#FF8A91;font-size:15px;font-weight:600}
 .ln-sh-err:empty{display:none}
 

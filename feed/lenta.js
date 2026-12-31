@@ -121,8 +121,8 @@ const LN_TESTS=['r1','r2','r3','r4','r5','r6','r7','r8','r10','rp1','rp2','rp3',
     const k = p.kind, open = `<article class="ln-card ln-${esc(k)}" data-kind="${esc(k)}" data-pid="${esc(p.pid)}">`;
     if (k === 'video') {
       const ar = +p.w > 0 && +p.h > 0 ? ` style="aspect-ratio:${+p.w}/${+p.h}"` : '';
-      return open + `<div class="ln-media"><video data-pid="${esc(p.pid)}" src="${esc(ivid(p.pid))}" muted playsinline loop preload="none"${ar}></video>`
-        + `<button type="button" class="ln-mute" aria-pressed="false" aria-label="Ovozni yoqish"><span aria-hidden="true">🔇</span></button><span class="ln-heart" aria-hidden="true">❤️</span></div>`
+      return open + `<div class="ln-media"><video data-pid="${esc(p.pid)}" src="${esc(ivid(p.pid))}" muted playsinline preload="none"${ar}></video>`
+        + `<button type="button" class="ln-mute" aria-pressed="false" aria-label="Ovozni yoqish"><span aria-hidden="true">🔇</span></button><button type="button" class="ln-again" aria-label="Videoni ko‘rish"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.2v15.6L19.8 12z"/></svg></button><span class="ln-heart" aria-hidden="true">❤️</span></div>`
         + cap(p) + acts(p) + '</article>';
     }
     if (k === 'kun') return open + `<p class="ln-kick">🔥 Kun savoli</p><p class="ln-streak">🔥 ${+ME.streak || 0} kun</p>`
@@ -138,8 +138,10 @@ const LN_TESTS=['r1','r2','r3','r4','r5','r6','r7','r8','r10','rp1','rp2','rp3',
     return '';
   }
 
-  /* ---------- videos: ≥ 60 % visible plays, one at a time; a tap = sound, a double tap = ❤️ ---------- */
-  const SEEN = new Map(); let playing = null, sound = false;
+  /* ---------- videos: ≥ 60 % visible plays, one at a time; a tap = sound, a double tap = ❤️ ----------
+     28.12.2026: a video plays three times, then it rests with ▶ in the middle, and a tap plays it three times more: on some phones every repeat is one more download, out of the student's internet and out of
+     what all videos together may use in a month (api-ielts, fbot.ts VMAX). The same ▶ stands there when the phone lets no video start by itself (an iPhone saving its battery) and when a video did not come. */
+  const SEEN = new Map(), PLAYS = 3; let playing = null, sound = false, left = 0;
   const vio = new IntersectionObserver(es => { for (const e of es) SEEN.set(e.target, e.intersectionRatio); pick(); }, { threshold: [0, 0.25, 0.5, 0.6, 0.75, 1] });
   function pick() {
     let best = null, br = 0;
@@ -147,8 +149,19 @@ const LN_TESTS=['r1','r2','r3','r4','r5','r6','r7','r8','r10','rp1','rp2','rp3',
     if (best === playing) return;
     if (playing) try { playing.pause(); } catch (e) {}
     playing = best;
-    if (best) { best.muted = !sound; markMute(best); try { const r = best.play(); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
+    if (best) { best.muted = !sound; markMute(best); start(best); }
   }
+  const rest = (v, on) => v.closest('.ln-media').classList.toggle('rest', on);
+  function start(v) { left = PLAYS; play(v); }
+  function play(v) {
+    rest(v, false); if (v.error) v.load();
+    let r; try { r = v.play(); } catch (e) {}
+    if (r && r.catch) r.catch(() => { if (v !== playing || !v.paused) return;
+      if (!v.muted) { v.muted = true; markMute(v); play(v); } else rest(v, true); });   /* an iPhone starts a video with sound only at a tap: then without sound */
+  }
+  function again(v) { if (v === playing) start(v); else { SEEN.set(v, 1); pick(); } }
+  feed.addEventListener('ended', e => { const v = e.target; if (v !== playing) return; if (--left > 0) play(v); else rest(v, true); }, true);
+  feed.addEventListener('error', e => { if (e.target === playing) rest(e.target, true); }, true);
   function markMute(v) { const b = $('.ln-mute', v.closest('.ln-card')); if (!b) return; b.setAttribute('aria-pressed', v.muted ? 'false' : 'true');
     b.setAttribute('aria-label', v.muted ? 'Ovozni yoqish' : 'Ovozni o‘chirish'); b.firstElementChild.textContent = v.muted ? '🔇' : '🔊'; }
   function toggleSound(v) { sound = v.muted; v.muted = !sound; markMute(v); if (v !== playing && !v.muted) { SEEN.set(v, 1); pick(); } }
@@ -171,7 +184,9 @@ const LN_TESTS=['r1','r2','r3','r4','r5','r6','r7','r8','r10','rp1','rp2','rp3',
     if (e.target.closest('.ln-like')) { const p = POSTS[card.dataset.pid]; if (p) setLike(card, !p.liked); return; }
     if (e.target.closest('.ln-comb')) { openSheet(card); return; }
     if (e.target.closest('.ln-mute')) { const v = $('video', card); if (v) toggleSound(v); return; }
+    if (e.target.closest('.ln-again')) { again($('video', card)); return; }
     const v = e.target.closest('video');
+    if (v && v.closest('.rest')) { again(v); return; }
     if (v) { clearTimeout(tapT); tapT = setTimeout(() => toggleSound(v), 260); }
   });
   feed.addEventListener('dblclick', e => {
@@ -218,10 +233,16 @@ const LN_TESTS=['r1','r2','r3','r4','r5','r6','r7','r8','r10','rp1','rp2','rp3',
     body.innerHTML = qBlock(Q, 'Javob berish');
     armQ(body, Q, ans => {
       lockQ(body);
-      post('ikun', { ans }).then(r => {
+      post('ikun', { ans, day: String(p.pid).slice(4) }).then(async r => {
         if (r && r.ok) { ME.streak = +r.streak || ME.streak; $('.ln-streak', card).textContent = '🔥 ' + ME.streak + ' kun';
           card.classList.add(r.right ? 'is-right' : 'is-wrong'); body.insertAdjacentHTML('beforeend', resHTML(r.right, r.ans)); return; }
         if (r && r.error === 'done') { body.insertAdjacentHTML('beforeend', '<div class="ln-kres" role="status"><b>Bugungi savolga javob berdingiz</b></div>'); return; }
+        if (r && r.error === 'day') {   /* 28.12.2026: the page was opened before midnight: nothing was marked, today's question takes the place of yesterday's */
+          const f = await get('ifeed', {}), k = f && f.ok && (f.posts || []).find(x => x.kind === 'kun'); if (!k) throw 0;
+          ME.streak = +(f.me && f.me.streak) || 0; card.insertAdjacentHTML('afterend', cardHTML(k)); const c = card.nextElementSibling, b = $('.ln-kbody', c); card.remove();
+          if (b && !k.done) { b.insertAdjacentHTML('beforebegin', '<p class="ln-knew" role="status">Yangi kun boshlandi: mana bugungi savol.</p>'); kunFill(c, k); }
+          c.scrollIntoView({ block: 'start' }); return;   /* its first line says why: in view, under the two bars */
+        }
         throw 0;
       }).catch(() => { $$('.ln-kq input, .ln-kq select, .ln-kq textarea', body).forEach(e => { e.disabled = false; }); $('.ln-kgo', body).disabled = false;
         let x = $('.ln-kerr', body); if (!x) { body.insertAdjacentHTML('beforeend', '<p class="ln-kerr" role="alert"></p>'); x = $('.ln-kerr', body); } x.textContent = 'Yuborilmadi. Qayta urinib ko‘ring.'; });
