@@ -779,6 +779,8 @@ function streak(p,now){const D=actDays(p).map(dnum),set=new Set(D),t=dnum(tday(n
 function bests(res){const o={listening:null,reading:null};
   (res||[]).forEach(r=>{const k=skOf(r.test),b=o[k];if(!b||+r.band>+b.band||(+r.band===+b.band&&+r.raw>+b.raw))o[k]=r});return o}
 const doneSet=res=>new Set((res||[]).map(r=>r.test));
+/* 28.12.2026: with those finished on this phone whose result still waits here (shared/outbox.js): none of them is offered as a new test */
+const doneNow=res=>{const s=doneSet((res||[]).filter(Boolean));if(S)OB.list(S.uid).forEach(a=>s.add(a.test));return s};
 
 /* ---- 23.12.2026 (BIG-STEPS Part 5 b–e): the wrong questions of the saved attempts ----
    An attempt's wrong question numbers, worked out once from its saved answers and the test file with the player's own scoring (scoreAll),
@@ -866,12 +868,12 @@ const newTest=(k,done)=>TESTS.find(t=>t.k===k&&!done.has(t.id)&&QN(t.id)===40)||
 /* what to do next: an unfinished test, else the first new test (newTest) of the skill with less progress, else the weakest test */
 function nextTest(res){
   const run=running();if(run)return {x:run,why:'Tugallanmagan test — qolgan joyidan davom ettiring.',go:'Davom ettirish'};
-  const done=new Set((res||[]).map(r=>r.test)),L=TESTS.filter(x=>x.k==='listening'),R=TESTS.filter(x=>x.k==='reading');
+  const done=doneNow(res),L=TESTS.filter(x=>x.k==='listening'),R=TESTS.filter(x=>x.k==='reading');
   /* V2 (IEL-04): the skill chosen before signing in (#/login/listening | reading): its first 40-question test not done yet */
   const w=ss.get('want');if(SK[w]){const x=TESTS.find(t=>t.k===w&&!done.has(t.id)&&QN(t.id)===40)||TESTS.find(t=>t.k===w&&!done.has(t.id));if(x)return {x,want:1,why:`Siz ${SK[w]}’ni tanladingiz — mana shu bo‘limdagi navbatdagi test.`,go:'Boshlash'}}
   const pl=L.filter(x=>done.has(x.id)).length/L.length,pr=R.filter(x=>done.has(x.id)).length/R.length;
   for(const k of (pl<=pr?['listening','reading']:['reading','listening'])){const x=newTest(k,done);if(x)return {x,why:done.size?'Hali ishlanmagan test. Listening va Reading’ni navbatma-navbat ishlash eng foydali.':'Birinchi testdan boshlang: natija va sertifikat darhol chiqadi.',go:'Boshlash'}}
-  const x=TESTS.slice().sort((a,b)=>+bestOf(res,a.id).band-+bestOf(res,b.id).band)[0];
+  const x=TESTS.filter(t=>bestOf(res,t.id)).sort((a,b)=>+bestOf(res,a.id).band-+bestOf(res,b.id).band)[0]||TESTS[0];
   return {x,why:'Barcha testlarni ishladingiz! Eng past natijangizni qayta ishlab, yaxshilang.',go:'Qayta ishlash'};
 }
 
@@ -966,7 +968,7 @@ function navNext(res,goal){
   if(!(g.listening.gap>0)&&!(g.reading.gap>0))return base;
   const gl=g.listening.gap||0,gr=g.reading.gap||0;
   const first=gl!==gr?(gl>gr?'listening':'reading'):(g.listening.at<=g.reading.at?'listening':'reading');
-  const done=new Set((res||[]).map(r=>r&&r.test));
+  const done=doneNow(res);
   for(const k of [first,NAV_K.find(s=>s!==first)]){
     if(!(g[k].gap>0))continue;
     const x=newTest(k,done);if(!x)continue;
@@ -1886,10 +1888,18 @@ const viewData=()=>{const V=VIEWS[ui.stab];if(P&&P.ik&&V&&V.data)V.data()};
    open, they show one card (the words: IELTS design's). Its button, and the browser's «online», load again; retry: the page's own way */
 const errHTML=t=>`<div class="xb-e qt-err"><b>${t} ochilmadi</b>Internetni tekshirib, qayta urinib ko‘ring.<br><button class="btn red" type="button">Qayta urinish</button></div>`;
 function errBind(retry){const b=$('#view .qt-err button');if(b)b.onclick=()=>{if(ui.off||!retry)route();else retry()}}
-addEventListener('online',()=>{const b=$('#view .qt-err button');if(b&&location.hash.startsWith('#/me'))b.click()});   /* after signing out the card is still there, hidden */
+addEventListener('online',()=>{const b=$('#view .qt-err button');if(b&&location.hash.startsWith('#/me'))b.click();obSoon(4)});   /* after signing out the card is still there, hidden */
+/* 28.12.2026: a result that waits on this phone goes out by itself, as its card on Asosiy says (home.js obHTML). Some seconds later: the test's own page, when it is open too, sends it at once (then nothing waits
+   here any more), and a phone says «online» before it really is. The load comes first (me(), flushOB): what the server has is never sent again. One more try when that load failed */
+function obSoon(s,again){setTimeout(()=>{if(!S||!location.hash.startsWith('#/me')||!OB.list(S.uid).length||(again&&lastFetch))return;lastFetch=0;if(!meBusy())route();if(!again)obSoon(20,1)},s*1e3+Math.random()*2e3)}
 let lastFetch=0;
 /* the phone's Back button can bring this page back from the browser's memory (no new page load): ask again at once, as a page load does */
 addEventListener('pageshow',e=>{if(e.persisted&&location.hash.startsWith('#/me')){lastFetch=0;route()}});
+/* 28.12.2026: a page left open until another day (a phone's tab in the background, a laptop that slept): the plan, the row of days, the week and the race are the day's (ui.day: drawMe), so all is asked again
+   when the student comes back. Not over something they are in the middle of (a round of «Dars», an open window, a field they write or choose in): then it comes with their next step */
+const meBusy=()=>!!$('.modal-bg')||(typeof darsKind==='function'&&ui.stab==='dars'&&!!darsKind())||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'');
+function meDay(){if(document.hidden||!S||!P||!ui.day||ui.day===tday(Date.now())||!location.hash.startsWith('#/me'))return;lastFetch=0;if(!meBusy())route()}
+document.addEventListener('visibilitychange',meDay);addEventListener('focus',meDay);
 /* ===== the opening film (26.12.2026, the teacher: «FILM IN ALL PLATFORMS WHEN A STUDENT SIGNS IN FOR THE FIRST TIME»; rule: sessions/film-2612/RULE.md) =====
    A student who has just signed in on this page (ui.nw, body.html enter()) and surely has no finished work yet sees it once, before the home opens.
    intro/edunest-intro.js, one file for the three platforms, decides the rest: seen by this ID on this device, the Telegram app, skip, 8 s for
@@ -1926,20 +1936,20 @@ async function me(h){
   ui.tlAt=Date.now();   /* Tahlil: when this visit began (a scroll after it: tahlil.js TLM) */
   if(P){drawMe();viewData()}else view().innerHTML='<div class="wrap"><div class="loading" style="margin-top:60px"><div class="spin"></div>Yuklanmoqda…</div></div>';
   /* every imy / ime the server answers adds 1 to the teacher's "Kirishlar" (visits): a page load asks once, tab changes within 10 minutes reuse the data */
-  if(P&&P.ik&&Date.now()-lastFetch<600000)return;
+  if(P&&P.ik&&Date.now()-lastFetch<600000&&(P.board||tab!=='liga'))return;   /* 28.12.2026: Reyting without its table asks again at every visit */
   const uid=S.uid;let r=null;try{r=await load()}catch(e){}
   if(!S||S.uid!==uid||!location.hash.startsWith('#/me'))return;
   if(r&&r.auth){const s=saved();if(s&&s.t!==S.t){forget();S=s;route();return}   /* a new password in another tab gave this browser a new key */
     toast('Qaytadan kiring');out();return}
   if(!r){if(!P&&(P=pCached()))ui.nw='';if(!P){view().innerHTML=`<div class="wrap"><div class="card sec"><h3>Internet aloqasi yo‘q</h3><p class="muted">Aloqani tekshirib, qayta urinib ko‘ring.</p><button class="btn red big" id="meRetry" type="button">Qayta urinish</button></div></div>`;
-    $('#meRetry').onclick=()=>{lastFetch=0;route()}}else if(!P.ik){ui.off=1;drawMe()}return}
+    $('#meRetry').onclick=()=>{lastFetch=0;route()}}else if(!P.ik||(ui.stab==='liga'&&!P.board)){ui.off=1;drawMe()}return}
   ui.off=P.ik?0:1;lastFetch=Date.now();
   const home=()=>{drawMe();viewData();document.body.dataset.meAt=String(lastFetch);flushOB()},first=ui.nw===uid&&!worked(P);
   if(ui.nw===uid)ui.nw='';
   if(first)filmFirst(uid,home);else home();
 }
 function drawMe(){
-  if(!P)return;const tab=ui.stab,V=VIEWS[tab]||VIEWS.home;
+  if(!P)return;ui.day=tday(Date.now());const tab=ui.stab,V=VIEWS[tab]||VIEWS.home;
   const html=`<div class="wrap st anim${V.cls?' '+V.cls:''}">${V.html(P)}</div>`+stNav(tab==='turlar'&&ui.dars?'dars':V.nav||NAVOF[tab]||tab);
   if(ui.meHtml===html&&view().firstElementChild)return;   /* fresh data with the same numbers: the page stays as it is */
   ui.meHtml=html;view().innerHTML=html;
@@ -2110,7 +2120,7 @@ function globeInit(){
   /* the towns of the finished tests, the land's dots by colour (0 nobody's, 1 Listening, 2 Reading: the nearest lit town within 10 degrees; worked out once), one ready-made picture of a light for each skill */
   const full=FULL_ON&&!host,done=full?doneSet(P&&P.res):new Set(),V3=(lo,la)=>[Math.cos(la*rad)*Math.sin(lo*rad),Math.sin(la*rad),Math.cos(la*rad)*Math.cos(lo*rad)];
   const TOWNS=full?R.flatMap(r=>r.ts.filter(x=>TOWN[x.id]).map(x=>({id:x.id,v:V3(...TOWN[x.id]),j:r.k==='reading'?1:0,c:r.c,on:done.has(x.id),t:r.l+' · '+NM(x.id).replace('December-January Prediction Test','Dec-Jan Test')}))):[];
-  const LIT=TOWNS.filter(o=>o.on),NEXT=full?['listening','reading'].map(k=>{const x=newTest(k,done);return x&&TOWNS.find(o=>o.id===x.id)}).filter(Boolean):[],LAND={};   /* the ring = the new test the red button names (data.js newTest: 40 questions first) */
+  const LIT=TOWNS.filter(o=>o.on),NEXT=full?['listening','reading'].map(k=>{const x=newTest(k,doneNow(P&&P.res));return x&&TOWNS.find(o=>o.id===x.id)}).filter(Boolean):[],LAND={};   /* the ring = the new test the red button names (data.js newTest: 40 questions first) */
   if(full)cv.dataset.next=NEXT.map(o=>o.id).join(' ');
   const land=n=>{if(LAND[n])return LAND[n];const d=geoDots(n),o=[[],[],[]];for(let i=0;i<d.length;i+=3){let b=.9835,w=0;for(const l of LIT){const c=l.v[0]*d[i]+l.v[1]*d[i+1]+l.v[2]*d[i+2];if(c>b){b=c;w=l.j+1}}o[w].push(d[i],d[i+1],d[i+2])}return LAND[n]=o.map(a=>new Float32Array(a))};
   const LAMP=LIT.length?['#B98CFF','#35E0DC'].map(c=>{const s=document.createElement('canvas');s.width=s.height=96;const x=s.getContext('2d'),q=x.createRadialGradient(48,48,0,48,48,48);[[0,'#fff'],[.1,'#fff'],[.2,c],[.45,c+'66'],[1,c+'00']].forEach(a=>q.addColorStop(...a));x.fillStyle=q;x.fillRect(0,0,96,96);return s}):[];
@@ -2467,11 +2477,12 @@ function asRoll(){const anim=!ui.asRolled,root=$('#view .asosiy');ui.asRolled=1;
     if(!anim){e.dataset.rolled='1';return}e.textContent=(0).toFixed(dec);rollUp(e,to,{dec,ms:900})})}
 
 /* "Xatolarim": every wrong answer in one place (#/me/xato). The numbers are from the student's last visit of that page (a short summary
-   on this device); before the first visit the card only says what the page is. */
+   on this device); before the first visit, and after a newer test (28.12.2026: «Hamma xatolar tuzatilgan» stood there right after a test
+   full of mistakes), the card only says what the page is. */
 const XICON='<svg viewBox="0 0 24 24"><path d="M6 3.5h10.5A2.5 2.5 0 0 1 19 6v14.5H7.5A2.5 2.5 0 0 1 5 18V4.5a1 1 0 0 1 1-1z"/><path d="M5 18a2.5 2.5 0 0 1 2.5-2.5H19"/><path d="M9.5 7.5l4 4M13.5 7.5l-4 4"/></svg>';
 /* the old server (api-ielts v1) sends no saved answers: no Xatolarim then */
 function xatoCard(p){if(!p.v2)return '';let s=null;try{s=JSON.parse(store(ST+'xato:s:'+p.user.uid)||'null')}catch(e){}
-  const n=s?+s.due||0:null;
+  const n=s&&s.sig===xSig(p)?+s.due||0:null;
   return `<a class="card dxato" href="#/me/xato"><span class="dx-ic" aria-hidden="true">${XICON}</span><span class="dx-t"><b>Xatolarim</b><small>${n==null?'Listening va Reading testlaringizdagi xatolar bir joyda: savol, javobingiz va to‘g‘ri javob':n?`${n} ta xato tuzatishni kutmoqda`:'Hamma xatolar tuzatilgan 👏'}</small></span><span class="dx-go"><span>${n?'Ishlash':'Ochish'}</span><i aria-hidden="true">→</i></span></a>`}
 
 /* "Bu hafta" (Monday to Sunday, Tashkent days) next to last week: days of work (data.js actDays), tests, minutes, km; the weekly race place. No number for a zero: «–» */
@@ -2517,7 +2528,8 @@ const extrasHTML=()=>`<div class="ie-duo">
 function obHTML(){if(!S)return '';const L=OB.list(S.uid);if(!L.length)return '';
   return `<section class="card v2-ob" role="status"><b>${L.length} ta natija hali ustozga yuborilmagan</b><small>Ular shu qurilmada saqlangan va internet bo‘lishi bilan avtomatik yuboriladi.</small>${L.map(a=>`<a href="${esc(testHref(a.test))}">${esc(TN(a.test))} · ${+a.raw}/${QN(a.test)} · ${a.st==='fail'?'yuborilmadi — ochib qayta yuboring':'yuborilmoqda'} →</a>`).join('')}</section>`}
 async function flushOB(){if(!S||!OB.can)return;const uid=S.uid,res=(P&&P.res)||[];OB.list(uid).filter(a=>OB.seen(a,res)).forEach(a=>OB.drop(uid,a.aid));
-  const L=OB.list(uid);if(!L.length)return;let sent=0;for(const a of L){const r=await OB.send(uid,S.t,a,CLOUD_URL);if(r==='ok')sent++;if(r==='auth')break}
+  const L=OB.list(uid);if(!L.length)return;let sent=0;for(const a of L){if(!OB.get(uid,a.aid))continue;   /* sent meanwhile by another page of the site */
+    const r=await OB.send(uid,S.t,a,CLOUD_URL);if(r==='ok')sent++;if(r==='auth')break}
   if(!S||S.uid!==uid)return;if(sent){toast(sent+' ta natija ustozga yuborildi ✓');lastFetch=0;route()}else if(ui.stab==='home'){ui.meHtml=null;drawMe()}}
 /* Asosiy; after it, until Dars xonasi comes (Task 14), the guide card, with the teacher card (kept: the student's way to write to or call
    the teacher). The test library is Imtihon xonasi's (app/xona.js, Task 15). */
@@ -2616,9 +2628,9 @@ const tileState=id=>{if(!S)return '';if(OB.list(S.uid).some(a=>a.test===id))retu
 /* 13.12.2026 (the globe's bigger tiles, his «Start today»): the title is "Test" + the number (NO: the 1–9 rule); a test with its own name
    ("December-January Prediction Test 27") shows "Test 27" with the rest of its name under it → [the title, the line under it or ''] */
 const tileName=x=>{const m=x.name?/^(.*?)\s*(Test\s+\d+)$/.exec(x.name):null;return x.name?(m?[m[2],m[1]]:[x.name,'']):['Test '+NO(x.id),'']};
-function tileHTML(x,res){const b=bestOf(res,x.id),q=QN(x.id),st=tileState(x.id),run=st==='Davom etmoqda'||st==='Vaqt tugagan — topshiring',an=AN.includes(x.id),ao=an&&anOpen(x.id,res),[tt,tu]=tileName(x);return `<a class="ie-tile ie-${x.k}${b?' done':''}" href="${testHref(x.id)}">
+function tileHTML(x,res){const b=bestOf(res,x.id),q=QN(x.id),st=tileState(x.id),run=st==='Davom etmoqda'||st==='Vaqt tugagan — topshiring',wt=st==='Natija yuborilmagan',an=AN.includes(x.id),ao=an&&anOpen(x.id,res),[tt,tu]=tileName(x);return `<a class="ie-tile ie-${x.k}${b?' done':''}" href="${testHref(x.id)}">
   <span class="ie-tn"><small>${SK[x.k]}${q>40?' · mashq':''}</small>${esc(tt)}</span>${tu?`<span class="ie-tname">${esc(tu)}</span>`:''}<span class="ie-tm">${q} savol · ${x.k==='listening'?'~':''}${x.min} daqiqa${st?` · <b class="ie-tst">${st}</b>`:''}</span>
-  <span class="ie-tbest">${b?`Eng yaxshi: <b>${(+b.band).toFixed(1)}</b> · ${b.raw}/${QN(x.id)}`:'Yangi'}</span>${an?`<span class="ie-tan${ao?' on':''}">${ao?'🔓 Tahlil olami ochiq':'🔒 Tahlil olami · test tugagach ochiladi'}</span>`:''}<span class="ie-tgo">${run?'Davom ettirish':ao&&inTahlil(x.id)?'Tahlil olami':b?'Qayta ishlash':'Boshlash'} →</span></a>`}
+  <span class="ie-tbest">${b?`Eng yaxshi: <b>${(+b.band).toFixed(1)}</b> · ${b.raw}/${QN(x.id)}`:wt?'Topshirilgan':'Yangi'}</span>${an?`<span class="ie-tan${ao?' on':''}">${ao?'🔓 Tahlil olami ochiq':'🔒 Tahlil olami · test tugagach ochiladi'}</span>`:''}<span class="ie-tgo">${run?'Davom ettirish':ao&&inTahlil(x.id)?'Tahlil olami':wt?'Natijani ko‘rish':b?'Qayta ishlash':'Boshlash'} →</span></a>`}
 /* a skill's tiles g in groups (V2 I2-01): the 40-question exam-format mocks first, then the longer sets as extra practice. The list view
    and, since 13.12.2026, the globe's panel (globe.js gpanelHTML) show the same groups */
 function libHTML(g,res){const ex=g.filter(x=>QN(x.id)===40),px=g.filter(x=>QN(x.id)!==40);
@@ -2876,13 +2888,13 @@ function rulesPop(){const L=[
     <p class="muted rp-n">Reytingda boshqa o‘quvchilar faqat ism va familiyaning birinchi harfi bilan ko‘rinadi (masalan, “Aziza T.”).</p>`,[{t:'Tushunarli',cls:'red'}]);
   const bg=[...document.querySelectorAll('.modal-bg')].pop();if(bg)bg.classList.add('mblur','mtall','mrules')}
 function ligaHTML(p){
-  if(!p.board)return `<h1 class="pgh">Reyting</h1><div class="card sec"><p class="muted">Reyting hozir yuklanmadi. Birozdan so‘ng qayta urinib ko‘ring.</p></div>`;
+  if(!p.board)return `<h1 class="pgh">Reyting</h1>${lastFetch||ui.off?errHTML('Reyting'):'<div class="loading" style="margin-top:40px"><div class="spin"></div>Yuklanmoqda…</div>'}`;   /* 28.12.2026: with the button (and the browser's «online», shell.js errHTML) */
   const w=lgWeek(p),k=w&&store(ST+'lgv:'+S.uid)!=='t'?'w':'t',R=lgRank(lgRows(p),k);
   const tabs=w?`<div class="seg lgseg" role="tablist" aria-label="Reyting davri">${[['w','Bu hafta'],['t','Umumiy']].map(([v,l])=>`<button type="button" role="tab" data-lgv="${v}" class="${k===v?'on':''}" aria-selected="${k===v}">${l}</button>`).join('')}</div>`:'';
   return `<h1 class="pgh">Reyting</h1>
   <p class="muted lgsub">EDUNEST IELTS o‘quvchilari. Kilometrlar faqat to‘g‘ri javoblar uchun beriladi.${w?' Har dushanba yangi haftalik poyga boshlanadi.':''}</p>
   ${rulesBar()}${lgTrack(R,k,w,tabs)}${lgMe(R,k,p,w)}${k==='w'?lgLast(R,w):''}${lgList(R,k)}`}
-function ligaBind(){const lrb=$('#lgRules');if(lrb)lrb.onclick=()=>{sfx('open');rulesPop()};
+function ligaBind(){const rt=$('#view .qt-err button');if(rt)rt.onclick=()=>{lastFetch=0;route()};const lrb=$('#lgRules');if(lrb)lrb.onclick=()=>{sfx('open');rulesPop()};
   document.querySelectorAll('#view [data-lgv]').forEach(b=>b.onclick=()=>{if(b.classList.contains('on'))return;sfx('tap');store(ST+'lgv:'+S.uid,b.dataset.lgv);ui.meHtml=null;drawMe()});
   lgRun()}
 VIEWS.liga={html:ligaHTML,bind:ligaBind};
@@ -2938,9 +2950,9 @@ function partsHTML(k,d,v2){if(!d)return '';const W=d.rows.filter(x=>x.weak);
 /* the next test of this skill: an unfinished one, else the first new one (newTest: 40-question first), else the one with the lowest
    best band */
 function tlNext(k,res){const run=running();if(run&&run.k===k)return {x:run,go:'Davom ettirish'};
-  const done=doneSet(res),L=TESTS.filter(x=>x.k===k),x=newTest(k,done);
+  const done=doneNow(res),L=TESTS.filter(x=>x.k===k),x=newTest(k,done);
   if(x)return {x,go:L.some(t=>done.has(t.id))?'Keyingi test':'Boshlash'};
-  return {x:L.slice().sort((a,b)=>+bestOf(res,a.id).band-+bestOf(res,b.id).band)[0],go:'Qayta ishlash'}}
+  return {x:L.filter(t=>bestOf(res,t.id)).sort((a,b)=>+bestOf(res,a.id).band-+bestOf(res,b.id).band)[0]||L[0],go:'Qayta ishlash'}}
 const tlHead=(k,sub)=>`<div class="tls-h"><span class="dsi" aria-hidden="true">${SKI[k]}</span><div><h2>${SK[k]}</h2><small>${sub}</small></div></div>`;
 const avgN=a=>a.reduce((s,v)=>s+v,0)/a.length;
 function tlSkill(k,p){const R=skRes(p,k),L=TESTS.filter(x=>x.k===k),done=L.filter(x=>R.some(r=>r.test===x.id)).length,nx=tlNext(k,p.res);
@@ -3310,9 +3322,9 @@ const fixKey=(uid,r)=>ST+'fix:'+uid+':'+r.test+':'+r.at;
    days of the mistakes, revGet: the same on every device) */
 function xFix(uid,r,lg){let a=[];try{a=JSON.parse(store(fixKey(uid,r))||'[]')}catch(e){}
   return new Set((Array.isArray(a)?a.map(Number):[]).concat(Object.keys(lg).filter(k=>k.split(':')[0]===r.test&&lg[k]&&lg[k].a===+r.at&&lg[k].l>0).map(k=>+k.split(':')[1])))}
-/* how many mistakes are still to fix, kept for Tahlil's card (home.js xatoCard); not with a test file that did not open */
+/* how many mistakes are still to fix, kept for Tahlil's card (home.js xatoCard) with the attempts it was counted from (sig); not with a test file that did not open */
 function xSum(uid,X){if(X.G.some(g=>g.err))return;const lg=revGet(uid);
-  store(ST+'xato:s:'+uid,JSON.stringify({due:X.G.reduce((s,g)=>{const F=xFix(uid,g.r,lg);return s+(g.items||[]).filter(x=>!F.has(x.n)).length},0),at:Date.now()}))}
+  store(ST+'xato:s:'+uid,JSON.stringify({due:X.G.reduce((s,g)=>{const F=xFix(uid,g.r,lg);return s+(g.items||[]).filter(x=>!F.has(x.n)).length},0),at:Date.now(),sig:X.sig}))}
 let XS=null;   /* {sig, G:[{r, id, items, cut, none, err}], n, busy, ready} */
 /* «Bugun takrorlash» (BIG-STEPS Part 5e, 23.12.2026; the markup and the words: IELTS design's, notes/2026-12-23-xatolar-qaytadi.md): a
    mistake comes back after 1, 3, 7 and 14 days, at most REV_MAX a day (the schedule: shared/score.js revPlan; the same days on every device:
@@ -3370,7 +3382,7 @@ function xatoHTML(p){
     <p class="xb-note">“Faqat xatolarni qayta ishlash” natijani va kilometrlarni o‘zgartirmaydi: u faqat mashq uchun.</p></div>`}
 function xRedraw(){if(ui.stab==='xato'&&location.hash.startsWith('#/me/xato')){ui.meHtml=null;drawMe()}}
 function bindXato(){if(!P||!P.v2)return;const uid=P.user.uid,L=xList(P);
-  if(!L.length){store(ST+'xato:s:'+uid,JSON.stringify({due:0,at:Date.now()}));return}
+  if(!L.length)return;
   const sig=xSig(P);
   if(XS&&XS.sig===sig&&XS.ready){xSum(uid,XS);   /* the player may have fixed some (Back brings this page from the browser's memory) */
     document.querySelectorAll('#view .xb-t [data-t]').forEach(b=>b.onclick=()=>{if(b.getAttribute('aria-pressed')==='true')return;ui.xt=b.dataset.t;xRedraw()});

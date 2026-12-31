@@ -575,7 +575,7 @@ window.EDN_SAVE=async function(ans,o){
     a={aid,test:C.test,at:Date.now(),raw:sc.raw,band:b,parts:sc.parts,mins:Math.round(secs/60),ans:A,ok:Object.keys(sc.ok).filter(n=>sc.ok[n]).map(Number),
        title:C.title,pt:DOC.parts.map(p=>[p.title,p.from,p.to]),secs,free,first:!C.res.length&&!mine().length,an,auto:!!o.auto,F:[],st:'local',tries:0,via:'t',t0};
     if(o.lv!=null)a.lv=Math.max(0,Math.floor(+o.lv||0));   /* v10: the times the student left the page (the server keeps it) */
-    if(!OB.add(C.uid,a))HELD[aid]=a;
+    if(!OB.add(C.uid,a))HELD[aid]=a;if(an)workDays(C.uid,a.at);   /* 28.12.2026: the day of the work, as in test.html */
     paint();natijaOpen(a,A)}
   const st=await out(a);natijaSaved(a,st);return st==='ok'?Object.assign({st},fig(a)):{st,raw:+a.raw,band:+a.band}};
 /* start: the attempts the server already has are dropped, the rest go out once (when the page opens and when the internet comes back;

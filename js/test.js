@@ -1053,7 +1053,10 @@ function oldRun(){return !!loadState()||OB.list(S.uid).some(a=>a.test===TID&&a.v
 /* a test in progress on this device: {A, start, end, F (the flagged questions; a state saved by the old player has none)} */
 const stKey=()=>'run:'+S.uid+':'+TID;
 const mtP=()=>PNS.length?partOf(PNS[0])+1:0,mtKey=()=>'matn:'+S.uid+':'+TID+':'+mtP();
-function saveState(){if(MTX&&ui.mt&&ui.mode==='redo'){ls.set(mtKey(),JSON.stringify({A,s:Math.round(ui.mt.s),c:ui.cur}));return}if(ui.mode!=='exam'||DEMO)return;ls.set(stKey(),JSON.stringify({A,start:ui.start,end:ui.end,free:ui.free?1:0,lv:ui.lv||0,F:Object.keys(FL).map(Number).sort((x,y)=>x-y),p:ui.part,c:ui.cur}))}
+function saveState(){if(MTX&&ui.mt&&ui.mode==='redo'){ls.set(mtKey(),JSON.stringify({A,s:Math.round(ui.mt.s),c:ui.cur}));return}if(ui.mode!=='exam'||DEMO)return;ls.set(stKey(),JSON.stringify(Object.assign({A,start:ui.start,end:ui.end,free:ui.free?1:0,lv:ui.lv||0,F:Object.keys(FL).map(Number).sort((x,y)=>x-y),p:ui.part,c:ui.cur},ui.free?{us:Math.round(ui.us||0)}:{},ui.free&&audio?{ap:Math.round(audio.currentTime*10)/10,ae:ui.audioEnded?1:0}:{})))}
+/* 28.12.2026: a try without a limit («vaqt cheklanmagan, shoshilmang») does not run on while the page is closed: us = the seconds spent with the page open, ap = the place in the recording, ae = it was heard to
+   its end; kept with the answers, and every five seconds (tick). A try begun before this has none of them: its time is the clock's, as it was */
+const usOf=s=>s.us!=null?Math.max(0,+s.us||0):Math.max(0,(Date.now()-s.start)/1000);
 /* V2 (IEL-02): a state whose time ran out while the page was closed is no longer dropped quietly: its answers are offered for submitting */
 function loadState(){try{const s=JSON.parse(ls.get(stKey())||'null');if(s&&s.A&&s.end){s.expired=s.end<=Date.now();if(s.expired&&!Object.keys(s.A).some(k=>String(s.A[k]).trim()))return null;return s}}catch(e){}return null}
 const hlPre=()=>ST+'hl:'+(S?S.uid:'guest')+':'+TID+':';   /* the highlights of this test on this device: + the part's number */
@@ -1080,7 +1083,7 @@ function expiredScreen(sv){let n=0;for(const k in sv.A)if(String(sv.A[k]).trim()
   screen(`${brandHTML()}<h1>${esc(DOC.title)}</h1><p class="aerr" role="alert">Vaqt tugagan: sahifa yopiq turganda testning vaqti tugadi.</p>
    <p class="muted">Javoblaringiz shu qurilmada saqlangan (${n} ta javob). Ularni hozir topshirishingiz mumkin — natija vaqt tugagan paytdagi javoblar bo‘yicha hisoblanadi.</p>
    <button class="btn wide" id="xsub">Javoblarni topshirish</button><button class="btn line wide" id="restart" style="margin-top:10px">Boshidan boshlash</button>`);
-  $('#xsub').onclick=()=>{A=sv.A||{};FL={};(Array.isArray(sv.F)?sv.F:[]).forEach(q=>{if(q>=1&&q<=QT())FL[q]=1});ui.start=sv.start;ui.end=sv.end;ui.free=!!sv.free;ui.lv=+sv.lv>0?Math.floor(+sv.lv):0;ui.mode='exam';submit(true)};   /* (Task 18: its leaves go with it) */
+  $('#xsub').onclick=()=>{A=sv.A||{};FL={};(Array.isArray(sv.F)?sv.F:[]).forEach(q=>{if(q>=1&&q<=QT())FL[q]=1});ui.start=sv.start;ui.end=sv.end;ui.free=!!sv.free;ui.us=usOf(sv);ui.lv=+sv.lv>0?Math.floor(+sv.lv):0;ui.mode='exam';submit(true)};   /* (Task 18: its leaves go with it) */
   $('#restart').onclick=()=>confirmRestart(sv)}
 function confirmRestart(sv){let n=0;for(const k in (sv.A||{}))if(String(sv.A[k]).trim())n++;const back=document.activeElement;
   modal(`<h2>Boshidan boshlaysizmi?</h2><p class="muted">Hozirgi javoblaringiz (${n} ta) o‘chadi. «Bekor qilish»ni bossangiz, ular saqlanib qoladi.</p>
@@ -1116,7 +1119,8 @@ function heard(a,ms){const t0=a.currentTime;return new Promise(r=>{let d=0;const
 async function startL(saved){
   const go=$('#go');if(!audio||go.disabled)return;go.disabled=true;const gt=go.textContent;go.textContent='Audio boshlanmoqda…';aerr('');
   audio.volume=+(ls.get('vol')||0.9);
-  let at=0;if(saved){at=Math.max(0,(Date.now()-saved.start)/1000);if(isFinite(audio.duration)&&at>=audio.duration){start(saved,{ended:1});return}}
+  let at=0;if(saved){const F=!!saved.free,over=x=>isFinite(audio.duration)&&x>=audio.duration;at=F&&saved.ap!=null?Math.max(0,+saved.ap-2):Math.max(0,(Date.now()-saved.start)/1000);   /* a timed try: the recording ran on with the clock */
+    if(F?saved.ae:over(at)){start(saved,{ended:1});return}if(F&&over(at))at=0}
   try{audio.currentTime=at}catch(e){}
   LSES.on();let ok=false;try{await audio.play();ok=await heard(audio,8000)}catch(e){ok=false}
   if(!ok){try{audio.pause()}catch(e){}go.disabled=false;go.textContent=gt;
@@ -1126,18 +1130,19 @@ async function startL(saved){
 
 /* ---------- exam ---------- */
 function start(saved,o){
-  o=o||{};const L=T.kind==='listening';FL={};ui.w={};ui.mode='exam';ui.held=0;if(NATIJA_ON&&!DEMO&&!MOCKST)setTimeout(()=>natijaMod().catch(()=>{}),6000);   /* the clear result's files, long before they are needed */
+  o=o||{};const L=T.kind==='listening';FL={};ui.w={};ui.mode='exam';ui.held=0;ui.audioEnded=!!(L&&o.ended);if(NATIJA_ON&&!DEMO&&!MOCKST)setTimeout(()=>natijaMod().catch(()=>{}),6000);   /* the clear result's files, long before they are needed */
   ui.lv=saved&&+saved.lv>0?Math.floor(+saved.lv):0;   /* redesign Task 18: the leaves so far (a new attempt starts at 0) */
   ui.free=DEMO||(saved?!!saved.free:retry());
   if(saved){A=saved.A||{};ui.start=saved.start;ui.end=saved.end;(Array.isArray(saved.F)?saved.F:[]).forEach(n=>{if(n>=1&&n<=QT())FL[n]=1})}
   else{A={};HL.clear(hlPre());ui.start=Date.now()-(L&&audio?audio.currentTime*1000:0);ui.end=ui.start+(ui.free?30*864e5:(L?((audio&&isFinite(audio.duration)?audio.duration:1970)+DOC.review):DOC.minutes*60)*1000)}   /* a new attempt starts without highlights */
+  ui.us=ui.free&&saved?usOf(saved):0;ui.tk=Date.now();
   const q2=DEMO&&!saved&&!!DQ1;if(q2){A[1]=DQ1;DQ1=null}   /* upgrade U2: the landing's answer is question 1's */
   saveState();
   shell();showPart(saved&&saved.p>=0&&saved.p<DOC.parts.length?saved.p:0);
   if(saved&&saved.c>=1&&saved.c<=QT())goQ(saved.c);   /* V2: back to the question the student was on */
   else if(q2)goQ(2);
   ui.tick=setInterval(tick,500);tick();wakeOn();   /* (Task 18: the screen stays awake while the exam runs) */
-  if(L){watchAudio();if(o.ended)ui.audioEnded=true;banner()}
+  if(L){watchAudio();banner()}
 }
 /* the exam's frame (also for review and redo): top bar, the part's title, the passage / questions, the bottom navigator */
 function shell(){
@@ -1188,7 +1193,8 @@ function banner(){if(T.kind!=='listening'||ui.mode!=='exam')return;
 function tick(){
   if(ui.mode!=='exam')return;
   if(ui.held){shiftHold();const t=$('#timer');t.textContent='⏸ audio to‘xtadi';t.classList.remove('warn');if((ui.hs=(ui.hs||0)+1)%10===0)saveState();return}
-  if(ui.free){const el=Math.max(0,Math.round((Date.now()-ui.start)/1000)),t=$('#timer');   /* a 2nd or later try: no limit, the time spent counts up */
+  if(ui.free){const n=Date.now();ui.us+=Math.min(2,Math.max(0,(n-ui.tk)/1000));ui.tk=n;if((ui.hs=(ui.hs||0)+1)%10===0)saveState();   /* one step at a time: a sleeping phone adds nothing */
+    const el=Math.round(ui.us),t=$('#timer');   /* a 2nd or later try: no limit, the time spent counts up */
     t.textContent='⏱ '+mmss(el)+(T.kind==='listening'&&!ui.audioEnded?' · audio':' · cheklanmagan');t.classList.remove('warn');t.title='Vaqt cheklanmagan';return}const left=Math.max(0,Math.round((ui.end-Date.now())/1000));
   const t=$('#timer');t.textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0')+(T.kind==='listening'&&!ui.audioEnded?' · audio':'');
   t.classList.toggle('warn',left<=300);
@@ -1336,16 +1342,16 @@ function submit(auto){
   const {ok,raw,parts}=scoreAll(DOC,A);
   /* an attempt submitted after its time ran out (expiredScreen) counts only up to the end of its time */
   const endT=ui.free?Date.now():Math.min(Date.now(),ui.end||Date.now());
-  const b=band(T.kind,raw,QT()),mins=Math.round((endT-ui.start)/60000);
+  const sec=ui.free?ui.us||0:(endT-ui.start)/1000,b=band(T.kind,raw,QT()),mins=Math.round(sec/60);
   /* km (api-ielts v2, km.ts): 1 km per right answer on a test's FIRST attempt, and only with 20+ of the 40 answered (counted as the
      server counts: a non-empty answer); prev = the latest saved result of the same skill */
   let an=0;for(let q=1;q<=40;q++)if(A[q]!=null&&String(A[q]).trim()!=='')an++;
-  RESULT={raw,band:b,ok,parts,mins,auto,an,secs:Math.round((endT-ui.start)/1000),free:!!ui.free,first:!ALL.some(x=>x.test===TID),prev:ALL.find(x=>TESTS[x.test]&&TESTS[x.test].kind===T.kind)||null,F:Object.keys(FL).map(Number)};
+  RESULT={raw,band:b,ok,parts,mins,auto,an,secs:Math.round(sec),free:!!ui.free,first:!ALL.some(x=>x.test===TID),prev:ALL.find(x=>TESTS[x.test]&&TESTS[x.test].kind===T.kind)||null,F:Object.keys(FL).map(Number)};
   if(DEMO){RST='demo';results2();return}
   /* V2 (IEL-01): the finished attempt is frozen with its own id and kept on this device BEFORE the running state is cleared */
   const a={aid:OB.newId(S.uid,TID),test:TID,at:Date.now(),raw,band:b,parts,mins,ans:Object.assign({},A),ok:Object.keys(ok).filter(n=>ok[n]).map(Number),title:DOC.title,pt:DOC.parts.map(p=>[p.title,p.from,p.to]),secs:RESULT.secs,free:RESULT.free,first:RESULT.first,an,auto:!!auto,F:RESULT.F,st:'local',tries:0,lv:ui.lv||0};
   RESULT.aid=a.aid;RESULT.a=a;
-  const kept=OB.add(S.uid,a);
+  const kept=OB.add(S.uid,a);if(an)workDays(S.uid,a.at);   /* 28.12.2026: today is a day of work, also when the server gets the result another day (shared/score.js) */
   if(kept)ls.set(stKey(),null);
   RST=kept?'local':'nostore';
   if(NATIJA_ON&&!MOCKST){screen('<p class="muted">Natija tayyorlanmoqda…</p>');natijaShow().catch(()=>{if(RESULT===NTR.R&&!NT){results2();rvSaved()}})}else results2();
@@ -1498,7 +1504,7 @@ function natijaBack(){const f=NTR.ok,ns=NTR.ns,sc=RESULT&&RESULT.ok||{};if(!f)re
   if(RST!=='ok'&&RST!=='sending')sendNow();else paintSaved()}
 /* a finished attempt the server has not confirmed (page reloaded, phone restarted): its result again, and it is sent again */
 function reopen(a){A=Object.assign({},a.ans||{});const sc=DOC.shim?{ok:Object.fromEntries((a.ok||[]).map(n=>[n,true])),parts:a.parts}:scoreAll(DOC,A);ui.mode='done';FL={};(Array.isArray(a.F)?a.F:[]).forEach(n=>FL[n]=1);
-  RESULT={raw:+a.raw,band:+a.band,ok:sc.ok,parts:Array.isArray(a.parts)?a.parts:sc.parts,mins:+a.mins||0,auto:!!a.auto,an:+a.an||0,secs:+a.secs||0,free:!!a.free,first:!!a.first,
+  RESULT={raw:+a.raw,band:+a.band,ok:sc.ok,parts:Array.isArray(a.parts)?a.parts:sc.parts,mins:+a.mins||0,auto:!!a.auto,an:+a.an||0,secs:+a.secs||0,free:!!a.free,first:!!a.first,day:+a.at||0,   /* 28.12.2026: the certificate has the day of the test, not of today */
     prev:ALL.find(x=>TESTS[x.test]&&TESTS[x.test].kind===T.kind)||null,F:a.F||[],aid:a.aid,a};
   RST=a.st==='fail'?'fail':'local';results2();sendNow()}
 async function sendNow(){if(DEMO||!RESULT||!RESULT.a)return;const at=RESULT.a;   /* held: a repair on the clear result sets RESULT aside for a moment */
@@ -1582,7 +1588,7 @@ function results2(){
   const rows=DOC.parts.map((p,i)=>{const of=p.to-p.from+1,k=r.parts[i]||0,q=Math.round(k/of*100),c=q>=80?'var(--ok)':q>=50?'var(--slate)':'var(--bad)';
     let an=0,fl=0;for(let n=p.from;n<=p.to;n++){if(isAnswered(A,n))an++;if((r.F||[]).includes(n))fl++}
     return `<button type="button" class="x2-pr" data-p="${i}"><span><b>${esc(p.title)}</b><small>${p.from}–${p.to} · ${an}/${of} javob berilgan${fl?` · ⚑ ${fl}`:''}</small></span><span class="x2-pb"><i style="width:${q}%;background:${c}"></i></span><em>${k}/${of}<small>${q}%</small></em></button>`}).join('');
-  const km=DEMO||!V2?'':r.first?(r.an>=20?`<b>+${r.raw} km</b> Hafta poygasi va Umumiy marafonga qo‘shiladi.`:`Bu urinish uchun km berilmaydi: kamida 20 ta savolga javob berish kerak (${r.an} ta javob berildi).`):'Bu test uchun km faqat birinchi urinishda beriladi.';
+  const km=DEMO||!V2?'':r.first?(r.an>=20?`<b>+${Math.min(40,r.raw)} km</b> Hafta poygasi va Umumiy marafonga qo‘shiladi.`:`Bu urinish uchun km berilmaydi: kamida 20 ta savolga javob berish kerak (${r.an} ta javob berildi).`):'Bu test uchun km faqat birinchi urinishda beriladi.';
   const msg=pc>=80?'Kuchli natija. Qolgan xatolarni dalil bilan tahlil qiling.':pc>=60?'Yaxshi asos. Eng ko‘p xato qilingan qismdan boshlang.':pc>=40?'Xatolarni javob va dalil bilan ko‘rib chiqing — eng tez o‘sish yo‘li shu.':'Boshlanish nuqtasi shu. Har bir xatoni javob bilan birga ko‘rib chiqing.';
   const n0=wrong[0],ev=n0&&evOf(n0);
   const fix=!wrong.length?'<div class="v2-fix"><h3>Xato yo‘q</h3><p>Barcha savollarga to‘g‘ri javob berdingiz.</p></div>'
@@ -1994,6 +2000,10 @@ function wakeOn(){if(ui.mode!=='exam'||DEMO||WAKING||(WAKE&&!WAKE.released))retu
   Promise.resolve(r).then(s=>{WAKING=false;if(ui.mode!=='exam'){Promise.resolve().then(()=>s.release()).catch(()=>{});return}WAKE=s},()=>{WAKING=false})}
 function wakeOff(){const s=WAKE;WAKE=null;if(s&&!s.released)Promise.resolve().then(()=>s.release()).catch(()=>{})}
 document.addEventListener('visibilitychange',()=>{if(ui.mode!=='exam'||!ui.start||DEMO||$('#exam').classList.contains('hide'))return;if(!document.hidden){wakeOn();return}ui.lv=(ui.lv||0)+1;saveState()});
+/* 28.12.2026: the same test open in two tabs. The other one handed it in (or began it anew): the run on this device is gone, so this tab stops; else it would write its older answers back and the test would stand as
+   half done again */
+addEventListener('storage',e=>{if(ui.mode!=='exam'||DEMO||!S||e.key!==ST+stKey()||e.newValue)return;clearInterval(ui.tick);ui.mode='done';ui.held=0;wakeOff();if(audio)audio.pause();closeModal();
+  screen(`${brandHTML()}<h1>${esc(DOC.title)}</h1><p class="muted">Bu test boshqa oynada topshirildi yoki boshidan boshlandi. Shu oynadagi javoblar yuborilmaydi.</p><a class="btn wide" href="./#/me">Bosh sahifa</a>`)});
 addEventListener('beforeunload',e=>{if((ui.mode==='exam'&&ui.start&&!DEMO)||RST==='nostore'){saveState();e.preventDefault();e.returnValue=''}});
 addEventListener('hashchange',()=>location.reload());
 boot();

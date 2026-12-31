@@ -630,7 +630,7 @@ function exam(){
   const s=$(`#qq select[data-q="${q}"]`);if(s)s.value=v}
  $$('#qq [data-grp]').forEach(box=>{const v=String(S.ans[grpRange(box)[0]]||'');$$('input[type=checkbox]',box).forEach(c=>c.checked=v.includes(c.value))});
  $('#qq').addEventListener('input',onAns);$('#qq').addEventListener('change',onAns);
- showPart(S.part,false);setTab(S.tab);showTime();timer=setInterval(tick,1000);wm($('#pp'));wakeOn()}
+ showPart(S.part,false);setTab(S.tab);usT=Date.now();if(S.us==null)usAdd();showTime();timer=setInterval(tick,1000);wm($('#pp'));wakeOn()}
 function expired(){const n=Object.values(S.ans).filter(v=>String(v).trim()).length;
  app.innerHTML=`<div class="st"><div class="st-card">
  <div class="st-top"><div class="brand">EDUNEST <b>IELTS</b></div>${HOME}</div>
@@ -663,17 +663,19 @@ function showPart(i,top=true){S.part=i;save();
 function marks(){const A=S.ans;$$('#nums .num').forEach(b=>b.classList.toggle('done',!!A[b.dataset.num]));
  D.parts.forEach((p,i)=>{let c=0;for(let n=p.from;n<=p.to;n++)if(A[n])c++;const e=$(`[data-cnt="${i}"]`);if(e)e.textContent=` ${c}/${p.to-p.from+1}`})}
 function setTab(t){S.tab=t;$('#exb').dataset.tab=t;$$('.ex-tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t))}
-// the clock runs on the wall clock, also while the page is closed (as in the site's test player): a timed attempt has a
-// deadline (S.dl), a re-take counts up from its start (S.t0)
+// a timed attempt runs on the wall clock, also while the page is closed (as in the site's test player): it has a deadline (S.dl).
+// A re-take has no limit and counts only the seconds with the page open (S.us; 28.12.2026: closed for a night, it said eight
+// hours). One step at a time: a sleeping phone adds nothing. A re-take begun before that day has no S.us: its time is the clock's
+let usT=0;const usAdd=()=>{const n=Date.now();if(S.free)S.us=S.us==null?Math.max(0,(n-S.t0)/1000):S.us+Math.min(2,Math.max(0,(n-usT)/1000));usT=n};
 const mmss=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
 const leftS=()=>Math.max(0,Math.round((S.dl-Date.now())/1000));
 function showTime(){const e=$('#tm');if(!e)return;
- if(S.free){e.innerHTML='⏱ '+mmss(Math.max(0,Math.round((Date.now()-S.t0)/1000)))+'<span class="tl"> · cheklanmagan</span>';e.title='Vaqt cheklanmagan';return}
+ if(S.free){e.innerHTML='⏱ '+mmss(Math.round(S.us||0))+'<span class="tl"> · cheklanmagan</span>';e.title='Vaqt cheklanmagan';return}
  const l=leftS();e.textContent=mmss(l);e.classList.toggle('low',l<300)}
 const WARN={};
 function tick(){if(S.st!=='exam'||!$('#qq'))return;
  if(!S.free&&Date.now()>=S.dl){finish(true,true);return}
- S.tp[S.part]=(S.tp[S.part]||0)+1;showTime();if(++tk%5===0)save();
+ S.tp[S.part]=(S.tp[S.part]||0)+1;usAdd();showTime();if(++tk%5===0)save();
  // quiet reminders at 10, 5 and 1 minute left (as in the site's test player)
  if(!S.free){const l=leftS();[[600,'10 daqiqa'],[300,'5 daqiqa'],[60,'1 daqiqa']].forEach(([s,tx])=>{if(l<=s&&l>s-30&&!WARN[s]){WARN[s]=1;
   const bl=D.N-Object.keys(S.ans).length;toast(`${tx} qoldi.`+(bl?` ${bl} ta savol bo‘sh.`:''),6000)}})}}
@@ -692,7 +694,7 @@ function finish(now,auto){
  if($('#qq'))S.ans=readAns();
  // the time spent: a timed attempt counts only up to its deadline (also when it is submitted later, from expired())
  const end=S.free?Date.now():Math.min(Date.now(),S.dl||Date.now());
- S.secs=S.t0?Math.max(0,Math.round((end-S.t0)/1000)):0;S.auto=!!auto;S.from=canon(S.ans);S.unl=0;
+ usAdd();S.secs=S.free?Math.round(S.us||0):S.t0?Math.max(0,Math.round((end-S.t0)/1000)):0;S.auto=!!auto;S.from=canon(S.ans);S.unl=0;
  S.sv=HOOK?{t0:S.t0,secs:S.secs,free:!!S.free,auto:!!auto,lv:S.lv||0,fin:Date.now(),st:'sending'}:null;clearTimeout(CRY.tm);CRY.t=0;CRY.tm=0;if(HOOK)MINE.add(S.t0);
  go('res');send()}
 /* the IELTS site saves the attempt: EDN_SAVE(ans,{secs,t0,free,auto,lv}) → {st,raw,band,at}; the same t0 is the same attempt, never
