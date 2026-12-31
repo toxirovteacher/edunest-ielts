@@ -305,8 +305,9 @@ const devSet=(k,o)=>{try{localStorage.setItem(k,JSON.stringify(o))}catch(e){}ret
    change them» and «Yes, accept them»): how many in each test. A result saved
    before that was marked with the old key, so it may be that much higher than its answers give today: that alone does not mean that answers were lost when they were saved (isCut). A key
    corrected again: count it here, then the mistakes kept on a phone for that test (app/data.js attId) are worked out anew too.
-   28.12.2026: with number 8: ten more keys of five tests only widened (the teacher's «Yes, fix them all»): l1 +1, l3 +1, l7 +3, l10 +4, lp1 +1 */
-const KEYFIX={l1:2,l3:1,l6:1,l7:4,l9:3,l10:7,lp1:3,lp5:1,lp7:1,lp11:1,lp14:3,lp15:3,lp16:1,lp19:1,lp20:1,lp25:1,lp30:1};
+   28.12.2026: with number 8: ten more keys of five tests only widened (the teacher's «Yes, fix them all»): l1 +1, l3 +1, l7 +3, l10 +4, lp1 +1;
+   after it the other tests, Reading too: 71 keys of 38 tests; in two of them the right answer itself changed (lp10 no. 6, lp18 no. 3: a test finished before keeps its point, server/api-ielts/mark.ts, the field was) */
+const KEYFIX={l1:2,l3:1,l6:1,l7:4,l9:3,l10:7,lp1:3,lp4:1,lp5:1,lp6:2,lp7:2,lp8:1,lp9:3,lp10:1,lp11:2,lp13:1,lp14:7,lp15:4,lp16:5,lp17:1,lp18:2,lp19:2,lp20:2,lp21:3,lp22:1,lp23:1,lp24:1,lp25:3,lp26:1,lp28:5,lp29:1,lp30:4,r5:1,r6:1,rp3:4,rp6:2,rp7:1,rp8:1,rp9:1,rp16:1,rp17:4,rp21:2,rp23:2,rp25:4,rp28:1,rp30:3};
 const isCut=(id,raw,saved)=>raw+(KEYFIX[id]||0)<+saved;
 /* 23.12.2026: an attempt counts for the accuracy by question type only with at least 20 answers (the km rule) */
 const ansN=r=>{const A=r&&r.ans;return A&&typeof A==='object'?Object.keys(A).filter(n=>isAnswered(A,n)).length:0};
