@@ -3629,6 +3629,8 @@ body.dark #app .qa-t:not(.p){background:rgba(251,146,60,.16);color:#FDBA74}body.
   #app .ob-stage:has(.ob-day){grid-template-rows:auto minmax(48px,1fr) auto auto}}
 @media (max-width:340px){#app .ob-stage:has(.ob-day){gap:7px;grid-template-rows:auto minmax(28px,1fr) auto auto}}   /* the longest test names: the menu still ends on the first screen */
 @media (min-width:701px) and (max-height:790px){#app .ob-stage:has(.ob-day) .ob-menu{row-gap:14px}}   /* a low laptop screen: the AI pair stays on the first screen */
+@media (min-width:701px) and (max-width:1439px){#app .ob-day{width:min(380px,100%)}}   /* the plan stands beside the planet's Listening picture, not over it (28.12.2026) */
+@media (min-width:701px) and (max-height:740px){#app .ob-stage:has(.ob-day) .ob-menu{row-gap:9px}}
 
 /* ===== 23.12.2026 «Maqsadga yo‘l»: the way to the target band (BIG STEPS Part 5 (c)): from today's band to the goal, one step a question
    type with the right answers it can give. In the place of .as-wk on the home, and first on the skill's Tahlil page. Markup and texts:
@@ -3751,6 +3753,56 @@ body:has(#app .stnav) .ie-toast{bottom:calc(max(10px,env(safe-area-inset-bottom)
 /* tints of a skill's or a step's colour, where the browser can mix colours (Chrome 111, Safari 16.2); without it: a plain line, no halo, a grey ground */
 @supports (color:color-mix(in srgb,red 50%,blue)){#app .qt-in{border-color:color-mix(in srgb,var(--skc2,#7B3FE4) 45%,var(--line))}
   #app .gw-l .gw-z>b{box-shadow:0 0 0 5px color-mix(in srgb,var(--c) 22%,transparent)}#app .xk-w li{background:color-mix(in srgb,var(--k) 12%,var(--card))}}
+/* 27.12.2026, «Bitta matn» (IELTS work's nav.xsw.mt-sw under «Reading»): a second choice of another kind than Listening | Reading above it, so it does not look like the same switch twice: two plates with
+   what each one takes, the chosen one framed in ink; air above, below and before the first heading */
+#app .mt-sw{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:520px;margin:14px 0 0;padding:0;border:0;border-radius:0;background:none}
+#app .mt-sw a{flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-width:0;min-height:64px;padding:10px 16px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);line-height:1.3;color:var(--ink)}
+#app .mt-sw b{font-size:16px;font-weight:700}#app .mt-sw small{font-size:13.5px;font-weight:500;color:var(--mute)}
+#app .mt-sw a:hover{border-color:var(--mute)}
+#app .mt-sw a.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+body.dark #app .mt-sw{background:none}body.dark #app .mt-sw a{background:var(--card);color:#DCE6F0}body.dark #app .mt-sw a.on{background:var(--card);border-color:#fff;color:#fff;box-shadow:inset 0 0 0 1px #fff}
+#app .mt-nt::before{content:none}
+#app .mt-sw+*{margin-top:22px}#app .mt-sw+.mt-nt{margin-top:16px}#app .mt-nt+.qt-g{margin-top:24px}
+#app .mt-sw~.qt-new{margin-top:12px}#app .mt-sw~.qt-g+.qt-new{margin-top:28px}#app .mt-sw~.qt-new+.qt-g{margin-top:28px}
+@media (max-width:600px){#app .mt-sw{max-width:none}#app .mt-sw a{padding:10px 13px}}
+/* The row of three broad ice blocks after a result (IELTS - DESIGN - CSS, 28.12.2026; qator.js): stands on the home's own night water, no card around it. In place of .as-bands / .as-t */
+#app .uq{display:grid;gap:12px;color:#F4F8FB}
+#app .uq :is(h2,p,ul){margin:0;padding:0}
+#app .uq-v{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#app .uq h2:not(.uq-v){font:700 20px/1.2 var(--font-display);letter-spacing:-.02em;color:#fff}
+#app .uq-k{justify-self:start;display:flex;padding:3px;border-radius:13px;background:#18202B}
+#app .uq-k button{min-height:44px;padding:0 12px;border:0;border-radius:10px;background:none;color:#D6E2EC;font:600 15px/1 var(--font-text);cursor:pointer}
+#app .uq-k [aria-pressed=true]{background:#D6E8F2;color:#0A121A}
+/* the row: every block has its side under it; what is still missing is white, with red under it, as on «Maqsadgacha nechta to‘g‘ri javob?» */
+#app .uq-r{display:flex;gap:6px;list-style:none}
+#app .uq-b{--w:7px;position:relative;flex:1 1 0;min-width:0;min-height:90px;color:#0A121A}
+#app .uq-b::before,#app .uq-b::after{content:"";position:absolute;inset:0}
+#app .uq-b::before{top:50%;background:var(--sd,linear-gradient(180deg,#4F89A7,#23516A));clip-path:polygon(0 0,100% 0,100% calc(100% - 5px),calc(100% - 6px) 100%,5px 100%,0 calc(100% - 4px))}
+#app .uq-b::after{bottom:var(--w);background:linear-gradient(112deg,rgba(255,255,255,.55) 0 var(--x,24%),transparent calc(var(--x,24%) + .4%) 71%,rgba(16,58,84,.1) 71.4%),var(--ic,linear-gradient(174deg,#D3E7F1,#A3C7D9));clip-path:polygon(var(--c,0 7px,9px 0,100% 0,100% calc(100% - 9px),calc(100% - 7px) 100%,0 100%))}
+#app .uq-b:nth-child(2){--x:41%;--c:0 0,38% 0,calc(38% + 5px) 4px,calc(38% + 11px) 0,100% 0,100% 100%,6px 100%,0 calc(100% - 8px)}
+#app .uq-b:nth-child(3),#app .uq-up{--x:15%;--c:0 0,calc(100% - 10px) 0,100% 8px,100% 100%,0 100%}
+#app .uq-b:only-child{max-width:290px}
+#app .uq-up{--ic:linear-gradient(174deg,#fff 30%,#DDEFF9);--sd:#E3101F}
+#app .uq-b>div{position:relative;z-index:1;display:flex;flex-direction:column;gap:4px;padding:9px 6px 15px 10px}
+#app .uq-b span{font-size:14px;font-weight:500;line-height:1.3;color:#1B2B38}#app .uq-b strong{font-weight:700;color:#0A121A}
+#app .uq-b b{font-size:15px;font-weight:700;line-height:1.2;color:#0A121A;text-wrap:balance}
+#app .uq-b .uq-n{font:700 29px/1.15 var(--font-display);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+#app .uq-up b{font-size:17px}
+/* the goal: the question or the chooser, never both */
+#app .uq-q{display:flex;align-items:center;gap:8px;min-height:50px;font-size:16px;font-weight:600;color:#F4F8FB}
+#app .uq-q :is(p,span){flex:1;min-width:0;line-height:1.3;text-wrap:balance}
+#app .uq-y{min-width:72px;min-height:46px;margin-bottom:4px;border:1px solid #A5C6D8;border-radius:11px;background:linear-gradient(180deg,#fff,#E0EEF6);color:#0E1923;font:700 16px/1 var(--font-text);box-shadow:0 4px 0 #6FA0BB;cursor:pointer;transition:transform .09s ease-out,box-shadow .09s ease-out}
+#app .uq-y:active{transform:translateY(3px);box-shadow:0 1px 0 #6FA0BB}
+#app .uq-o{min-height:46px;margin-bottom:4px;padding:0 8px;border:0;background:none;color:#D6E8F2;font:600 16px/1 var(--font-text);text-decoration:underline;text-decoration-color:rgba(214,232,242,.5);text-underline-offset:5px;cursor:pointer}
+#app .uq-g select{min-height:46px;padding:0 8px;border:1px solid rgba(214,226,236,.4);border-radius:11px;background:#0F1C27;color:#fff;font:700 16px/1 var(--font-text);cursor:pointer}
+#app .uq-go{display:grid;place-items:center;min-height:54px;padding:8px 14px;border-radius:12px;background:#E3101F;color:#fff;font-weight:700;font-size:17px;line-height:1.25;text-align:center;text-decoration:none;text-wrap:balance;transition:background .15s,transform .09s}
+#app .uq-go:hover{background:#C70D1A}#app .uq-go:active{transform:translateY(2px)}
+#app .uq-t{font-size:15px;line-height:1.4;color:#D6E2EC;text-align:center}
+#app .uq :focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media(max-width:345px){#app .uq-k button{padding:0 8px;font-size:14px}#app .uq-r{gap:5px}#app .uq-b>div{padding:8px 3px 14px 8px}#app .uq-b span{font-size:13.5px}#app .uq-b b{font-size:14px}#app .uq-b .uq-n{font-size:26px}#app .uq-up b{font-size:16px}}
+@media(min-width:700px){#app .uq{gap:16px}#app .uq-r{gap:10px}#app .uq-b{--w:9px;min-height:112px}#app .uq-b>div{gap:6px;padding:14px 14px 22px 18px}#app .uq-b span{font-size:16px}#app .uq-b b{font-size:20px}#app .uq-b .uq-n{font-size:42px}#app .uq-up b{font-size:24px}
+  #app .uq-q{gap:14px}#app .uq-q :is(p,span){flex:none}#app .uq-y{min-width:84px}#app .uq-go{justify-self:start;min-width:340px;padding:8px 24px}#app .uq-t{text-align:left}}
+@media(prefers-reduced-motion:reduce){#app .uq *{transition:none!important}}
 
 /* ===== the front page whose first screen is a question (24.12.2026, IELTS design; next/front/front_page.py). Its first screen is inline (next/front/first.css); here: the player on it, and everything below ===== */
 #landing .q1-top{--mute:#B7C8D6}

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8"><!--ROBOTS-->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0A0E14">
+<title>Maqsadgacha nechta to‘g‘ri javob? · EDUNEST IELTS</title>
+<meta name="description" content="Hozirgi bandingiz va maqsadingizni bosing: IELTS Listening yoki Academic Reading’da yana taxminan nechta to‘g‘ri javob kerakligini ko‘rasiz. Kirish shart emas.">
+<!-- «Hozir» and «Maqsad» (IELTS - DESIGN - CSS, 28.12.2026): made by make.py. The tables and the counting are the site's own code (shared/score.js, app/navigator.js), put in by the build, never typed here -->
+<style>
+@font-face{font-family:Unbounded;src:url(../fonts/unbounded-latin-ext-wght-normal.woff2) format('woff2');font-weight:200 900;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC}
+@font-face{font-family:Unbounded;src:url(../fonts/unbounded-latin-wght-normal.woff2) format('woff2');font-weight:200 900;font-display:swap;unicode-range:U+0000-00FF,U+02BB-02BC,U+2000-206F}
+@font-face{font-family:Inter;src:url(../fonts/inter-latin-wght-normal.woff2) format('woff2');font-weight:100 900;font-display:swap}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;min-height:100dvh;background:radial-gradient(130% 640px at 50% 110px,#1D4660 0%,#12293C 36%,rgba(10,14,20,0) 80%) no-repeat,#0A0E14;color:#F4F8FB;font:400 16px/1.45 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+h1,p{margin:0}
+.bl{display:flex;flex-direction:column;gap:14px;width:100%;max-width:704px;min-height:100vh;min-height:100dvh;margin:0 auto;padding:12px 12px max(14px,env(safe-area-inset-bottom))}
+.bl h1{font:700 21px/1.22 Unbounded,system-ui,sans-serif;letter-spacing:-.02em;text-wrap:balance}
+/* which half of the exam */
+.bl-h{display:flex;align-items:center;justify-content:space-between;gap:10px}.bl-h a{display:flex;align-items:center;min-height:44px;color:#fff;font-weight:700;font-size:15px;text-decoration:none;white-space:nowrap}
+.bl-k{display:flex;padding:3px;border-radius:13px;background:rgba(5,12,19,.55)}
+.bl-k button{min-height:44px;padding:0 15px;border:0;border-radius:10px;background:none;font-weight:600;color:#D6E2EC}
+.bl-k [aria-pressed=true]{background:#D6E8F2;color:#0A121A}
+/* the two numbers: the one that is being chosen has the light rim */
+.bl-f{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bl-f button{display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:58px;padding:6px 11px 6px 12px;border:2px solid rgba(214,226,236,.26);border-radius:13px;background:rgba(5,12,19,.4);font-weight:600;font-size:17px;text-align:left}
+.bl-f b{white-space:nowrap;font:700 25px/1 Unbounded,system-ui,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.bl-f b::after{content:"";display:inline-block;width:8px;height:8px;margin:0 2px .16em 9px;border:solid #D6E2EC;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s}.bl-f [aria-expanded=true] b::after{transform:translateY(4px) rotate(225deg)}
+.bl-f [aria-expanded=true]{border-color:#fff;background:rgba(214,232,242,.16)}
+/* the bands: folded away once both are chosen */
+.bl-w{display:grid;grid-template-rows:1fr;transition:grid-template-rows .26s cubic-bezier(.3,0,.1,1)}.done .bl-w{grid-template-rows:0fr}
+.bl-g{overflow:hidden;min-height:0;padding:0 0 5px;border-top:14px solid transparent;transition:visibility .26s,border-width .26s,padding .26s}.done .bl-g{visibility:hidden;border-width:0;padding:0}.bl-g :focus-visible{outline:3px solid #0A2233;outline-offset:-5px}
+.bl-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px 4px}
+.bl-g button{min-height:46px;padding:0;border:1px solid #A5C6D8;border-radius:10px;background:linear-gradient(180deg,#fff,#E0EEF6);color:#0E1923;font-weight:700;font-size:16px;font-variant-numeric:tabular-nums;box-shadow:0 4px 0 #6FA0BB;transition:transform .09s ease-out,box-shadow .09s ease-out}
+.bl-g button:active,.bl-g [aria-pressed=true]{transform:translateY(3px);box-shadow:0 1px 0 #6FA0BB}
+.bl-g [aria-pressed=true]{background:#0A121A;border-color:#fff;color:#fff}
+.bl-g button:disabled{border-color:rgba(165,198,216,.3);background:none;color:#8FA9BA;box-shadow:none;transform:none;cursor:default}
+/* the whole test: forty broad blocks, one a question. Water, the ones that are there, the ones that are missing */
+.bl-s{display:flex;flex-direction:column;gap:12px;margin-top:4px}
+.bl-t{min-height:1.2em;font:700 22px/1.2 Unbounded,system-ui,sans-serif;letter-spacing:-.025em;text-wrap:balance}
+.bl-i{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:7px 4px}
+.bl-i i{position:relative;display:block;height:17px;background:rgba(3,9,15,.55);border-radius:3px;box-shadow:inset 0 0 0 1px rgba(174,208,226,.2)}
+.bl-i i::before,.bl-i i::after{content:"";position:absolute;inset:0;opacity:0}
+.bl-i i::before{top:45%;background:var(--sd,#3E7694);border-radius:0 0 3px 3px}   /* its side, under it */
+.bl-i i::after{bottom:4px;background:linear-gradient(112deg,rgba(255,255,255,.5) 0 var(--x),transparent calc(var(--x) + 1%) 66%,rgba(16,58,84,.13) 67%),var(--ic,linear-gradient(172deg,#B9D6E4,#8DB6CB));clip-path:polygon(var(--c))}
+.bl-i i{--x:20%;--c:0 14%,8% 0,100% 0,100% 78%,93% 100%,0 100%}.bl-i i:nth-child(3n+1){--x:38%;--c:0 0,91% 0,100% 20%,100% 100%,6% 100%,0 80%}.bl-i i:nth-child(4n+2){--c:0 0,40% 0,45% 11%,51% 0,100% 0,100% 100%,0 100%}.bl-i i:nth-child(5n){--x:9%;--c:4% 0,100% 0,100% 74%,96% 100%,0 100%,0 22%}
+.bl-i .on::before,.bl-i .on::after{opacity:1}
+.bl-i .new{--ic:linear-gradient(172deg,#fff 20%,#DDF0FA);--sd:#E3101F}
+.bl-i .new::before,.bl-i .new::after{animation:bl-in .34s cubic-bezier(.16,1,.3,1) calc(var(--n)*1ms) backwards}
+@keyframes bl-in{0%{opacity:0;transform:translateY(-13px)}60%{opacity:1;transform:translateY(1px)}100%{transform:none}}
+.bl-d{min-height:2.9em;color:#E6EEF5;text-wrap:pretty}
+.bl-b{display:grid;gap:8px;margin-top:auto}.bl-b.off{visibility:hidden}
+.bl-b a{display:grid;place-items:center;min-height:54px;padding:8px 18px;border-radius:12px;background:#E3101F;color:#fff;font-weight:700;font-size:17px;line-height:1.2;text-align:center;text-decoration:none;transition:background .15s,transform .09s}
+.bl-b a:hover{background:#C70D1A}.bl-b a:active{transform:translateY(2px)}
+.bl-b p{text-align:center;color:#E6EEF5}
+@media(min-width:380px){.bl{padding-left:16px;padding-right:16px}}
+@media(min-width:380px) and (min-height:720px){.bl{gap:18px;padding-top:16px}.bl h1{font-size:24px}.bl-t{font-size:24px}.bl-i i{height:20px}.bl-g button{min-height:50px}.bl-s{margin-top:8px}}
+@media(min-width:700px){.bl{gap:16px;padding-top:22px}.bl h1{font-size:28px}.bl-f{gap:12px}.bl-f button{min-height:64px;padding:8px 20px;font-size:18px}.bl-f b{font-size:30px}.bl-g{grid-template-columns:repeat(14,minmax(0,1fr))}.bl-t{font-size:30px}.bl-i{gap:8px 6px}.bl-i i{height:29px}.bl-d{min-height:1.45em;font-size:17px}
+  .bl-b{grid-template-columns:auto 1fr;align-items:center;gap:18px;margin-top:4px}.bl-b a{min-width:320px}.bl-b p{text-align:left}}
+@media(min-width:700px) and (min-height:760px){.bl{justify-content:center;gap:22px}}
+@media(max-width:345px){.bl-h span{display:none}.bl h1{font-size:19px}.bl-t{font-size:20px}.bl-f button{padding:6px 8px 6px 9px;font-size:15px}.bl-f b{font-size:22px}}
+@media(max-height:600px) and (max-width:699px){.bl{gap:10px;padding-top:8px}.bl-f button{min-height:52px}.bl-g{border-top-width:8px;row-gap:4px}.bl-i{gap:5px 4px}.bl-i i{height:15px}.bl-s{gap:9px;margin-top:2px}.bl-b{gap:5px}}
+/* the answer alone: the ice may be bigger, always wider than high */
+@media(min-height:501px){.bl-i i{transition:height .26s}.done .bl-s{gap:14px;margin-top:10px}.done .bl-i i{height:22px}}
+@media(min-width:700px) and (min-height:501px){.done .bl-t{font-size:38px}.done .bl-i i{height:40px}}
+/* a phone lying on its side: what is pressed on the left, what comes of it on the right */
+@media(max-height:500px) and (min-width:560px){.bl{display:grid;grid-template:auto auto auto 1fr/minmax(0,1fr) minmax(0,1fr);gap:10px 22px;max-width:860px;padding:10px 16px}.bl>*{grid-column:1}.bl-p{grid-row:3/5}.bl h1{font-size:20px}.bl-f button{min-height:54px;padding:6px 12px;font-size:16px}.bl-f b{font-size:23px}.bl-g{grid-template-columns:repeat(7,minmax(0,1fr));align-content:start}.bl-g button{font-size:15px}
+  .bl-s{grid-area:1/2/4/3;margin:0;gap:10px}.bl-t{font-size:21px}.bl-i{gap:6px 4px}.bl-i i{height:20px}.bl-d{font-size:16px;min-height:2.9em}.bl-b{grid-area:4/2;grid-template-columns:1fr;gap:6px;margin-top:auto}.bl-b a{min-width:0;min-height:50px}.bl-b p{text-align:center}}
+@media(prefers-reduced-motion:reduce){.bl *,.bl *::before,.bl *::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="bl">
+  <div class="bl-h"><div class="bl-k" role="group" aria-label="Qaysi qism"><button type="button" data-k="reading">Reading</button><button type="button" data-k="listening">Listening</button></div><a href="../">EDUNEST<span>&nbsp;IELTS</span></a></div>
+  <h1>Maqsadgacha nechta to‘g‘ri javob?</h1>
+  <div class="bl-p"><div class="bl-f" role="group" aria-label="Bandlar"><button type="button" data-f="now"><span>Hozir</span><b></b></button><button type="button" data-f="goal"><span>Maqsad</span><b></b></button></div>
+  <div class="bl-w"><div class="bl-g" role="group"></div></div></div>
+  <section class="bl-s"><p class="bl-t" role="status"></p><div class="bl-i" aria-hidden="true"></div><p class="bl-d"></p></section>
+  <div class="bl-b"><a href="../savol/"></a><p>Qisqa Reading savollari, 4 daqiqa</p></div>
+</main>
+<noscript><p style="padding:24px">Bu sahifa uchun brauzerda JavaScript yoqilgan bo‘lishi kerak.</p></noscript>
+<script>
+(()=>{
+const BANDS={listening:[[39,9],[37,8.5],[35,8],[32,7.5],[30,7],[26,6.5],[23,6],[18,5.5],[16,5],[13,4.5],[10,4],[8,3.5],[6,3],[4,2.5],[1,1],[0,0]],
+             reading:[[39,9],[37,8.5],[35,8],[33,7.5],[30,7],[27,6.5],[23,6],[19,5.5],[15,5],[13,4.5],[10,4],[8,3.5],[6,3],[4,2.5],[1,1],[0,0]]};
+const band=(k,raw,n)=>{const r=n&&n!==40?Math.round(raw*40/n):raw;return BANDS[k].find(([m])=>r>=m)[1]};
+function navGap(k,raw,n,goal){
+  if(goal==null||!isFinite(goal)||!(n>0))return null;raw=Math.max(0,Math.floor(+raw||0));
+  for(let r=raw;r<=n;r++)if(band(k,r,n)>=goal)return r-raw;
+  return null;
+}
+/* A band alone does not say how many answers somebody has, only the fewest it takes: from the fewest for «Hozir» to the fewest for «Maqsad» (BANDS and navGap: the site's own) */
+const N=40,ALL=[2.5,3,3.5,4,4.5,5,5.5,6,6.5,7,7.5,8,8.5,9],GOAL_MIN=4,few=(k,b)=>BANDS[k].find(([,x])=>x===b)[0],need=(k,now,goal)=>navGap(k,few(k,now),N,goal);
+const can=(f,b,now)=>f==='now'?b<=8:b>=GOAL_MIN&&(now==null||b>now);
+const offer=now=>ALL.find(b=>can('goal',b,now));   /* the next half band, never under 4.0 */
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],S={k:'reading',f:'now',now:null,goal:null},T=v=>v.toFixed(1);
+$('.bl-g').innerHTML=ALL.map(b=>`<button type="button" data-b="${b}">${T(b)}</button>`).join('');$('.bl-i').innerHTML='<i></i>'.repeat(N);
+function draw(){const {k,f,now,goal}=S,a=now==null?0:few(k,now),n=now!=null&&goal!=null?need(k,now,goal):0;
+  $$('.bl-k button').forEach(e=>e.setAttribute('aria-pressed',e.dataset.k===k));
+  $$('.bl-f button').forEach(e=>{const v=S[e.dataset.f];e.setAttribute('aria-expanded',e.dataset.f===f);e.querySelector('b').textContent=v==null?'?':T(v)});
+  $('.bl').classList.toggle('done',!f);if(f)$('.bl-g').setAttribute('aria-label',f==='now'?'Hozirgi band':'Maqsad');
+  $$('.bl-g button').forEach(e=>{const b=+e.dataset.b;e.disabled=!can(f||'goal',b,now);e.setAttribute('aria-pressed',S[f||'goal']===b)});
+  const st=Math.min(80,1100/(n||1));$$('.bl-i i').forEach((e,i)=>{const c=i<a?'on':i<a+n?'on new':'';if(e.className!==c)e.className=c;e.style.setProperty('--n',Math.round((i-a)*st))});
+  $('.bl-t').textContent=n?`Yana ${n} ta to‘g‘ri javob`:now==null?'Hozir qaysi band?':'Maqsad qaysi band?';
+  $('.bl-d').textContent=n?`Taxminiy: ${N} ta savoldan ${T(now)} uchun kamida ${a}\u00A0ta, ${T(goal)} uchun ${a+n}\u00A0ta kerak.`:`Har bir muz bo‘lagi — testdagi bitta savol.`;
+  $('.bl-b').classList.toggle('off',!n);$('.bl-b a').textContent=k==='reading'?'5 ta savoldan boshlash':'Hozir 5 ta savol ishlang'}
+$('.bl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  const both=()=>S.now!=null&&S.goal!=null;   /* f: whose numbers are open; both chosen: nobody's, only the answer stays */
+  if(d.k)S.k=d.k;else if(d.f)S.f=S.f===d.f&&both()?null:d.f==='goal'&&S.now==null?'now':d.f;
+  else{S[S.f]=+d.b;if(S.goal==null||S.goal<=S.now)S.goal=offer(S.now);S.f=null;$('.bl-f [data-f=goal]').focus({preventScroll:true})}draw()});
+draw();
+})();
+</script>
+</body>
+</html>

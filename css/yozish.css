@@ -1,0 +1,21 @@
+/* «Ustozga yozish» (yozish.js): the quiet line under an explanation and the box with the ready message */
+.yz-line{display:block;min-height:44px;margin:6px 0 0;padding:0;border:0;background:none;color:inherit;font:500 16px/1.3 var(--font-text,Inter,system-ui,sans-serif);text-align:left;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px;cursor:pointer}
+/* the full listening scene: its green plate has its place from the moment the words come, so the line must not take height there (the lake would get 50 px smaller and the plate would stand on the sentence, 28.12.2026). It lies in the part that scrolls, under the reason */
+.jy-why .yz-line{min-height:54px;padding-bottom:10px;margin-bottom:-60px}
+.yz-line:hover{text-decoration-thickness:2px}.yz-line:focus-visible{outline:3px solid currentColor;outline-offset:2px}
+.yz,.yz *{box-sizing:border-box}
+.yz{position:fixed;inset:auto 0 0;width:100%;max-width:560px;max-height:100%;margin:0 auto;padding:20px 18px max(18px,env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;border:0;border-radius:20px 20px 0 0;background:radial-gradient(120% 300px at 50% 0,#1B4058 0%,#102638 46%,#0A141D 100%);color:#F4F8FB;font:400 17px/1.45 var(--font-text,Inter,system-ui,sans-serif);text-align:left}
+.yz::backdrop{background:rgba(3,8,13,.72)}
+.yz h2,.yz p{margin:0;padding:0}.yz h2:focus{outline:none}
+.yz h2{padding-right:48px;font:700 22px/1.25 var(--font-display,Unbounded,system-ui,sans-serif);letter-spacing:-.02em;color:#fff}
+.yz .yz-p{margin:8px 0 14px;font-size:17px;color:#E6EEF5}
+.yz .yz-t{display:block;width:100%;min-height:150px;padding:14px;border:1.5px solid rgba(214,226,236,.55);border-radius:12px;background:#0A141D;color:#fff;font:400 17px/1.5 var(--font-text,Inter,system-ui,sans-serif);resize:vertical}
+.yz .yz-go,.yz .yz-2{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;margin-top:12px;padding:8px 18px;border:0;border-radius:12px;font:700 17px/1.2 var(--font-text,Inter,system-ui,sans-serif);text-decoration:none;cursor:pointer;touch-action:manipulation}
+.yz .yz-go{background:#E3101F;color:#fff}.yz .yz-go:hover{background:#C70D1A}
+.yz .yz-2{border:1.5px solid rgba(214,226,236,.55);background:none;color:#fff;font-weight:600}.yz .yz-2:hover{border-color:#fff}
+.yz .yz-go[aria-disabled],.yz .yz-2:disabled{background:#2A3A48;border-color:transparent;color:#D6E2EC;cursor:default}
+.yz .yz-s{margin-top:12px;font-size:16px;color:#E6EEF5}
+.yz .yz-x{position:absolute;right:10px;top:10px;width:46px;height:46px;padding:0;border:0;border-radius:12px;background:none;cursor:pointer}
+.yz-x::before,.yz-x::after{content:"";position:absolute;left:13px;top:22px;width:20px;height:2.4px;border-radius:2px;background:#D6E2EC;transform:rotate(45deg)}.yz-x::after{transform:rotate(-45deg)}
+.yz :focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media(min-width:700px){.yz{inset:0;margin:auto;height:fit-content;border-radius:20px;padding:26px 28px 24px}}

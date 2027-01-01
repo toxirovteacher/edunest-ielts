@@ -59,8 +59,9 @@ const devSet=(k,o)=>{try{localStorage.setItem(k,JSON.stringify(o))}catch(e){}ret
    before that was marked with the old key, so it may be that much higher than its answers give today: that alone does not mean that answers were lost when they were saved (isCut). A key
    corrected again: count it here, then the mistakes kept on a phone for that test (app/data.js attId) are worked out anew too.
    28.12.2026: with number 8: ten more keys of five tests only widened (the teacher's «Yes, fix them all»): l1 +1, l3 +1, l7 +3, l10 +4, lp1 +1;
-   after it the other tests, Reading too: 71 keys of 38 tests; in two of them the right answer itself changed (lp10 no. 6, lp18 no. 3: a test finished before keeps its point, server/api-ielts/mark.ts, the field was) */
-const KEYFIX={l1:2,l3:1,l6:1,l7:4,l9:3,l10:7,lp1:3,lp4:1,lp5:1,lp6:2,lp7:2,lp8:1,lp9:3,lp10:1,lp11:2,lp13:1,lp14:7,lp15:4,lp16:5,lp17:1,lp18:2,lp19:2,lp20:2,lp21:3,lp22:1,lp23:1,lp24:1,lp25:3,lp26:1,lp28:5,lp29:1,lp30:4,r5:1,r6:1,rp3:4,rp6:2,rp7:1,rp8:1,rp9:1,rp16:1,rp17:4,rp21:2,rp23:2,rp25:4,rp28:1,rp30:3};
+   after it the other tests, Reading too: 71 keys of 38 tests; in two of them the right answer itself changed (lp10 no. 6, lp18 no. 3: a test finished before keeps its point, server/api-ielts/mark.ts, the field was)
+   01.01.2027: four more keys only widened (the teacher's «Yes to all»): lp20 no. 8, l10 no. 21, l9 no. 27, rp16 no. 33 */
+const KEYFIX={l1:2,l3:1,l6:1,l7:4,l9:4,l10:8,lp1:3,lp4:1,lp5:1,lp6:2,lp7:2,lp8:1,lp9:3,lp10:1,lp11:2,lp13:1,lp14:7,lp15:4,lp16:5,lp17:1,lp18:2,lp19:2,lp20:3,lp21:3,lp22:1,lp23:1,lp24:1,lp25:3,lp26:1,lp28:5,lp29:1,lp30:4,r5:1,r6:1,rp3:4,rp6:2,rp7:1,rp8:1,rp9:1,rp16:2,rp17:4,rp21:2,rp23:2,rp25:4,rp28:1,rp30:3};
 const isCut=(id,raw,saved)=>raw+(KEYFIX[id]||0)<+saved;
 /* 23.12.2026: an attempt counts for the accuracy by question type only with at least 20 answers (the km rule) */
 const ansN=r=>{const A=r&&r.ans;return A&&typeof A==='object'?Object.keys(A).filter(n=>isAnswered(A,n)).length:0};
@@ -132,6 +133,9 @@ async function revSync(url,uid,t){
    edunest_ielts:prac:<uid> = {"<test>:<its first question>": [when, right, questions, question type]} */
 const pracKey=uid=>'edunest_ielts:prac:'+uid,pracGet=uid=>devGet(pracKey(uid));
 function pracMark(uid,test,n,right,q,now,type){const o=pracGet(uid);o[test+':'+n]=[+now,right,q,type||''];return devSet(pracKey(uid),o)}
+/* 28.12.2026 «Bitta qism»: Part 1 of a Listening test alone: [from, to (seconds in the recording that the site plays), its questions 1 to n]. The seconds: IELTS materials' ready/part1-times/part1.json; Listening 9: the recording with
+   its parts in the right order (ready/listening-9-order), never the older one. No row here = the test is not offered in pieces. Kept in the practice log as <test>:q1 */
+const QISM={l1:[1.45,288.8,10],l2:[51,423.6,10],l3:[53.4,434.65,10],l5:[50.95,522.1,10],l6:[44.25,418.05,10],l7:[43.55,342.7,10],l8:[45.6,342.7,10],l9:[0,349.5,10],l10:[.45,294.7,10],lp1:[50,410.65,13]};
 /* 25.12.2026: the days with a finished small step: a round of «Dars» (app/dars.js), a review, a set of one type or one text, a repair of mistakes (test.html). Kept on this device only until the
    server keeps them: edunest_ielts:ish:<uid> = {"<Tashkent day, revDay>": 1}. The steps' own notes hold only the last time of each thing, so the days are collected from them at every step's end and
    whenever they are shown: the last check of each mistake (also the ones another device sent, revSync), each set's last practice, each kind's last round; now = this moment too, for a repair, which
@@ -960,6 +964,9 @@ const PRAC=MODE==='mashq'||MODE==='takror'?MODE:'',PNS=PRAC?[...new Set(String(H
 /* 23.12.2026 «Bitta matn»: #<id>/mashq/<n,…>/matn = one text (app/xona.js mtList). A practice like the others, and: a clock of 20 minutes that only tells the time (it counts while the page is seen and
    never closes anything), the answers and the clock kept on this device until «Tekshirish» (mtKey), its own note in the practice log (<id>:m<passage>: a question type can start at the same number) */
 const MTX=PRAC==='mashq'&&PTY==='matn',MT_S=1200;
+/* 28.12.2026 «Bitta qism»: #<id>/mashq/<n,…>/qism = Part 1 of a Listening test alone (shared/score.js QISM: its seconds; app/xona.js qsList). A practice like the others, but it opens with a choice (qsIntro): «Imtihon» = heard once,
+   without a stop, «Mashq» = with a player that stays inside the part; the sound starts with that press. QS_ON=false: such an address leads to the list of whole tests */
+const QS_ON=true,QSM=QS_ON&&PRAC==='mashq'&&PTY==='qism'&&!!QISM[TID];
 /* #<id>/mock = one step of IELTS AI's full mock (mock.html): the exam as always, also for a test with Tahlil olami and always with the
    clock (retry); its result's first button goes on with the mock */
 const MOCKST=HP[1]==='mock';
@@ -1053,8 +1060,13 @@ function mockGot(){const m=devGet(ST+'mock:'+S.uid),s=m.v===1&&[m.L,m.R].find(x=
 function oldRun(){return !!loadState()||OB.list(S.uid).some(a=>a.test===TID&&a.via!=='t')}
 /* a test in progress on this device: {A, start, end, F (the flagged questions; a state saved by the old player has none)} */
 const stKey=()=>'run:'+S.uid+':'+TID;
+/* the second try of one text (28.12.2026, 3 MAIN PLATFORMS). The first «Tekshirish» says only which are right; the paragraph of the question is lit (mtLight), and the rest is answered again; the second one shows the
+   keys, the proof in the text, the reason and the trap, from the locked notes of Tahlil olami (ielts-<id>-an, IELTS materials: MTD). The first try is the one that is noted (pracMark). Without the notes: the
+   second try all the same, no light, then the keys alone. ui.two = {ns: the text's questions, left: open again (a «Choose TWO» set whole), said: {n: what was tried}, k: right at first, min, end: 1 = the keys are shown} */
+const MT2_ON=true;let MTD=null;
+const mtTry=()=>ui.two&&!ui.two.end?ui.two:null,pracSees=n=>OPEN.has(n)||!!mtTry()&&ui.two.ns.includes(n);
 const mtP=()=>PNS.length?partOf(PNS[0])+1:0,mtKey=()=>'matn:'+S.uid+':'+TID+':'+mtP();
-function saveState(){if(MTX&&ui.mt&&ui.mode==='redo'){ls.set(mtKey(),JSON.stringify({A,s:Math.round(ui.mt.s),c:ui.cur}));return}if(ui.mode!=='exam'||DEMO)return;ls.set(stKey(),JSON.stringify(Object.assign({A,start:ui.start,end:ui.end,free:ui.free?1:0,lv:ui.lv||0,F:Object.keys(FL).map(Number).sort((x,y)=>x-y),p:ui.part,c:ui.cur},ui.free?{us:Math.round(ui.us||0)}:{},ui.free&&audio?{ap:Math.round(audio.currentTime*10)/10,ae:ui.audioEnded?1:0}:{})))}
+function saveState(){if(ui.qs){qsSave();return}if(MTX&&ui.mt&&ui.mode==='redo'){ls.set(mtKey(),JSON.stringify({A,s:Math.round(ui.mt.s),c:ui.cur,two:mtTry()||undefined}));return}if(ui.mode!=='exam'||DEMO)return;ls.set(stKey(),JSON.stringify(Object.assign({A,start:ui.start,end:ui.end,free:ui.free?1:0,lv:ui.lv||0,F:Object.keys(FL).map(Number).sort((x,y)=>x-y),p:ui.part,c:ui.cur},ui.free?{us:Math.round(ui.us||0)}:{},ui.free&&audio?{ap:Math.round(audio.currentTime*10)/10,ae:ui.audioEnded?1:0}:{})))}
 /* 28.12.2026: a try without a limit («vaqt cheklanmagan, shoshilmang») does not run on while the page is closed: us = the seconds spent with the page open, ap = the place in the recording, ae = it was heard to
    its end; kept with the answers, and every five seconds (tick). A try begun before this has none of them: its time is the clock's, as it was */
 const usOf=s=>s.us!=null?Math.max(0,+s.us||0):Math.max(0,(Date.now()-s.start)/1000);
@@ -1151,7 +1163,7 @@ function shell(){
   $('#screen').classList.add('hide');ex.classList.remove('hide');
   ex.innerHTML=`<div class="top">${brandHTML().replace('./#/me','javascript:void 0')}<span class="who">Test taker: <b>${esc(USER.name)}</b></span>
      <div class="timer" id="timer">--:--</div>
-     <div class="tools">${L&&ui.mode==='exam'?`<label class="vol" title="Volume">${IC.vol}<input type="range" id="vol" min="0" max="1" step="0.05" value="${ls.get('vol')||0.9}" aria-label="Volume"></label>`:''}
+     <div class="tools">${L&&(ui.mode==='exam'||(ui.qs&&ui.qs.m==='exam'))?`<label class="vol" title="Volume">${IC.vol}<input type="range" id="vol" min="0" max="1" step="0.05" value="${ls.get('vol')||0.9}" aria-label="Volume"></label>`:''}
        <button class="ib" id="optsBtn" aria-label="Options">${IC.gear}</button><button class="ib" id="fsBtn" aria-label="Full screen">${IC.full}</button></div></div>
    <div id="rbar"></div><div id="ban"></div>
    <div class="ptitle" id="ptitle"></div>
@@ -1221,7 +1233,7 @@ function showPart(i){
   $('#pq').innerHTML=p.questions;$('#pq').scrollTop=0;
   $$('.part').forEach(x=>x.classList.toggle('on',+x.dataset.i===i));
   if(!(ui.cur>=p.from&&ui.cur<=p.to))ui.cur=PRAC?Math.min(...[...OPEN].filter(n=>n>=p.from&&n<=p.to),p.to):p.from;   /* the current question (⚑ flags it) is in the part on screen */
-  wire();if(ui.mode==='review'||ui.mode==='checked')mark();else if(ui.mode==='redo'&&!PRAC)lockRight();if(PRAC){pracHide();HEARD.forEach(lockRight);KEEP.forEach(shutRight)}
+  wire();if(ui.mode==='review'||ui.mode==='checked')mark();else if(ui.mode==='redo'&&!PRAC)lockRight();if(PRAC){pracHide();HEARD.forEach(lockRight);KEEP.forEach(shutRight);if(mtTry())lockRight()}if(ui.two)mtDraw();
   paintNav();setCur(ui.cur);HL.scan();eshBtns();
   if(ui.mode==='review'||$('#trp'))trpShow(i);
 }
@@ -1260,17 +1272,17 @@ function goQ(n,flash){const i=partOf(n);if(i!==ui.part)showPart(i);
   const el=elFor(n);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});const f=el.matches('input,select')?el:el.querySelector('input,select');if(f&&!f.disabled&&(ui.mode==='exam'||ui.mode==='redo'&&(KEYED||!/radio|checkbox/.test(f.type))))setTimeout(()=>f.focus({preventScroll:true}),250);
     if(flash){const b=el.closest('[data-k=q],[data-k=row],tr,p,li,[data-grp]')||el;b.classList.remove('xflash');void b.offsetWidth;b.classList.add('xflash');setTimeout(()=>b.classList.remove('xflash'),1900)}}
   setCur(n);if(ui.mode==='review')trpTo(n)}
-function setCur(n){ui.cur=n;$$('.num').forEach(b=>b.classList.toggle('now',+b.dataset.n===n));flagBtn()}
+function setCur(n){ui.cur=n;$$('.num').forEach(b=>b.classList.toggle('now',+b.dataset.n===n));flagBtn();if(ui.two)mtLight()}
 function stepQ(d){if(PRAC){const q=[...OPEN].sort((a,b)=>a-b),i=q.indexOf(ui.cur),n=q[i<0?0:Math.min(q.length-1,Math.max(0,i+d))];if(n)goQ(n);return}const n=Math.min(QT(),Math.max(1,(ui.cur||DOC.parts[ui.part].from-(d>0?1:0))+d));goQ(n)}
 const answered=n=>isAnswered(A,n);
 /* a question's state in the navigator and the grid: answered / empty (exam), right / wrong (review, a checked redo), open / right (redo) */
 /* while three mistakes of a clear result are repaired: another mistake of that test. It stands locked, neither green nor red, and its key is not shown; the count is the result's own */
 const oth=n=>!!NTR.ok&&!NTR.R.ok[n]&&!NTR.ns.includes(n),okN=n=>NTR.ok?!!NTR.R.ok[n]:qState(n)==='ok';
-const qState=n=>(PRAC&&!OPEN.has(n))||oth(n)?'':ui.mode==='exam'?(answered(n)?'an':''):ui.mode==='redo'?(OPEN.has(n)?(answered(n)?'an':''):'ok'):RESULT&&RESULT.ok?(RESULT.ok[n]?'ok':'bad'):'';
+const qState=n=>mtTry()&&pracSees(n)&&!OPEN.has(n)?'ok':(PRAC&&!OPEN.has(n))||oth(n)?'':ui.mode==='exam'?(answered(n)?'an':''):ui.mode==='redo'?(OPEN.has(n)?(answered(n)?'an':''):'ok'):RESULT&&RESULT.ok?(RESULT.ok[n]?'ok':'bad'):'';
 function paintNav(){
-  $$('.num').forEach(b=>{const n=+b.dataset.n,s=qState(n);b.classList.toggle('ans',s==='an');b.classList.toggle('right',s==='ok');b.classList.toggle('wrong',s==='bad');b.classList.toggle('fl',ui.mode==='exam'&&!!FL[n]);if(PRAC)b.hidden=!OPEN.has(n)});
+  $$('.num').forEach(b=>{const n=+b.dataset.n,s=qState(n);b.classList.toggle('ans',s==='an');b.classList.toggle('right',s==='ok');b.classList.toggle('wrong',s==='bad');b.classList.toggle('fl',ui.mode==='exam'&&!!FL[n]);if(PRAC)b.hidden=!pracSees(n)});
   if(PRAC)$$('#parts .part').forEach(x=>{const p=DOC.parts[+x.dataset.i];x.style.display=[...OPEN].some(n=>n>=p.from&&n<=p.to)?'':'none'});   /* .part is a flex box: [hidden] would not hide it */
-  DOC.parts.forEach((p,i)=>{let c=0,k=0;for(let q=p.from;q<=p.to;q++){if(answered(q))c++;if(okN(q))k++}const e=$('#cnt'+i);if(e)e.textContent=ui.mode==='exam'?c+' of '+(p.to-p.from+1):k+' / '+(PRAC?[...OPEN].filter(n=>n>=p.from&&n<=p.to).length:p.to-p.from+1)});
+  DOC.parts.forEach((p,i)=>{let c=0,k=0;for(let q=p.from;q<=p.to;q++){if(answered(q))c++;if(okN(q))k++}const e=$('#cnt'+i);if(e)e.textContent=ui.mode==='exam'?c+' of '+(p.to-p.from+1):k+' / '+(PRAC?Array.from({length:p.to-p.from+1},(_,j)=>p.from+j).filter(pracSees).length:p.to-p.from+1)});
   const g=$('#xgn');if(g){let a=0;for(let q=1;q<=QT();q++)if(answered(q))a++;g.textContent=ui.mode==='exam'?a+'/'+QT():''}
   flagBtn()}
 /* ⚑: flag / unflag the current question (kept with the test in progress) */
@@ -1282,7 +1294,7 @@ function qmap(){
   const ex=ui.mode==='exam',rev=!ex&&ui.mode!=='redo';let a=0,k=0;for(let q=1;q<=QT();q++){if(answered(q))a++;if(okN(q))k++}const fl=Object.keys(FL).length;
   const cell=n=>{const s=qState(n);let c=s;if(ex&&FL[n])c+=' fl';if(n===ui.cur)c+=' now';
     return `<button type="button" class="qc ${c}" data-n="${n}" aria-label="${n}-savol: ${oth(n)?'hozir yopiq':s==='ok'?'to‘g‘ri':s==='bad'?'xato':s==='an'?'javob berilgan':'bo‘sh'}${ex&&FL[n]?', belgilangan':''}">${n}</button>`};
-  const parts=DOC.parts.map((p,i)=>{const ns=[];for(let q=p.from;q<=p.to;q++)if(!PRAC||OPEN.has(q))ns.push(q);if(!ns.length)return '';const d=ns.filter(n=>ex?answered(n):okN(n)).length;
+  const parts=DOC.parts.map((p,i)=>{const ns=[];for(let q=p.from;q<=p.to;q++)if(!PRAC||pracSees(q))ns.push(q);if(!ns.length)return '';const d=ns.filter(n=>ex?answered(n):okN(n)).length;
     return `<div class="qm-p${i===ui.part?' on':''}"><b>${esc(p.title)}<em>${d}/${ns.length}</em></b><div class="qm-g">${ns.map(cell).join('')}</div></div>`}).join('');
   const d=document.createElement('div');d.className='ov qm';
   d.innerHTML=`<div class="md" role="dialog" aria-modal="true" aria-label="Savollar"><div class="qm-h"><h3>Savollar</h3><button type="button" class="qm-x" aria-label="Yopish">✕</button></div>
@@ -1300,7 +1312,7 @@ function qmap(){
    device per student, test and part (hlPre() + the part), cleared when a new attempt starts ---------- */
 HL.init({ns:ST,root:'#exam',key:()=>S&&DOC&&!$('#exam').classList.contains('hide')&&ui.mode!=='done'?hlPre()+ui.part:null,
   units:'#pp h3,#pp h4,#pp p,#pp li,#pq [data-k=gtitle],#pq p,#pq [data-k=qtext],#pq li,#pq [data-k=row],#pq [data-k=flow],#pq [data-k=mtitle],#pq [data-k=match]>div>div,#pq td,#pq th',
-  out:'.reviewbar',skip:'.key,.tip,.qnum,b.qb',top:()=>{const b=$('#body');return b?b.getBoundingClientRect().top:0},
+  out:'.reviewbar',skip:'.key,.tip,.qnum,b.qb,.mt-was,.mt-at',top:()=>{const b=$('#body');return b?b.getBoundingClientRect().top:0},
   bottom:()=>{const n=$('#exam .nav');return n?Math.max(0,innerHeight-n.getBoundingClientRect().top):0}});
 
 /* ---------- options ---------- */
@@ -1363,7 +1375,7 @@ function submit(auto){
    certificate). When its files do not come within 2.5 s the long page is shown at once. A mistake is repaired in this player: the redo with three questions of one part
    (openRedo), then back; what is right now is kept like every redo's (fixSave: Xatolarim's «Tuzatildi»); the result itself never changes. NTR = {R: the result, A: the
    answers as they were handed in, ok(): the repair's end, bk: what failed in a repair and comes back tomorrow}. NATIJA_OFF: the page suites of the long page. ---- */
-const NATIJA={js:new URL('js/natija.js?v=81615ce8d4',document.baseURI).href,css:new URL('css/natija.css?v=e5fb44af80',document.baseURI).href,karta:new URL('js/karta.js?v=caeca0182c',document.baseURI).href,yoriq:new URL('js/yoriq.js?v=b48f94f76d',document.baseURI).href,kcss:new URL('css/karta.css?v=4ccda6794b',document.baseURI).href,es:new URL('js/eshit.js?v=166e218b85',document.baseURI).href,ecss:new URL('css/eshit.css?v=b4965cdbbc',document.baseURI).href,sfx:new URL('ovoz/sfx.js?v=2286b2ee3d',document.baseURI).href,joy:new URL('js/joy.js?v=d160c041dc',document.baseURI).href,jcss:new URL('css/joy.css?v=34bf7bcf9e',document.baseURI).href,lt:new URL('js/ltahlil.js?v=517166d93b',document.baseURI).href,lcss:new URL('css/ltahlil.css?v=f185f1168b',document.baseURI).href,qadam:new URL('qadam/',document.baseURI).href},NATIJA_ON=!!NATIJA&&!self.NATIJA_OFF,NTR={R:null,A:null,ok:null,bk:new Set()};let NTM=null,NT=null;
+const NATIJA={js:new URL('js/natija.js?v=81615ce8d4',document.baseURI).href,css:new URL('css/natija.css?v=e5fb44af80',document.baseURI).href,karta:new URL('js/karta.js?v=39bdfe6b0f',document.baseURI).href,yoriq:new URL('js/yoriq.js?v=1540b8d3d3',document.baseURI).href,kcss:new URL('css/karta.css?v=19aaf157df',document.baseURI).href,es:new URL('js/eshit.js?v=34432b9056',document.baseURI).href,ecss:new URL('css/eshit.css?v=b4965cdbbc',document.baseURI).href,sfx:new URL('ovoz/sfx.js?v=2286b2ee3d',document.baseURI).href,joy:new URL('js/joy.js?v=bea4af4133',document.baseURI).href,jcss:new URL('css/joy.css?v=34bf7bcf9e',document.baseURI).href,lt:new URL('js/ltahlil.js?v=517166d93b',document.baseURI).href,lcss:new URL('css/ltahlil.css?v=f185f1168b',document.baseURI).href,yoz:new URL('js/yozish.js?v=da3428c723',document.baseURI).href,ycss:new URL('css/yozish.css?v=c202ab29bb',document.baseURI).href,qadam:new URL('qadam/',document.baseURI).href},NATIJA_ON=!!NATIJA&&!self.NATIJA_OFF,NTR={R:null,A:null,ok:null,bk:new Set()};let NTM=null,NT=null;
 const natijaMod=()=>NTM||(NTM=Promise.all([fetchRetry(NATIJA.js).then(()=>import(NATIJA.js)),new Promise((ok,no)=>{const l=document.createElement('link');l.rel='stylesheet';l.href=NATIJA.css;l.onload=ok;l.onerror=()=>{l.remove();no(new Error('css'))};document.head.append(l)})]).then(x=>x[0]).catch(e=>{NTM=null;throw e}));
 /* the sounds: only while the clear result is on screen. A running test, a repair, a review with its audio: quiet (a moment later, so the tap on the button is heard to its end) */
 const ntQuiet=()=>setTimeout(()=>ovozQuiet(!NT||!!NTR.ok),300);ovozQuiet(true);
@@ -1397,6 +1409,9 @@ const winMod=(js,id,css)=>Promise.all([fetchRetry(js).then(()=>import(js)),winCs
 /* the full scene (fx/joy.js, css/joy.css; 26.12.2026) for the tests in JOY (savol/make.py: their words file also has the traps that are really said, v 2): every missed place of the attempt from the clear result
    and from the page «Dars» (#<id>/eshit), one place from the review and the redo. What the student writes there is kept like every redo's (fixSave: Xatolarim's «Tuzatildi»); the result never changes */
 const joyOn=()=>!!NATIJA&&!!NATIJA.joy&&!DEMO&&JOY.includes(TID),eshMod=()=>winMod(NATIJA.es,'esCss',NATIJA.ecss),joyMod=()=>winMod(NATIJA.joy,'joyCss',NATIJA.jcss),joyLate=()=>new Promise((_,no)=>setTimeout(()=>no(new Error('late')),25000));
+/* «Bu savolda xato bormi?» (fx/yozish.js, 01.01.2027): one quiet line under an opened explanation; the message to the teacher stands ready in a box. It comes with the listening windows, in the review at the first press. Not there or not in this build: no line */
+let YOZ=null;const yozOn=()=>YOZ?Promise.resolve(YOZ):NATIJA&&NATIJA.yoz?winMod(NATIJA.yoz,'yozCss',NATIJA.ycss).then(m=>YOZ=m):Promise.reject(new Error('off')),yozTry=()=>Promise.race([yozOn(),new Promise(r=>setTimeout(r,4000))]).catch(()=>{}),
+  yozQ=(n,said)=>YOZ.yozSavol({test:DEMO?'Namuna Reading testi':DOC.title,n,mine:said}),yozShut=()=>document.querySelectorAll('dialog.yz').forEach(d=>d.close());
 /* the missed places of the answers B: {n: the place, mark: the number that is counted wrong for it (a set gives its marks to its first numbers), said} */
 function joyMiss(B){const ok=scoreAll(DOC,B).ok,L=[];for(let n=1;n<=QT();n++){const g=grpOf(n);if(!g){if(!ok[n])L.push({n,mark:n,said:String(B[n]==null?'':B[n]).trim()});continue}
     if(n!==g.q[0])continue;const ch=String(B[n]||'').split('').slice(0,g.q.length),bad=ch.filter(c=>!g.ans.includes(c)),W=g.q.filter(q=>!ok[q]);setMiss(DOC,g,B[n]).forEach((q,i)=>L.push({n:q,mark:W[i]||q,said:bad[i]||''}))}return L}
@@ -1467,19 +1482,19 @@ function joySheet(n,z){const p=DOC.parts.find(p=>n>=p.from&&n<=p.to),t=document.
 /* ok in the words file: more ways of saying the answer (a date, a number in words) that only the scene accepts, because no mark depends on it. show: the answer well written («TY12 60S»), only if it is the same answer (norm); asis: its
    capitals stay as they are */
 function joyItem({n,mark,said,no,fine}){const g=grpOf(n),K=DOC.answers[n]||[''],O=joyOpts(n),sh=!O&&TWD[n].show&&norm(TWD[n].show)===norm(K[0])?String(TWD[n].show):'',key=sh||O&&(O.opts.find(o=>norm(o[0])===norm(K[0]))||[K[0]])[0]||K[0],long=k=>{const x=O&&k&&O.opts.find(o=>norm(o[0])===norm(k));return x&&x[1]?x[0]+' · '+x[1]:k},short=k=>{const s=long(k);return s.length<=20?s:k};
-  return {n,mark,fine:!!fine,no:no||(g?g.q[0]+'–'+g.q[g.q.length-1]:n),ask:TWD[n].ask||'',said,sayd:long(said),sayw:short(said),key,keyd:long(key),keyw:short(key),asis:!!sh,opts:O&&O.opts,also:g?g.ans.filter(k=>k!==key):[],sheet:()=>joySheet(n),pic:O&&O.pic||joyPic(n),right:v=>O?norm(v)===norm(key):K.concat(TWD[n].ok||[]).some(k=>norm(k)===norm(v)),d:TWD[n]}}
+  return {n,mark,fine:!!fine,no:no||(g?g.q[0]+'–'+g.q[g.q.length-1]:n),ask:TWD[n].ask||'',said,sayd:long(said),sayw:short(said),key,keyd:long(key),keyw:short(key),asis:!!sh,opts:O&&O.opts,also:g?g.ans.filter(k=>k!==key):[],sheet:()=>joySheet(n),pic:O&&O.pic||joyPic(n),right:v=>O?(g?[key]:K).some(k=>norm(k)===norm(v)):K.concat(TWD[n].ok||[]).some(k=>norm(k)===norm(v)),d:TWD[n]}}
 /* two or three wrong answers of one set are told apart as the buttons of the review do it: «24–25 · 1», «24–25 · 2» */
 function joyNos(L){const G={};L.forEach(x=>{const g=grpOf(x.n);if(g)(G[g.q[0]]=G[g.q[0]]||[]).push(x)});Object.values(G).forEach(S=>{if(S.length>1)S.forEach((x,i)=>{x.no=grpOf(x.n).q[0]+'–'+grpOf(x.n).q.slice(-1)[0]+' · '+(i+1)})});return L}
 /* opens it with the places that pick() lets through; → {ok, seen: the numbers repaired and tried} when it is closed, null when it did not open. back: the phone's Back closes it. again: they were all repaired before.
    Its end speaks of Xatolarim only when this attempt is the one that stands there and nothing in it is only repeated */
 /* pick: or a list of places of its own ({n, mark, said, fine}; «Listening tahlili»), with more = {fixed(n), fly}: mark 0 = a right answer, or one that was not missed in the attempt; it is never noted as repaired */
-async function joyOpen(pick,end,back,again,more){if(ESB)return null;ESB=true;$$('audio').forEach(a=>a.pause());const q0=OVQ;
-  try{const [m]=await Promise.race([Promise.all([joyMod(),twLoad()]),joyLate()]);if(!TWD||!TW2)throw new Error('words');const L=(Array.isArray(pick)?joyNos(pick.filter(x=>TWD[x.n]&&TWD[x.n].w)):joyNos(joyMiss(ui.mode==='redo'?SAID:A).filter(x=>TWD[x.n]&&TWD[x.n].w)).filter(pick)).map(joyItem);if(!L.length){if(back)toast('Bu xatoning joyi audioda belgilanmagan.');return {ok:[],seen:[],none:true}}   /* (Listening 7 no. 20) */
+async function joyOpen(pick,end,back,again,more){if(ESB)return null;ESB=true;$$('audio').forEach(a=>a.pause());if(ui.qs)qsStop();const q0=OVQ;
+  try{const [m]=await Promise.race([Promise.all([joyMod(),twLoad(),yozTry()]),joyLate()]);if(!TWD||!TW2)throw new Error('words');const L=(Array.isArray(pick)?joyNos(pick.filter(x=>TWD[x.n]&&TWD[x.n].w)):joyNos(joyMiss(ui.mode==='redo'?SAID:A).filter(x=>TWD[x.n]&&TWD[x.n].w)).filter(pick)).map(joyItem);if(!L.length){if(back)toast('Bu xatoning joyi audioda belgilanmagan.');return {ok:[],seen:[],none:true}}   /* (Listening 7 no. 20) */
     /* the server may confirm the result while the scene is open: its time is the attempt's name from then on (OB.drop moves what is repaired by then), so it is asked for before every note */
     const R=NTR.R||RESULT,at=()=>{const s=R&&R.aid&&OB.saved[R.aid];if(s&&+s.at>0)LAST={at:+s.at}},me=NTR.R?NTR.R.a:LAST,K=ALL.filter(x=>x.test===TID),top=attRet(NTR.R?[me,...K]:K);at();if(!LAST&&R&&R.a)LAST={at:R.a.at};
     ovozQuiet(false);if(NATIJA.sfx)ovozOn(NATIJA.sfx).catch(()=>{});
-    return await new Promise(res=>{let own=back;const h=m.joy({title:DOC.title,list:L,audio:p=>getAudio(p),calm:()=>LITE.on||matchMedia('(prefers-reduced-motion: reduce)').matches,play:y=>y?LSES.on():LSES.off(),sound:ovoz,end,xato:!again&&!!top&&!!me&&+top.at===+me.at&&L.every(q=>q.mark),fly:more&&more.fly,fixed:q=>{at();if(LAST&&q.mark)fixSave([q.mark],[]);if(more)more.fixed(q.n)},
-        onClose:(ok,seen)=>{at();removeEventListener('popstate',pop);if(seen.length)workDays(S.uid,Date.now());if(NT&&NTR.R&&LAST)ntFail(seen.filter(q=>!ok.includes(q)).map(q=>q.mark));if(own)history.back();res({ok:ok.map(q=>q.mark),seen:seen.map(q=>q.mark)})}}),pop=()=>{own=false;h.close()};if(back){history.pushState({joy:1},'');addEventListener('popstate',pop)}})}
+    return await new Promise(res=>{let own=back;const h=m.joy({under:q=>YOZ&&YOZ.yozQator(()=>yozQ(q.n,q.said)),title:DOC.title,list:L,audio:p=>getAudio(p),calm:()=>LITE.on||matchMedia('(prefers-reduced-motion: reduce)').matches,play:y=>y?LSES.on():LSES.off(),sound:ovoz,end,xato:!again&&!!top&&!!me&&+top.at===+me.at&&L.every(q=>q.mark),fly:more&&more.fly,fixed:q=>{at();if(LAST&&q.mark)fixSave([q.mark],[]);if(more)more.fixed(q.n)},
+        onClose:(ok,seen)=>{yozShut();at();removeEventListener('popstate',pop);if(seen.length)workDays(S.uid,Date.now());if(NT&&NTR.R&&LAST)ntFail(seen.filter(q=>!ok.includes(q)).map(q=>q.mark));if(own)history.back();res({ok:ok.map(q=>q.mark),seen:seen.map(q=>q.mark)})}}),pop=()=>{own=false;h.close()};if(back){history.pushState({joy:1},'');addEventListener('popstate',pop)}})}
   catch(e){toast('Ochilmadi. Internetni tekshirib, qayta bosing.');return null}finally{ESB=false;ovozQuiet(q0)}}
 /* #<id>/eshit, from the page «Dars»: what is not repaired yet (all of them again when nothing is left) */
 async function openHear(){const B=['./#/me/dars/eshit','Shu joyni eshitish'],top=`${brandHTML()}<h1>${esc(DOC.title)}</h1>`,back=`<a class="btn line wide" href="${B[0]}">${B[1]}</a>`;const mine=joyMiss(A).filter(x=>attPl(LAST,[x.mark]).length);if(!mine.length){screen(`${top}<p class="muted">${attOk(LAST)?'Bu urinishda xato yo‘q. Barakalla!':'Javob bergan savollaringizda xato yo‘q.'}</p>${back}`);return}
@@ -1502,7 +1517,7 @@ function eshBtns(){if(!/^(review|checked|redo)$/.test(ui.mode)||(PRAC==='mashq'&
     const b=document.createElement('button');b.type='button';b.className='es-btn';b.dataset.es=n;b.textContent='Shu joyni eshitish'+no;b.setAttribute('aria-label',nom+': shu joyni eshitish'+no);const g=$(`#pq input.gap[data-q="${n}"], #pq select[data-k=pick][data-q="${n}"]`),k=g&&g.nextElementSibling&&g.nextElementSibling.classList.contains('key')?g.nextElementSibling:g;
     if(k)k.insertAdjacentElement('afterend',b);else{const e=elFor(n);if(!e)continue;const tr=/^(LABEL|TR)$/.test(e.tagName)&&e.closest('tr');if(tr)b.classList.add('es-row');(tr?tr.cells[0]:e).append(b)}   /* a map's table: the button stands with the question's name (the older five have no labels: elFor gives the row) */
     /* one window at a time, whichever button is tapped; its own files may hang too: after 25 s the buttons are free again */
-    b.onclick=()=>{if(ESB)return;if(joyOn()&&TW2){$$('.es-btn').forEach(x=>{x.style.opacity='.5'});b.setAttribute('aria-busy','true');joyOpen(x=>x.n===n,'Tayyor',true).then(r=>{$$('.es-btn').forEach(x=>{x.style.opacity=''});b.removeAttribute('aria-busy');if(r&&r.ok.length){b.textContent='Tuzatildi · yana eshitish';joyHeard(r.ok)}});return}const wait=v=>{ESB=v;if(v)b.setAttribute('aria-busy','true');else b.removeAttribute('aria-busy');$$('.es-btn').forEach(x=>{x.style.opacity=v?'.5':''})};wait(true);$$('audio').forEach(a=>a.pause());const k0=(DOC.answers[n]||[''])[0],r=$$(g0?`#pq [data-grp="${g0.q[0]}-${g0.q[g0.q.length-1]}"] input`:`#pq input[name="q${n}"]`).find(i=>i.value===k0),lb=r&&r.closest('label');Promise.race([eshMod(),new Promise((_,late)=>setTimeout(()=>late(new Error('late')),25000))]).then(m=>{const Q=joyItem(joyMiss(ui.mode==='redo'?SAID:A).find(x=>x.n===n)||{n,mark:n,said:String(A[n]||'')});m.eshit({n,nom:nom+no,d,key:lb?lb.textContent.replace(/\s+/g,' ').trim():Q.asis?Q.key:k0,said:Q.said,sayd:Q.sayd,letter:Q.key,keyd:Q.keyd,pic:Q.pic,sheet:()=>joySheet(n,'es-'),audio:p=>getAudio(p),calm:()=>LITE.on||matchMedia('(prefers-reduced-motion: reduce)').matches,onPlay:y=>y?LSES.on():LSES.off()})},()=>toast('Ochilmadi. Internetni tekshirib, qayta bosing.')).finally(()=>wait(false))}}}
+    b.onclick=()=>{if(ESB)return;if(joyOn()&&TW2){$$('.es-btn').forEach(x=>{x.style.opacity='.5'});b.setAttribute('aria-busy','true');joyOpen(x=>x.n===n,'Tayyor',true).then(r=>{$$('.es-btn').forEach(x=>{x.style.opacity=''});b.removeAttribute('aria-busy');if(r&&r.ok.length){b.textContent='Tuzatildi · yana eshitish';joyHeard(r.ok)}});return}const wait=v=>{ESB=v;if(v)b.setAttribute('aria-busy','true');else b.removeAttribute('aria-busy');$$('.es-btn').forEach(x=>{x.style.opacity=v?'.5':''})};wait(true);$$('audio').forEach(a=>a.pause());if(ui.qs)qsStop();const k0=(DOC.answers[n]||[''])[0],r=$$(g0?`#pq [data-grp="${g0.q[0]}-${g0.q[g0.q.length-1]}"] input`:`#pq input[name="q${n}"]`).find(i=>i.value===k0),lb=r&&r.closest('label');Promise.race([Promise.all([eshMod(),yozTry()]).then(x=>x[0]),new Promise((_,late)=>setTimeout(()=>late(new Error('late')),25000))]).then(m=>{const Q=joyItem(joyMiss(ui.mode==='redo'?SAID:A).find(x=>x.n===n)||{n,mark:n,said:String(A[n]||'')});m.eshit({under:()=>YOZ&&YOZ.yozQator(()=>yozQ(n,Q.said)),n,nom:nom+no,d,key:lb?lb.textContent.replace(/\s+/g,' ').trim():Q.asis?Q.key:k0,said:Q.said,sayd:Q.sayd,letter:Q.key,keyd:Q.keyd,pic:Q.pic,sheet:()=>joySheet(n,'es-'),audio:p=>getAudio(p),calm:()=>LITE.on||matchMedia('(prefers-reduced-motion: reduce)').matches,onPlay:y=>y?LSES.on():LSES.off()})},()=>toast('Ochilmadi. Internetni tekshirib, qayta bosing.')).finally(()=>wait(false))}}}
 /* places repaired in the scene from a button of this page (their numbers: HEARD). While questions are open (a redo, a review), such a question is closed with its answer, like the right ones; of a set («Choose TWO») only when nothing of it is
    left. «Tekshirish» leaves them alone: they stay «Tuzatildi». In today's review it was not remembered, it was heard: it comes tomorrow again (as one that was wrong), never after 3 days */
 const HEARD=new Set(),keyOf=n=>{const g=grpOf(n);return g?g.ans.join(''):(DOC.answers[n]||[''])[0]};
@@ -1555,7 +1570,7 @@ function nextBand(k,raw){const b=band(k,raw,QT());for(let r=raw+1;r<=QT();r++){c
 /* upgrade U6 (13.12.2026): the teacher's note on the result screen (app/voice.js voicePickRes), right after the "first mistake" card.
    first = no earlier result at all (ALL); reached = this band at or above the goal (the one kept on this device, ST+'goal:'+uid, else
    the server's USER.goal) while the skill's band before this attempt (scoresAt of the earlier results) was below it or missing */
-function resGoal(){const G=[5,5.5,6,6.5,7,7.5,8,8.5,9];
+function resGoal(){const G=[4,4.5,5,5.5,6,6.5,7,7.5,8,8.5,9];
   try{const v=S&&S.uid?localStorage.getItem(ST+'goal:'+S.uid):null;if(v!=null){const g=JSON.parse(v);if(g===null||G.includes(g))return g}}catch(e){}
   const g=USER&&USER.goal!=null&&USER.goal!==''?+USER.goal:NaN;return G.includes(g)?g:null}
 function resVoice(){const r=RESULT,at=(r.a&&r.a.at)||Date.now(),ear=ALL.filter(x=>x&&!(r.aid&&x.aid===r.aid)&&(+x.at||0)<at),
@@ -1570,7 +1585,7 @@ function demoRes(r,wrong){
   const err=!n0?'<p class="dm-all">Uchala savolga to‘g‘ri javob — barakalla!</p>'
     :`<div class="dm-err"><p class="dm-n">${n0}-savol</p><p class="dm-you"><small>Sizning javobingiz</small>${isAnswered(A,n0)?`<b>${esc(String(A[n0]).trim())}</b>`:'<b class="none">Javob berilmagan</b>'}</p>`
      +`<p class="dm-ok"><small>To‘g‘ri javob</small><b>${esc((DOC.answers[n0]||['']).join(' / '))}</b></p>`
-     +(e?`<q class="dm-ev">${esc(e.ev[0])}</q><p class="dm-why"><b>Nega:</b> ${esc(e.why)}</p><span class="draft">Izoh qoralama — ustoz hali tekshirmagan.</span>`:'')+'</div>';
+     +(e?`<q class="dm-ev">${esc(e.ev[0])}</q><p class="dm-why"><b>Nega:</b> ${esc(e.why)}</p>`:'')+'</div>';
   screen(`${brandHTML()}<span class="v2-lab">Demo · 3 savol</span><h1>${esc(DOC.title)} — natija</h1>
     <div class="dm"><p class="dm-score" role="img" aria-label="${N} tadan ${r.raw} tasi to‘g‘ri"><b data-count="${r.raw}">${r.raw}</b><span>/ ${N}</span></p>
     <div class="dm-dots" aria-hidden="true">${dots}</div>
@@ -1764,7 +1779,7 @@ function fresh(){const f=DOC.fresh,e=f.ev||null,back=document.activeElement;
     <div class="row2"><button class="btn line" id="mNo" type="button">Yopish</button><button class="btn" id="mYes" type="button">Tekshirish</button></div>`);
   $('#modal input').focus();$('#mNo').onclick=()=>{closeModal();if(back&&back.focus)back.focus()};
   $('#mYes').onclick=()=>{const c=$(`#modal input[name="q${f.n}"]:checked`);if(!c){toast('Javobni tanlang');return}const ok=f.ans.some(a=>norm(a)===norm(c.value));
-    $('#fres').innerHTML=`<div class="evbox"><b>${ok?'✓ To‘g‘ri':'✗ Noto‘g‘ri'} — to‘g‘ri javob: ${esc(f.ans[0])}</b>${e?`<b>Dalil (matndan)</b><q>${esc(e.ev[0])}</q><b>Nega</b>${esc(e.why)}<b>Chalg‘ituvchi javob</b>${esc(e.trap)}<span class="draft">Izoh qoralama — ustoz hali tekshirmagan.</span>`:''}</div>`}}
+    $('#fres').innerHTML=`<div class="evbox"><b>${ok?'✓ To‘g‘ri':'✗ Noto‘g‘ri'} — to‘g‘ri javob: ${esc(f.ans[0])}</b>${e?`<b>Dalil (matndan)</b><q>${esc(e.ev[0])}</q><b>Nega</b>${esc(e.why)}<b>Chalg‘ituvchi javob</b>${esc(e.trap)}`:''}</div>`}}
 /* ---------- certificate (same layout as Multi-Level) ---------- */
 async function certificate(){
   const r=RESULT,W=2000,H=1414,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
@@ -1830,6 +1845,7 @@ function review(i,n){
    screen: the very latest, all of it) */
 function openSaved(){
   if(MODE==='cert'){openCert();return}
+  if(PRAC&&PTY==='qism'){if(QSM)qsIntro();else{location.replace('./#/me/xona/listening')}return}
   if(PRAC){openPractice(PNS);return}
   const top=`${brandHTML()}<h1>${esc(DOC.title)}</h1>`,home='<a class="btn wide" href="./#/me">Bosh sahifa</a>';
   if(!V2){screen(`${top}<p class="muted">${MODE==='review'?'Javoblarni ko‘rib chiqish hozircha mavjud emas.':'Xatolar ustida ishlash hozircha mavjud emas.'}</p>${home}`);return}
@@ -1865,7 +1881,7 @@ function openCert(){
   $('#cert').onclick=certificate;certificate();
 }
 /* where a practice came from: this type's sets, or Xatolarim */
-const pracBack=()=>PRAC==='takror'?['./#/me/xato','Xatolarim']:MTX?['./#/me/xona/reading/matn','Boshqa matnlar']:['./#/me/turlar/'+T.kind+(PTY?'/'+PTY:''),'Savol turlari'];
+const pracBack=()=>PRAC==='takror'?['./#/me/xato','Xatolarim']:MTX?['./#/me/xona/reading/matn','Boshqa matnlar']:PTY==='qism'?['./#/me/xona/listening/qism','Boshqa qismlar']:['./#/me/turlar/'+T.kind+(PTY?'/'+PTY:''),'Savol turlari'];
 /* one text's clock: seconds seen, one step at a time (a sleeping phone adds nothing) */
 function mtClock(){const m=ui.mt,e=$('#timer');if(!m||ui.mode!=='redo'){clearInterval(ui.mtI);return}const now=Date.now();if(!document.hidden)m.s+=Math.min(2,(now-m.t)/1000);m.t=now;
   const l=Math.max(0,Math.ceil(MT_S-m.s)),x=l?mmss(l):'20 daqiqa o‘tdi';if(e.textContent!==x)e.textContent=x;if(!l&&!m.over){m.over=1;toast('20 daqiqa o‘tdi. Shoshilmang, sahifa yopilmaydi.',6000)}if((m.n=(m.n||0)+1)%10===0)saveState()}
@@ -1882,52 +1898,104 @@ function openPractice(ns,right=[]){
   OPEN=new Set(ns);GRP().forEach(g=>{if(g.q.some(q=>OPEN.has(q)))g.q.forEach(q=>OPEN.add(q))});   /* a set opens whole */
   SAID=Object.assign({},ui.pracOnce?A:PRAC==='takror'&&LAST.ans||{});
   const had=A;A={};KEEP.clear();right.forEach(n=>{if(!OPEN.has(n)){KEEP.add(n);A[n]=HEARD.has(n)?keyOf(n):had[n]}});
-  RESULT=null;ui.mode='redo';ui.cur=0;let kept=null;clearInterval(ui.mtI);
+  RESULT=null;ui.mode='redo';ui.cur=0;ui.two=null;let kept=null;clearInterval(ui.mtI);mtNotes();
   if(MTX&&!ui.pracOnce){try{kept=JSON.parse(ls.get(mtKey())||'null')}catch(e){}if(!kept||typeof kept.A!=='object'||!kept.A)kept=null;ui.mt={s:kept?Math.max(0,+kept.s||0):0,t:Date.now(),over:kept&&+kept.s>=MT_S};if(kept)OPEN.forEach(n=>{if(kept.A[n])A[n]=kept.A[n]})}else ui.mt=null;
+  if(ui.qs&&ui.qs.A&&!ui.pracOnce)OPEN.forEach(n=>{if(ui.qs.A[n])A[n]=ui.qs.A[n]});
+  const two=MT2_ON&&kept&&kept.two;if(two&&Array.isArray(two.ns)&&Array.isArray(two.left)&&two.left.length&&two.said&&two.ns.every(n=>OPEN.has(n))){ui.two=two;ui.pracOnce=1;mtSecond(OPEN.has(+kept.c)?+kept.c:0);return}
   if(!$('#exam .nav'))shell();else $('#sub').textContent='Tekshirish';
   $('#timer').textContent=PRAC==='takror'?'Takrorlash':'Mashq';if(ui.mt){mtClock();ui.mtI=setInterval(mtClock,1000)}
   const pt=DOC.parts.filter(p=>[...OPEN].some(n=>n>=p.from&&n<=p.to)).map(p=>p.title).join(', ');
-  savedBar((PRAC==='takror'?`Takrorlash: ${OPEN.size} ta savol ochiq. Javob berib, «Tekshirish»ni bosing.`:MTX?`<b>Bitta matn</b>, ${OPEN.size} ta savol. ${kept&&Object.keys(A).length?'Javoblaringiz joyida.':'Natija bandga qo‘shilmaydi.'}`:`Mashq: ${PNT.en?`<b>${esc(PNT.en)}</b>, `:''}${OPEN.size} ta savol. Natija bandga qo‘shilmaydi.`)
-    +(T.kind==='listening'?` Audioni yuklab, ${esc(pt)} ni tinglang.`:''),'',B);
+  savedBar((PRAC==='takror'?`Takrorlash: ${OPEN.size} ta savol ochiq. Javob berib, «Tekshirish»ni bosing.`:MTX?`<b>Bitta matn</b>, ${OPEN.size} ta savol. ${kept&&Object.keys(A).length?'Javoblaringiz joyida.':'Natija bandga qo‘shilmaydi.'}`:ui.qs?`<b>${esc(pt)}</b>, ${OPEN.size} ta savol.${qsFree()?'':' Ovoz bir marta eshittiriladi.'}`:`Mashq: ${PNT.en?`<b>${esc(PNT.en)}</b>, `:''}${OPEN.size} ta savol. Natija bandga qo‘shilmaydi.`)
+    +(T.kind==='listening'&&!ui.qs?` Audioni yuklab, ${esc(pt)} ni tinglang.`:''),'',B);if(ui.qs)qsWatch();
   const n0=Math.min(...OPEN);showPart(partOf(n0));setCur(n0);if(kept&&OPEN.has(+kept.c)&&+kept.c!==n0){goQ(+kept.c);return}
   /* a page block can mix two types (Listening): start at this set's own heading, "Questions 15-20" (the block's title, or a plain line inside
      it: Listening 5), not at the locked ones above it */
   const hn=e=>+((e.dataset.k==='gtitle'?/(\d+)/:/^\s*Questions?\s+(\d+)/i).exec(e.textContent)||[0,999])[1];
   const h=[...$$('#pq [data-k="gtitle"],#pq p')].filter(e=>hn(e)<=n0&&e.getClientRects().length).pop();if(h)h.scrollIntoView({block:'start'});
 }
+/* ---- «Bitta qism»: the sound of one part, from q.a to q.b, never outside it. ui.qs = {m: 'exam' | 'mashq', a, b, end: heard to its end, held: stopped by itself (a call), own: we stopped it, A: the answers kept from before} ---- */
+const qsLeft=(q,t)=>Math.max(0,Math.min(Math.ceil(q.b-q.a),Math.ceil(q.b-t)));
+const qsKeep=(s,a,b,now)=>{let k=null;try{k=JSON.parse(s)}catch(e){}return k&&k.A&&typeof k.A==='object'&&Object.keys(k.A).length&&now-k.at<36e5?{A:k.A,t:Math.min(b,Math.max(a,+k.t||a))}:null};   /* a page closed by the phone in the middle: an hour long the answers and the place are here */
+const qsKey=()=>'qism:'+S.uid+':'+TID,qsFree=()=>{const q=ui.qs;return !!q&&(q.m!=='exam'||ui.mode!=='redo'||!!ui.pracOnce)};   /* free: the student may stop it and go back */
+function qsSave(){if(ui.qs&&audio&&ui.mode==='redo'&&!ui.pracOnce)ls.set(qsKey(),JSON.stringify({A,t:Math.round(audio.currentTime*10)/10,at:Date.now()}))}
+function qsStop(){if(audio&&!audio.paused){ui.qs.own=1;audio.pause()}}
+function qsIntro(){const [a,b,n]=QISM[TID],k=qsKeep(ls.get(qsKey()),a,b,Date.now()),ic='<i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></svg></i>',er=x=>`<p class="aerr" role="alert" style="margin:18px 0 0">${x}</p>`;
+  screen(`${brandHTML()}<h1 class="qm-h">Listening · ${esc(DOC.parts[0].title).replace(' ','&nbsp;')}</h1><p class="qm-sub">${esc(DOC.title.replace(/^Listening · /,''))} · ${n} savol · ~${Math.round((b-a)/60)} daqiqa</p>
+<fieldset class="qm-how" aria-label="Qanday ishlaysiz?"><button type="button" id="qmE" disabled><b>Imtihon</b><small>Bir marta eshitasiz, to‘xtatib bo‘lmaydi.</small>${ic}</button><button type="button" id="qmM" disabled><b>Mashq</b><small>To‘xtatasiz, orqaga qaytarasiz, sekinlatasiz.</small>${ic}</button></fieldset>
+<p class="qm-nt">${k?'Javoblaringiz joyida: ovoz to‘xtagan joyidan davom etadi.':'Bosganingiz bilan ovoz boshlanadi. Natija bandga qo‘shilmaydi.'}</p>`);
+  const how=$('.qm-how'),off=v=>[$('#qmE'),$('#qmM')].forEach(x=>{x.disabled=v}),say=h=>{const o=how.previousElementSibling;if(o&&o.matches('.qm-ld,.aerr'))o.remove();if(h)how.insertAdjacentHTML('beforebegin',h)};
+  const load=()=>{say('<div class="qm-ld" role="status">Audio yuklanmoqda… <span>0%</span><div class="prog"><i></i></div></div>');
+    getAudio(v=>{const e=$('.qm-ld');if(!e)return;const x=Math.round(v*100)+'%';e.querySelector('span').textContent=x;e.querySelector('i').style.width=x})
+    .then(u=>new Promise((ok,no)=>{const x=new Audio(u);x.preload='auto';x.addEventListener('loadedmetadata',()=>{x.currentTime=k?k.t:a;ok(x)},{once:true});x.addEventListener('error',no,{once:true});setTimeout(no,15000)}))
+    .then(x=>{audio=x;x.addEventListener('play',()=>LSES.on());x.addEventListener('pause',()=>{if(x.paused&&![...document.querySelectorAll('audio')].some(y=>!y.paused))LSES.off()});say('');off(false)})
+    .catch(()=>{say(er('Audio yuklanmadi. Internetni tekshirib, sahifani yangilang.'));addEventListener('online',load,{once:true})})};
+  const go=m=>async()=>{if(!audio||$('#qmE').disabled)return;off(true);say('');const q=ui.qs={m,a,b,end:0,held:0,A:k&&k.A},over=!!k&&k.t>=b-1;const v=+(ls.get('vol')||0.9);audio.volume=m==='exam'||v>=.3?v:.9;   /* «Mashq» has no slider: a volume left near 0 somewhere else would make it silent with no way up */
+    if(over&&m==='exam')q.end=1;
+    else{if(over)audio.currentTime=a;LSES.on();let ok=false;try{await audio.play();const t=k&&!over?k.t:a;if(Math.abs(audio.currentTime-t)>3)audio.currentTime=t;ok=await heard(audio,8000)}catch(e){}   /* a phone that forgot the jump made before the press: jump again */
+      if(!ok){ui.qs=null;try{audio.pause()}catch(e){}off(false);say(er('Ovoz chiqmadi. Qayta bosing; bo‘lmasa, sahifani yangilang.'));return}}
+    openPractice(Array.from({length:n},(_,i)=>i+1))};
+  $('#qmE').onclick=go('exam');$('#qmM').onclick=go('mashq');load()}
+/* the questions are open: follow the sound */
+function qsWatch(){const q=ui.qs;clearInterval(q.I);q.I=setInterval(qsTick,150);
+  audio.onpause=()=>{if(!q.own&&!q.end&&!qsFree())q.held=1;q.own=0;qsBan();qsTick();qsSave()};audio.onplaying=()=>{q.held=0;qsBan();qsTick()};
+  if(!qsFree()&&audio.paused&&!q.end)q.held=1;qsBan();qsTick();wakeOn()}
+function qsTick(){const q=ui.qs,e=$('#timer');if(!q||!audio||!e)return;const t=audio.currentTime,fr=qsFree();
+  if(t>=q.b-.05&&!audio.paused){q.end=1;qsStop();qsBan()}
+  const x=ui.mode==='checked'?DOC.parts[0].title:fr?'Mashq':q.end?'Audio tugadi':q.held?'⏸ '+mmss(qsLeft(q,t)):mmss(qsLeft(q,t))+' · audio';if(e.textContent!==x)e.textContent=x;
+  const g=$('#qsGo');if(g){const y=audio.paused?'Eshitish':'To‘xtatish',r=$('#qsR'),s=Math.max(0,Math.min(q.b-q.a,t-q.a));if(g.textContent!==y)g.textContent=y;if(!q.drag)r.value=s;r.setAttribute('aria-valuetext',mmss(Math.floor(s)));$('#qsT').textContent=mmss(Math.floor(s))+' / '+mmss(Math.round(q.b-q.a))}
+  if((q.n=(q.n||0)+1)%14===0&&!audio.paused)qsSave()}
+/* only while the exam's one hearing runs: it stopped by itself, or it is over */
+function qsBan(){const q=ui.qs,b=$('#ban');if(!b)return;const x=qsFree()?'':q.held?'h':q.end?'e':'';if(b.dataset.qs===x)return;b.dataset.qs=x;
+  b.innerHTML=x==='h'?'<div class="banner red" role="alert">Audio to‘xtadi.<button type="button" id="resume">Davom ettirish</button></div>':x==='e'?'<div class="banner" role="status">Audio tugadi. Javoblaringizni ko‘rib, «Tekshirish»ni bosing.</div>':'';
+  if(x==='h')$('#resume').onclick=()=>{LSES.on();audio.play().catch(()=>toast('Audio boshlanmadi. Yana bosing.'))}}
+/* the player in the bar: only inside the part */
+function qsBar(){const q=ui.qs,b=$('#qsPl');if(!qsFree()||(ui.mode==='checked'&&joyOn())){b.remove();return}   /* checked: number 8 plays the missed places */
+  b.innerHTML=`<button type="button" class="btn ink" id="qsGo">Eshitish</button><button type="button" class="btn line" id="qsBk" aria-label="5 soniya orqaga">−5 s</button><input type="range" id="qsR" min="0" max="${Math.round(q.b-q.a)}" step="1" value="0" aria-label="Ovozning joyi"><small id="qsT"></small><button type="button" class="btn line" id="qsSl" aria-pressed="${q.slow?'true':'false'}">Sekin</button>`;
+  const at=t=>{audio.currentTime=Math.max(q.a,Math.min(q.b-.3,t));q.end=0;qsTick()};
+  $('#qsGo').onclick=()=>{if(!audio.paused){qsStop();return}if(audio.currentTime>=q.b-.5||audio.currentTime<q.a)at(q.a);LSES.on();audio.play().catch(()=>toast('Audio boshlanmadi. Yana bosing.'))};
+  $('#qsBk').onclick=()=>at(audio.currentTime-5);const r=$('#qsR');r.oninput=()=>{q.drag=1;at(q.a+ +r.value)};r.onchange=()=>{q.drag=0};
+  $('#qsSl').onclick=e=>{q.slow=!q.slow;audio.playbackRate=q.slow?.85:1;e.currentTarget.setAttribute('aria-pressed',q.slow?'true':'false')};qsTick()}
+/* checked: the one hearing is over, from now on the sound is free, from the part's beginning */
+function qsEnd(){const q=ui.qs;qsStop();ls.set(qsKey(),null);q.end=q.held=0;q.A=null;audio.currentTime=q.a;qsBan();if(typeof wakeOff==='function')wakeOff()}
+/* the missed places one after another, in number 8's scene */
+function qsJoy(){const b=$('#qsJoy');b.disabled=true;joyOpen(x=>OPEN.has(x.n)&&!HEARD.has(x.mark),'Tayyor',true).then(r=>{b.disabled=false;if(!r)return;r.ok.forEach(n=>{const e=$(`#pq [data-es="${n}"]`);if(e)e.textContent='Tuzatildi · yana eshitish'});if(r.ok.length)joyHeard(r.ok);if(!RESULT||![...OPEN].some(n=>!RESULT.ok[n]&&!HEARD.has(n)))b.remove()})}
 /* a set of the test that is open: its part and questions (its test's name says nothing new) */
 const pracName=q=>{const p=DOC.parts.find(p=>q[0]>=p.from&&q[0]<=p.to);return (p?p.title+' · ':'')+(q.length>1?q[0]+'–'+q[q.length-1]+'-savollar':q[0]+'-savol')};
 /* the set to go on with after this one: another test's before this test's other parts, in each one never practised, else the longest ago.
    Only when the practice was opened from the app (PNT); never a test the student has not done yet */
 function pracNext(){const pr=pracGet(S.uid);if(MTX)return PNT.S.find(s=>Array.isArray(s)&&TESTS[s[0]]&&Array.isArray(s[1])&&s[1].length&&!(s[0]===TID&&+s[3]===mtP())&&!pr[s[0]+':m'+s[3]])||null;
+  if(ui.qs)return PNT.S.find(s=>Array.isArray(s)&&TESTS[s[0]]&&Array.isArray(s[1])&&s[1].length&&s[0]!==TID&&!pr[s[0]+':q1'])||null;
   const L=PNT.S.filter(s=>Array.isArray(s)&&TESTS[s[0]]&&Array.isArray(s[1])&&s[1].length&&!(s[0]===TID&&s[1][0]===PNS[0])).map(s=>({s,l:+(pr[s[0]+':'+s[1][0]]||[0])[0]||0}));
   L.sort((x,y)=>(x.s[0]===TID)-(y.s[0]===TID)||x.l-y.l);return L.length?L[0].s:null}
 /* «Tekshirish» in a practice: the open questions are scored here (with some still empty: asked first, as the answers show at once). Kept on
    this device: the set's first score (pracMark), or each mistake's next day (revMark), both in shared/score.js; the days go to the server
    too (revSync), so another device has the same ones. A mistake answered right in a review is fixed, as after the redo (fixSave) */
 function checkPractice(sure){
+  if(MTX&&mtTry()){mtEnd(sure);return}
   const q=[...OPEN].filter(n=>!HEARD.has(n)).sort((a,b)=>a-b),miss=q.filter(n=>!answered(n)).length,hd=HEARD.size?`Eshitib tuzatdingiz: ${HEARD.size} ta.`:'';
-  if(miss&&sure!==true){modal(`<h2>Tekshirilsinmi?</h2><p class="muted"><b>${miss} ta savol</b> javobsiz qoldi. Tekshirgandan keyin to‘g‘ri javoblar ko‘rinadi.</p>
+  if(miss&&sure!==true){modal(`<h2>Tekshirilsinmi?</h2><p class="muted"><b>${miss} ta savol</b> javobsiz qoldi. ${MTX&&MT2_ON&&q.some(answered)?'Avval faqat qaysilari to‘g‘riligi ko‘rinadi, keyin yana bir urinish bor.':'Tekshirgandan keyin to‘g‘ri javoblar ko‘rinadi.'}</p>
     <div class="row2"><button class="btn line" id="mNo">Qaytish</button><button class="btn" id="mYes">Tekshirish</button></div>`);
     $('#mNo').onclick=closeModal;$('#mYes').onclick=()=>{closeModal();checkPractice(true)};return}
   const sc=scoreAll(DOC,A),left=q.filter(n=>!sc.ok[n]),now=Date.now(),k=q.length-left.length,done=q.some(answered),seen=!!ui.pracNo,first=!ui.pracOnce||seen;ui.pracOnce=1;ui.pracNo=!done&&first;
   /* nothing answered at all: no work, no note (25.12.2026). The answers were seen then: what comes next in this opening is work, but no real check: nothing goes on to 3 days, a set's first score is 0 */
   if(!done);else if(PRAC==='takror'){const R=PNS.filter(n=>OPEN.has(n)&&!HEARD.has(n));revMark(S.uid,TID,LAST.at,R.map(n=>[n,!seen&&!!sc.ok[n]]),now);fixSave(R.filter(n=>sc.ok[n]),R.filter(n=>!sc.ok[n]));revSync(CLOUD_URL,S.uid,S.t)}
-  else if(first)pracMark(S.uid,TID,MTX?'m'+mtP():Math.min(...OPEN,...HEARD),seen?0:k,q.length+HEARD.size,now,PTY);
+  else if(first)pracMark(S.uid,TID,MTX?'m'+mtP():ui.qs?'q1':Math.min(...OPEN,...HEARD),seen?0:k,q.length+HEARD.size,now,PTY);
   if(done)workDays(S.uid,now);   /* today is a day of work (shared/score.js) */
   const min=ui.mt?Math.max(1,Math.round(ui.mt.s/60)):0;if(ui.mt){ls.set(mtKey(),null);clearInterval(ui.mtI);$('#timer').textContent='Bitta matn'}
-  $('#toast').classList.remove('show');RESULT={ok:sc.ok};ui.mode='checked';ui.chkAt=Date.now();$('#sub').textContent=pracBack()[1];
+  if(MTX&&MT2_ON&&left.length){const L=new Set(left);GRP().forEach(g=>{if(g.q.some(n=>L.has(n)))g.q.forEach(n=>L.add(n))});const l=[...L].sort((a,b)=>a-b);ui.two={ns:q,left:l,said:Object.fromEntries(l.map(n=>[n,A[n]||''])),k,min,end:done?0:1};if(done){l.forEach(n=>delete A[n]);$('#toast').classList.remove('show');mtSecond(0);return}}   /* nothing answered at all: the answers at once, as before */
+  $('#toast').classList.remove('show');RESULT={ok:sc.ok};ui.mode='checked';ui.chkAt=Date.now();$('#sub').textContent=pracBack()[1];if(ui.qs)qsEnd();
   savedBar(!q.length?hd:(!left.length?`${q.length} ta savolning hammasi to‘g‘ri. Barakalla!`:`${q.length} tadan ${k} tasi to‘g‘ri${min?`, ${min} daqiqada`:''}.`+(PRAC==='takror'&&first&&done?(k&&!seen?' To‘g‘rilari keyinroq qaytadi, xatolari':' Xatolari')+' ertaga yana chiqadi.':''))+(hd?' '+hd:''),'',false);
   const bar=$('#rbar .reviewbar'),nx=PRAC==='mashq'?pracNext():null;
-  if(left.length){bar.insertAdjacentHTML('beforeend','<button class="btn ink" id="again">Qolganlarini qayta ishlash</button>');$('#again').onclick=()=>openPractice(left.filter(n=>!HEARD.has(n)),[...KEEP,...q.filter(n=>sc.ok[n]),...HEARD])}
-  if(nx)bar.insertAdjacentHTML('beforeend',`<a class="btn ${left.length?'line':'ink'}" id="pNext" href="test.html#${nx[0]}/mashq/${nx[1].map(Number).join(',')}/${PTY}">${MTX?'Keyingi matn: '+esc(nx[2]||''):nx[0]===TID?'Keyingi mashq: '+esc(pracName(nx[1].map(Number))):'Keyingi test: '+esc(nx[2]||'')}</a>`);
+  if(ui.qs&&left.length&&joyOn()){bar.insertAdjacentHTML('beforeend','<button class="btn" id="qsJoy">Xato joylarni eshitish</button>');$('#qsJoy').onclick=qsJoy}
+  if(left.length){bar.insertAdjacentHTML('beforeend',`<button class="btn ${ui.qs?'line':'ink'}" id="again">Qolganlarini qayta ishlash</button>`);$('#again').onclick=()=>openPractice(left.filter(n=>!HEARD.has(n)),[...KEEP,...q.filter(n=>sc.ok[n]),...HEARD])}
+  if(nx)bar.insertAdjacentHTML('beforeend',`<a class="btn ${left.length?'line':'ink'}" id="pNext" href="test.html#${nx[0]}/mashq/${nx[1].map(Number).join(',')}/${PTY}">${MTX?'<span>Keyingi matn<span class="pn-t">: '+esc(nx[2]||'')+'</span></span>':ui.qs?'Keyingi qism: '+esc(nx[2]||''):nx[0]===TID?'Keyingi mashq: '+esc(pracName(nx[1].map(Number))):'Keyingi test: '+esc(nx[2]||'')}</a>`);
   showPart(ui.part);
 }
 /* a practice: a block of questions with none open is hidden, and so is a question's own box; a gap of an open text that is not open
    stays in its place, locked and empty */
 const nsOf=x=>{if(x.type==='checkbox'){const b=x.closest('[data-grp]'),g=b&&grpOf(+b.dataset.grp.split('-')[0]);return g?g.q:[]}return [+(x.dataset.q||String(x.name||'').replace(/^q/,''))]};
 function pracHide(){
-  const open=x=>nsOf(x).some(n=>OPEN.has(n));
+  const open=x=>nsOf(x).some(pracSees);
   $$('#pq [data-k="group"],#pq [data-k="q"]').forEach(b=>{const f=[...b.querySelectorAll('input,select')];if(f.length)b.hidden=!f.some(open)});
   $$('#pq input, #pq select').forEach(x=>{if(!open(x))x.disabled=true});
 }
@@ -1943,8 +2011,8 @@ function openRedo(wrong){
 /* the bar above a saved attempt: what this is, the test's audio on request (Listening; loaded only when asked, never played by itself;
    kept when the bar changes), Xatolarim */
 function savedBar(html,note,link){const au=$('#rbar audio');
-  $('#rbar').innerHTML=`<div class="reviewbar"><span>${html}</span>${T.kind==='listening'?'<button class="btn line" id="aud">Audioni yuklash</button>':''}${link?`<a class="btn line" href="${link===true?'./#/me/xato':link[0]}">${link===true?'Xatolarim':link[1]}</a>`:''}${note?`<span class="rvn">${note}</span>`:''}</div>`;
-  const b=$('#aud');if(!b)return;if(au){b.replaceWith(au);return}
+  $('#rbar').innerHTML=`<div class="reviewbar"><span>${html}</span>${ui.qs?'<span class="qs-pl" id="qsPl"></span>':T.kind==='listening'?'<button class="btn line" id="aud">Audioni yuklash</button>':''}${link?`<a class="btn line" href="${link===true?'./#/me/xato':link[0]}">${link===true?'Xatolarim':link[1]}</a>`:''}${note?`<span class="rvn">${note}</span>`:''}</div>`;
+  if(ui.qs)qsBar();const b=$('#aud');if(!b)return;if(au){b.replaceWith(au);return}
   b.onclick=async()=>{b.disabled=true;
     try{const u=await getAudio(p=>{b.textContent='Audio yuklanmoqda… '+Math.round(p*100)+'%'});const a=document.createElement('audio');a.controls=true;a.preload='auto';a.src=u;b.replaceWith(a)}
     catch(e){b.disabled=false;b.textContent='Audio yuklanmadi — qayta urinish'}}}
@@ -1968,6 +2036,48 @@ function check(){
   if(NTR.ok){$('#rbar .reviewbar').insertAdjacentHTML('beforeend','<button class="btn" id="ntBack" type="button">Natijaga qaytish</button>');$('#ntBack').onclick=natijaBack}
   showPart(ui.part);
 }
+/* ---- the second try ---- */
+const mtText=h=>new DOMParser().parseFromString(String(h||''),'text/html').body.textContent,mtFlat=s=>s.replace(/\s+/g,' ').trim(),mtNote=n=>MTD&&MTD.q&&MTD.q[n]||null;
+/* asked for at the start, and again at the second try and at the end when they did not come (no internet for a moment) */
+function mtNotes(){if(!MTX||!MT2_ON||MTD||ui.mtN||!AN.includes(TID))return;ui.mtN=1;fetchBin('ielts-'+TID+'-an').then(b=>decrypt(b,IK)).then(r=>{MTD=JSON.parse(new TextDecoder().decode(r));if(ui.two){mtDraw();mtLight()}}).catch(()=>{ui.mtN=0})}
+const mtSay=()=>`<span class="mt-pf"${MTD?'':' hidden'}> Dalillar savollar ostida.</span>`;   /* shown by mtProof when they come later */
+/* the paragraphs that hold the answer of n (of its whole set). Not for «Which paragraph contains …»: there the paragraph is the answer */
+function mtParas(n){const g=grpOf(n),P=$$('#pp p'),o=new Set();(g?g.q:[n]).forEach(q=>{const x=mtNote(q);if(x&&x.skill!=='Matching information')(x.ev||[]).forEach(e=>{const t=mtFlat(mtText(e)),p=P.find(p=>mtFlat(p.textContent).includes(t));if(p)o.add(p)})});return [...o]}
+/* where the lines of question n go: inside its own box, or after the paragraph, row or table its gap stands in (one place for all gaps of a paragraph) */
+function mtAt(n){const e=elFor(n);if(!e)return null;const f=e.matches('input,select,label,tr'),b=f?e.closest('table')||e.closest('[data-k=q],[data-k=row],li,p')||e.parentElement:e,inn=b.matches('[data-k=q],li,[data-grp]');
+  let a=inn?b.lastElementChild:b.nextElementSibling;if(!a||!a.matches('.mt-at')){a=document.createElement('div');a.className='mt-at';if(inn)b.append(a);else b.after(a)}return a}
+/* one part has been drawn: what was tried is crossed out, the ways to the paragraphs; at the end the proofs */
+function mtDraw(){const o=ui.two;$$('#pq .mt-at,#pq .mt-was').forEach(e=>e.remove());if(o.end){mtProof();return}
+  const R=new Map();o.left.forEach(n=>{const g=grpOf(n),was=String(o.said[n]||'');if(g&&g.q[0]!==n)return;
+    if(g){const w=was.split(''),ok=w.filter(l=>g.ans.includes(l)).length;if(ok)mtRow(R,n).say=`${ok} tasi to‘g‘ri edi.`;else $$(`#pq [data-grp="${g.q[0]}-${g.q[g.q.length-1]}"] input`).forEach(c=>{if(w.includes(c.value)){c.disabled=true;const l=c.closest('label');if(l)l.classList.add('bad-opt')}})}
+    else if(was){const i=$(`#pq input.gap[data-q="${n}"],#pq select[data-k=pick][data-q="${n}"]`);
+      if(i){i.insertAdjacentHTML('afterend',`<s class="mt-was" aria-label="Avvalgi javobingiz: ${esc(was)}">${esc(was)}</s>`);if(i.tagName==='SELECT')[...i.options].forEach(x=>{if(x.value===was)x.disabled=true})}
+      else $$(`#pq input[name="q${n}"]`).forEach(r=>{if(r.value!==was)return;r.disabled=true;const c=r.closest('label')||r.closest('td');if(c)c.classList.add(c.tagName==='TD'?'bad-cell':'bad-opt')})}
+    if(mtParas(n).length)mtRow(R,n).go.push(n)});
+  R.forEach((r,a)=>{const G=r.go;a.innerHTML=`<div class="mt-row">${r.say?`<span>${r.say}</span>`:''}${G.length>1?`<span>Abzasni ko‘rsatish:</span>`:''}${G.map(n=>`<button class="btn line" type="button" data-mtgo="${n}"${G.length>1?` aria-label="${n}-savol: abzasni ko‘rsatish">${n}`:'>Abzasni ko‘rsatish'}</button>`).join('')}</div>`});
+  $$('#pq [data-mtgo]').forEach(b=>b.onclick=()=>mtGo(+b.dataset.mtgo))}
+const mtRow=(R,n)=>{const a=mtAt(n);if(!R.has(a))R.set(a,{go:[],say:''});return R.get(a)};
+function mtLight(){const o=mtTry(),n=ui.cur;$$('#pp .mt-lit').forEach(e=>{e.classList.remove('mt-lit');delete e.dataset.mtq});if(!o||!OPEN.has(n))return;const g=grpOf(n);mtParas(n).forEach(e=>{e.classList.add('mt-lit');e.dataset.mtq=(g?g.q[0]+'–'+g.q[g.q.length-1]:n)+'-savol'+(g?'lar':'')})}
+function mtGo(n){setCur(n);const p=$('#pp .mt-lit'),tb=$('#mtabs button[data-v="p"]');if(!p)return;if(tb&&getComputedStyle($('#mtabs')).display!=='none')tb.click();
+  p.scrollIntoView({block:p.offsetHeight>$('#pp').clientHeight*.8?'start':'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
+const mtNext=()=>{const nx=pracNext();if(nx)$('#rbar .reviewbar').insertAdjacentHTML('beforeend',`<a class="btn ink" id="pNext" href="test.html#${nx[0]}/mashq/${nx[1].map(Number).join(',')}/${PTY}"><span>Keyingi matn<span class="pn-t">: ${esc(nx[2]||'')}</span></span></a>`)};
+function mtSecond(c){const o=ui.two;mtNotes();OPEN=new Set(o.left);RESULT=null;ui.mode='redo';clearInterval(ui.mtI);ui.cur=c&&OPEN.has(c)?c:o.left[0];
+  if(!$('#exam .nav'))shell();else $('#sub').textContent='Tekshirish';$('#timer').textContent='2-urinish';
+  savedBar(`${o.ns.length} tadan ${o.k} tasi to‘g‘ri. Qolganlarini yana o‘qing.`,'',false);
+  $('#rbar .reviewbar').insertAdjacentHTML('beforeend','<button class="btn line" id="mtShow" type="button">Javoblarni ko‘rsatish</button>');$('#mtShow').onclick=()=>mtEnd(true,true);
+  showPart(partOf(ui.cur));saveState();goQ(ui.cur)}
+/* the second «Tekshirish», or «Javoblarni ko‘rsatish» (show): what was left empty stands again as it was answered first */
+function mtEnd(sure,show){mtNotes();const o=ui.two,miss=o.left.filter(n=>!answered(n)).length;
+  if(miss&&sure!==true){modal(`<h2>Tekshirilsinmi?</h2><p class="muted"><b>${miss} ta savol</b> javobsiz qoldi. Tekshirgandan keyin to‘g‘ri javoblar ko‘rinadi.</p>
+    <div class="row2"><button class="btn line" id="mNo">Qaytish</button><button class="btn" id="mYes">Tekshirish</button></div>`);$('#mNo').onclick=closeModal;$('#mYes').onclick=()=>{closeModal();mtEnd(true)};return}
+  if(o.left.some(answered))workDays(S.uid,Date.now());   /* the second try may be on another day than the first */
+  o.left.forEach(n=>{if(!answered(n)&&o.said[n])A[n]=o.said[n]});const sc=scoreAll(DOC,A),k=o.ns.filter(n=>sc.ok[n]).length,N=o.ns.length;
+  o.end=1;OPEN=new Set(o.ns);RESULT={ok:sc.ok};ui.mode='checked';ui.chkAt=Date.now();ls.set(mtKey(),null);$('#timer').textContent='Bitta matn';$('#sub').textContent=pracBack()[1];
+  savedBar(k>o.k?`Ikkinchi urinishda yana ${k-o.k} tasi to‘g‘ri bo‘ldi: ${k} / ${N}.`:show?`${N} tadan ${k} tasi to‘g‘ri${o.min?`, ${o.min} daqiqada`:''}.${mtSay()}`:`Natija: ${k} / ${N}.${mtSay()}`,'',false);mtNext();
+  showPart(ui.part);goQ(o.left[0])}
+/* the keys are shown: at every question that went wrong the proof, the reason and the trap; the proof is marked in the text */
+function mtProof(){const pp=$('#pp');if(MTD)$$('#rbar .mt-pf').forEach(e=>{e.hidden=false});ui.two.left.forEach(n=>{const x=mtNote(n),a=x&&mtAt(n);if(!a)return;const E=(x.ev||[]).map(mtText);if(pp)E.forEach(t=>evMark(pp,t,n));
+    a.insertAdjacentHTML('beforeend',`<div class="evbox" data-ev="${n}"><b>${n}-savol. Dalil (matndan)</b>${E.map(t=>`<q>${esc(t)}</q>`).join(' … ')}<b>Nega «${esc((DOC.answers[n]||['']).join(' / '))}»</b>${esc(mtText(x.why))}<b>Tuzoq</b>${esc(mtText(x.trap))}<br><button class="btn line" type="button" data-evgo="${n}">Matnda ko‘rsatish</button></div>`)});evGo()}
 function mark(){
   $$('#pq input, #pq select').forEach(x=>x.disabled=true);evidence();
   GRP().forEach(g=>{const box=$(`#pq [data-grp="${g.q[0]}-${g.q[g.q.length-1]}"]`);if(!box||(PRAC&&!g.q.some(q=>OPEN.has(q)))||(g.q.some(oth)&&!g.q.some(q=>NTR.ns.includes(q))))return;
@@ -1989,14 +2099,16 @@ function mark(){
 }
 /* V2 (I2-03 / IEL-05): in review only (never during the test), a pilot question with evidence gets its passage text marked, why the key is
    right, why a tempting answer is wrong, and a different question of the same skill */
-function evidence(){if(ui.mode!=='review'&&ui.mode!=='checked')return;const p=DOC.parts[ui.part],pp=$('#pp');
+function evidence(){if(ui.two||(ui.mode!=='review'&&ui.mode!=='checked'))return;const p=DOC.parts[ui.part],pp=$('#pp');
   for(let n=p.from;n<=p.to;n++){const e=evOf(n);if(!e||(PRAC&&!OPEN.has(n))||oth(n))continue;const el=elFor(n);if(!el||el.querySelector('.evbox'))continue;
     if(pp)e.ev.forEach(t=>evMark(pp,t,n));
     const fr=e.fresh&&e.fresh!==n&&!DEMO&&!PRAC?`<button class="btn line" type="button" data-evq="${e.fresh}">Shu ko‘nikmadagi boshqa savol: ${e.fresh}-savol</button>`:'';
-    el.insertAdjacentHTML('beforeend',`<div class="evbox" data-ev="${n}"><b>Dalil (matndan)</b>${e.ev.map(t=>`<q>${esc(t)}</q>`).join(' … ')}<b>Nega «${esc((DOC.answers[n]||['']).join(' / '))}»</b>${esc(e.why)}<b>Chalg‘ituvchi javob</b>${esc(e.trap)}<br><span class="draft">Izoh qoralama — ustoz hali tekshirmagan.</span><br>${pp?`<button class="btn line" type="button" data-evgo="${n}">Matnda ko‘rsatish</button> `:''}${fr}</div>`)}
-  $$('#pq [data-evgo]').forEach(b=>b.onclick=()=>{const m=pp&&pp.querySelector(`mark.ev[data-ev="${b.dataset.evgo}"]`);if(!m)return;
-    const tb=$('#mtabs button[data-v="p"]');if(tb&&getComputedStyle($('#mtabs')).display!=='none')tb.click();m.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});
-  $$('#pq [data-evq]').forEach(b=>b.onclick=()=>goQ(+b.dataset.evq,true))}
+    el.insertAdjacentHTML('beforeend',`<div class="evbox" data-ev="${n}"><b>Dalil (matndan)</b>${e.ev.map(t=>`<q>${esc(t)}</q>`).join(' … ')}<b>Nega «${esc((DOC.answers[n]||['']).join(' / '))}»</b>${esc(e.why)}<b>Chalg‘ituvchi javob</b>${esc(e.trap)}<br>${pp?`<button class="btn line" type="button" data-evgo="${n}">Matnda ko‘rsatish</button> `:''}${fr}</div>`)}
+  evGo();
+  $$('#pq [data-evq]').forEach(b=>b.onclick=()=>goQ(+b.dataset.evq,true));
+  if(NATIJA&&NATIJA.yoz)$$('#pq .evbox[data-ev]').forEach(b=>b.onclick=()=>yozOn().then(m=>{const n=+b.dataset.ev,g=grpOf(n);if(b.isConnected)m.yozBir(b,()=>yozQ(n,A[g?g.q[0]:n]))}).catch(()=>{}))}   /* the line stands in the explanation pressed last; a set's answer stands under its first number */
+function evGo(){const pp=$('#pp');$$('#pq [data-evgo]').forEach(b=>b.onclick=()=>{const m=pp&&pp.querySelector(`mark.ev[data-ev="${b.dataset.evgo}"]`);if(!m)return;
+    const tb=$('#mtabs button[data-v="p"]');if(tb&&getComputedStyle($('#mtabs')).display!=='none')tb.click();m.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})})}
 function evMark(root,txt,n){if(root.querySelector(`mark.ev[data-ev="${n}"]`)&&[...root.querySelectorAll(`mark.ev[data-ev="${n}"]`)].map(m=>m.textContent).join('').includes(txt))return;
   const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const nodes=[];let all='',t;while((t=tw.nextNode())){nodes.push([t,all.length]);all+=t.nodeValue}
   const i=all.indexOf(txt);if(i<0)return;const j=i+txt.length;
@@ -2010,11 +2122,13 @@ function evMark(root,txt,n){if(root.querySelector(`mark.ev[data-ev="${n}"]`)&&[.
    leave. The browser lets go of it whenever the page is hidden; it is asked for again on the way back, and let go at submit. Not on the
    demo (no leaves are counted there); where the browser has no wake lock nothing changes. */
 let WAKE=null,WAKING=false;
-function wakeOn(){if(ui.mode!=='exam'||DEMO||WAKING||(WAKE&&!WAKE.released))return;const w=navigator.wakeLock;if(!w||typeof w.request!=='function')return;
+const wakeNeed=()=>ui.mode==='exam'||!!(ui.qs&&ui.mode==='redo');   /* the exam, or an open part of a Listening test («Bitta qism») */
+function wakeOn(){if(!wakeNeed()||DEMO||WAKING||(WAKE&&!WAKE.released))return;const w=navigator.wakeLock;if(!w||typeof w.request!=='function')return;
   WAKING=true;let r;try{r=w.request('screen')}catch(e){WAKING=false;return}
-  Promise.resolve(r).then(s=>{WAKING=false;if(ui.mode!=='exam'){Promise.resolve().then(()=>s.release()).catch(()=>{});return}WAKE=s},()=>{WAKING=false})}
+  Promise.resolve(r).then(s=>{WAKING=false;if(!wakeNeed()){Promise.resolve().then(()=>s.release()).catch(()=>{});return}WAKE=s},()=>{WAKING=false})}
 function wakeOff(){const s=WAKE;WAKE=null;if(s&&!s.released)Promise.resolve().then(()=>s.release()).catch(()=>{})}
-document.addEventListener('visibilitychange',()=>{if(ui.mode!=='exam'||!ui.start||DEMO||$('#exam').classList.contains('hide'))return;if(!document.hidden){wakeOn();return}ui.lv=(ui.lv||0)+1;saveState()});
+document.addEventListener('visibilitychange',()=>{if(ui.qs&&ui.mode==='redo'){if(!document.hidden)wakeOn();return}   /* a part: the phone let the lock go; no leave is counted */
+  if(ui.mode!=='exam'||!ui.start||DEMO||$('#exam').classList.contains('hide'))return;if(!document.hidden){wakeOn();return}ui.lv=(ui.lv||0)+1;saveState()});
 /* 28.12.2026: the same test open in two tabs. The other one handed it in (or began it anew): the run on this device is gone, so this tab stops; else it would write its older answers back and the test would stand as
    half done again */
 addEventListener('storage',e=>{if(ui.mode!=='exam'||DEMO||!S||e.key!==ST+stKey()||e.newValue)return;clearInterval(ui.tick);ui.mode='done';ui.held=0;wakeOff();if(audio)audio.pause();closeModal();

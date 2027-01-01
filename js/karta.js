@@ -47,20 +47,22 @@ function certain(kind,L,due,n){const R=[],T=new Set(),A={},U=new Set();
     else{if(!fits(c,R,U)||(kind==='teng'&&R.filter(p=>!p.opp===!c.opp).length>=(c.opp?3:n-2)))continue;stems(c).forEach(w=>U.add(w))}
     R.push(c)}
   return R}
-/* pairs that share a word (in a phrase or in the meaning) can both fit, so they never meet in one round (the rule of IELTS materials' pick.js) */
+/* pairs that share a word (in a phrase or in the meaning) can both fit, so they never meet in one round (the rule of IELTS materials' pick.js); no = the pairs of one meaning
+   without a common word (savol/apart.txt, app/dars.js wordsIn): a second answer would fit there too */
 const stems=p=>new Set(((p.a+' '+p.b+' '+p.uz+' '+(p.uza||'')).toLowerCase().replace(/[\u2018\u2019'\u02bb\u02bc]/g,'').match(/[a-z]{4,}/g)||[]).map(x=>x.slice(0,5)));
-const fits=(p,R,U)=>!R.some(x=>x.b.toLowerCase()===p.b.toLowerCase()||textOf(x.id)===textOf(p.id))&&![...stems(p)].some(w=>U.has(w));
+const fits=(p,R,U)=>!R.some(x=>x.b.toLowerCase()===p.b.toLowerCase()||textOf(x.id)===textOf(p.id)||(p.no||[]).includes(x.id))&&![...stems(p)].some(w=>U.has(w));
+export const kartaMeet=(p,q)=>fits(p,[q],stems(q));
 function juftlar(L,n,o,r,R=[],U=new Set()){for(const p of order(L,o,r)){if(R.length>=n)break;if(fits(p,R,U)){R.push(p);stems(p).forEach(w=>U.add(w))}}return R}
-const juftCard=(R,r)=>R.map(p=>({id:p.id,t:'juft',a:p.a,b:p.b,uz:p.uz,lvl:p.lvl,k:[p.id],opts:mix([p,...mix(R.filter(q=>q!==p),r).slice(0,2)],r).map(q=>({v:q.id,b:q.b,uz:q.uz}))})),
+const juftCard=(R,r)=>R.map(p=>({id:p.id,t:'juft',a:p.a,b:p.b,uz:p.uz,lvl:p.lvl,k:[p.id],...(p.near?{near:true}:{}),opts:mix([p,...mix(R.filter(q=>q!==p),r).slice(0,2)],r).map(q=>({v:q.id,b:q.b,uz:q.uz}))})),
   tengCard=R=>R.map(p=>({id:p.id,t:'teng',a:p.a,b:p.b,uz:p.uz,uza:p.uza||'',lvl:p.lvl,k:[p.opp?OPP:SAME],opts:[{v:SAME},{v:OPP}]}));
 /* one round: kind 'savol' | 'juft' | 'teng'; allow(card) = may this student see it; seen = {id: when}; due = [ids that come back today];
    ids = these cards in this order (a round opened again, a friend's link; an id that is not known any more is left out) → cards;
    back = only: which of the due ones such a round takes for sure → ids */
 export function kartaPick(bank,o){const r=o.rnd||Math.random,n=o.n||5,ok=o.allow||(()=>true),P=(bank.pairs||[]).filter(ok),C=(bank.cards||[]).filter(c=>(o.ids?TEXT(c):c.t==='tfng')&&ok(c)),
     by=L=>o.ids.map(id=>L.find(c=>c.id===id)).filter(Boolean);
-  const L=o.kind==='savol'||!/^(juft|teng)$/.test(o.kind)?C:o.kind==='juft'?P.filter(p=>!p.opp):P,F=o.ids?[]:certain(L===C?'savol':o.kind,L,o.due,n),U=new Set(L===C?[]:F.flatMap(p=>[...stems(p)]));if(o.back)return F.map(c=>c.id);
-  if(o.kind==='juft'){const R=o.ids?by(P):juftlar(L,n,o,r,F,U);return R.length<3?[]:juftCard(R,r)}
-  if(o.kind==='teng'){if(o.ids)return tengCard(by(P));const k=Math.max(0,2+Math.floor(r()*2)-F.filter(p=>p.opp).length),R=juftlar(P.filter(p=>p.opp),Math.min(n,F.length+k),o,r,F,U);juftlar(P.filter(p=>!p.opp),n,o,r,R,U);
+  const L=o.kind==='savol'||!/^(juft|teng)$/.test(o.kind)?C:o.kind==='juft'?P.filter(p=>!p.opp):P.filter(p=>!p.near),F=o.ids?[]:certain(L===C?'savol':o.kind,L,o.due,n),U=new Set(L===C?[]:F.flatMap(p=>[...stems(p)]));if(o.back)return F.map(c=>c.id);
+  if(o.kind==='juft'){const R=o.ids?by(P):juftlar(L,n,o,r,F,U);return R.length<3||(o.ids&&R.some((p,i)=>R.slice(0,i).some(q=>!kartaMeet(p,q))))?[]:juftCard(R,r)}   /* a saved round with two such pairs in it: not opened, a new one comes */
+  if(o.kind==='teng'){if(o.ids)return tengCard(by(P));const k=Math.max(0,2+Math.floor(r()*2)-F.filter(p=>p.opp).length),R=juftlar(P.filter(p=>p.opp),Math.min(n,F.length+k),o,r,F,U);juftlar(L.filter(p=>!p.opp),n,o,r,R,U);
     return R.length<2||!R.some(p=>!p.opp)||!R.some(p=>p.opp)?[]:tengCard(mix(R,r))}
   return o.ids?by(C):savol(C,n,o,r)}
 
@@ -71,7 +73,11 @@ export const kartaHint=(o,c,n,words,said)=>!n&&o.key&&c.t==='tfng'?[o.key,true]:
 /* ---- the player ---- */
 export const KARTA_TEXT={again:lit=>['Hali emas.',lit?'Yoritilgan joyni qayta o‘qing.':'Matnni diqqat bilan qayta o‘qing.'],was:(v,lit)=>[`Testda: ${v.replace(' ','\u00A0')}.`,lit?'Yoritilgan joyni qayta o‘qing.':'Matnni diqqat bilan qayta o‘qing.'],ok:'Topdingiz.',safe:(t,once)=>`Bu savolda “${t}” tuzog‘i bor edi.${once?' Siz unga tushmadingiz.':''}`,miss:k=>k?`Tuzoq edi. To‘g‘risi:\u00A0${k.replace(' ','\u00A0')}.`:'Tuzoq edi.',next:'Keyingi savol',last:'Natijani ko‘rish',close:'Yopish',
   pcs:(i,n)=>`${i}-savol, jami ${n} ta`,ans:'Javoblar',same:'Bir xil',opp:'Teskari',no:uz=>['Yo‘q.',`Bu “${uz}” degani.`],right:b=>`To‘g‘risi: ${b}.`,mine:(b,uz)=>`“${b}” — “${uz}” degani.`,
-  both:uz=>`Ikkalasi ham “${uz}” degani.`,bothOf:(a,b,uz)=>`“${a}” ham, “${b}” ham “${uz}” degani.`,two:(uza,uz)=>`Biri “${uza}”, ikkinchisi “${uz}” degani.`,isOpp:'Yo‘q. Ular teskari.',isSame:'Yo‘q. Ular bir xil.'};
+  both:uz=>`Ikkalasi ham “${uz}” degani.`,near:(a,b,uz)=>`${a} ≈ ${b}: ma’nosi yaqin, “${uz}”.`,nearS:uz=>`≈ Ma’nosi yaqin: “${uz}”.`,here:'Mana to‘g‘risi.',mineS:uz=>`Siz tanlagani: “${uz}”.`,bothOf:(a,b,uz)=>`“${a}” ham, “${b}” ham “${uz}” degani.`,two:(uza,uz)=>`Biri “${uza}”, ikkinchisi “${uz}” degani.`,isOpp:'Yo‘q. Ular teskari.',isSame:'Yo‘q. Ular bir xil.'};
+/* what is said after a pair (c), right or missed (x: the answer that was pressed). 28.12.2026: a pair that is only near is written with ≈, never as the same; the opposites of the locked bank have the
+   meaning of their second side only (no uza). Its phrases can be long (both sides together up to 116 letters; the open ones 42): those stand on the screen already, so they are not said again */
+export const kartaWhy=(c,ok,x)=>{const T=KARTA_TEXT,far=x&&x.b&&x.b.length>22,long=c.a.length+c.b.length>42;return c.t==='juft'?[ok?T.ok:c.b.length>22?T.here:T.right(c.b),ok?'':far?T.mineS(x.uz):T.mine(x.b,x.uz),c.near?(long?T.nearS(c.uz):T.near(c.a,c.b,c.uz)):ok||long?T.both(c.uz):T.bothOf(c.a,c.b,c.uz)]:
+  c.k[0]===OPP?[ok?T.ok:T.isOpp,c.uza?T.two(c.uza,c.uz):T.mine(c.b,c.uz)]:[ok?T.ok:T.isSame,T.both(c.uz)]};
 /* five pieces of ice, one a question; a finished one is cracked */
 const ICE=['M4 8 10 1.5 20 3.5 23.5 12 18.5 22 7.5 22.5 1.5 15.5Z','M6 3 16 1.5 23 8 21.5 17.5 13.5 23.5 4 20 1.5 10.5Z','M3 5.5 12.5 1.5 22 5 23.5 15 16.5 22.5 5.5 21.5 1.5 13Z','M5 4.5 14.5 1.5 22.5 7 22 18 12 23.5 2.5 19 2 9Z','M7 2 18.5 2.5 23.5 11.5 19.5 21.5 9 23.5 1.5 17 2.5 7.5Z'],
   CK=['M12.4 2 10.5 9 14 12.5 11 17.5 12.6 22.6','M2 10.6 8.6 12.4 12 9.4 16.6 13.4 22.4 12.4','M14 2 11.4 8 14.6 12 10.4 16 11.6 22','M4 6.5 9.6 9.4 12.4 14.4 17 15.6 21 20','M20.4 5 15 9.6 13.6 14 8.6 16.4 5.4 21'];
@@ -80,6 +86,7 @@ const pcs=(D,res,now,n,big,label)=>{const o=D.createElement('ol');o.className='k
 
 /* el: an empty box of the page. o = {cards, paras, norm, at (how many are done), res (their results), who: 'guest' | 'friend' | 'user', line (above the card: a text or i => text),
    fx: {muz, yoriq} or null, calm, night, text, onAnswer(card, ok, tries, res), end(res) → {h, p: [], main: [label, fn], more: [[label, fn], …]},
+   under(card, answer): an element of the page that stands under the explanation (the first answer, when the second one was right), or nothing,
    tail: [[label, fn], …] (after the last card in place of the end), onClose, sound(name): a small sound that answers a press (tap, wrong, crack, right, page, win),
    speaker(button): makes this empty button the small speaker (shown while the question is asked)} → {destroy()} */
 export function kartaRun(el,o){
@@ -138,16 +145,15 @@ export function kartaRun(el,o){
     snd(ok?'right':'wrong');told()}
   function tell(c,ok,v){const nx=root.querySelector('.kp-next'),L=[];
     if(TEXT(c)){L.push(ok?T.ok:T.miss(right(c).length>12?'':right(c)),c.why);const gp=slab.querySelector('.kp-gap');if(gp){gp.textContent=right(c);gp.classList.add('on')};if(!ok&&c.trapName){const t=E('p','kp-trap');t.append(E('b','',c.trapName),' '+(c.trapLine||''));L.push(t)}else if(c.trapName)L.push(E('p','kp-safe',T.safe(c.trapName,tries===1)))}
-    else if(c.t==='juft'){const x=c.opts.find(q=>q.v===v);L.push(ok?T.ok:T.right(c.b),ok?'':T.mine(x.b,x.uz),ok?T.both(c.uz):T.bothOf(c.a,c.b,c.uz))}
-    else L.push(ok?T.ok:c.k[0]===OPP?T.isOpp:T.isSame,c.k[0]===OPP?T.two(c.uza,c.uz):T.both(c.uz));
-    say(...L);
+    else L.push(...kartaWhy(c,ok,c.opts.find(q=>q.v===v)));
+    say(...L);if(o.under){const w=ok&&root.querySelector('.kp-ans .no'),u=o.under(c,w?w.dataset.v:v);if(u)root.querySelector('.kp-fb').append(u)}
     if(i===n-1&&o.tail){nx.remove();o.tail.forEach(([t,f],k)=>{const b=E('button',k?'kp-2':'kp-next',t);b.onclick=f;root.querySelector('.kp-dock').append(b)})}
     else{nx.textContent=i<n-1?T.next:T.last;nx.hidden=false}
     const b=root.querySelector('.kp-next');if(b){b.focus({preventScroll:true});const q=b.getBoundingClientRect();if(q.bottom>V.innerHeight)b.scrollIntoView({block:'end',behavior:calm()?'auto':'smooth'})}}
   const right=c=>c.k[0];
   function next(){if(now()-t0<300)return;i++;if(i<n){snd('page');draw()}else end(true)}
-  function end(pressed){if(pressed)snd(res.every(x=>x==='ok')?'win':'page');shell();root.dataset.st='end';const r=o.end(res.slice()),box=E('div','kp-end');box.append(pcs(D,res,-1,n,true,r.h),E('h2','',r.h),...(r.p||[]).filter(Boolean).map(x=>E('p','',x)));
-    const m=E('button','kp-next',r.main[0]);m.onclick=r.main[1];box.append(m);(r.more||[]).forEach(([t,f],k)=>{const b=E('button',k?'kp-3':'kp-2',t);b.onclick=f;box.append(b)});root.append(box);if(fx.besh)try{fx.besh(box.querySelector('.kp-pcs'),res,{night})}catch(e){}root.focus({preventScroll:true});root.dispatchEvent(new V.CustomEvent('karta-end',{bubbles:true}))}
+  function end(pressed){if(pressed)snd(res.every(x=>x==='ok')?'win':'page');shell();root.dataset.st='end';const r=o.end(res.slice()),box=E('div','kp-end');box.append(pcs(D,res,-1,n,true,r.h),...(r.trap?[E('p','kp-sum',r.h+' '+r.lead),E('h2','kp-tz',r.trap)]:[E('h2','',r.h)]),...(r.p||[]).filter(Boolean).map(x=>E('p','',x)));
+    const m=E('button','kp-next',r.main[0]);m.onclick=r.main[1];box.append(m);const lk=(r.more||[]).length>2?E('div','kp-lk'):null;(r.more||[]).forEach(([t,f],k)=>{const b=E('button',k?'kp-3':'kp-2',t);b.onclick=f;(k&&lk||box).append(b)});if(lk)box.append(lk);root.append(box);if(fx.besh)try{fx.besh(box.querySelector('.kp-pcs'),res,{night})}catch(e){}root.focus({preventScroll:true});root.dispatchEvent(new V.CustomEvent('karta-end',{bubbles:true}))}
 
   if(i<n)draw();else end();
   return {destroy(){V.clearTimeout(tm);if(ro)ro.disconnect();el.replaceChildren()}}}

@@ -38,7 +38,7 @@ export function eshit(o){const D=document,d=o.d,sab=d.uz||d.why,E=(t,c,x)=>{cons
   const ask=(v,no)=>{tap=v;lost=!!no;go.textContent=v?'Tinglash':NEXT[step];two.hidden=v&&!no;two.textContent=no?`So‘zlari va ${sab?'sababini':'javobini'} ko‘rish`:'Yana eshitish'},off=v=>{busy=v;[go,two].forEach(b=>{if(v)b.setAttribute('aria-disabled','true');else b.removeAttribute('aria-disabled');b.style.opacity=v?'.5':''})};
   /* stopped before its end: the same step can be heard again; under the reason every word stays readable */
   const halt=()=>{stop();t0=0;if(step<3)ask(true);else paint(1e9)};
-  function reason(){if(step===3)return;step=3;t0=Date.now();st.textContent='';show();ask(false);paint(1e9);sheet(true);why.replaceChildren(E('h3','',d.name||'Javob shu joyda edi'));if(sab)why.append(E('p','',sab));const k=E('p','es-k','Javob: ');k.append(E('b','',o.key));why.append(k);why.scrollIntoView({block:'nearest'})}
+  function reason(){if(step===3)return;step=3;t0=Date.now();st.textContent='';show();ask(false);paint(1e9);sheet(true);why.replaceChildren(E('h3','',d.name||'Javob shu joyda edi'));if(sab)why.append(E('p','',sab));const k=E('p','es-k','Javob: ');k.append(E('b','',o.key));why.append(k);const u=o.under&&o.under();if(u)why.append(u);why.scrollIntoView({block:'nearest'})}
   /* the seconds of the place, once; the picture follows the player's own clock. Until the player has arrived it still tells its old place: that paints nothing and ends nothing */
   const tick=()=>{if(dead||!on||A.seeking)return;const s=A.currentTime;if(!inside){if(s<at0-.3||s>=at1)return;inside=true}paint(s);if(s>=at1)end()};
   const end=()=>{if(dead||!on)return;stop();paint(1e9);if(step===2)reason()};
@@ -64,7 +64,7 @@ export function eshit(o){const D=document,d=o.d,sab=d.uz||d.why,E=(t,c,x)=>{cons
   /* out of sight: silence */
   const away=()=>{if(D.hidden&&on)halt()};D.addEventListener('visibilitychange',away);
   function close(){if(dead)return;stop();dead=true;if(A)HEAR.forEach(([k,f])=>A.removeEventListener(k,f));D.removeEventListener('visibilitychange',away);removeEventListener('keydown',key,true);root.remove();if(was&&was.isConnected)was.focus({preventScroll:true});if(o.onClose)o.onClose(step)}
-  const key=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(big)shut();else close()}else if(e.key==='Tab'){if(big){e.preventDefault();return}const F=[x,pic,go,two].filter(b=>b&&!b.hidden),i=F.indexOf(D.activeElement);e.preventDefault();F[(i+(e.shiftKey?F.length-1:1)+F.length)%F.length].focus()}};
+  const key=e=>{if(D.querySelector('dialog[open]'))return;if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(big)shut();else close()}else if(e.key==='Tab'){if(big){e.preventDefault();return}const F=[x,pic,go,two].filter(b=>b&&!b.hidden),i=F.indexOf(D.activeElement);e.preventDefault();F[(i+(e.shiftKey?F.length-1:1)+F.length)%F.length].focus()}};
   addEventListener('keydown',key,true);x.onclick=close;
   /* a tap beside the window: down and up there. Closed at the finger's touch, the rest of the tap would press what lies under it: a phone sends the click after the finger, to what is there then */
   root.addEventListener('pointerdown',e=>{dark=e.target===root&&Date.now()-born>700});root.addEventListener('pointerup',e=>{if(e.target!==root)dark=false});root.addEventListener('click',e=>{if(dark&&e.target===root)close()});

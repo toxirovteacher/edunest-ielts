@@ -165,10 +165,11 @@ function search(face,o){
 /* ---------- «Parafraz»: the piece that fits ---------- */
 function join(slab,o){
   const b=o.from,f=slab.querySelector('.kp-face');b.style.transform='';slab.querySelectorAll('.kp-seam').forEach(e=>e.remove());
-  /* a missed (amber) piece takes the next free place under it: nothing is covered, whatever the order */
-  const all=[...b.parentNode.children],down=all.filter(e=>e.classList.contains('no')).map((e,i)=>[e,all[i+1].offsetTop-e.offsetTop]);down.forEach(([e])=>e.style.transform='');
+  /* the missed (amber) pieces stand under the room of the right one, one after another with the usual gap: nothing is covered, whatever the order and however high each piece is */
+  const all=[...b.parentNode.children],gap=all[1]?all[1].offsetTop-all[0].offsetTop-all[0].offsetHeight:0;let y=all[0].offsetTop+b.offsetHeight+gap;
+  const down=all.filter(e=>e.classList.contains('no')).map(e=>{const h=y-e.offsetTop;y+=e.offsetHeight+gap;return [e,h]});down.forEach(([e])=>e.style.transform='');
   /* the reason comes up under the ice, over the room of the pieces that melted away */
-  const fb=slab.parentNode.querySelector('.kp-fb'),step=all[1]?all[1].offsetTop-all[0].offsetTop:0,free=step*all.filter(e=>e!==b&&!e.classList.contains('no')).length;
+  const fb=slab.parentNode.querySelector('.kp-fb'),free=all.filter(e=>e!==b&&!e.classList.contains('no')).reduce((n,e)=>n+e.offsetHeight+gap,0);
   const d=b.getBoundingClientRect().top-f.getBoundingClientRect().bottom+EDGE*2,W=f.offsetWidth,H=f.offsetHeight,s=el('svg',{class:'kp-s kp-seam','aria-hidden':'true'},slab),p=D(jag(String(o.seed||'1')).map(q=>[q[0]*W,H-EDGE+q[1]])),
     G=[['#E3101F',11],['#FF3B47',5],['#fff',2.2]].map(([c,w])=>el('path',{d:p,fill:'none',stroke:c,'stroke-width':w,'stroke-linejoin':'round',opacity:0},s)),END=1250,hit=430;
   function at(t){

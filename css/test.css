@@ -301,8 +301,31 @@ body.uh-on,body.uh-on *{cursor:text!important}
 mark.ev{background:#C9F0DA;color:#0B3B22;border-radius:3px;padding:0 2px;box-shadow:0 0 0 2px #7ED3A4}body.dark mark.ev{background:#1F5A3B;color:#E8FFF1;box-shadow:0 0 0 2px #2F8A5B}
 .evbox{margin:8px 0 4px;padding:11px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--mist);font-size:14px;line-height:1.5;color:var(--ink)}
 .evbox b{display:block;font-size:13px;letter-spacing:.02em;color:var(--slate);margin-top:6px}.evbox b:first-child{margin-top:0}
-.evbox q{font-style:italic}.evbox .draft{display:inline-block;margin-top:8px;font-size:13px;font-weight:600;color:var(--slate)}
+.evbox q{font-style:italic}
 .evbox .btn{margin-top:10px;min-height:40px;font-size:14px}
+/* 28.12.2026, IELTS design: the start of ONE Listening part (test.html): two plates, a press on one starts the sound at once */
+.qm-how{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:22px 0 18px;padding:0;border:0;min-width:0}
+.qm-how button{position:relative;display:grid;grid-template-rows:auto auto 1fr;justify-items:start;gap:4px;min-width:0;min-height:190px;padding:18px;border:1.5px solid var(--line);border-radius:16px;background:var(--paper);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.qm-how b{font-size:21px;line-height:1.2;font-weight:700}
+.qm-how small{font-size:15px;line-height:1.4;color:var(--slate)}
+.qm-how i{align-self:end;display:grid;place-items:center;width:48px;height:48px;margin-top:14px;border-radius:50%;background:var(--red);color:#fff}
+.qm-how svg{width:20px;height:20px;fill:currentColor}
+.qm-how button:hover:not(:disabled){border-color:var(--ink)}
+.qm-how button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.qm-how button:disabled{cursor:default}.qm-how button:disabled i{background:var(--mist);color:var(--slate)}
+.qm-sub{margin:0;font-size:16.5px;color:var(--slate)}
+.qm-ld{margin:18px 0 0;font-size:15px;font-weight:600;color:var(--ink)}.qm-ld .prog{margin:8px 0 0}.qm-ld+.qm-how{margin-top:16px}
+.qm-nt{margin:0;font-size:15px;line-height:1.45;color:var(--slate)}
+.card>.aerr+.qm-how{margin-top:16px}
+@media(max-width:400px){.card h1.qm-h{font-size:26px}}
+@media(max-width:480px){.qm-how{grid-template-columns:1fr;gap:10px}.qm-how button{grid-template:auto 1fr/1fr auto;min-height:0;padding:16px;column-gap:14px}.qm-how i{grid-area:1/2/3/3;align-self:center;margin:0}}
+/* its sound after the choice «Mashq», and after «Tekshirish» (IELTS work; IELTS design looks at it) */
+.qs-pl{display:flex;align-items:center;gap:8px;flex:1 1 400px;min-width:0;max-width:620px}.qs-pl .btn{flex:none}.qs-pl #qsGo{min-width:104px}.qs-pl #qsBk{padding:0 11px}.qs-pl input{flex:1;min-width:48px;height:38px;margin:0;accent-color:var(--red)}
+.qs-pl small{flex:none;font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--slate)}.qs-pl [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+@media(max-width:480px){.qs-pl{flex-basis:100%;order:3}.qs-pl small{display:none}.reviewbar:has(.qs-pl)>span:first-child{flex:1}}
+@media(max-width:600px){.reviewbar:has(>#pNext)>#qsJoy,.reviewbar:has(>#pNext)>.qs-pl{grid-column:1/-1}}
+/* IELTS design, 28.12.2026: one red button at a time. While missed places wait to be heard, the way out is quiet; it turns red again when «Xato joylarni eshitish» is gone */
+:root:has(#qsJoy) #sub{background:var(--paper);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--field)}
 /* the sound check and the audio rules (IEL-02) */
 .schk{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 14px;padding:12px 14px;border-radius:14px;background:var(--mist);font-size:14.5px}
 .schk .btn{min-height:42px;font-size:14.5px}.schk span{flex:1;min-width:180px;color:var(--slate);font-weight:600}
@@ -386,7 +409,21 @@ body.rnight .vc{--vc-k:var(--red-light);--vc-on:var(--red-light);--vc-off:#6E778
 .tb{height:44px;min-width:44px;justify-content:center}
 .submit{height:44px}
 .reviewbar .btn,.schk .btn{min-height:44px}
+/* 27.12.2026: the strip over a practice, one line of words and one way back: side by side on a phone too (it took two rows of the text's place) */
+@media (max-width:600px){.reviewbar:has(>span:first-child+.btn:last-child){flex-wrap:nowrap;justify-content:space-between}.reviewbar:has(>span:first-child+.btn:last-child)>span{flex:1 1 0;min-width:0;line-height:1.35;text-wrap:balance}.reviewbar:has(>span:first-child+.btn:last-child)>.btn{flex:none}}
+/* after «Tekshirish»: the score, then «Qolganlarini qayta ishlash» and the next one side by side; the next text's topic (.pn-t) only where there is room */
+@media (max-width:600px){.reviewbar:has(>#pNext){display:grid;grid-template-columns:1fr 1fr;gap:8px}.reviewbar:has(>#pNext)>span:first-child{grid-column:1/-1;font-size:16px;font-weight:700}.reviewbar:has(>#pNext)>.btn{width:100%;min-height:46px;padding:4px 10px;line-height:1.25;text-wrap:balance}.reviewbar:has(>#pNext)>audio{grid-column:1/-1;width:100%;min-width:0;max-width:none}.reviewbar:has(>#pNext)>.btn:nth-child(2):last-child,.reviewbar:has(>#pNext)>audio+.btn:last-child{grid-column:1/-1}.pn-t{display:none}}
 .vol input{height:44px;margin:0}
+/* IELTS work, 28.12.2026: the second try of one text. .mt-lit = the paragraph that holds the answer, with its question's number; .mt-row = the way to it; .mt-was = what was tried */
+#pp .mt-lit{position:relative;margin-left:-10px;margin-right:-6px;padding:28px 6px 6px 10px;background:var(--badbg);box-shadow:inset 4px 0 0 var(--bad);border-radius:0 10px 10px 0}
+#pp .mt-lit::before{content:attr(data-mtq);position:absolute;left:12px;top:6px;font-size:13px;font-weight:700;line-height:18px;color:var(--badt)}
+.mt-at{flex-basis:100%;margin:6px 0 10px}
+.mt-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:14px;font-weight:600;color:var(--slate)}
+.mt-row .btn{min-height:44px;min-width:44px;padding:0 14px;font-size:14px}
+/* IELTS design, 28.12.2026: what was tried stands before the box with a ✕, not struck through (a line through «i» leaves nothing to read), so the boxes stay in one column; the way to the paragraph is quieter than «Tekshirish» */
+.mt-was{margin:0 8px 0 6px;font-size:15px;font-weight:600;color:var(--badt);text-decoration:none;overflow-wrap:anywhere}.mt-was::before{content:"✕\00a0";font-size:12px}
+select[data-k=pick]+.mt-was{order:1;margin-left:auto}select[data-k=pick]:has(+.mt-was){order:2;margin-left:0}
+.mt-row .btn.line{box-shadow:inset 0 0 0 1.5px var(--field);font-weight:600}
 @media(max-width:860px){.top .brand{min-width:44px;justify-content:center;margin:0 -7px}}   /* the logo alone: centred in its 44 px, where it was */
 /* the sweep's second look (13.12): the part names ("Part 1", 29 px high; the part's pill is now 44, as the arrows beside it) and the
    options' buttons (A-, A, A+, A++, Light, Dark: 38) */
@@ -399,7 +436,7 @@ audio:focus-within{outline:3px solid var(--red);outline-offset:2px}
 /* 16.12.2026 (his «Keep practising», «Yes, build it»; IELTS design): the demo's result screen (spec 2026-12-16-demo-result-design.md), on the dark
    result look (body.rnight). Markup (results2()'s demo branch, IELTS work's), inside .card after the brand and h1: .dm > p.dm-score(role img) >
    b[data-count] + span "/ 3"; .dm-dots > i.ok | i.miss (one per question); p.dm-lock; .dm-err > p.dm-n, p.dm-you > small + b(.none), p.dm-ok >
-   small + b, q.dm-ev, p.dm-why > b, span.draft | p.dm-all; p.dm-line; button.btn.dm-go#fresh; .dm-full > h3 + p + .v2-pick; p.dm-links > a |
+   small + b, q.dm-ev, p.dm-why > b | p.dm-all; p.dm-line; button.btn.dm-go#fresh; .dm-full > h3 + p + .v2-pick; p.dm-links > a |
    button.dm-link. Right = green, wrong or empty = amber (a hollow ring, so it reads without colour too): never red here but the one button.
    Checks: server/test/pages/wdemo.mjs. */
 .dm{text-align:left}
@@ -419,7 +456,6 @@ audio:focus-within{outline:3px solid var(--red);outline-offset:2px}
 .dm-ok b{color:var(--correct);overflow-wrap:anywhere}
 .dm-ev{display:block;margin:12px 0 0;padding:10px 12px;border-left:3px solid var(--frost);border-radius:0 10px 10px 0;background:rgba(214,226,236,.07);font-size:15px;font-style:italic;line-height:1.55}
 .dm-why{margin:10px 0 0;font-size:15px;line-height:1.55}
-.dm-err .draft{display:inline-block;margin-top:10px;font-size:13px;font-weight:600;color:var(--slate)}
 .dm-line{margin:26px 0 8px;font-size:13px;text-wrap:balance;font-weight:600;letter-spacing:.02em;text-align:center;color:var(--slate)}
 .btn.dm-go{width:100%;min-height:58px;border-radius:16px;font-size:17.5px;font-weight:700;box-shadow:0 12px 30px -14px rgba(227,16,31,.75)}
 .btn.dm-go:hover{background:#C40D1A}
