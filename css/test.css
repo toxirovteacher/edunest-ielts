@@ -128,6 +128,7 @@ ul[data-k=list] li{padding:8px 12px;border-radius:10px;background:var(--mist);fo
 input[type=checkbox]{width:19px;height:19px;accent-color:var(--red);flex:none;margin-top:2px}
 [data-k=flow]{border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:var(--paper)}
 [data-k=arrow]{text-align:center;font-weight:600;color:var(--slate);line-height:1.6}
+[data-k=match] [data-k=flow]{padding:9px 12px;justify-content:flex-start}[data-k=match] [data-k=arrow]{display:block;padding:0}   /* 31.12.2026: a flow chart inside a two-column question (Listening 6, Part 2) keeps its own box and arrows */
 [data-k=match1]{display:grid;gap:4px;margin:12px 0 4px}
 .qs img,.passage img{display:block;max-width:100%;height:auto;margin:12px 0;border-radius:10px;border:1px solid var(--line);background:#fff}
 .qs img{width:auto;max-height:min(60vh,540px)}

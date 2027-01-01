@@ -3,8 +3,8 @@
    it as bars of ice, each as tall as the voice is loud. The wrong answer is amber only where it is really said; the ice cracks from there to the right word. The lake, the pillars, the crack and the ice are 3 MAIN
    PLATFORMS' trial page (test-copies/eshit), taken over; the look: css/joy.css (IELTS design). No imports, no globals; test.html gives it everything and keeps what is repaired.
    joy({title, list: [{n, no: the number as it is written ('21–23'), ask, said, sayd: the same for the eye ('B · …'), sayw: short, over the lake, key, keyd, keyw, opts: [[letter, text], …] or null, pic: the map of a
-   letter question without words, right(value) → right or not, d: one question of ielts-<id>-tw v2}], audio(progress) → Promise<address>, calm(), play(on), sound(name), fixed(question), end: the words of the last
-   button, onClose(questions repaired, questions tried)}) → {close()}
+   letter question without words, right(value) → right or not, fine: the answer was right already (31.12.2026: it stays green, nothing is «tuzatildi»), d: one question of ielts-<id>-tw v2}], audio(progress) → Promise<address>, calm(), play(on), sound(name), fixed(question), end: the words of the last
+   button, fly(selector, share): where the ice cracks (only «Listening tahlili»: pieces fly), onClose(questions repaired, questions tried)}) → {close()}
    d = {at, air, db, w: [[from, to, word], …], sp, good: [first, last], uz, t: [{o, m, at, air, db, w, sp, bad, good, uz}, …]}: IELTS materials (ready/hear-traps/NOTE.md) */
 const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),eo=x=>1-Math.pow(1-cl(x),3),f1=n=>n.toFixed(1);
 
@@ -53,6 +53,9 @@ function limit(o,sr){const T=.89,B=Math.max(1,Math.round(sr*.002)),N=Math.ceil(o
 export function joyEnv(o,sr){const s=sr/50,E=Array.from({length:Math.round(o.length/s)},(_,i)=>{let q=0;const a=Math.round(i*s),b=Math.min(o.length,Math.round((i+1)*s));for(let j=a;j<b;j++)q+=o[j]*o[j];return Math.sqrt(q/Math.max(1,b-a))}),L=E.filter(x=>x>.002).sort((a,b)=>a-b),r=L.length?L[Math.floor(L.length*.95)]:1;return E.map(x=>x<.0006?0:cl(Math.pow(x/r,.8)))}
 /* many mistakes: five places at a time, then a pause; never one or two alone at the end */
 export const joyRounds=n=>{const R=[];while(n>7){R.push(5);n-=5}if(n)R.push(n);return R};
+/* the words at the end of a round: only a mistake is «tuzatildi»; a right answer that was only heard again (fine) is not counted (31.12.2026) */
+export const joyEnd=(all,good)=>{const M=all.filter(q=>!q.fine),r=M.filter(q=>good.includes(q)).length;if(!M.length)return all.every(q=>good.includes(q))?'To‘g‘ri topildi':'Bu safar topilmadi';if(!r)return 'Bu safar tuzatilmadi';
+  if(M.length<all.length)return r===M.length?`${r} ta xato tuzatildi`:`${M.length} xatodan ${r} tasi tuzatildi`;return r===M.length&&r>1?`${r} joyning hammasi tuzatildi`:`${M.length} joydan ${r} tasi tuzatildi`};
 
 /* ---- ice and the lines of a crack (the kit) ---- */
 const NS='http://www.w3.org/2000/svg';
@@ -79,6 +82,9 @@ function gap(P,w0,w1,r,wd){const L=[0];for(let i=1;i<P.length;i++)L.push(L[i-1]+
   const at=p=>{const t=T*cl(p);let i=1;while(i<P.length-1&&L[i]<t)i++;const k=cl((t-L[i-1])/(L[i]-L[i-1]||1));return[P[i-1][0]+(P[i][0]-P[i-1][0])*k,P[i-1][1]+(P[i][1]-P[i-1][1])*k,i]};
   return{T,L,at,draw(p){if(p<=.01)return null;const h=at(p),Q=P.slice(0,h[2]).concat([[h[0],h[1]]]),A=[],B=[];for(let i=0;i<Q.length;i++){const a=Q[Math.max(0,i-1)],b=Q[Math.min(Q.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,s=(i<Q.length-1?L[i]:T*p)/T,tip=Math.min(1,.12+(p-s)*T/22),w=(w0+(w1-w0)*s)/2*tip*(wd?wd(s):1),nx=-(b[1]-a[1])/l,ny=(b[0]-a[0])/l,m=N[Math.min(i,N.length-1)];A.push([Q[i][0]+nx*w*m[0],Q[i][1]+ny*w*m[0]]);B.push([Q[i][0]-nx*w*m[1],Q[i][1]-ny*w*m[1]])}
     return{gap:D(A)+'L'+D(B.slice().reverse()).slice(1)+'Z',lit:D(A)}}}}
+
+/* for «Listening tahlili» (fx/ltahlil.js): the same ice for its sheet */
+export const joyKit={cl,eo,f1,rng,el,outline,ice,rough,way,gap};
 
 /* ---- the page's one player: started once by a finger, it may play again by itself (a phone asks for that). It plays small WAV files, so an iPhone on silent is heard like a video ---- */
 let EL=null,HUSH='';
@@ -222,7 +228,7 @@ export function joy(o){const doc=document,was=doc.activeElement,calm=()=>!!(type
   /* the box has room for the student's word and for the right one from the first moment: when the right one comes, nothing on the sheet moves */
   function hold(){const b=P.box;b.style.minWidth=b.style.minHeight='';let w=0,h=0;for(const k of ['ok','no']){box(k);w=Math.max(w,b.offsetWidth);h=Math.max(h,b.offsetHeight)}if(w){b.style.minWidth=w+'px';b.style.minHeight=h+'px'}}
   function dress(){const f=ask.querySelector('.jy-face');if(!f)return;const W=f.offsetWidth,H=f.offsetHeight;if(!W)return;const p=outline(W,H,rng('cut'+P.q.n)),c='polygon('+p.map(a=>f1(a[0])+'px '+f1(a[1])+'px').join(',')+')';f.style.clipPath=ask.querySelector('.jy-side').style.clipPath=c;ice(f.querySelector('canvas'),W,H,p,P.q.n)}
-  function box(k){const q=P.q,ok=k==='ok',e=!ok&&!String(q.said||'').trim();P.box.className='jy-box '+(e?'none':k);P.vb=ok?said(P.val,q.opts?[[q.keyd||q.key,P.gb[0][1]]]:P.gb):[];if(!ok)P.val.textContent=e?'Javob yozilmagan':q.sayd||q.said;P.ic.style.visibility='';P.ic.innerHTML=ok?TICK:e?'':CROSS;mark({[String(q.said||'').trim().toUpperCase()]:'no',...(ok?{[q.key]:'ok'}:{})});if(L.W)dress()}
+  function box(k){const q=P.q,ok=k==='ok',e=!ok&&!String(q.said||'').trim();P.box.className='jy-box '+(e?'none':q.fine?'ok':k);P.vb=ok?said(P.val,q.opts?[[q.keyd||q.key,P.gb[0][1]]]:P.gb):[];if(!ok)P.val.textContent=e?'Javob yozilmagan':q.sayd||q.said;P.ic.style.visibility='';P.ic.innerHTML=ok||q.fine?TICK:e?'':CROSS;mark({...(q.fine?{}:{[String(q.said||'').trim().toUpperCase()]:'no'}),...(ok?{[q.key]:'ok'}:{})});if(L.W)dress()}
 
   /* ---- one place ---- */
   function place(k){stop();wipe();K=k;const q=LIST[k],plan=joyPlan(q.d,joyTrap(q.d.t,q.said));P={q,plan,k:q.n,steps:k?[0,2,3,4]:[0,1,2,3,4],tries:0};{const W=r=>plan.w.slice(r[0],r[1]+1),s=q.sayw||String(q.said||'').trim();P.gb=q.opts?[[q.keyw||q.key,plan.good[0]]]:joyBits(q.key,W(plan.gw),q.asis);P.bb=plan.trap?q.opts?[[s,plan.bad[0]]]:joyBits(s,W(plan.bw),true):[]}count.textContent=LIST.length>1?`${k+1} / ${LIST.length}`:'';scene('near');slab();low.innerHTML='';low.className='jy-low wait';texts();
@@ -252,7 +258,7 @@ export function joy(o){const doc=document,was=doc.activeElement,calm=()=>!!(type
     C.strike(k);C.run(p,!still);if(!P.open&&t>=z-.02){P.open=true;box('ok');tween('burst',1000,s=>C.burst(s))}if(P.open){shown(P.vb,t);see(P.ic,soft(t,V.z))}keep(t)}
   /* the ice is heard where it is seen (28.12.2026, the teacher: «the cracking sounds»; the scene of their own Practice Set 1 does the same): softly when the wrong word has been said and breaks, loudly when the crack has reached the right word,
      after its last sound, so no word of the answer is covered. u → t: the seconds that were just played, or the way to the end when the reason is asked for early. A page that only changes its size plays nothing, so nothing cracks. How strong: as in that file, measured (.45 and .8 there, without the player's own level) */
-  function heard(u,t){const {plan}=P,{bad,good,back,trap}=plan,now=e=>u<e&&t>=e;if(now(Math.min(back?bad[1]+cl(plan.len-bad[1]-.06,.3,.95):good[1]+.06,plan.len-.05)))snd('crack',1.3);else if(trap&&now(bad[1]+.02))snd('crack',.75)}
+  function heard(u,t){const {plan}=P,{bad,good,back,trap}=plan,now=e=>u<e&&t>=e;if(now(Math.min(back?bad[1]+cl(plan.len-bad[1]-.06,.3,.95):good[1]+.06,plan.len-.05)))(snd('crack',1.3),o.fly&&o.fly('.jy-w.win',.5));else if(trap&&now(bad[1]+.02))(snd('crack',.75),o.fly&&o.fly('.jy-w.hit',.24))}
   /* a long place: the word that is said now stays in sight */
   function keep(t){const V=view.getBoundingClientRect();if(P.said.getBoundingClientRect().bottom<=V.bottom)return;let w=null;for(const q of P.w)if(t>=q.a-.03)w=q;if(!w)return;const r=w.e.getBoundingClientRect(),d=r.bottom+r.height*1.2-V.bottom;if(d>0)slide(view.scrollTop+d)}
   /* the page moves only to a place where a line begins: first the title and the steps go, both whole, then the lines of the sheet, its question and its options, one after another. No line is cut by the upper edge (28.12.2026).
@@ -285,13 +291,13 @@ export function joy(o){const doc=document,was=doc.activeElement,calm=()=>!!(type
   function judge(){const q=P.q,v=String(P.read()||'').trim();if(!v){st.textContent=q.opts?'Avval javobni tanlang.':'Avval javobni yozing.';if(P.inp)P.inp.focus();return}if((q.also||[]).includes(v)){st.textContent='Bu ham to‘g‘ri, bu joyda boshqasi aytilgan.';return}const low1=v.toLowerCase().replace(/\s+/g,' ');if(P.tries&&P.last===low1){old();play({rate:1,say:'Avval javobni o‘zgartiring.'});return}P.last=low1;stop();glow(0,200);st.textContent='';const ok=!!q.right(v);if(!tried.includes(q))tried.push(q);
     if(ok){if(!good.includes(q))good.push(q);done(true);if(o.fixed)o.fixed(q);return}snd('wrong');P.tries++;if(P.tries<2){head('Yana bir marta tinglang',4);up();P.box.classList.add('no');P.ic.innerHTML=CROSS;mark({[v]:'no'});own.querySelectorAll('.jy-o').forEach(b=>b.classList.toggle('no',b.dataset.k===v));show(P.os.find(b=>b.dataset.k===v)||P.box,[{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'none'}],240);old();play({rate:1,say:'Noto‘g‘ri. Yana bir marta eshiting.'});return}
     done(false)}
-  function done(ok){own.innerHTML='';lock(true);box('ok');mark({[P.q.key]:'ok'});P.box.classList.toggle('late',!ok);head(ok?'To‘g‘ri, tuzatildi':'To‘g‘ri javob mana bu',4);L.hot=P.plan.gr.map(r=>({a:r[0],b:r[1],c:'ok'}));L.p=P.plan.len;redraw();if(ok){show(P.os.find(b=>b.dataset.k===P.q.key)||P.box,[{transform:'scale(.96)'},{transform:'scale(1.02)',offset:.5},{transform:'none'}],320);snd('right')}
+  function done(ok){own.innerHTML='';lock(true);box('ok');mark({[P.q.key]:'ok'});P.box.classList.toggle('late',!ok);head(ok?(P.q.fine?'To‘g‘ri':'To‘g‘ri, tuzatildi'):'To‘g‘ri javob mana bu',4);L.hot=P.plan.gr.map(r=>({a:r[0],b:r[1],c:'ok'}));L.p=P.plan.len;redraw();if(ok){show(P.os.find(b=>b.dataset.k===P.q.key)||P.box,[{transform:'scale(.96)'},{transform:'scale(1.02)',offset:.5},{transform:'none'}],320);snd('right')}
     const n=K+1,one=LIST.length===1&&!REST.length;if(n<LIST.length)next('Keyingi joy',()=>place(n));else next(one?o.end||'Tayyor':'Natijani ko‘rish',one?close:finish);btn(quiet,'Yana eshitish',()=>play({rate:1}));red.focus({preventScroll:true})}
 
   const round=()=>{LIST=REST.splice(0,joyRounds(REST.length)[0]);place(0)};
   /* ---- the end: how many of them are repaired ---- */
-  function finish(){stop();wipe();const all=LIST,left=all.filter(q=>!good.includes(q)),r=all.length-left.length;scene('end');head(r===all.length&&r>1?`${r} joyning hammasi tuzatildi`:r?`${all.length} joydan ${r} tasi tuzatildi`:'Bu safar tuzatilmadi');fin.innerHTML='';if(o.xato!==false)fin.append(E('p','',left.length?'Qolganlari «Xatolarim» sahifasida turadi.':'Ular «Xatolarim» sahifasida «Tuzatildi» bo‘ldi.'));
-    const u=E('ul');all.forEach((q,i)=>{const ok=good.includes(q),l=E('li',ok?'ok':'no');l.innerHTML=ok?TICK:CROSS;l.prepend(String(q.no||q.n));l.setAttribute('aria-label',(q.no||q.n)+'-savol: '+(ok?'tuzatildi':'hali yo‘q'));u.append(l);if(!calm())show(l,[{opacity:0,transform:'translateY(10px)'},{opacity:0,transform:'translateY(10px)',offset:.3},{opacity:1,transform:'none'}],360+i*50)});fin.append(u);st.textContent='';
+  function finish(){stop();wipe();const all=LIST,left=all.filter(q=>!good.includes(q)),r=all.length-left.length;scene('end');head(joyEnd(all,good));fin.innerHTML='';if(o.xato!==false)fin.append(E('p','',left.length?'Qolganlari «Xatolarim» sahifasida turadi.':'Ular «Xatolarim» sahifasida «Tuzatildi» bo‘ldi.'));
+    const u=E('ul');all.forEach((q,i)=>{const ok=good.includes(q),l=E('li',ok?'ok':'no');l.innerHTML=ok?TICK:CROSS;l.prepend(String(q.no||q.n));l.setAttribute('aria-label',(q.no||q.n)+'-savol: '+(ok?(q.fine?'to‘g‘ri':'tuzatildi'):'hali yo‘q'));u.append(l);if(!calm())show(l,[{opacity:0,transform:'translateY(10px)'},{opacity:0,transform:'translateY(10px)',offset:.3},{opacity:1,transform:'none'}],360+i*50)});fin.append(u);st.textContent='';
     const E1=Array.from({length:300},(_,i)=>{const q=all[Math.min(all.length-1,Math.floor(i/300*all.length))],s=store[q.n];return s&&s.env.length?s.env[Math.floor((i%(300/all.length))/(300/all.length)*s.env.length)]||0:0});env(E1);Object.assign(L,{len:6,win:[],p:6,from:0,hot:all.map((q,i)=>({a:i*6/all.length,b:(i+1)*6/all.length-.06,c:good.includes(q)?'ok':'no'})),rise:0});tween('rise',1300,k=>{L.rise=k});snd(r===all.length?'win':'melt');
     if(REST.length){btn(red,`Keyingi ${joyRounds(REST.length)[0]} ta joy`,round);btn(quiet,o.end||'Tayyor',close)}else{btn(red,o.end||'Tayyor',close);btn(quiet,left.length?'Qolganlarini yana eshitish':'',()=>{LIST=left;place(0)})}red.focus({preventScroll:true})}
 

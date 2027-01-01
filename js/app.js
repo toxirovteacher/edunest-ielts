@@ -2639,7 +2639,14 @@ function libHTML(g,res){const ex=g.filter(x=>QN(x.id)===40),px=g.filter(x=>QN(x.
 /* the skill shown: the URL's, else the one last opened, else Listening */
 const xsk=()=>SK[ui.sub]?ui.sub:SK[ui.gsec]?ui.gsec:'listening';
 /* the switch: two links, the shown skill marked (aria-current) */
-const xswHTML=cur=>`<nav class="xsw" aria-label="Bo‘limlar">${['listening','reading'].map(k=>`<a href="#/me/xona/${k}"${k===cur?' class="on" aria-current="page"':''}>${SK[k]}</a>`).join('')}</nav>`;
+const xswHTML=cur=>`<nav class="xsw${ltHas()?' x3':''}" aria-label="Bo‘limlar">${['listening','reading'].concat(ltHas()?'tahlil':[]).map(k=>`<a href="#/me/xona/${k}"${k===cur?' class="on" aria-current="page"':''}>${SK[k]||'Listening tahlili'}</a>`).join('')}</nav>`;
+/* ---- «Listening tahlili» (31.12.2026, the teacher: "we need to have a separate tab called listening analysis"): #/me/xona/tahlil = every Listening test with the full scene, in the same two groups as on the approved private
+   page. A finished test opens its analysis (test.html#<id>/tahlil), one that is not done leads to the test itself (the teacher's rule for Tahlil olami: first the test). Off: savol/make.py TAHLIL ---- */
+const ltHas=()=>typeof ltTests==='function'&&ltTests().length>0,ltOn=()=>ui.sub==='tahlil'&&ltHas();
+function ltRows(p){const L=ltTests(),wait=new Set(OB.list(p.user.uid).map(a=>a.test));return TESTS.filter(x=>L.includes(x.id)).map(x=>{const R=p.res.filter(r=>r.test===x.id),r=attRet(R)||R[0],[t,u]=tileName(x);
+  return Object.assign({t,u},r&&ansN(r)?{h:'test.html#'+x.id+'/tahlil',k:'ok',s:`${+r.raw||0} / ${QN(x.id)}`}:wait.has(x.id)?{h:testHref(x.id),k:'wait',s:'Natija yuborilmagan'}:{h:'test.html#'+x.id,k:'new',s:'Avval testni ishlang'})})}
+const ltHTML=p=>{const R=ltRows(p),n=R.filter(x=>x.k==='ok').length,g=(h,L)=>L.length?`<h3 class="ie-mode">${h}</h3><div class="lt-g">${L.map(x=>`<a class="lt-t ${x.k}" href="${x.h}"><b>${x.t}</b><small>${x.s}</small></a>`).join('')}</div>`:'';
+  return `<div class="vtogrow"><h2 class="sech">Barcha testlar</h2>${xswHTML('tahlil')}</div><section class="ie-skill"><div class="ie-sh"><h2 class="ie-h2" id="xs-tahlil" tabindex="-1">Listening tahlili</h2><span>${n} / ${R.length} ochiq</span></div>${g('Listening testlari',R.filter(x=>!x.u))}${g('December–January Prediction',R.filter(x=>x.u))}</section>`};
 /* ---- «Bitta matn» (the big night, 23.12.2026, 3 MAIN PLATFORMS): one text of a Reading test, about 20 minutes, instead of a whole test. #/me/xona/reading/matn = the texts with their topics (the
    tag file's parts[].topic); a text opens in the player as a practice (test.html#<id>/mashq/<numbers>/matn): no attempt, no band, no km, nothing sent, the whole test stays as new as it was.
    MATN_ON=false takes it away: no switch, no texts on Asosiy. mtList: {id, p: the passage, ns, topic, last: this device's last try [when, right, questions] or null, seen: the whole test is done},
@@ -2679,12 +2686,12 @@ function mockHTML(uid){const m=devGet('edunest_ielts:mock:'+uid),v=m.v===1?m:nul
   return `<a class="xf" id="mockCard" href="mock.html"><b>To‘liq IELTS mock</b><small>${s}</small><i class="xf-go" aria-hidden="true">→</i>`
     +`<span class="xf-l">${K.map(k=>`<i${sc[k]!=null?' class="ok"':k===nx?' class="on"':''}>${k}<u>${MOCK_S[k].slice(1)}</u></i>`).join('')}</span></a>`}
 function xonaHTML(p){return `<section class="xona" aria-labelledby="xnH"><header class="xn-h"><h1 class="pgh" id="xnH">Imtihon xonasi</h1>${MOCK_ON?'':'<p class="muted">Listening va Reading testlari: imtihon formatida va qo‘shimcha mashq. Natija test tugashi bilan chiqadi.</p>'}</header>${MOCK_ON?mockHTML(p.user.uid):''}
-  ${listHTML(p,xsk())}${speakHTML()}</section>`}
+  ${ltOn()?ltHTML(p):listHTML(p,xsk())+speakHTML()}</section>`}
 /* once per visit (shell.js me() clears ui.xsDone): the page from the top; a tap on a skill (home menu, planet place) focuses that skill's
    heading, the switch keeps the focus on itself; a redraw with fresh data in the same visit only gives the focus back */
 function xonaBind(){const k=xsk();ui.gsec=k;
   document.querySelectorAll('#view .xsw a').forEach(a=>a.addEventListener('click',()=>{ui.xsSw=a.closest('.mt-sw')?2:1}));errBind(()=>{QTG=QTD=null;mtRedraw();typSoon(P,mtRedraw)});
-  const f=()=>ui.xsSwOn?$(`#view .xsw${ui.xsSwOn===2?'.mt-sw':''} a.on`):SK[ui.sub]?$('#xs-'+k):null;
+  const f=()=>ui.xsSwOn?$(`#view .xsw${ui.xsSwOn===2?'.mt-sw':''} a.on`):ltOn()?$('#xs-tahlil'):SK[ui.sub]?$('#xs-'+k):null;
   if(ui.xsDone){const h=f();if(h&&(!document.activeElement||document.activeElement===document.body))h.focus({preventScroll:true});return}
   ui.xsDone=1;ui.xsSwOn=ui.xsSw;ui.xsSw=0;scrollTo(0,0);
   const h=f();if(h)h.focus({preventScroll:true})}
@@ -3009,7 +3016,7 @@ VIEWS.tahlil={html:tahlilHTML,bind:bindTahlil,data:()=>{if(attAny(P)&&!accGet(P)
    d: {"<kind>": the day of the last finished round ("qadam" = of the last finished lesson)}, q: {n, t, o},
    n: {"<kind>": [[day, how many come back from that day on], …]}} (n: krtCount; q = a lesson opened: qadamTap; r = a round that is not finished; ids only, never texts; a pair in «Bir xilmi» = "=<id>"). A guest's own is krt:mehmon; it moves to the student at the
    sign-in (darsKeep). A round never touches band, km, the ranking or a test's result. ---------- */
-self.KARTA_SRC=self.KARTA_SRC||{karta:new URL('js/karta.js?v=caeca0182c',document.baseURI).href,yoriq:new URL('js/yoriq.js?v=b48f94f76d',document.baseURI).href,css:new URL('css/karta.css?v=e3b27428e9',document.baseURI).href,bank:new URL('js/savollar.json?v=46b1f1fed8',document.baseURI).href,sfx:new URL('ovoz/sfx.js?v=2286b2ee3d',document.baseURI).href,qadam:new URL('qadam/',document.baseURI).href,joy:["l1","l2","l3","l5","l6","l7","l8","l9","l10","lp1","lp2","lp3","lp4","lp5","lp6","lp7","lp8","lp9","lp10","lp11","lp12","lp13","lp14","lp15","lp16","lp17","lp18","lp19","lp20","lp21","lp22","lp23","lp24","lp25","lp26","l27","lp28","lp29","lp30"]};
+self.KARTA_SRC=self.KARTA_SRC||{karta:new URL('js/karta.js?v=caeca0182c',document.baseURI).href,yoriq:new URL('js/yoriq.js?v=b48f94f76d',document.baseURI).href,css:new URL('css/karta.css?v=4ccda6794b',document.baseURI).href,bank:new URL('js/savollar.json?v=46b1f1fed8',document.baseURI).href,sfx:new URL('ovoz/sfx.js?v=2286b2ee3d',document.baseURI).href,qadam:new URL('qadam/',document.baseURI).href,joy:["l1","l2","l3","l5","l6","l7","l8","l9","l10","lp1","lp2","lp3","lp4","lp5","lp6","lp7","lp8","lp9","lp10","lp11","lp12","lp13","lp14","lp15","lp16","lp17","lp18","lp19","lp20","lp21","lp22","lp23","lp24","lp25","lp26","l27","lp28","lp29","lp30"],lt:1};
 const KARTA_ON=true,DARS_K=[['savol','5 savol','Gapni matndan tekshiring'],['juft','Parafraz','Boshqa so‘z, bir xil ma’no'],['teng','Bir xilmi, teskarimi?','Ikki iborani solishtiring']];
 const KRT={},krtKey=(kind,id)=>(kind==='teng'?'=':'')+id;
 const krtGet=uid=>{if(!KRT[uid]){const o=devGet(ST+'krt:'+uid);const ob=x=>x&&typeof x==='object'?x:{};KRT[uid]={c:ob(o.c),r:ob(o.r),d:ob(o.d),n:ob(o.n)};if(ob(o.q).t)KRT[uid].q=o.q}return KRT[uid]};   /* held here too: a browser that keeps nothing still remembers while the page is open */
@@ -3124,6 +3131,7 @@ function darsMore(p){if(!VIEWS.xona)return '';   /* the trial page sinov5: this 
   return [VIEWS.turlar&&['turlar','#/me/turlar','Savol turlari','Bitta turni mashq qiling'],
     n>=0&&['xato','#/me/xato','Xatolarim',xatoLine(n)],
     joyTests().length&&['eshit','#/me/dars/eshit','Shu joyni eshitish','Xatongizni audiodan toping'],
+    ltTests().length&&['ltahlil','#/me/xona/tahlil','Listening tahlili','Javobning joyi va sababi'],
     VIEWS.tahlil&&['tahlil','#/me/tahlil','Tahlil','Zaif joylaringizni ko‘ring'],
     ['bugun','bugun/','Bugungi savol','Har kuni bitta savol'],
     m>=0&&['muz','','Muzobod',!m?'Yozib shaharni uyg‘oting':m<7?`${m} / 7 joy uyg‘oq`:'Butun shahar uyg‘oq'],
@@ -3131,7 +3139,7 @@ function darsMore(p){if(!VIEWS.xona)return '';   /* the trial page sinov5: this 
     .map(([k,h,t,s])=>`<li><${h?`a class="kp-door" href="${h}"`:'button class="kp-door" type="button" aria-haspopup="dialog"'} data-k="${k}"><b>${t}</b><small>${s}</small></${h?'a':'button'}></li>`).join('')}
 /* «Shu joyni eshitish» (26.12.2026; the scene itself: fx/joy.js in the test page): the Listening tests that have it (KARTA_SRC.joy, savol/make.py), each with what waits there. A test that is not done leads to the
    test: nothing of its answers is shown or played */
-const joyTests=()=>self.KARTA_SRC&&KARTA_SRC.joy||[];
+const joyTests=()=>self.KARTA_SRC&&KARTA_SRC.joy||[],ltTests=()=>self.KARTA_SRC&&KARTA_SRC.lt?joyTests():[];   /* ltTests: those with «Listening tahlili» (the exam room's third tab, app/xona.js) */
 function hearRows(p){const uid=p.user.uid,lg=revGet(uid);return joyTests().filter(id=>TESTS.some(t=>t.id===id)).map(id=>{const R=p.res.filter(r=>r.test===id),r=attRet(R)||R[0];if(!r||!ansN(r))return {id,h:'test.html#'+id,k:'new',s:'Avval testni ishlang'};
   const F=xFix(uid,r,lg),w=attAll(uid)[attId(r)],ns=Array.isArray(w)?attPl(r,w):w,all=Array.isArray(ns)?ns.length:Math.max(0,(attOk(r)?QN(id):ansN(r))-(+r.raw||0)),n=Array.isArray(ns)?ns.filter(q=>!F.has(q)).length:Math.max(0,all-F.size);
   return !all?{id,h:'',k:'ok',s:attOk(r)?'Hammasi to‘g‘ri edi':'Javob berganlaringiz to‘g‘ri edi'}:{id,h:'test.html#'+id+'/eshit',k:n?'wait':'ok',s:n?`${n} ta joy kutmoqda`:'Hammasi tuzatilgan'}})}

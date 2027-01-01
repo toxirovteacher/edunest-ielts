@@ -1,0 +1,44 @@
+/* «Listening tahlili»: the analysis of one Listening test (fx/ltahlil.js, test.html#<id>/tahlil; 31.12.2026). The look is the teacher's approved private page (3 MAIN PLATFORMS' trial page test-copies/tahlil-part1 and
+   IELTS materials' listening-tahlil-all). Everything stands under .lt; only the flying pieces of ice (.lt-shard) hang on the body. */
+html.lt-on,html.lt-on body{background:#0A0E14}
+.lt{--lt-d:var(--font-display,Unbounded,system-ui,sans-serif);--lt-t:var(--font-text,Inter,system-ui,sans-serif);min-height:100vh;color:#F4F8FB;font:400 17px/1.5 var(--lt-t);background:radial-gradient(130% 620px at 30% 60px,#1D4660 0%,#12293C 42%,rgba(10,14,20,0) 86%) no-repeat,#0A0E14;text-align:left;-webkit-font-smoothing:antialiased}
+.lt *{box-sizing:border-box;min-width:0}.lt [hidden]{display:none!important}
+.lt button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;margin:0;box-shadow:none;text-shadow:none;border-radius:0}
+.lt :focus-visible{outline:3px solid #fff;outline-offset:3px}.lt .lt-sheet :focus-visible{outline-color:#0F3A55}
+.lt-main{max-width:1160px;margin:0 auto;padding:26px 20px 40px;display:grid;gap:26px}
+.lt-top{display:flex;justify-content:space-between;align-items:center;gap:12px}.lt-logo{font:700 17px var(--lt-d);letter-spacing:-.01em;color:#D6E2EC}
+.lt a.lt-all{display:inline-flex;align-items:center;min-height:44px;color:#D6E2EC;font-weight:600;text-decoration:underline;text-underline-offset:4px}
+.lt p.lt-test{margin:20px 0 0;font-weight:600;color:#BFEBD0}
+.lt h1.lt-h{margin:8px 0 14px;color:#F4F8FB;font:700 clamp(30px,4vw,50px)/1.12 var(--lt-d);letter-spacing:-.025em;text-wrap:balance;text-align:left}
+.lt p.lt-lead{margin:0;max-width:32ch;color:#D6E2EC;font-size:18px;text-wrap:pretty}
+.lt-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}.lt .lt-tabs button{flex:1 1 70px;min-height:48px;padding:0 8px;border:0;border-radius:4px;background:#1B3A50;color:#F4F8FB;font-weight:700}.lt .lt-tabs button[aria-pressed=true]{background:#EAF5FB;color:#0D2433}
+.lt-play{display:flex;align-items:center;gap:14px;margin-top:22px}.lt .lt-pb{flex:none;display:grid;place-items:center;width:58px;height:58px;padding:0;border:0;border-radius:50%;background:#EAF5FB;color:#0D2433}.lt-pb svg{width:24px;height:24px;fill:currentColor}
+.lt-bar{flex:1;max-width:300px;height:44px;cursor:pointer;background:linear-gradient(#2A4A5F,#2A4A5F) center/100% 8px no-repeat}.lt-bar i{display:block;width:0;height:44px;background:linear-gradient(#EAF5FB,#EAF5FB) center/100% 8px no-repeat}
+.lt-sec{min-width:48px;color:#D6E2EC;font-variant-numeric:tabular-nums}.lt p.lt-note{margin:12px 0 0;color:#FFD48A;font-weight:600}.lt p.lt-note:empty{display:none}
+.lt-go{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+.lt .lt-red,.lt .lt-quiet{min-height:54px;padding:12px 24px;border:0;color:#fff;font-weight:700;font-size:17.5px;clip-path:polygon(9px 0,calc(100% - 12px) 0,100% 9px,calc(100% - 2px) calc(100% - 10px),calc(100% - 11px) 100%,7px calc(100% - 1px),0 calc(100% - 10px),1px 8px)}
+.lt .lt-red{background:#E3101F}.lt .lt-quiet{background:#1B3A50;font-weight:600}.lt .lt-red:active,.lt .lt-quiet:active{transform:translateY(2px)}.lt .lt-red:focus-visible,.lt .lt-quiet:focus-visible{outline-offset:-6px}
+.lt .lt-link{display:block;min-height:44px;margin-top:6px;padding:0;border:0;background:none;color:#D6E2EC;font-weight:600;text-decoration:underline;text-underline-offset:4px}
+
+/* the paper is ice by day and by night: the test page's own colours for its boxes are set to the light ones here */
+.lt-sheet{--ink:#0F2B3D;--paper:#F6FBFE;--mist:#DCECF5;--line:#8FB3C6;--field:#5F8BA3;--slate:#23485D;position:relative;isolation:isolate;color:#0F2B3D}.lt-pad{position:relative;z-index:1;padding:20px 22px 22px}
+.lt-side,.lt-face{position:absolute;inset:0;z-index:-1}.lt-side{z-index:-2;transform:translateY(9px);background:linear-gradient(180deg,#8FC0D8 0%,#4C86A5 50%,#235068 100%)}.lt-face{background:linear-gradient(172deg,#FBFEFF 0%,#EAF5FB 40%,#D3E8F3 100%)}.lt-face canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.8}
+.lt-cracks{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}.lt-crk{fill:#23688B}.lt-crs{fill:none;stroke:#fff;stroke-width:2.2;stroke-linejoin:round;transform:translate(1.6px,1.8px)}.lt-crl{fill:none;stroke:#0F3C55;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+.lt-half{position:absolute;pointer-events:none;font-style:normal}.lt-half>*{position:absolute;inset:0;margin:0!important}
+.lt-shard{position:fixed;z-index:980;pointer-events:none;background:linear-gradient(150deg,#fff,#A9D2E6 58%,#5E95B0)}
+.lt-pad,.lt-pad p,.lt-pad li,.lt-pad td,.lt-pad th,.lt-pad div,.lt-pad label{color:#0F2B3D;font-size:17px;line-height:1.5}
+.lt-pad h2{margin:0 0 8px;color:#0F2B3D;font:700 20px/1.3 var(--lt-d);letter-spacing:-.015em}
+.lt-pad p{margin:8px 0 0;font-weight:400}.lt-pad li{font-weight:400}.lt-pad strong{font-weight:700;color:inherit}.lt-pad div{margin-top:4px}.lt-pad [data-k=q],.lt-pad [data-k=group]{margin-top:18px}.lt-pad [data-k=gtitle],.lt-pad [data-k=mtitle]{font-weight:700}.lt-pad [data-k=gtitle]:not(:first-child){margin-top:20px}
+.lt .lt-pad [data-k=flow]{padding:9px 12px;border-radius:4px;justify-content:flex-start}.lt-pad [data-k=q]{border-bottom:0;padding:0}.lt .lt-pad ul[data-k=list] li{border-radius:4px;color:#0F2B3D}
+.lt-pad ul{list-style:none;padding:0;margin:8px 0}.lt-pad li{padding:3px 0}.lt-pad [data-k=row]{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:2px 0}
+.lt-tw{overflow-x:auto}.lt-pad table{width:100%;margin:12px 0;border-collapse:collapse;background:none}.lt-pad th,.lt-pad td{padding:7px 9px;border:1px solid #8FB3C6;text-align:left;vertical-align:top;background:none}.lt-pad th{background:#D3E8F3;font-weight:700}.lt-pad img{display:block;max-width:100%;height:auto;margin:12px auto}
+.lt-pad label{display:flex;gap:10px;align-items:flex-start;margin:0;padding:5px 9px;border:0;border-radius:4px;background:none;font-weight:400}.lt-pad td label{padding:0;justify-content:center}.lt-pad label input{flex:none;width:20px;height:20px;margin:3px 0 0;accent-color:#0F3A55}
+.lt-pad label.lt-no,.lt-pad .lt-no{background:#FFC96B}.lt-pad label.lt-ok,.lt-pad .lt-ok{background:#BFEBD0}.lt-set{display:flex;flex-wrap:wrap;gap:8px}
+.lt .lt-gap{display:inline-flex;align-items:center;gap:8px;min-height:44px;max-width:calc(100% - 6px);margin:2px 3px;padding:4px 10px;border:0;vertical-align:middle;font-size:17px;font-weight:700;line-height:1.3;text-align:left;clip-path:polygon(6px 0,calc(100% - 8px) 0,100% 6px,calc(100% - 2px) calc(100% - 7px),calc(100% - 8px) 100%,5px 100%,0 calc(100% - 7px))}
+.lt-gap span{overflow-wrap:break-word}.lt-gap b{flex:none;font:700 14px var(--lt-d);opacity:.8}.lt-gap svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.lt .lt-gap.no{background:#FFC96B;color:#3B2200}.lt .lt-gap.ok{background:#BFEBD0;color:#073A1D}.lt .lt-gap[disabled]{cursor:default;opacity:1}.lt .lt-gap:focus-visible{outline-offset:-3px}
+.lt-pad .lt-in{display:inline-block;width:158px;max-width:100%;height:44px;min-height:0;margin:2px 0;padding:0 10px;border:2px solid #5F8BA3;border-radius:4px;background:#fff;color:#0A121A;font:600 17px/1.2 var(--lt-t);text-align:left;vertical-align:middle}.lt-pad select.lt-in{width:auto;min-width:76px}.lt-pad .lt-in::placeholder{color:#4A6475;opacity:1;font-weight:600}
+/* in a table a word is never broken: the table is moved sideways instead */
+.lt .lt-pad table .lt-gap{max-width:260px}.lt .lt-pad table .lt-gap span{min-width:min-content}.lt-pad table input.lt-in{width:132px;max-width:none}.lt .lt-pad .lt-run{justify-content:flex-start}
+@media(min-width:900px){.lt-main{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:48px;align-items:start;padding-block:20px}.lt-l{position:sticky;top:20px}.lt-pad{padding:14px 22px 16px}}
+@media(max-width:520px){.lt-main{padding:18px 14px 30px;gap:22px}.lt-go>*{width:100%}.lt-pad{padding:18px 16px 20px}.lt-pad th,.lt-pad td{padding:6px}.lt p.lt-test{margin-top:12px}}

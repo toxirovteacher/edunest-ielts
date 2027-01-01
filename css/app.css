@@ -3060,6 +3060,13 @@ body.dark #app .xsw a.on{background:rgba(214,226,236,.24);color:#fff;box-shadow:
 #app .xsw a:focus:not(:focus-visible){outline:none}
 @media (max-width:600px){#app .xona .vtogrow .sech,#app .xsw{flex:1 1 100%}}
 @media (prefers-reduced-motion:reduce){#app .xsw a{transition:none}}
+/* 31.12.2026: the third tab «Listening tahlili» and its list: tiles of ice with the number of the test (the approved private page) */
+#app .xsw.x3{flex-wrap:wrap}#app .xsw.x3 a{flex:1 1 auto;min-width:0;padding:0 14px;white-space:nowrap}   /* 01.01.2027: with the phone's large letters (130, 150 %) the third name goes onto a line of its own, never past the screen */
+@media (max-width:420px){#app .xsw.x3{gap:2px}#app .xsw.x3 a{padding:0 7px}}
+#app .lt-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:12px;margin:0 0 26px}
+#app a.lt-t{display:grid;align-content:center;gap:3px;min-height:84px;padding:14px 16px;color:#0F2B3D;text-decoration:none;background:linear-gradient(172deg,#FBFEFF 0%,#E4F1F8 40%,#C6DFEC 100%);clip-path:polygon(9px 0,calc(100% - 12px) 0,100% 9px,calc(100% - 2px) calc(100% - 10px),calc(100% - 11px) 100%,7px calc(100% - 1px),0 calc(100% - 10px),1px 8px)}
+#app a.lt-t b{font:700 21px/1.15 var(--font-display);letter-spacing:-.02em;color:#0F2B3D}#app a.lt-t small{font:600 16px/1.35 var(--font-text);color:#0F2B3D}#app a.lt-t.new,#app a.lt-t.wait{background:#D3DFE8}#app a.lt-t.new small,#app a.lt-t.wait small{font-weight:400;color:#33495A}
+#app a.lt-t:hover{background:#fff}#app a.lt-t:focus-visible{background:#FFC96B;outline:none}
 
 /* the bottom tabs: five, on a frosted panel; the lit tab red (where you are) */
 #app .stnav{grid-template-columns:repeat(5,1fr);gap:2px;width:min(600px,calc(100% - 16px));padding:6px;border-radius:22px;
